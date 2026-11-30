@@ -6,6 +6,7 @@ import { parseQuery, evaluateNode, computeExcludedForMissingData } from '@/lib/s
 import { getCompaniesByMarket } from '@/lib/screener/data';
 import { CompanyFundamental, MarketRegion } from '@/lib/screener/types';
 import { getMetricValue, resolveMetricKey, computeMetricCoverage } from '@/lib/screener/metrics';
+import { enforceApiSubscription } from '@/lib/auth/serverSubscriptionStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +14,21 @@ export async function POST(request: NextRequest) {
   const startTime = Date.now();
   try {
     const body = await request.json();
+    const hasCustomQuery = typeof body?.query === 'string' && body.query.trim().length > 0;
+    const denied = enforceApiSubscription(
+      request,
+      hasCustomQuery
+        ? {
+            minTier: 'PRO',
+            feature: 'allowFullStrategyBuilder',
+            featureLabel: 'Custom Screener Query Builder (Market Pro)',
+          }
+        : {
+            minTier: 'TRIAL',
+            featureLabel: 'Market Screener',
+          }
+    );
+    if (denied) return denied;
     const {
       query = '',
       market = 'INDIA',

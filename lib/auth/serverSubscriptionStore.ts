@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUser, StoredUserRecord, toPublicUser, PublicUserProfile } from './serverAuth';
 import type { ActiveSubscriptionRecord, SubscriptionTier, TierLimits } from './subscriptionAccess';
 
@@ -649,4 +649,72 @@ export function requireActiveSubscription(
     };
   }
   return { ok: true, state, user };
+}
+
+export type BooleanLimitFeature =
+  | 'allowUnlimitedBacktest'
+  | 'allowOptionsAlgorithm'
+  | 'allowFullStrategyBuilder'
+  | 'allowLiveHistoricalToi';
+
+function hasInternalAdminBypass(req: NextRequest): boolean {
+  const secret = process.env.ADMIN_SECRET?.trim() || process.env.TRADE_ENGINE_SECRET?.trim() || '';
+  if (!secret) return false;
+  const headerSecret = req.headers.get('x-admin-secret')?.trim() || '';
+  const bearer = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim() || '';
+  const candidate = headerSecret || bearer;
+  if (!candidate) return false;
+  return timingSafeHexEqual(candidate, secret);
+}
+
+/**
+ * Enforces server-side subscription tier & feature gating on paid API routes.
+ * Returns `null` when allowed, or a 401/403 `NextResponse` when blocked.
+ * Set `DISABLE_SUBSCRIPTION_GATE=true` in env only to bypass in local testing.
+ */
+export function enforceApiSubscription(
+  req: NextRequest,
+  options: {
+    minTier?: SubscriptionTier;
+    feature?: BooleanLimitFeature;
+    featureLabel?: string;
+  } = {}
+): NextResponse | null {
+  if (process.env.DISABLE_SUBSCRIPTION_GATE === 'true') return null;
+  if (hasInternalAdminBypass(req)) return null;
+
+  const minTier = options.minTier ?? 'TRIAL';
+  const user = getAuthenticatedUser(req);
+  if (!user) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: 'Authentication required. Please sign in to access this endpoint.',
+        code: 'AUTH_REQUIRED',
+        upgradeUrl: '/pricing',
+      },
+      { status: 401 }
+    );
+  }
+
+  const state = evaluateServerSubscriptionForUser(user);
+  const tierDenied = state.isLockedOut || TIER_RANK[state.tier] < TIER_RANK[minTier];
+  const featureDenied = Boolean(options.feature && !state.limits[options.feature]);
+
+  if (tierDenied || featureDenied) {
+    const label = options.featureLabel || `${minTier} plan or higher`;
+    return NextResponse.json(
+      {
+        ok: false,
+        error: `Upgrade required: ${label} is needed for this feature.`,
+        code: 'SUBSCRIPTION_REQUIRED',
+        requiredTier: minTier,
+        currentTier: state.tier,
+        upgradeUrl: '/pricing',
+      },
+      { status: 403 }
+    );
+  }
+
+  return null;
 }

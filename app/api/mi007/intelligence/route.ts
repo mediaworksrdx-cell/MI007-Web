@@ -1,8 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Candle } from '@/lib/types';
 import { generateMi007Intelligence } from '@/lib/mi007/mi007Intelligence';
+import { enforceApiSubscription } from '@/lib/auth/serverSubscriptionStore';
 
 export async function POST(req: NextRequest) {
+  const denied = enforceApiSubscription(req, {
+    minTier: 'TRIAL',
+    featureLabel: 'MI-007 Intelligence Engine',
+  });
+  if (denied) return denied;
+
   try {
     const body = await req.json();
     const candles = body?.candles as Candle[] | undefined;

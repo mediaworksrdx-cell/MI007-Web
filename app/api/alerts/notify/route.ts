@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 import { getAuthenticatedUser } from '@/lib/auth/serverAuth';
+import { enforceApiSubscription } from '@/lib/auth/serverSubscriptionStore';
 import { checkRateLimit as checkSharedRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 export interface NotifyAlertPayload {
@@ -389,6 +390,14 @@ export async function POST(req: NextRequest) {
         { ok: false, error: 'Authentication required. Please sign in to send alert notifications.' },
         { status: 401 }
       );
+    }
+
+    if (!isAdmin) {
+      const denied = enforceApiSubscription(req, {
+        minTier: 'PRO',
+        featureLabel: 'WhatsApp & Email SMC Alert Delivery (Market Pro)',
+      });
+      if (denied) return denied;
     }
 
     const payload = (await req.json()) as NotifyAlertPayload;

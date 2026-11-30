@@ -9,12 +9,20 @@ import {
   fetchFnoOptionChain,
   getFnoEngineStatus,
 } from '@/lib/fno/fnoTwelveDataEngine';
+import { enforceApiSubscription } from '@/lib/auth/serverSubscriptionStore';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const action = searchParams.get('action') || 'status';
+  if (action !== 'status') {
+    const denied = enforceApiSubscription(request, {
+      minTier: 'TRIAL',
+      featureLabel: 'Live F&O Derivatives Engine',
+    });
+    if (denied) return denied;
+  }
   const symbol = searchParams.get('symbol') || 'SPX';
   const expiry = searchParams.get('expiry') || undefined;
   const spotParam = searchParams.get('spot');

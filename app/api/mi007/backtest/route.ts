@@ -5,8 +5,16 @@ import {
   compareMi007Strategies,
   runMi007Backtest,
 } from '@/lib/mi007/mi007Backtest';
+import { enforceApiSubscription } from '@/lib/auth/serverSubscriptionStore';
 
 export async function POST(req: NextRequest) {
+  const denied = enforceApiSubscription(req, {
+    minTier: 'MASTER_PRO',
+    feature: 'allowUnlimitedBacktest',
+    featureLabel: 'MI-007 Unlimited Backtesting (Market Master Pro)',
+  });
+  if (denied) return denied;
+
   try {
     const body = await req.json();
     const candles = body?.candles as Candle[] | undefined;

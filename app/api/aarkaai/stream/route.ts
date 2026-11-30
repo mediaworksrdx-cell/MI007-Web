@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { enforceApiSubscription } from '@/lib/auth/serverSubscriptionStore';
 
 const AARKAAI_BASE_URL =
   process.env.AARKAAI_BASE_URL ||
@@ -11,6 +12,11 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
+    const denied = enforceApiSubscription(req, {
+      minTier: 'TRIAL',
+      featureLabel: 'AI Market Mentor Streaming',
+    });
+    if (denied) return denied;
     const ip = getClientIp(req);
     const rate = checkRateLimit('aarkaai-stream', ip, 20, 5 * 60_000);
     if (!rate.allowed) {
