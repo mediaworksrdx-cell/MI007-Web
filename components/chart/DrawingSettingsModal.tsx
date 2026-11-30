@@ -21,6 +21,7 @@ const DEFAULT_FIB_LEVELS: FibLevelItem[] = [
   { lvl: 0.618, color: '#06B6D4', label: '0.618 (61.8%)', enabled: true },
   { lvl: 0.786, color: '#8B5CF6', label: '0.786 (78.6%)', enabled: true },
   { lvl: 1.0,   color: '#EF4444', label: '1.0 (100.0%)', enabled: true },
+  { lvl: 1.272, color: '#EC4899', label: '1.272 (127.2%)', enabled: true },
   { lvl: 1.618, color: '#F59E0B', label: '1.618 (161.8%)', enabled: false },
   { lvl: 2.618, color: '#EF4444', label: '2.618 (261.8%)', enabled: false },
 ];

@@ -8,6 +8,10 @@ import {
   toPublicUser,
   upsertUser,
 } from '@/lib/auth/serverAuth';
+import {
+  claimServerFreeTrial,
+  evaluateServerSubscriptionForUser,
+} from '@/lib/auth/serverSubscriptionStore';
 import { routeGetStatus } from '@/lib/otp/router';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
@@ -113,11 +117,17 @@ export async function POST(req: NextRequest) {
       createdAt: new Date().toISOString(),
     });
 
+    // Automatically start 15-day free look-in trial for eligible new signups
+    claimServerFreeTrial(record);
+    const access = evaluateServerSubscriptionForUser(record);
+
     const publicUser = toPublicUser(record);
     const res = NextResponse.json({
       ok: true,
-      message: 'Account registered successfully.',
+      message: 'Account registered successfully with 15-day free trial.',
       user: publicUser,
+      subscription: access.subscription,
+      access,
     });
     attachSessionCookie(res, publicUser);
     return res;

@@ -1,5 +1,5 @@
 import { Candle } from '../types';
-import { calculateSMC, SmcAnalysis, timeframeToMs } from '../smcEngine';
+import { bucketCandlesByTime, calculateSMC, inferCandleIntervalMs, SmcAnalysis, timeframeToMs } from '../smcEngine';
 
 export interface MtfStructureSummary {
   baseTimeframe: string;
@@ -32,44 +32,17 @@ const HTF_MAP: Record<string, { label: string; factor: number }> = {
 };
 
 /**
- * Resample base OHLCV candles into higher-timeframe bars with strict causal aggregation.
- * Preserves `volumeEstimated` if any constituent bar was estimated.
+ * Resample base OHLCV candles into higher-timeframe bars with strict causal, time-bucketed aggregation
+ * (`Math.floor(openTime / (ivMs * factor))`) so a sliding input window never shifts bucket boundaries.
+ * Drops only an incomplete trailing bucket; preserves `volumeEstimated` if any constituent bar was estimated.
  */
-export function resampleCandlesToHtf(candles: Candle[], factor = 4): Candle[] {
+export function resampleCandlesToHtf(candles: Candle[], factor = 4, intervalMs?: number): Candle[] {
   if (!candles || candles.length === 0) return [];
   const f = Math.max(2, Math.floor(factor));
-  const out: Candle[] = [];
-
-  for (let i = 0; i + f <= candles.length; i += f) {
-    const slice = candles.slice(i, i + f);
-    const first = slice[0];
-    const last = slice[slice.length - 1];
-    let high = -Infinity;
-    let low = Infinity;
-    let volume = 0;
-    let anyEstimated = false;
-
-    for (const c of slice) {
-      if (c.high > high) high = c.high;
-      if (c.low < low) low = c.low;
-      if (typeof c.volume === 'number' && Number.isFinite(c.volume) && c.volume > 0) {
-        volume += c.volume;
-      }
-      if ((c as Candle & { volumeEstimated?: boolean }).volumeEstimated) {
-        anyEstimated = true;
-      }
-    }
-
-    const bar: Candle & { volumeEstimated?: boolean } = {
-      openTime: first.openTime,
-      open: first.open,
-      high,
-      low,
-      close: last.close,
-      volume: Number(volume.toFixed(4)),
-    };
-    if (anyEstimated) bar.volumeEstimated = true;
-    out.push(bar);
+  const ivMs = intervalMs && intervalMs > 0 ? intervalMs : inferCandleIntervalMs(candles);
+  const out = bucketCandlesByTime(candles, ivMs, f, false);
+  for (let i = 0; i < out.length; i++) {
+    out[i].volume = Number(out[i].volume.toFixed(4));
   }
   return out;
 }
@@ -97,10 +70,13 @@ export function analyzeMultiTimeframeSmc(
     factor = Math.max(2, Math.floor(candles.length / 20));
   }
 
+  const baseIvMs = /^(1m|3m|5m|15m|30m|1[hH]|4[hH]|1[dD]|1[wW]|1M)$/.test(baseTf.trim())
+    ? timeframeToMs(baseTf)
+    : inferCandleIntervalMs(candles);
   const htfCandles =
     options.htfCandles && options.htfCandles.length >= 20
       ? options.htfCandles
-      : resampleCandlesToHtf(candles, factor);
+      : resampleCandlesToHtf(candles, factor, baseIvMs);
 
   const baseSmc =
     options.baseSmc ?? calculateSMC(candles, { enabled: true }, symbol, baseTf);

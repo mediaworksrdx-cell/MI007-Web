@@ -78,6 +78,67 @@ export function clearActiveSubscription(): void {
   }
 }
 
+export function syncSubscriptionCacheFromServer(sub: ActiveSubscriptionRecord | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (sub) {
+      localStorage.setItem(SUB_STORAGE_KEY, JSON.stringify(sub));
+    } else {
+      localStorage.removeItem(SUB_STORAGE_KEY);
+    }
+    window.dispatchEvent(new Event('mi007-user-updated'));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export async function fetchServerSubscriptionStatus(): Promise<SubscriptionAccessState | null> {
+  if (typeof window === 'undefined') return null;
+  try {
+    const res = await fetch('/api/v1/subscription/status', {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { ok?: boolean; access?: SubscriptionAccessState };
+    if (!data?.ok || !data.access) return null;
+    syncSubscriptionCacheFromServer(data.access.subscription);
+    return data.access;
+  } catch {
+    return null;
+  }
+}
+
+export async function claimServerTrial(): Promise<{
+  ok: boolean;
+  access?: SubscriptionAccessState;
+  error?: string;
+}> {
+  if (typeof window === 'undefined') {
+    return { ok: false, error: 'Cannot claim trial outside browser context.' };
+  }
+  try {
+    const res = await fetch('/api/v1/subscription/trial', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    const data = (await res.json()) as {
+      ok?: boolean;
+      access?: SubscriptionAccessState;
+      error?: string;
+    };
+    if (!res.ok || !data?.ok || !data.access) {
+      return { ok: false, error: data?.error || 'Could not activate free trial.' };
+    }
+    syncSubscriptionCacheFromServer(data.access.subscription);
+    return { ok: true, access: data.access };
+  } catch {
+    return { ok: false, error: 'Network error while activating trial.' };
+  }
+}
+
 export function evaluateSubscriptionAccess(): SubscriptionAccessState {
   const rawUser = getUserAccount();
   // Demo user does not bypass subscription gate

@@ -1319,6 +1319,11 @@ export function ChartToolbar({
                       checked={activeMi007.showFibo}
                       onChange={(v) => updateMi007({ showFibo: v })}
                     />
+                  </div>
+
+                  {/* Display settings (not a sub-toggle) */}
+                  <div className={`px-2 py-2 border-t border-slate-100 dark:border-slate-800 ${!activeMi007.enabled ? 'opacity-40 pointer-events-none' : ''}`}>
+                    <div className="px-1 pb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">Display</div>
                     <SmcToggleRow
                       label="HUD Card"
                       sublabel="Confirmation checklist card"

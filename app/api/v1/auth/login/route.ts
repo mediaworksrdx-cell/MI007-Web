@@ -9,6 +9,7 @@ import {
   upsertUser,
   verifyPassword,
 } from '@/lib/auth/serverAuth';
+import { claimServerFreeTrial } from '@/lib/auth/serverSubscriptionStore';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
@@ -90,6 +91,8 @@ export async function POST(req: NextRequest) {
           deskId: `DESK-${crypto.randomInt(100, 1000)}`,
           createdAt: new Date().toISOString(),
         });
+        // Auto-activate 15-day free trial for brand-new OTP signups
+        claimServerFreeTrial(record);
       } else if (!record.phoneVerified) {
         record = upsertUser({ ...record, phoneVerified: true });
       }

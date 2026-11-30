@@ -1,42 +1,63 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
+import { getAuthenticatedUser } from '@/lib/auth/serverAuth';
+import {
+  BillingCycle,
+  calculatePlanPricing,
+  isValidBillingCycle,
+  isValidPaidPlanId,
+  MI007_PLANS,
+  PaidPlanId,
+  recordPendingOrder,
+} from '@/lib/auth/serverSubscriptionStore';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
-export type Mi007PlanId = 'PULSE' | 'PRO' | 'MASTER_PRO';
-
-const PLAN_PRICING: Record<Mi007PlanId, { name: string; monthlyInr: number }> = {
-  PULSE: { name: 'MI-007 Market Pulse (Pulse Basic)', monthlyInr: 599 },
-  PRO: { name: 'MI-007 Market Pro (Edge Pro)', monthlyInr: 999 },
-  MASTER_PRO: { name: 'MI-007 Market Master Pro (Ultra Alpha)', monthlyInr: 1299 },
-};
+export type Mi007PlanId = PaidPlanId;
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json().catch(() => ({}));
-    const planId = (body?.planId as Mi007PlanId) || 'PRO';
-    const billingCycle = body?.billingCycle === 'ANNUAL' ? 'ANNUAL' : 'MONTHLY';
-    const applyLaunchOffer = body?.applyLaunchOffer !== false; // 15% launch offer enabled by default
-
-    const plan = PLAN_PRICING[planId];
-    if (!plan) {
-      return NextResponse.json({ ok: false, error: 'Invalid subscription plan.' }, { status: 400 });
+    const authUser = getAuthenticatedUser(req);
+    if (!authUser) {
+      return NextResponse.json(
+        { ok: false, error: 'Please sign in before starting checkout.' },
+        { status: 401 }
+      );
     }
 
-    const months = billingCycle === 'ANNUAL' ? 12 : 1;
-    const grossInr = plan.monthlyInr * months;
-    // 10% annual discount + 15% limited-time new launch discount
-    const afterAnnualInr = billingCycle === 'ANNUAL' ? Math.round(grossInr * 0.9) : grossInr;
-    const discountedBaseInr = applyLaunchOffer ? Math.round(afterAnnualInr * 0.85) : afterAnnualInr;
-    const gstInr = Math.round(discountedBaseInr * 0.18);
-    const totalInr = discountedBaseInr + gstInr;
-    const amountPaise = totalInr * 100;
+    const ip = getClientIp(req);
+    const rate = checkRateLimit('razorpay-order', `${authUser.id}:${ip}`, 15, 15 * 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { ok: false, error: `Too many checkout attempts. Retry in ${rate.retryAfterSeconds}s.` },
+        { status: 429 }
+      );
+    }
+
+    const body = await req.json().catch(() => ({}));
+    const rawPlanId = body?.planId;
+    if (!isValidPaidPlanId(rawPlanId)) {
+      return NextResponse.json(
+        { ok: false, error: 'Invalid subscription plan. Must be PULSE, PRO, or MASTER_PRO.' },
+        { status: 400 }
+      );
+    }
+
+    const billingCycle: BillingCycle = isValidBillingCycle(body?.billingCycle)
+      ? body.billingCycle
+      : 'MONTHLY';
+    // Launch offer controlled server-side unless explicitly disabled via env
+    const launchOfferAllowed = process.env.DISABLE_LAUNCH_OFFER !== 'true';
+    const applyLaunchOffer = launchOfferAllowed && body?.applyLaunchOffer !== false;
+
+    const plan = MI007_PLANS[rawPlanId];
+    const pricing = calculatePlanPricing(rawPlanId, billingCycle, applyLaunchOffer);
 
     const keyId = process.env.RAZORPAY_KEY_ID?.trim() || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID?.trim() || '';
     const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim() || '';
-    const receipt = `MI007_${planId}_${Date.now()}`;
+    const receipt = `MI007_${rawPlanId}_${Date.now()}`;
 
-    // If live/test Razorpay credentials are configured, create an official Razorpay order
     if (keyId && keySecret) {
       const auth = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
       const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
@@ -46,11 +67,12 @@ export async function POST(req: NextRequest) {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          amount: amountPaise,
+          amount: pricing.amountPaise,
           currency: 'INR',
           receipt,
           notes: {
-            planId,
+            userId: authUser.id,
+            planId: rawPlanId,
             planName: plan.name,
             billingCycle,
             launchOffer15Pct: String(applyLaunchOffer),
@@ -58,45 +80,90 @@ export async function POST(req: NextRequest) {
         }),
       });
 
-      if (rzpRes.ok) {
-        const orderData = (await rzpRes.json()) as { id: string };
-        return NextResponse.json({
-          ok: true,
-          mode: 'LIVE',
-          keyId,
-          orderId: orderData.id,
-          amountPaise,
-          currency: 'INR',
-          planId,
-          planName: plan.name,
-          billingCycle,
-          breakdown: {
-            grossInr,
-            discountedBaseInr,
-            gstInr,
-            totalInr,
-          },
-        });
+      if (!rzpRes.ok) {
+        return NextResponse.json(
+          { ok: false, error: 'Payment gateway failed to create order. Please try again.' },
+          { status: 502 }
+        );
       }
+
+      const orderData = (await rzpRes.json()) as { id?: string };
+      if (!orderData?.id) {
+        return NextResponse.json(
+          { ok: false, error: 'Invalid response from payment gateway.' },
+          { status: 502 }
+        );
+      }
+
+      recordPendingOrder({
+        orderId: orderData.id,
+        userId: authUser.id,
+        planId: rawPlanId,
+        billingCycle,
+        amountPaise: pricing.amountPaise,
+        currency: 'INR',
+        receipt,
+        applyLaunchOffer,
+        mode: 'LIVE',
+      });
+
+      return NextResponse.json({
+        ok: true,
+        mode: 'LIVE',
+        keyId,
+        orderId: orderData.id,
+        amountPaise: pricing.amountPaise,
+        currency: 'INR',
+        planId: rawPlanId,
+        planName: plan.name,
+        billingCycle,
+        breakdown: {
+          grossInr: pricing.grossInr,
+          discountedBaseInr: pricing.discountedBaseInr,
+          gstInr: pricing.gstInr,
+          totalInr: pricing.totalInr,
+        },
+      });
     }
 
-    // Checkout fallback order reference when RAZORPAY_KEY_SECRET is not yet in .env.local
-    const fallbackOrderId = `order_${crypto.randomBytes(8).toString('hex')}`;
+    // Fail closed in production; only allow explicit local dev demo checkout when opted in
+    const allowDevDemo =
+      process.env.NODE_ENV !== 'production' && process.env.ALLOW_DEMO_CHECKOUT === 'true';
+    if (!allowDevDemo) {
+      return NextResponse.json(
+        { ok: false, error: 'Payment gateway is not configured on the server.' },
+        { status: 503 }
+      );
+    }
+
+    const fallbackOrderId = `order_demo_${crypto.randomBytes(8).toString('hex')}`;
+    recordPendingOrder({
+      orderId: fallbackOrderId,
+      userId: authUser.id,
+      planId: rawPlanId,
+      billingCycle,
+      amountPaise: pricing.amountPaise,
+      currency: 'INR',
+      receipt,
+      applyLaunchOffer,
+      mode: 'DEMO',
+    });
+
     return NextResponse.json({
       ok: true,
-      mode: keyId ? 'CLIENT_KEY_ONLY' : 'DEMO_CHECKOUT',
+      mode: 'DEMO_CHECKOUT',
       keyId: keyId || 'rzp_test_mi007_placeholder',
       orderId: fallbackOrderId,
-      amountPaise,
+      amountPaise: pricing.amountPaise,
       currency: 'INR',
-      planId,
+      planId: rawPlanId,
       planName: plan.name,
       billingCycle,
       breakdown: {
-        grossInr,
-        discountedBaseInr,
-        gstInr,
-        totalInr,
+        grossInr: pricing.grossInr,
+        discountedBaseInr: pricing.discountedBaseInr,
+        gstInr: pricing.gstInr,
+        totalInr: pricing.totalInr,
       },
     });
   } catch {

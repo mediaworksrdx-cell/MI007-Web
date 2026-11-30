@@ -992,6 +992,30 @@ export function toHeikinAshi(candles: Candle[]): Candle[] {
 // MAIN RENDERER
 // ═══════════════════════════════════════════════════════════════════════════
 
+/** Shared MI-007 SMC preset used identically by both the SMC worker request and canvas renderer. */
+export const MI007_SMC_PRESET: Partial<SmcConfig> = {
+  showBos: true,
+  showChoch: true,
+  showSwings: true,
+  showBullishOb: true,
+  showBearishOb: true,
+  showBullishFvg: true,
+  showBearishFvg: true,
+  showLiquidityLevels: false,
+  showSweeps: true,
+  showMitigatedOb: false,
+  showMitigatedFvg: false,
+  showBreakers: false,
+  showBullishBreakers: false,
+  showBearishBreakers: false,
+  showBullishIfvg: false,
+  showBearishIfvg: false,
+  showEqualHighLow: false,
+};
+
+/** Reusable SmartAnnotationManager instance reset per frame to avoid per-frame allocations. */
+const sharedAnnotationManager = new SmartAnnotationManager(1);
+
 export function renderChart(
   ctx: CanvasRenderingContext2D,
   candles: Candle[],
@@ -1003,6 +1027,14 @@ export function renderChart(
   const W = ctx.canvas.width, H = ctx.canvas.height;
   const RM = CHART_RIGHT_MARGIN * dpr;  // institutional right price axis margin
   const BM = CHART_BOTTOM_MARGIN * dpr; // institutional bottom time axis margin
+
+  const themeColors = getChartThemeColors();
+  const isDark = themeColors.isDark;
+
+  // Always clear canvas with theme background before any early return (prevents stale frames on empty data)
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = themeColors.bg;
+  ctx.fillRect(0, 0, W, H);
 
   // Panel layout
   const panelInds = (options.indicators || []).filter(i => !isOverlay(i.type) && i.enabled);
@@ -1031,14 +1063,6 @@ export function renderChart(
   );
 
   function priceToY(p: number): number { return chartH - ((p - pMin) / pRange * chartH); }
-
-  const themeColors = getChartThemeColors();
-  const isDark = themeColors.isDark;
-
-  // Clear canvas with theme background
-  ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = themeColors.bg;
-  ctx.fillRect(0, 0, W, H);
 
   // Timeframe detection
   const firstMs = candles.length > 0 ? candles[0].openTime : 0;
@@ -1162,8 +1186,11 @@ export function renderChart(
     ? Boolean(options.smcConfig?.enabled)
     : Boolean(options.showSmcOverlay);
   const isSmcActive = standaloneSmcEnabled || mi007WantsSmc;
+  const resolvedSmcData = (options.showMi007 && options.mi007Data?.smc)
+    ? options.mi007Data.smc
+    : options.smcData;
 
-  if (isSmcActive) {
+  if (isSmcActive && resolvedSmcData) {
     const rawSmcCfg = options.smcConfig || DEFAULT_SMC_CONFIG;
     // Only apply automatic defaults when standalone SMC is completely OFF and MI-007's SMC sub-toggle is driving the layer;
     // when standalone SMC is ON (or user has configured toggles), strictly honor every individual toggle in rawSmcCfg!
@@ -1174,39 +1201,15 @@ export function renderChart(
       enabled: true,
       visualizationMode: rawSmcCfg.visualizationMode || 'clean',
       showEqualHighLow: false,
-      ...(useMi007DefaultPreset
-        ? {
-            showBos: true,
-            showChoch: true,
-            showSwings: true,
-            showBullishOb: true,
-            showBearishOb: true,
-            showBullishFvg: true,
-            showBearishFvg: true,
-            showLiquidityLevels: false,
-            showSweeps: true,
-            showMitigatedOb: false,
-            showMitigatedFvg: false,
-            showBreakers: false,
-            showBullishBreakers: false,
-            showBearishBreakers: false,
-            showBullishIfvg: false,
-            showBearishIfvg: false,
-            showEqualHighLow: false,
-          }
-        : {}),
+      ...(useMi007DefaultPreset ? MI007_SMC_PRESET : {}),
     };
-    const sym = (options as any).symbol || 'NIFTY';
-    const tf = options.timeframe || '1H';
-    // Use caller-provided smcData computed with active smcCfg, falling back to fresh calculation with smcCfg
-    const smcData = (options.showMi007 && options.mi007Data?.smc)
-      ? options.mi007Data.smc
-      : (options.smcData || calculateSMC(candles, smcCfg, sym, tf));
+    const smcData = resolvedSmcData;
     const isBullishMaster = smcCfg.showBullishSetups !== false;
     const isBearishMaster = smcCfg.showBearishSetups !== false;
 
-    // Institutional Smart Annotation Collision & Layout Engine
-    const sam = new SmartAnnotationManager(dpr);
+    // Institutional Smart Annotation Collision & Layout Engine (reused across frames)
+    sharedAnnotationManager.reset(dpr);
+    const sam = sharedAnnotationManager;
     const visMode: SmcVisualizationMode = smcCfg.visualizationMode || 'clean';
     const isCleanMode = visMode === 'clean';
     const isAdvancedMode = visMode === 'advanced';
@@ -2390,14 +2393,14 @@ export function renderChart(
               targetPrice2: tp2P,
               riskReward: 2.0,
               status: 'CONFIRMED',
-              lifecycleState: 'ACTIVE',
+              lifecycleState: 'CONFIRMED',
               retestCount: 1,
               description: 'Active SMC Trade Bracket',
               formationTime: candles[anchorIdx]?.openTime ?? lastC.openTime,
               confirmationTime: candles[anchorIdx]?.openTime ?? lastC.openTime,
               qualityScore: 78,
               confluenceTier: 'HIGH',
-              institutionalClass: 'A',
+              institutionalClass: isBullSynth ? 'Bullish Institutional Setup' : 'Bearish Institutional Setup',
               confluenceBreakdown: {
                 htfAlignment: 16,
                 liquidityConfirmation: 12,
@@ -3823,6 +3826,7 @@ export function renderChart(
                 { lvl: 0.618, color: '#06B6D4', label: '61.8%' },
                 { lvl: 0.786, color: '#8B5CF6', label: '78.6%' },
                 { lvl: 1.0,   color: '#EF4444', label: '100.0%' },
+                { lvl: 1.272, color: '#EC4899', label: '127.2%' },
               ];
           const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
           const drawMinX = item.extendLeft ? 0 : minX;
@@ -3846,6 +3850,7 @@ export function renderChart(
             const r = ratioOf(itemFib.lvl);
             const ly = y1 + (y2 - y1) * r;
             const pVal = p1.price + (p2.price - p1.price) * r;
+            if (pVal <= 0) continue;
             ctx.save();
             ctx.strokeStyle = itemFib.color;
             ctx.setLineDash([3 * dpr, 3 * dpr]);
@@ -5587,7 +5592,7 @@ export function renderOverlay(
     // 5. INTERACTIVE ORDER BLOCK MAGNIFYING GLASS & NUMBERS HUD (120 FPS)
     // ═════════════════════════════════════════════════════════════════════════
     interface HoveredOrderBlockInfo {
-      type: 'BULL_OB' | 'BEAR_OB' | 'BULL_BRK' | 'BEAR_BRK' | 'QUANTUM_OB';
+      type: 'BULL_OB' | 'BEAR_OB' | 'BULL_BRK' | 'BEAR_BRK';
       title: string;
       topPrice: number;
       bottomPrice: number;
@@ -5602,10 +5607,10 @@ export function renderOverlay(
 
     let hoveredOB: HoveredOrderBlockInfo | null = null;
 
-    // Check SMC Order Blocks and Breakers
+    // Check SMC Order Blocks and Breakers (skip until worker data is available)
     const smcData = (options.showMi007 && options.mi007Data?.smc)
       ? options.mi007Data.smc
-      : (options.smcData || (options.showSmcOverlay && options.smcConfig ? calculateSMC(candles, options.smcConfig) : null));
+      : (options.smcData ?? null);
     if (smcData) {
       const allBlocks = [...(smcData.orderBlocks || []), ...(smcData.breakers || [])];
       for (const ob of allBlocks) {
@@ -5647,7 +5652,6 @@ export function renderOverlay(
       }
     }
 
-    const isQuantumAiActive = false;
     const isOrderFlowActive = Boolean(
       (options.showOrderFlow || options.orderFlowConfig?.enabled)
     );
@@ -5660,11 +5664,10 @@ export function renderOverlay(
     const shouldShowMagnifier = isMagnifierEnabled && isCursorOnChart;
 
     const isOrderFlowHover = isOrderFlowActive && isCursorOnChart;
-    const isQuantumHover = isQuantumAiActive && isCursorOnChart;
 
     if (shouldShowMagnifier && cy <= chartH) {
-      const lensRadius = (isOrderFlowHover || isQuantumHover) ? Math.round(78 * dpr) : Math.round(65 * dpr);
-      const zoom = (isOrderFlowHover || isQuantumHover) ? 2.5 : 2.25;
+      const lensRadius = isOrderFlowHover ? Math.round(78 * dpr) : Math.round(65 * dpr);
+      const zoom = isOrderFlowHover ? 2.5 : 2.25;
 
       // Position lens centered at cursor (clamped within chart canvas)
       const lensX = Math.max(lensRadius + 4 * dpr, Math.min(chartW - lensRadius - 4 * dpr, cx));
@@ -5855,9 +5858,7 @@ export function renderOverlay(
       ctx.stroke();
 
       // Loupe Badge Tag
-      const zoomPill = isQuantumHover
-        ? '🔍 2.5× QUANTUM AI'
-        : isOrderFlowHover
+      const zoomPill = isOrderFlowHover
           ? '🔍 2.5× ORDER FLOW'
           : '🔍 2.25× LOUPE';
       ctx.font = `bold ${8 * dpr}px "JetBrains Mono", monospace`;

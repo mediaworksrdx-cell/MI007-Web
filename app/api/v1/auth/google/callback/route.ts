@@ -6,6 +6,7 @@ import {
   toPublicUser,
   upsertUser,
 } from '@/lib/auth/serverAuth';
+import { claimServerFreeTrial } from '@/lib/auth/serverSubscriptionStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -100,6 +101,8 @@ export async function GET(req: NextRequest) {
         deskId: `DESK-${crypto.randomInt(100, 1000)}`,
         createdAt: new Date().toISOString(),
       });
+      // Auto-activate 15-day free trial for brand-new Google signups
+      claimServerFreeTrial(record);
     } else if (!record.emailVerified) {
       record = upsertUser({
         ...record,

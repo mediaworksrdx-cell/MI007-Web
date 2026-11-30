@@ -489,9 +489,9 @@ export function ChartContainer({
         });
       }
 
-      // Detect Quantum AI strategy URL query parameters
+      // Detect MI-007 strategy URL query parameter (?module=mi007)
       const moduleParam = sp.get('module');
-      if (moduleParam === 'quantum-ai' && tabParam !== 'smc') {
+      if (moduleParam === 'mi007' && tabParam !== 'smc') {
         setShowMi007(true);
       }
 
@@ -589,10 +589,6 @@ export function ChartContainer({
 
             if (setup.isOrderFlow) {
               setOrderFlowConfig((prev) => ({ ...prev, enabled: true }));
-            }
-
-            if (setup.isQuantumAi) {
-              setShowMi007(true);
             }
           });
         }
@@ -1723,10 +1719,6 @@ export function ChartContainer({
 
     if (setup.isOrderFlow) {
       setOrderFlowConfig((prev) => ({ ...prev, enabled: true }));
-    }
-
-    if (setup.isQuantumAi) {
-      setShowMi007(true);
     }
 
     if (setup.timeframe && ['1m', '5m', '15m', '30m', '1H', '4H', '1D', '1W', '1M'].includes(setup.timeframe)) {

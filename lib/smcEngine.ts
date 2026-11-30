@@ -693,6 +693,50 @@ export function isCandleClosed(c: Candle | undefined, timeframeMs: number = 3_60
   return Number.isFinite(c.openTime) && nowMs >= c.openTime + timeframeMs;
 }
 
+/** Explicit timeframe -> ms, or undefined when the label is not a recognised timeframe. */
+function explicitTimeframeMs(timeframe?: string): number | undefined {
+  const tf = (timeframe || '').trim();
+  if (!/^(1m|3m|5m|15m|30m|1[hH]|4[hH]|1[dD]|1[wW]|1M)$/.test(tf)) return undefined;
+  return timeframeToMs(tf);
+}
+
+/** Per-calculateSMC evaluation context: the base (closed) candle array, its real interval and a single `now`. */
+let _smcEvalCtx: { candles: Candle[]; ivMs: number; nowMs: number } | null = null;
+const _ivMemo = new WeakMap<Candle[], number>();
+
+/** Real bar interval for `candles`: explicit timeframe of the active calculation when it is the base array, else memoised inference. */
+function intervalFor(candles: Candle[]): number {
+  if (_smcEvalCtx && _smcEvalCtx.candles === candles) return _smcEvalCtx.ivMs;
+  let iv = _ivMemo.get(candles);
+  if (iv === undefined) { iv = inferCandleIntervalMs(candles); _ivMemo.set(candles, iv); }
+  return iv;
+}
+function evalNowMs(): number {
+  return _smcEvalCtx ? _smcEvalCtx.nowMs : Date.now();
+}
+/** isCandleClosed with the interval of the containing series and the single evaluation `now`. */
+function isClosedIn(candles: Candle[], c: Candle | undefined): boolean {
+  return isCandleClosed(c, intervalFor(candles), evalNowMs());
+}
+
+/** Returns elements of `arr` whose key <= limit, in original order (sorted index cached per array). */
+const _prefixMemo = new WeakMap<object, Map<string, { keys: number[]; pos: number[] }>>();
+function prefixByKey<T>(arr: T[], tag: string, keyFn: (x: T) => number, limit: number): T[] {
+  let m = _prefixMemo.get(arr);
+  if (!m) { m = new Map(); _prefixMemo.set(arr, m); }
+  let e = m.get(tag);
+  if (!e || e.keys.length !== arr.length) {
+    const pos = arr.map((_, i) => i).sort((a, b) => keyFn(arr[a]) - keyFn(arr[b]) || a - b);
+    e = { keys: pos.map(i => keyFn(arr[i])), pos };
+    m.set(tag, e);
+  }
+  let lo = 0, hi = e.keys.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (e.keys[mid] <= limit) lo = mid + 1; else hi = mid; }
+  if (lo === arr.length) return arr.slice();
+  const sel = e.pos.slice(0, lo).sort((a, b) => a - b);
+  return sel.map(i => arr[i]);
+}
+
 /** SMC-020 / SMC-036: Wilder ATR using true range. */
 export function computeAtrSeries(candles: Candle[], period = 14): number[] {
   const out: number[] = [];
@@ -720,7 +764,7 @@ export function detectSwingPoints(
 ): SmcSwingPoint[] {
   const rawSwings: SmcSwingPoint[] = [];
   if (candles.length < lookback * 2 + 1) return rawSwings;
-  const ivMs = inferCandleIntervalMs(candles);
+  const ivMs = intervalFor(candles);
 
   for (let i = lookback; i < candles.length - lookback; i++) {
     const cur = candles[i];
@@ -749,7 +793,7 @@ export function detectSwingPoints(
 
     const confIdx = i + lookback;
     // SMC-002: the confirming bar must be closed, otherwise the swing can still repaint
-    if (!isCandleClosed(candles[confIdx], ivMs)) continue;
+    if (!isCandleClosed(candles[confIdx], ivMs, evalNowMs())) continue;
     // SMC-007: confirmation is the CLOSE of the right-most lookback bar, not its open
     const confirmationTime = candleCloseTime(candles, confIdx, ivMs);
 
@@ -852,7 +896,7 @@ export function detectStructureBreaks(
       volSmaValues.push(count > 0 ? vSum / count : candles[i].volume);
     }
   }
-  const ivMs = inferCandleIntervalMs(candles);
+  const ivMs = intervalFor(candles);
 
   let trendDirection = 0; // 1 = Bullish, -1 = Bearish
   let activeHighs: SmcSwingPoint[] = [];
@@ -867,7 +911,7 @@ export function detectStructureBreaks(
 
   for (let i = 0; i < candles.length; i++) {
     // SMC-002: never generate structure on a forming candle (only break if the latest candle is forming)
-    if (i === candles.length - 1 && !isCandleClosed(candles[i], ivMs)) break;
+    if (i === candles.length - 1 && !isCandleClosed(candles[i], ivMs, evalNowMs())) break;
     while (swingPtr < orderedSwings.length && swingConfIdx(orderedSwings[swingPtr]) <= i) {
       const sw = orderedSwings[swingPtr];
       if (sw.isHigh) {
@@ -1091,12 +1135,12 @@ export function detectLiquidity(
 
   const activeLevels: SmcLiquidityLevel[] = [];
   let lvlPtr = 0;
-  const ivMs = inferCandleIntervalMs(candles);
+  const ivMs = intervalFor(candles);
 
   for (let i = 0; i < candles.length; i++) {
     const cur = candles[i];
     // SMC-002: never classify a sweep on a forming candle
-    if (!isCandleClosed(cur, ivMs)) break;
+    if (!isCandleClosed(cur, ivMs, evalNowMs())) break;
     while (lvlPtr < levelItems.length && levelItems[lvlPtr].avail < i) {
       activeLevels.push(levelItems[lvlPtr].lvl);
       lvlPtr++;
@@ -1121,7 +1165,7 @@ export function detectLiquidity(
           const upperWick = cur.high - Math.max(cur.open, cur.close);
           const upperWickRatio = upperWick / totalRange;
           const isGenuineSweep = upperWickRatio >= minWickRatio;
-          const rejectionConfirmed = !!next && isCandleClosed(next, ivMs) && next.close < lvl.price;
+          const rejectionConfirmed = !!next && isCandleClosed(next, ivMs, evalNowMs()) && next.close < lvl.price;
           if (isGenuineSweep) {
             lvl.isSwept = true;
             lvl.sweepCandleIndex = i;
@@ -1153,7 +1197,7 @@ export function detectLiquidity(
           const lowerWick = Math.min(cur.open, cur.close) - cur.low;
           const lowerWickRatio = lowerWick / totalRange;
           const isGenuineSweep = lowerWickRatio >= minWickRatio;
-          const rejectionConfirmed = !!next && isCandleClosed(next, ivMs) && next.close > lvl.price;
+          const rejectionConfirmed = !!next && isCandleClosed(next, ivMs, evalNowMs()) && next.close > lvl.price;
           if (isGenuineSweep) {
             lvl.isSwept = true;
             lvl.sweepCandleIndex = i;
@@ -1222,7 +1266,7 @@ export function detectOrderBlocksAndBreakers(
 
   const build = (i: number, isBull: boolean) => {
     const candle = candles[i];
-    if (!candle || !isCandleClosed(candle)) return;
+    if (!candle || !isClosedIn(candles, candle)) return;
 
     // RULE 1: Last opposite candle = OB (Bullish OB must be RED, Bearish OB must be GREEN)
     const isOpposing = isBull ? candle.close < candle.open : candle.close > candle.open;
@@ -1232,7 +1276,7 @@ export function detectOrderBlocksAndBreakers(
     let streak = 0;
     while (i + 1 + streak < candles.length) {
       const ck = candles[i + 1 + streak];
-      if (!ck || !isCandleClosed(ck)) break;
+      if (!ck || !isClosedIn(candles, ck)) break;
       const sameDir = isBull ? ck.close > ck.open : ck.close < ck.open;
       if (!sameDir) break;
       streak++;
@@ -1337,7 +1381,7 @@ export function detectOrderBlocksAndBreakers(
     let inZoneTouch = false;
     for (let k = confirmIdx + 1; k < candles.length; k++) {
       const bar = candles[k];
-      if (!isCandleClosed(bar)) break;
+      if (!isClosedIn(candles, bar)) break;
       // INVALIDATION: Close beyond zone = no trade (converts to Breaker)
       const violated = isBull ? bar.close < ob.bottomPrice : bar.close > ob.topPrice;
       if (violated) {
@@ -1369,7 +1413,7 @@ export function detectOrderBlocksAndBreakers(
         };
         for (let m = k + 1; m < candles.length; m++) {
           const b2 = candles[m];
-          if (!isCandleClosed(b2)) break;
+          if (!isClosedIn(candles, b2)) break;
           // Breaker (now opposite polarity) invalidated by close back through its far side
           const brkInvalid = brk.isBullish ? b2.close < brk.bottomPrice : b2.close > brk.topPrice;
           if (brkInvalid) {
@@ -1484,7 +1528,7 @@ export function detectFairValueGaps(candles: Candle[], minGapThreshold?: number)
     let extreme = support ? Infinity : -Infinity;
     for (let k = fromIdx; k < candles.length; k++) {
       const bar = candles[k];
-      if (!isCandleClosed(bar)) break;
+      if (!isClosedIn(candles, bar)) break;
       const invalid = support ? bar.close < z.bottomPrice : bar.close > z.topPrice;
       if (invalid) {
         z.state = 'INVALIDATED';
@@ -1520,7 +1564,7 @@ export function detectFairValueGaps(candles: Candle[], minGapThreshold?: number)
     const c2 = candles[i - 1];
     const c3 = candles[i];
     // SMC-022: the gap only exists once the third candle has CLOSED
-    if (!isCandleClosed(c3)) break;
+    if (!isClosedIn(candles, c3)) break;
 
     const c2Range = c2.high - c2.low;
     const refAtr = atr[i - 2] || c2Range; // ATR before the displacement bar
@@ -1702,7 +1746,7 @@ export function detectSessionLevels(candles: Candle[]): SmcSessionLevels {
   const sessionGroups: Record<string, Map<string, { high: number; low: number }>> = {
     asian: new Map(), london: new Map(), ny: new Map(),
   };
-  const intervalMs = inferCandleIntervalMs(candles);
+  const intervalMs = intervalFor(candles);
   const isIntraday = intervalMs < 86_400_000;
 
   // PDH/PDL, PWH/PWL, and latest session ranges only depend on recent history (last ~21 days)
@@ -1778,21 +1822,35 @@ export function detectSessionLevels(candles: Candle[]): SmcSessionLevels {
 
 // ── 7.5 Institutional Confluence Engine & Setup Quality Scoring ──────────────
 
-/** Previous-UTC-day high/low as of bar `idx` (point-in-time, no future candles). */
-function prevDayLevelsAt(candles: Candle[], idx: number): { pdh?: number; pdl?: number } {
-  const dayOf = (t: number) => Math.floor(t / 86_400_000);
-  const today = dayOf(candles[idx].openTime);
-  let k = idx;
-  while (k >= 0 && dayOf(candles[k].openTime) === today) k--;
-  if (k < 0) return {};
-  const prevDay = dayOf(candles[k].openTime);
-  let pdh = -Infinity, pdl = Infinity;
-  while (k >= 0 && dayOf(candles[k].openTime) === prevDay) {
-    pdh = Math.max(pdh, candles[k].high);
-    pdl = Math.min(pdl, candles[k].low);
-    k--;
+/** Previous trading-day (symbol-aware via getSmcTradingDayKey) high/low as of bar `idx` (point-in-time). Precomputed per series. */
+const _pdlMemo = new WeakMap<Candle[], Map<string, { pdh: Float64Array; pdl: Float64Array }>>();
+function prevDayLevelsAt(candles: Candle[], idx: number, symbol?: string): { pdh?: number; pdl?: number } {
+  let bySym = _pdlMemo.get(candles);
+  if (!bySym) { bySym = new Map(); _pdlMemo.set(candles, bySym); }
+  const symKey = symbol || '';
+  let tbl = bySym.get(symKey);
+  if (!tbl || tbl.pdh.length !== candles.length) {
+    const n = candles.length;
+    const pdhA = new Float64Array(n).fill(NaN);
+    const pdlA = new Float64Array(n).fill(NaN);
+    let curKey = '';
+    let curH = -Infinity, curL = Infinity;
+    let prevH = NaN, prevL = NaN;
+    for (let i = 0; i < n; i++) {
+      const key = getSmcTradingDayKey(candles[i].openTime, symbol);
+      if (i === 0 || key !== curKey) {
+        if (i > 0) { prevH = curH; prevL = curL; }
+        curKey = key; curH = -Infinity; curL = Infinity;
+      }
+      if (candles[i].high > curH) curH = candles[i].high;
+      if (candles[i].low < curL) curL = candles[i].low;
+      pdhA[i] = prevH; pdlA[i] = prevL;
+    }
+    tbl = { pdh: pdhA, pdl: pdlA };
+    bySym.set(symKey, tbl);
   }
-  return Number.isFinite(pdh) ? { pdh, pdl } : {};
+  const h = tbl.pdh[idx];
+  return Number.isFinite(h) ? { pdh: h, pdl: tbl.pdl[idx] } : {};
 }
 
 /** True if the zone was still active (not mitigated / invalidated) at bar `idx`. */
@@ -1830,6 +1888,7 @@ export function evaluateInstitutionalConfluence(
     hasConfirmedTargetPool?: boolean;
     atrSeries?: number[];
     precomputedMacroSwings?: SmcSwingPoint[];
+    symbol?: string;
   }
 ): {
   qualityScore: number;
@@ -1849,9 +1908,9 @@ export function evaluateInstitutionalConfluence(
   const pitSwings = context.swings.filter(s => (s.confirmationIndex ?? s.index) <= idx);
   const pitBreaks = context.structureBreaks.filter(b => b.candleIndex <= idx);
   const pitSweeps = context.sweeps.filter(sw => sw.candleIndex <= idx);
-  const pitObs = context.orderBlocks.filter(ob => (ob.confirmationIndex ?? ob.startIndex + 1) <= idx && zoneActiveAt(ob, idx));
-  const pitBreakers = context.breakers.filter(b => (b.confirmationIndex ?? b.startIndex) <= idx && zoneActiveAt(b, idx));
-  const pitFvgs = context.fvgs.filter(f => (f.confirmationIndex ?? f.startIndex + 1) <= idx && zoneActiveAt(f, idx));
+  const pitObs = prefixByKey(context.orderBlocks, 'ob', ob => ob.confirmationIndex ?? ob.startIndex + 1, idx).filter(ob => zoneActiveAt(ob, idx));
+  const pitBreakers = prefixByKey(context.breakers, 'brk', b => b.confirmationIndex ?? b.startIndex, idx).filter(b => zoneActiveAt(b, idx));
+  const pitFvgs = prefixByKey(context.fvgs, 'fvg', f => f.confirmationIndex ?? f.startIndex + 1, idx).filter(f => zoneActiveAt(f, idx));
   const pitDealingRange = idx >= candles.length - 1
     ? context.dealingRange
     : detectDealingRange(candles, pitSwings, idx + 1);
@@ -1862,10 +1921,10 @@ export function evaluateInstitutionalConfluence(
   const barTimeAtIdx = candles[idx]?.openTime ?? 0;
   let macroSwings: SmcSwingPoint[];
   if (context.precomputedMacroSwings && context.precomputedMacroSwings.length > 0) {
-    const pitMacro = context.precomputedMacroSwings.filter(ms => (ms.confirmationTime ?? ms.time) <= barTimeAtIdx);
+    const pitMacro = prefixByKey(context.precomputedMacroSwings, 'macro', ms => ms.confirmationTime ?? ms.time, barTimeAtIdx);
     macroSwings = pitMacro.length >= 3 ? pitMacro : pitSwings.filter(s => s.significance === 'MAJOR');
   } else {
-    const macroCandles = aggregateMacroCandles(candles.slice(0, idx + 1), 4);
+    const macroCandles = aggregateMacroCandles(candles.slice(0, idx + 1), 4, intervalFor(candles));
     macroSwings = macroCandles.length >= 12 ? detectSwingPoints(macroCandles, 2, true) : pitSwings.filter(s => s.significance === 'MAJOR');
   }
   const pitHtfBias: 'BULLISH' | 'BEARISH' | 'RANGE' = macroSwings.length >= 3 ? (() => {
@@ -1919,7 +1978,7 @@ export function evaluateInstitutionalConfluence(
       failedFactors.push('Weak Liquidity Sweep');
     }
   } else {
-    const { pdh, pdl } = prevDayLevelsAt(candles, idx);
+    const { pdh, pdl } = prevDayLevelsAt(candles, idx, context.symbol);
     if (isBull && pdl && Math.abs(entry - pdl) / pdl < 0.015) {
       liqScore = 13;
       liqReason = 'Liquidity: Confirmed reaction at Previous Day Low (PDL) pool (+13/15)';
@@ -2154,20 +2213,50 @@ export function evaluateInstitutionalConfluence(
  * Aggregates closed LTF bars into 4x macro bars when an independent HTF dataset
  * was not provided by the caller.
  */
-function aggregateMacroCandles(candles: Candle[], factor = 4): Candle[] {
-  const closed = candles.filter(c => isCandleClosed(c));
+function aggregateMacroCandles(candles: Candle[], factor = 4, intervalMs?: number): Candle[] {
+  const ivMs = intervalMs ?? intervalFor(candles);
+  const nowMs = evalNowMs();
+  const closed = candles.filter(c => isCandleClosed(c, ivMs, nowMs));
+  return bucketCandlesByTime(closed, ivMs, factor, true);
+}
+
+/**
+ * Time-bucketed resampling: bars are grouped by floor(openTime / (ivMs * factor)) so bucket boundaries
+ * never shift when the input window slides. Only the trailing bucket may be incomplete; it is dropped
+ * unless it already holds `factor` bars.
+ */
+export function bucketCandlesByTime(candles: Candle[], ivMs: number, factor: number, markClosed = false): Candle[] {
   const out: Candle[] = [];
-  for (let i = 0; i + factor <= closed.length; i += factor) {
-    const slice = closed.slice(i, i + factor);
-    out.push({
-      openTime: slice[0].openTime,
-      open: slice[0].open,
-      high: Math.max(...slice.map(c => c.high)),
-      low: Math.min(...slice.map(c => c.low)),
-      close: slice[slice.length - 1].close,
-      volume: slice.reduce((s, c) => s + c.volume, 0),
-      isClosed: true,
-    });
+  const f = Math.max(1, Math.floor(factor));
+  const bucketMs = Math.max(1, ivMs) * f;
+  let i = 0;
+  while (i < candles.length) {
+    const b = Math.floor(candles[i].openTime / bucketMs);
+    let j = i;
+    let high = -Infinity, low = Infinity, volume = 0, anyEstimated = false;
+    while (j < candles.length && Math.floor(candles[j].openTime / bucketMs) === b) {
+      const c = candles[j];
+      if (c.high > high) high = c.high;
+      if (c.low < low) low = c.low;
+      if (typeof c.volume === 'number' && Number.isFinite(c.volume) && c.volume > 0) volume += c.volume;
+      if ((c as Candle & { volumeEstimated?: boolean }).volumeEstimated) anyEstimated = true;
+      j++;
+    }
+    const isLast = j >= candles.length;
+    if (!isLast || j - i >= f) {
+      const bar: Candle & { volumeEstimated?: boolean } = {
+        openTime: candles[i].openTime,
+        open: candles[i].open,
+        high,
+        low,
+        close: candles[j - 1].close,
+        volume,
+      };
+      if (markClosed) bar.isClosed = true;
+      if (anyEstimated) bar.volumeEstimated = true;
+      out.push(bar);
+    }
+    i = j;
   }
   return out;
 }
@@ -2249,7 +2338,7 @@ export function computeStructureBias(
     else bearLtfPoints += w;
   }
 
-  const closedCandles = candles.filter(c => isCandleClosed(c));
+  const closedCandles = candles.filter(c => isClosedIn(candles, c));
   const recentCandles = closedCandles.slice(-10);
   if (recentCandles.length >= 4) {
     if (recentCandles[recentCandles.length - 1].close > recentCandles[0].close) bullLtfPoints += 2;
@@ -2490,7 +2579,7 @@ export function detectAll16SmcSetups(
   const atrSeries = computeAtrSeries(candles, 14);
   const fullMacroCandles = aggregateMacroCandles(candles, 4);
   const precomputedMacroSwings = fullMacroCandles.length >= 12 ? detectSwingPoints(fullMacroCandles, 2, true) : [];
-  const intervalMs = inferCandleIntervalMs(candles);
+  const intervalMs = intervalFor(candles);
   // Single-day intraday expiry applies strictly to sub-1H scalping timeframes (< 1H); 1H+ run as multi-day swing setups
   const isIntradaySession = intervalMs > 0 && intervalMs < 3_600_000;
   const latestDayKey = isIntradaySession ? getSmcTradingDayKey(lastCandle.openTime, symbol) : '';
@@ -2504,6 +2593,27 @@ export function detectAll16SmcSetups(
       }
     }
   }
+
+  // Built once (was rebuilt inside makeSetup per call)
+  const swingMap = new Map<number, SmcSwingPoint>();
+  for (const s of swings) swingMap.set(s.index, s);
+  // Breaks bucketed by direction & sorted by candleIndex (stable on original order) for windowed lookup
+  const breaksByDir = (dirBull: boolean) => {
+    const arr = (breaks || []).map((b, pos) => ({ b, pos })).filter(x => x.b.isBullish === dirBull);
+    arr.sort((x, y) => x.b.candleIndex - y.b.candleIndex || x.pos - y.pos);
+    return arr;
+  };
+  const bullBreaksSorted = breaksByDir(true);
+  const bearBreaksSorted = breaksByDir(false);
+  const breaksInWindow = (isBullDir: boolean, lo: number, hi: number): SmcStructureBreak[] => {
+    const arr = isBullDir ? bullBreaksSorted : bearBreaksSorted;
+    let a = 0, z = arr.length;
+    while (a < z) { const m = (a + z) >> 1; if (arr[m].b.candleIndex < lo) a = m + 1; else z = m; }
+    const sel: { b: SmcStructureBreak; pos: number }[] = [];
+    for (let k = a; k < arr.length && arr[k].b.candleIndex <= hi; k++) sel.push(arr[k]);
+    sel.sort((x, y) => x.pos - y.pos);
+    return sel.map(x => x.b);
+  };
 
   // Helper to construct setup with deterministic ID
   const makeSetup = (
@@ -2523,22 +2633,19 @@ export function detectAll16SmcSetups(
 
     // 0. Entry Validation: Trigger entry ONLY after candle-close confirmation
     const sigBar = candles[candleIndex];
-    if (!isCandleClosed(sigBar)) {
+    if (!isClosedIn(candles, sigBar)) {
       statusOverride = 'INVALIDATED';
     }
 
     // 0b. Structure Confirmation & BOS Validation:
     // Require a confirmed BOS/CHoCH where the break candle is closed and body-closed beyond a verified confirmed swing.
     const cleanEntry = roundSmcPrice(entryPrice);
-    const swingMap = new Map<number, SmcSwingPoint>();
-    for (const s of swings) swingMap.set(s.index, s);
-
-    const validBreaks = (breaks || []).filter(b => {
+    const validBreaks = breaksInWindow(isBull, candleIndex - 18, Math.min(candles.length - 1, candleIndex + 8)).filter(b => {
       if (b.isBullish !== isBull) return false;
       if (b.candleIndex > Math.min(candles.length - 1, candleIndex + 8)) return false;
       if (Math.abs(b.candleIndex - candleIndex) > 18) return false;
       const brkBar = candles[b.candleIndex];
-      if (!isCandleClosed(brkBar)) return false;
+      if (!isClosedIn(candles, brkBar)) return false;
       if (b.swingIndex < 0 || b.swingIndex >= b.candleIndex) return false;
       const brokenSw = swingMap.get(b.swingIndex);
       if (brokenSw) {
@@ -2878,7 +2985,7 @@ export function detectAll16SmcSetups(
     if (status !== 'INVALIDATED') {
       for (let k = effectiveConfirmIdx + 1; k < candles.length; k++) {
         const bar = candles[k];
-        if (!isCandleClosed(bar)) break;
+        if (!isClosedIn(candles, bar)) break;
 
         // Every trading day starts fresh on intraday charts: expire yesterday's strategy at the new day boundary
         if (setupType === 'SESSION_LIQUIDITY' && isIntradaySession && setupDayKey && getSmcTradingDayKey(bar.openTime, symbol) !== setupDayKey) {
@@ -3146,6 +3253,7 @@ export function detectAll16SmcSetups(
         hasConfirmedTargetPool: Boolean(structuralTp1),
         atrSeries,
         precomputedMacroSwings,
+        symbol,
       }
     );
 
@@ -3460,7 +3568,7 @@ export function detectAll16SmcSetups(
     const maxLookahead = Math.min(candles.length - 1, sw.candleIndex + 15);
     for (let k = sw.candleIndex + 1; k <= maxLookahead; k++) {
       const bar = candles[k];
-      if (!isCandleClosed(bar)) break;
+      if (!isClosedIn(candles, bar)) break;
       const hasBreak = breaks.some((b) => b.isBullish === isBull && b.candleIndex === k);
       const hasDisplacementClose = isBull ? bar.close > sweepCandle.high : bar.close < sweepCandle.low;
       if (hasBreak || hasDisplacementClose) {
@@ -3557,7 +3665,7 @@ export function detectAll16SmcSetups(
   for (const fvg of activeFvgs) {
     const isBull = fvg.isBullish;
     const impulseBar = candles[fvg.startIndex + 1];
-    if (!impulseBar || !isCandleClosed(impulseBar)) continue;
+    if (!impulseBar || !isClosedIn(candles, impulseBar)) continue;
     const impulseBody = isBull ? (impulseBar.close - impulseBar.open) : (impulseBar.open - impulseBar.close);
     const localAtr = atrSeries[Math.min(fvg.startIndex + 1, atrSeries.length - 1)] || fvg.cePrice * 0.002;
     if (impulseBody < localAtr * 0.6) continue;
@@ -3708,7 +3816,7 @@ export function detectAll16SmcSetups(
     // Bullish: Price tapped Discount OTE zone (deep discount retracement)
     for (let i = startOteScanIdx; i < candles.length; i++) {
       const c = candles[i];
-      if (!isCandleClosed(c)) continue;
+      if (!isClosedIn(candles, c)) continue;
       if (c.low <= dOteMax && c.high >= dOteMin && c.close >= dealingRange.lowPrice) {
         const validation = validateSetupDirectionalConfirmation(
           'BULLISH',
@@ -3749,7 +3857,7 @@ export function detectAll16SmcSetups(
     // Bearish: Price tapped Premium OTE zone (high premium retracement)
     for (let i = startOteScanIdx; i < candles.length; i++) {
       const c = candles[i];
-      if (!isCandleClosed(c)) continue;
+      if (!isClosedIn(candles, c)) continue;
       if (c.high >= pOteMin && c.low <= pOteMax && c.close <= dealingRange.highPrice) {
         const validation = validateSetupDirectionalConfirmation(
           'BEARISH',
@@ -4066,7 +4174,7 @@ export function computeCandlesFingerprint(
   dataVersion?: number,
   config?: Partial<SmcConfig>
 ): string {
-  const tfMs = timeframeToMs(timeframe);
+  const tfMs = explicitTimeframeMs(timeframe) ?? intervalFor(candles);
   const nowMs = Date.now();
   let closedCount = 0;
   let firstClosedOpen = 0;
@@ -4167,7 +4275,23 @@ export function calculateSMC(
   timeframe = '1D',
   dataVersion?: number
 ): SmcAnalysis {
-  if (!isValidVerifiedCandleDataset(candles, timeframeToMs(timeframe))) {
+  const prevCtx = _smcEvalCtx;
+  try {
+    return calculateSMCInner(candles, config, symbol, timeframe, dataVersion);
+  } finally {
+    _smcEvalCtx = prevCtx;
+  }
+}
+
+function calculateSMCInner(
+  candles: Candle[],
+  config: Partial<SmcConfig> | undefined,
+  symbol: string,
+  timeframe: string,
+  dataVersion?: number
+): SmcAnalysis {
+  const tfMs = explicitTimeframeMs(timeframe) ?? inferCandleIntervalMs(candles);
+  if (!isValidVerifiedCandleDataset(candles, tfMs)) {
     const p = candles?.length ? candles[candles.length - 1].close : 0;
     return {
       swings: [],
@@ -4201,10 +4325,10 @@ export function calculateSMC(
   }
 
   // Run SMC engine strictly on closed bars only
-  const tfMs = timeframeToMs(timeframe);
   const nowMs = Date.now();
   const closedCandles = candles.filter(c => isCandleClosed(c, tfMs, nowMs));
   candles = closedCandles;
+  _smcEvalCtx = { candles, ivMs: tfMs, nowMs };
 
   const opt = config?.filters;
   const swingLen: number = (config?.swingLength ?? DEFAULT_SMC_CONFIG.swingLength) ?? 5;
@@ -4226,9 +4350,13 @@ export function calculateSMC(
   const minorSwings = detectSwingPoints(candles, minorLookback, false);
 
   const swings = [...majorSwings];
+  const blockedIdx = new Set<number>();
+  const blockAround = (x: number) => { for (let d = -2; d <= 2; d++) blockedIdx.add(x + d); };
+  for (const s of majorSwings) blockAround(s.index);
   for (const ms of minorSwings) {
-    if (!swings.some(s => Math.abs(s.index - ms.index) <= 2)) {
+    if (!blockedIdx.has(ms.index)) {
       swings.push(ms);
+      blockAround(ms.index);
     }
   }
   swings.sort((a, b) => a.index - b.index);

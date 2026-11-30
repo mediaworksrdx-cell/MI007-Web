@@ -12,12 +12,19 @@ export interface SmcWorkerRequest {
 
 export interface SmcWorkerResponse {
   requestId: number;
-  result: SmcAnalysis;
+  result?: SmcAnalysis;
+  error?: string;
 }
 
 self.onmessage = (e: MessageEvent<SmcWorkerRequest>) => {
   const { requestId, candles, config, symbol, timeframe } = e.data;
-  const result = calculateSMC(candles, config, symbol, timeframe);
-  const response: SmcWorkerResponse = { requestId, result };
-  self.postMessage(response);
+  try {
+    const result = calculateSMC(candles, config, symbol, timeframe);
+    const response: SmcWorkerResponse = { requestId, result };
+    self.postMessage(response);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    const response: SmcWorkerResponse = { requestId, error: message };
+    self.postMessage(response);
+  }
 };

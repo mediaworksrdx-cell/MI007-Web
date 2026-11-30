@@ -4,7 +4,7 @@ import { useRef, useEffect, useCallback, useState, useLayoutEffect, useMemo } fr
 import type { Candle, ChartType, IndicatorType, IndicatorConfig, FnoOverlayLevels, StrategyPayoffOverlay, MagnetReticle, ScaleState } from '@/lib/types';
 import { isOverlay, CHART_RIGHT_MARGIN, CHART_BOTTOM_MARGIN, calculateDynamicPanelHeight } from '@/lib/types';
 import type { DrawingItem, DrawingToolType, DrawingPoint } from '@/lib/drawingTypes';
-import { renderChart, renderOverlay, resolveDrawingPointIndex, computeChartPriceBounds, formatPrice } from '@/lib/chartRenderer';
+import { renderChart, renderOverlay, resolveDrawingPointIndex, computeChartPriceBounds, formatPrice, MI007_SMC_PRESET } from '@/lib/chartRenderer';
 import { DrawingQuickBar } from './DrawingQuickBar';
 import { DrawingSettingsModal } from './DrawingSettingsModal';
 import { DrawingContextMenu } from './DrawingContextMenu';
@@ -399,7 +399,36 @@ export function CandlestickCanvas({
     return () => clearInterval(timer);
   }, [isMarketOpen]);
 
-  useLayoutEffect(() => { setDpr(window.devicePixelRatio || 1); }, []);
+  useLayoutEffect(() => {
+    let mq: MediaQueryList | null = null;
+    const updateDpr = () => {
+      const next = window.devicePixelRatio || 1;
+      setDpr(prev => (prev === next ? prev : next));
+    };
+    const attachMedia = () => {
+      if (mq) {
+        mq.removeEventListener('change', onMediaChange);
+      }
+      if (typeof window.matchMedia === 'function') {
+        mq = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+        mq.addEventListener('change', onMediaChange);
+      }
+    };
+    const onMediaChange = () => {
+      updateDpr();
+      attachMedia();
+    };
+
+    updateDpr();
+    attachMedia();
+    window.addEventListener('resize', updateDpr);
+    return () => {
+      window.removeEventListener('resize', updateDpr);
+      if (mq) {
+        mq.removeEventListener('change', onMediaChange);
+      }
+    };
+  }, []);
 
   useLayoutEffect(() => {
     const el = containerRef.current;
@@ -418,8 +447,8 @@ export function CandlestickCanvas({
   useEffect(() => {
     for (const canvas of [canvasRef.current, overlayCanvasRef.current]) {
       if (!canvas || size.w === 0) continue;
-      canvas.width = size.w * dpr;
-      canvas.height = size.h * dpr;
+      canvas.width = Math.round(size.w * dpr);
+      canvas.height = Math.round(size.h * dpr);
       canvas.style.width = `${size.w}px`;
       canvas.style.height = `${size.h}px`;
     }
@@ -874,7 +903,7 @@ export function CandlestickCanvas({
         const minX = Math.min(p1.x, p2.x), maxX = Math.max(p1.x, p2.x);
         const minY = Math.min(p1.y, p2.y), maxY = Math.max(p1.y, p2.y);
         if (x >= minX - 18 && x <= maxX + 18) {
-          const fibLvls = [0.0, 0.236, 0.382, 0.5, 0.618, 0.786, 1.0, 1.618, 2.618];
+          const fibLvls = [0.0, 0.236, 0.382, 0.5, 0.618, 0.786, 1.0, 1.272, 1.618, 2.618];
           let hitFib = false;
           for (const fl of fibLvls) {
             const ly = p1.y + (p2.y - p1.y) * fl;
@@ -893,7 +922,7 @@ export function CandlestickCanvas({
         const minX = Math.min(p1.x, p2.x);
         const baseRange = p2.rawPrice - p1.rawPrice;
         if (x >= minX - 18) {
-          const extLvls = [0.0, 0.618, 1.0, 1.618, 2.618];
+          const extLvls = [0.0, 0.618, 1.0, 1.272, 1.618, 2.618];
           for (const el of extLvls) {
             const targetP = p3.rawPrice + baseRange * el;
             const ly = chartH * (1 - (targetP - pMin) / pRange);
@@ -1057,24 +1086,51 @@ export function CandlestickCanvas({
   // smcEngine already safely detects and isolates unclosed/forming bars internally.
   const closedCandlesForSmc = cleanCandles;
 
-  const [workerSmcData, setWorkerSmcData] = useState<import('@/lib/smcEngine').SmcAnalysis | null>(null);
+  const [workerSmcState, setWorkerSmcState] = useState<{
+    key: string;
+    data: import('@/lib/smcEngine').SmcAnalysis;
+  } | null>(null);
   const smcWorkerRef = useRef<Worker | null>(null);
   const smcWorkerReqIdRef = useRef<number>(0);
+  const smcWorkerReqKeyRef = useRef<string>('');
+  const symbolRef = useRef(symbol);
+  const effectiveSmcCfgRef = useRef<SmcConfig>(DEFAULT_SMC_CONFIG);
+  const currentSmcKey = `${symbol ?? ''}|${timeframe}|${closedCandlesForSmc.length}`;
 
   useEffect(() => {
     if (typeof Worker === 'undefined') return;
     try {
       const worker = new Worker(new URL('../../lib/smc.worker.ts', import.meta.url));
       smcWorkerRef.current = worker;
-      worker.onmessage = (e: MessageEvent<{ requestId: number; result: import('@/lib/smcEngine').SmcAnalysis }>) => {
-        if (e.data && e.data.requestId === smcWorkerReqIdRef.current) {
-          setWorkerSmcData(e.data.result);
+      worker.onmessage = (
+        e: MessageEvent<{
+          requestId: number;
+          result?: import('@/lib/smcEngine').SmcAnalysis;
+          error?: string;
+        }>
+      ) => {
+        if (!e.data || e.data.requestId !== smcWorkerReqIdRef.current) return;
+        if (e.data.error) {
+          console.warn('[SMC Worker] computation error:', e.data.error);
+          setWorkerSmcState(null);
+          return;
+        }
+        if (e.data.result) {
+          setWorkerSmcState({ key: smcWorkerReqKeyRef.current, data: e.data.result });
         }
       };
       worker.onerror = () => {
         smcWorkerRef.current = null;
-        if (cleanCandlesRef.current) {
-          setWorkerSmcData(calculateSMC(cleanCandlesRef.current, smcConfigRef.current, symbol, timeframe));
+        const candlesSnap = cleanCandlesRef.current;
+        const symSnap = symbolRef.current;
+        const tfSnap = timeframeRef.current;
+        const cfgSnap = effectiveSmcCfgRef.current;
+        if (candlesSnap && candlesSnap.length >= 5) {
+          const fallbackKey = `${symSnap ?? ''}|${tfSnap}|${candlesSnap.length}`;
+          setWorkerSmcState({
+            key: fallbackKey,
+            data: calculateSMC(candlesSnap, cfgSnap, symSnap, tfSnap),
+          });
         }
       };
       return () => {
@@ -1088,33 +1144,28 @@ export function CandlestickCanvas({
 
   useEffect(() => {
     const mi007WantsSmc = Boolean(showMi007 && mi007Config?.showSmc !== false);
-    if (!(smcConfig?.enabled || showSmcOverlay || mi007WantsSmc) || closedCandlesForSmc.length < 5) {
-      setWorkerSmcData(null);
+    const standaloneSmcEnabled = smcConfig !== undefined
+      ? Boolean(smcConfig?.enabled)
+      : Boolean(showSmcOverlay);
+    if (!(standaloneSmcEnabled || mi007WantsSmc) || closedCandlesForSmc.length < 5) {
+      setWorkerSmcState(null);
       return;
     }
-    const effectiveSmcCfg = {
+    const useMi007DefaultPreset = mi007WantsSmc && !standaloneSmcEnabled;
+    const effectiveSmcCfg: SmcConfig = {
       ...DEFAULT_SMC_CONFIG,
       ...(smcConfig || {}),
       enabled: true,
-      visualizationMode: 'analysis' as const,
-      ...(mi007WantsSmc
-        ? {
-            showBos: true,
-            showChoch: true,
-            showSwings: true,
-            showBullishOb: true,
-            showBearishOb: true,
-            showBullishFvg: true,
-            showBearishFvg: true,
-            showLiquidityLevels: true,
-            showSweeps: true,
-            showMitigatedOb: true,
-            showMitigatedFvg: true,
-            showBreakers: true,
-          }
-        : {}),
+      visualizationMode: (smcConfig?.visualizationMode || 'analysis') as SmcConfig['visualizationMode'],
+      showEqualHighLow: false,
+      ...(useMi007DefaultPreset ? MI007_SMC_PRESET : {}),
     };
+    effectiveSmcCfgRef.current = effectiveSmcCfg;
+    const reqKey = `${symbol ?? ''}|${timeframe}|${closedCandlesForSmc.length}`;
+    smcWorkerReqKeyRef.current = reqKey;
     const reqId = ++smcWorkerReqIdRef.current;
+    // Clear stale SMC data immediately if symbol/timeframe/candle-count changed
+    setWorkerSmcState(prev => (prev && prev.key === reqKey ? prev : null));
     if (smcWorkerRef.current) {
       smcWorkerRef.current.postMessage({
         requestId: reqId,
@@ -1124,11 +1175,16 @@ export function CandlestickCanvas({
         timeframe,
       });
     } else {
-      setWorkerSmcData(calculateSMC(closedCandlesForSmc, effectiveSmcCfg, symbol, timeframe));
+      setWorkerSmcState({
+        key: reqKey,
+        data: calculateSMC(closedCandlesForSmc, effectiveSmcCfg, symbol, timeframe),
+      });
     }
   }, [closedCandlesForSmc, smcConfig, showSmcOverlay, showMi007, mi007Config?.showSmc, symbol, timeframe]);
 
-  const memoizedSmcData = workerSmcData;
+  const memoizedSmcData = workerSmcState && workerSmcState.key === currentSmcKey
+    ? workerSmcState.data
+    : null;
   const trendFiboData = useMemo(() => {
     if (!showTrendFibo || cleanCandles.length < 10) return null;
     if (mi007Data?.trendFibo) return mi007Data.trendFibo;
@@ -1153,6 +1209,7 @@ export function CandlestickCanvas({
     indicatorsRef.current = indicators;
     indicatorResultsRef.current = indicatorResults;
     currentPriceOverrideRef.current = currentPriceOverride;
+    symbolRef.current = symbol;
     timeframeRef.current = timeframe;
     cursorModeRef.current = cursorMode;
     showMagnifierRef.current = showMagnifier;
@@ -1369,14 +1426,19 @@ export function CandlestickCanvas({
     });
   }, [renderOverlayNow]);
 
-  // 15-second pulsing animation loop for target beacon
+  // 15-second pulsing animation loop for target beacon (throttled to ~30fps)
   useEffect(() => {
     if (targetBeaconIndex === null) return;
     let animId: number;
-    const startTime = Date.now();
-    const loop = () => {
-      requestOverlayRender();
-      if (Date.now() - startTime < 15000) {
+    const startTime = performance.now();
+    let lastRenderTime = 0;
+    const FRAME_INTERVAL_MS = 33; // ~30fps
+    const loop = (now: number) => {
+      if (now - lastRenderTime >= FRAME_INTERVAL_MS) {
+        lastRenderTime = now;
+        requestOverlayRender();
+      }
+      if (now - startTime < 15000) {
         animId = requestAnimationFrame(loop);
       }
     };
@@ -1384,10 +1446,44 @@ export function CandlestickCanvas({
     return () => cancelAnimationFrame(animId);
   }, [targetBeaconIndex, requestOverlayRender]);
 
-  // Keep overlay canvas synchronized whenever React props or states change
+  // Keep overlay canvas synchronized whenever relevant overlay props or state change
   useEffect(() => {
     requestOverlayRender();
-  });
+  }, [
+    requestOverlayRender,
+    cleanCandles,
+    chartType,
+    showVolume,
+    showVolumePanel,
+    showSmcOverlay,
+    smcConfig,
+    memoizedSmcData,
+    showOrderFlow,
+    orderFlowConfig,
+    orderFlowData,
+    showVolumeProfile,
+    indicators,
+    indicatorResults,
+    currentPriceOverride,
+    timeframe,
+    cursorMode,
+    showMagnifier,
+    showMi007,
+    mi007Config,
+    mi007Data,
+    drawings,
+    drawingInProgress,
+    selectedDrawingId,
+    isAllDrawingsHidden,
+    priceScaleRatio,
+    priceOffset,
+    startIdx,
+    endIdx,
+    dpr,
+    size,
+    targetBeaconIndex,
+    theme,
+  ]);
 
   // ── LAYER 1: Background Canvas Render (Candles, Indicators, SMC, Volumes) ──
   useEffect(() => {
@@ -1417,33 +1513,24 @@ export function CandlestickCanvas({
         }
         resolvedSmcSetup = { ...targetSmcSetup, candleIndex: cIdx };
       }
+      const mi007WantsSmc = Boolean(showMi007 && mi007Config?.showSmc !== false);
+      const standaloneSmcEnabled = smcConfig !== undefined
+        ? Boolean(smcConfig?.enabled)
+        : Boolean(showSmcOverlay);
+      const useMi007DefaultPreset = mi007WantsSmc && !standaloneSmcEnabled;
       renderChart(
         ctx,
         cleanCandles,
         {
           chartType, showVolume, showVolumePanel,
-          showSmcOverlay: (smcConfig ? smcConfig.enabled : showSmcOverlay) || Boolean(showMi007 && mi007Config?.showSmc !== false),
+          showSmcOverlay: standaloneSmcEnabled || mi007WantsSmc,
           smcConfig: {
             ...DEFAULT_SMC_CONFIG,
             ...(smcConfig || {}),
-            enabled: (smcConfig ? smcConfig.enabled : showSmcOverlay) || Boolean(showMi007 && mi007Config?.showSmc !== false),
-            visualizationMode: 'analysis' as const,
-            ...(Boolean(showMi007 && mi007Config?.showSmc !== false)
-              ? {
-                  showBos: true,
-                  showChoch: true,
-                  showSwings: true,
-                  showBullishOb: true,
-                  showBearishOb: true,
-                  showBullishFvg: true,
-                  showBearishFvg: true,
-                  showLiquidityLevels: true,
-                  showSweeps: true,
-                  showMitigatedOb: true,
-                  showMitigatedFvg: true,
-                  showBreakers: true,
-                }
-              : {}),
+            enabled: standaloneSmcEnabled || mi007WantsSmc,
+            visualizationMode: (smcConfig?.visualizationMode || 'analysis') as SmcConfig['visualizationMode'],
+            showEqualHighLow: false,
+            ...(useMi007DefaultPreset ? MI007_SMC_PRESET : {}),
           },
           smcData: memoizedSmcData || undefined,
           targetSetupId: targetSetupIdRef.current || targetSetupId,
@@ -1856,7 +1943,8 @@ export function CandlestickCanvas({
     );
     const priceToY = (p: number) => chartH - ((p - pMin) / pRange * chartH);
 
-    const smc = memoizedSmcData || calculateSMC(cleanCandles, smcConfig, symbol, timeframe);
+    const smc = memoizedSmcData;
+    if (!smc) return null;
     const isBullishMaster = smcConfig?.showBullishSetups !== false;
     const isBearishMaster = smcConfig?.showBearishSetups !== false;
 
