@@ -1,9 +1,38 @@
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { enforceApiSubscription } from '@/lib/auth/serverSubscriptionStore';
 
 const GCP_TRADE_ENGINE_URL = (process.env.TRADE_ENGINE_URL || 'https://synthetixanalytics.com').replace(/\/$/, '');
 
 export const dynamic = 'force-dynamic';
+
+// Simple per-IP sliding window rate limiter for proxy GET requests (120 req/min)
+const RATE_WINDOW_MS = 60_000;
+const RATE_MAX_REQ = 120;
+const ipBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function isRateLimited(req: NextRequest): boolean {
+  const ip =
+    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    req.headers.get('x-real-ip')?.trim() ||
+    'unknown';
+  const now = Date.now();
+  const bucket = ipBuckets.get(ip);
+  if (!bucket || now >= bucket.resetAt) {
+    ipBuckets.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    if (ipBuckets.size > 5000) {
+      for (const [k, v] of ipBuckets) {
+        if (now >= v.resetAt) ipBuckets.delete(k);
+      }
+    }
+    return false;
+  }
+  bucket.count += 1;
+  return bucket.count > RATE_MAX_REQ;
+}
+
+const PAID_GET_PREFIXES = ['fno/', 'historical/kite/'];
+const PAID_GET_EXACT = new Set(['crypto/scan']);
 
 // Strict allowlist of safe read-only Trade Engine endpoints (prevents arbitrary proxy / path traversal)
 const ALLOWED_GET_EXACT = new Set([
@@ -41,24 +70,42 @@ function sanitizeAndValidatePath(segments: string[]): string | null {
 }
 
 function isAuthorizedAdmin(request: NextRequest): boolean {
-  const adminSecret = process.env.ADMIN_SECRET || process.env.TRADE_ENGINE_SECRET;
+  const adminSecret = (process.env.ADMIN_SECRET || process.env.TRADE_ENGINE_SECRET || '').trim();
   if (!adminSecret) return false;
-  const provided =
+  const provided = (
     request.headers.get('x-mi007-admin-secret') ||
     request.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ||
-    '';
-  if (provided.length !== adminSecret.length) return false;
-  return crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(adminSecret));
+    ''
+  ).trim();
+  const providedBuf = Buffer.from(provided, 'utf8');
+  const expectedBuf = Buffer.from(adminSecret, 'utf8');
+  if (providedBuf.length !== expectedBuf.length) return false;
+  return crypto.timingSafeEqual(providedBuf, expectedBuf);
 }
 
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> }
 ) {
+  if (isRateLimited(request)) {
+    return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+  }
+
   const { path } = await context.params;
   const safePath = sanitizeAndValidatePath(path);
   if (!safePath) {
     return NextResponse.json({ error: 'Endpoint not allowed' }, { status: 403 });
+  }
+
+  if (
+    PAID_GET_EXACT.has(safePath) ||
+    PAID_GET_PREFIXES.some((prefix) => safePath.startsWith(prefix))
+  ) {
+    const denied = enforceApiSubscription(request, {
+      minTier: 'TRIAL',
+      featureLabel: `Trade Engine (${safePath})`,
+    });
+    if (denied) return denied;
   }
 
   const targetUrl = `${GCP_TRADE_ENGINE_URL}/${safePath}${request.nextUrl.search}`;

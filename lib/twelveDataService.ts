@@ -1,20 +1,28 @@
 import { Candle } from './types';
 import { isSymbolMarketOpen } from './marketHours';
 
-// Twelve Data API Keys (Primary & Fallback)
-const TWELVE_DATA_KEYS = [
-  process.env.TWELVE_DATA_API_KEY || '3925d32210e845e087ea7b75b1b7720b',
-  process.env.TWELVE_DATA_BACKUP_KEY || '3c6252df98714218a5e24b09be3c6ad4',
-];
+// Twelve Data API Keys loaded strictly from environment variables (never hardcoded in source)
+function getConfiguredTwelveDataKeys(): string[] {
+  return [
+    process.env.TWELVE_DATA_API_KEY,
+    process.env.TWELVE_DATA_BACKUP_KEY,
+  ]
+    .map((k) => (k || '').trim())
+    .filter((k) => k.length > 0);
+}
 
 let activeKeyIndex = 0;
 
 function getActiveApiKey(): string {
-  return TWELVE_DATA_KEYS[activeKeyIndex % TWELVE_DATA_KEYS.length];
+  const keys = getConfiguredTwelveDataKeys();
+  if (keys.length === 0) return '';
+  return keys[activeKeyIndex % keys.length];
 }
 
 function rotateApiKey() {
-  activeKeyIndex = (activeKeyIndex + 1) % TWELVE_DATA_KEYS.length;
+  const keys = getConfiguredTwelveDataKeys();
+  if (keys.length <= 1) return;
+  activeKeyIndex = (activeKeyIndex + 1) % keys.length;
 }
 
 // Map cash indices to liquid ETF tickers supported on Twelve Data free plan
@@ -177,7 +185,10 @@ export async function fetchTwelveDataQuote(rawSymbol: string): Promise<{
 
   try {
     const apiKey = getActiveApiKey();
-    const url = `https://api.twelvedata.com/quote?symbol=${encodeURIComponent(queryTicker)}&apikey=${apiKey}`;
+    if (!apiKey) {
+      return getFallbackQuote(rawSymbol, symClean);
+    }
+    const url = `https://api.twelvedata.com/quote?symbol=${encodeURIComponent(queryTicker)}&apikey=${encodeURIComponent(apiKey)}`;
 
     const res = await fetch(url, {
       cache: 'no-store',
@@ -264,7 +275,10 @@ export async function fetchTwelveDataCandles(
 
   try {
     const apiKey = getActiveApiKey();
-    const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(queryTicker)}&interval=${interval}&outputsize=${outputSize}&apikey=${apiKey}&timezone=UTC`;
+    if (!apiKey) {
+      return [];
+    }
+    const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(queryTicker)}&interval=${interval}&outputsize=${outputSize}&apikey=${encodeURIComponent(apiKey)}&timezone=UTC`;
 
     const res = await fetch(url, {
       cache: 'no-store',

@@ -294,37 +294,39 @@ export async function GET() {
   // DOMAIN 4: US STOCKS & INDICES -> TWELVE DATA (With Spot Benchmark Scale)
   // ══════════════════════════════════════════════════════════════════════════
   fetchPromises.push((async () => {
-    // 1. Twelve Data Batch Query for 7 US Strategic Stocks (Single API credit)
+    // 1. Twelve Data Batch Query for 7 US Strategic Stocks (only when TWELVE_DATA_API_KEY is configured; otherwise falls back to Yahoo Finance)
     const missingStocks = new Set(US_STOCKS);
     try {
-      const apiKey = process.env.TWELVE_DATA_API_KEY || '3925d32210e845e087ea7b75b1b7720b';
-      const symbolsBatch = US_STOCKS.join(',');
-      const res = await fetch(`https://api.twelvedata.com/quote?symbol=${encodeURIComponent(symbolsBatch)}&apikey=${apiKey}`, {
-        cache: 'no-store',
-        signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(3000) : undefined,
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data && typeof data === 'object') {
-          US_STOCKS.forEach((sym, idx) => {
-            const item = data[sym];
-            if (item && item.close) {
-              const price = parseFloat(item.close);
-              const change = parseFloat(item.change || '0');
-              const changePct = parseFloat(item.percent_change || '0');
-              if (!isNaN(price) && price > 0) {
-                pricesMap.set(sym, {
-                  instrumentToken: 600000 + idx,
-                  symbol: sym,
-                  ltp: +price.toFixed(2),
-                  change: !isNaN(change) ? +change.toFixed(2) : 0,
-                  changePercent: !isNaN(changePct) ? +changePct.toFixed(2) : 0,
-                  timestamp: item.timestamp ? item.timestamp * 1000 : now,
-                });
-                missingStocks.delete(sym);
+      const apiKey = (process.env.TWELVE_DATA_API_KEY || '').trim();
+      if (apiKey) {
+        const symbolsBatch = US_STOCKS.join(',');
+        const res = await fetch(`https://api.twelvedata.com/quote?symbol=${encodeURIComponent(symbolsBatch)}&apikey=${encodeURIComponent(apiKey)}`, {
+          cache: 'no-store',
+          signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(3000) : undefined,
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && typeof data === 'object') {
+            US_STOCKS.forEach((sym, idx) => {
+              const item = data[sym];
+              if (item && item.close) {
+                const price = parseFloat(item.close);
+                const change = parseFloat(item.change || '0');
+                const changePct = parseFloat(item.percent_change || '0');
+                if (!isNaN(price) && price > 0) {
+                  pricesMap.set(sym, {
+                    instrumentToken: 600000 + idx,
+                    symbol: sym,
+                    ltp: +price.toFixed(2),
+                    change: !isNaN(change) ? +change.toFixed(2) : 0,
+                    changePercent: !isNaN(changePct) ? +changePct.toFixed(2) : 0,
+                    timestamp: item.timestamp ? item.timestamp * 1000 : now,
+                  });
+                  missingStocks.delete(sym);
+                }
               }
-            }
-          });
+            });
+          }
         }
       }
     } catch (_err) {}
