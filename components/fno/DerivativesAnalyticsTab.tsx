@@ -928,13 +928,13 @@ export function DerivativesAnalyticsTab({
                 <div className="p-2.5 rounded-xl bg-[var(--theme-card-surface)] border border-rose-500/30">
                   <span className="text-[10px] text-rose-400 font-bold block uppercase">Call Ceiling Wall</span>
                   <span className="text-base font-black text-[var(--theme-card-text)]">
-                    {curr}{pcrData.callWallStrike.toLocaleString(loc)}
+                    {pcrData.callWallStrike != null ? `${curr}${pcrData.callWallStrike.toLocaleString(loc)}` : '—'}
                   </span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-[var(--theme-card-surface)] border border-emerald-500/30">
                   <span className="text-[10px] text-emerald-400 font-bold block uppercase">Put Floor Wall</span>
                   <span className="text-base font-black text-[var(--theme-card-text)]">
-                    {curr}{pcrData.putWallStrike.toLocaleString(loc)}
+                    {pcrData.putWallStrike != null ? `${curr}${pcrData.putWallStrike.toLocaleString(loc)}` : '—'}
                   </span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-[var(--theme-card-surface)] border border-[var(--theme-card-border)]">

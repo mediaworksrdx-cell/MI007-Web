@@ -991,6 +991,13 @@ export function getAutoExpiriesForInstrument(
   };
 }
 
+// Hydrate every curated instrument in SUPPORTED_FNO_INSTRUMENTS with live dynamic expiries
+for (const inst of SUPPORTED_FNO_INSTRUMENTS) {
+  const autoExp = getAutoExpiriesForInstrument(inst.symbol, inst.market);
+  inst.expiries = autoExp.expiries;
+  inst.currentExpiry = autoExp.currentExpiry;
+}
+
 /** Convert a Zerodha catalog stock into an institutional FnoInstrument */
 export function convertZerodhaToFnoInstrument(
   item: ZerodhaStockItem,
