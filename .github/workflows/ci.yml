@@ -24,3 +24,9 @@ jobs:
 
       - name: Run MI-007 & SMC Regression Suite
         run: npm run test:mi007
+
+      - name: Run F&O Audit Regression Suite (F1-F13)
+        run: npm run test:fno
+
+      - name: Security Dependency Audit (Advisory)
+        run: npm audit --audit-level=high || true
