@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
             planId: rawPlanId,
             planName: plan.name,
             billingCycle,
-            launchOffer15Pct: String(applyLaunchOffer),
+            launchOffer10Pct: String(applyLaunchOffer),
           },
         }),
       });
