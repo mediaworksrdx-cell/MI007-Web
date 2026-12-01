@@ -380,11 +380,11 @@ export function FnoHeader({
                   <span className="text-[8.5px] font-black px-1 py-0.2 rounded bg-amber-500/20 text-amber-400">
                     {isIndex ? 'WK' : 'NEAR'}
                   </span>
-                  <span className={`font-black ${wkData.pcr >= 1.2 ? 'text-emerald-400' : wkData.pcr <= 0.8 ? 'text-rose-400' : 'text-amber-400'}`}>
-                    {wkData.pcr.toFixed(2)}
+                  <span className={`font-black ${wkData.pcr == null ? 'text-slate-400' : wkData.pcr >= 1.2 ? 'text-emerald-400' : wkData.pcr <= 0.8 ? 'text-rose-400' : 'text-amber-400'}`}>
+                    {wkData.pcr != null ? wkData.pcr.toFixed(2) : '—'}
                   </span>
                   <span className="text-[7.5px] font-bold px-1 rounded bg-[var(--theme-card-subsurface)]">
-                    {wkData.pcr >= 1.2 ? 'BULL' : wkData.pcr <= 0.8 ? 'BEAR' : 'NEUT'}
+                    {wkData.pcr == null ? '—' : wkData.pcr >= 1.2 ? 'BULL' : wkData.pcr <= 0.8 ? 'BEAR' : 'NEUT'}
                   </span>
                 </div>
                 <span className="text-[8.5px]">
@@ -406,11 +406,11 @@ export function FnoHeader({
                   <span className="text-[8.5px] font-black px-1 py-0.2 rounded bg-indigo-500/20 text-indigo-400">
                     {isIndex ? 'MO' : 'NEXT'}
                   </span>
-                  <span className={`font-black ${moData.pcr >= 1.2 ? 'text-emerald-400' : moData.pcr <= 0.8 ? 'text-rose-400' : 'text-amber-400'}`}>
-                    {moData.pcr.toFixed(2)}
+                  <span className={`font-black ${moData.pcr == null ? 'text-slate-400' : moData.pcr >= 1.2 ? 'text-emerald-400' : moData.pcr <= 0.8 ? 'text-rose-400' : 'text-amber-400'}`}>
+                    {moData.pcr != null ? moData.pcr.toFixed(2) : '—'}
                   </span>
                   <span className="text-[7.5px] font-bold px-1 rounded bg-[var(--theme-card-subsurface)]">
-                    {moData.pcr >= 1.2 ? 'BULL' : moData.pcr <= 0.8 ? 'BEAR' : 'NEUT'}
+                    {moData.pcr == null ? '—' : moData.pcr >= 1.2 ? 'BULL' : moData.pcr <= 0.8 ? 'BEAR' : 'NEUT'}
                   </span>
                 </div>
                 <span className="text-[8.5px]">
@@ -423,25 +423,29 @@ export function FnoHeader({
               <div className="mono text-[16px] font-black mt-0.5 flex items-center gap-1.5">
                 <span
                   className={
-                    chainData.pcr >= 1.2
+                    chainData.pcr == null
+                      ? 'text-slate-400'
+                      : chainData.pcr >= 1.2
                       ? 'text-emerald-400'
                       : chainData.pcr <= 0.8
                       ? 'text-rose-400'
                       : 'text-amber-400'
                   }
                 >
-                  {chainData.pcr.toFixed(2)}
+                  {chainData.pcr != null ? chainData.pcr.toFixed(2) : '—'}
                 </span>
                 <span
                   className={`text-[9px] font-extrabold px-1.5 py-0.2 rounded border ${
-                    chainData.pcr >= 1.2
+                    chainData.pcr == null
+                      ? 'bg-slate-500/10 text-slate-400 border-slate-500/30'
+                      : chainData.pcr >= 1.2
                       ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
                       : chainData.pcr <= 0.8
                       ? 'bg-rose-500/10 text-rose-400 border-rose-500/30'
                       : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
                   }`}
                 >
-                  {chainData.pcr >= 1.2 ? 'BULLISH' : chainData.pcr <= 0.8 ? 'BEARISH' : 'NEUTRAL'}
+                  {chainData.pcr == null ? '—' : chainData.pcr >= 1.2 ? 'BULLISH' : chainData.pcr <= 0.8 ? 'BEARISH' : 'NEUTRAL'}
                 </span>
               </div>
               <div className="text-[9.5px] mono text-[var(--theme-card-subtitle)] mt-0.5">
@@ -472,11 +476,11 @@ export function FnoHeader({
                 <div className="flex items-center gap-1">
                   <span className="text-[8.5px] font-black px-1 py-0.2 rounded bg-amber-500/20 text-amber-400">WK</span>
                   <span className="font-black text-amber-400">
-                    {curr}{wkData.maxPain.toLocaleString(loc)}
+                    {wkData.maxPain != null ? `${curr}${wkData.maxPain.toLocaleString(loc)}` : '—'}
                   </span>
                 </div>
                 <span className="text-[8.5px]">
-                  {wkData.maxPain - displaySpot >= 0 ? '+' : ''}{(wkData.maxPain - displaySpot).toFixed(1)} pts
+                  {wkData.maxPain != null ? `${wkData.maxPain - displaySpot >= 0 ? '+' : ''}${(wkData.maxPain - displaySpot).toFixed(1)} pts` : '—'}
                 </span>
               </div>
 
@@ -493,22 +497,23 @@ export function FnoHeader({
                 <div className="flex items-center gap-1">
                   <span className="text-[8.5px] font-black px-1 py-0.2 rounded bg-indigo-500/20 text-indigo-400">MO</span>
                   <span className="font-black text-indigo-400">
-                    {curr}{moData.maxPain.toLocaleString(loc)}
+                    {moData.maxPain != null ? `${curr}${moData.maxPain.toLocaleString(loc)}` : '—'}
                   </span>
                 </div>
                 <span className="text-[8.5px]">
-                  {moData.maxPain - displaySpot >= 0 ? '+' : ''}{(moData.maxPain - displaySpot).toFixed(1)} pts
+                  {moData.maxPain != null ? `${moData.maxPain - displaySpot >= 0 ? '+' : ''}${(moData.maxPain - displaySpot).toFixed(1)} pts` : '—'}
                 </span>
               </div>
             </div>
           ) : (
             <>
               <div className="mono text-[16px] font-black text-amber-400 mt-0.5">
-                {curr}{chainData.maxPain.toLocaleString(loc)}
+                {chainData.maxPain != null ? `${curr}${chainData.maxPain.toLocaleString(loc)}` : '—'}
               </div>
               <div className="text-[9.5px] mono text-[var(--theme-card-subtitle)] mt-0.5">
-                Diff: {chainData.maxPain - displaySpot >= 0 ? '+' : ''}
-                {(chainData.maxPain - displaySpot).toFixed(1)} pts
+                {chainData.maxPain != null
+                  ? `Diff: ${chainData.maxPain - displaySpot >= 0 ? '+' : ''}${(chainData.maxPain - displaySpot).toFixed(1)} pts`
+                  : 'Diff: —'}
               </div>
             </>
           )}
@@ -533,8 +538,8 @@ export function FnoHeader({
                 title={`Weekly (${wkExp}) Magnets`}
               >
                 <span className="text-[8.5px] font-black px-1 py-0.2 rounded bg-amber-500/20 text-amber-400">WK</span>
-                <span className="text-rose-400">R: {curr}{wkData.highestCallOIStrike.toLocaleString(loc)}</span>
-                <span className="text-emerald-400">S: {curr}{wkData.highestPutOIStrike.toLocaleString(loc)}</span>
+                <span className="text-rose-400">R: {wkData.highestCallOIStrike != null ? `${curr}${wkData.highestCallOIStrike.toLocaleString(loc)}` : '—'}</span>
+                <span className="text-emerald-400">S: {wkData.highestPutOIStrike != null ? `${curr}${wkData.highestPutOIStrike.toLocaleString(loc)}` : '—'}</span>
               </div>
 
               {/* Monthly Magnets */}
@@ -548,17 +553,17 @@ export function FnoHeader({
                 title={`Monthly (${moExp}) Magnets`}
               >
                 <span className="text-[8.5px] font-black px-1 py-0.2 rounded bg-indigo-500/20 text-indigo-400">MO</span>
-                <span className="text-rose-400">R: {curr}{moData.highestCallOIStrike.toLocaleString(loc)}</span>
-                <span className="text-emerald-400">S: {curr}{moData.highestPutOIStrike.toLocaleString(loc)}</span>
+                <span className="text-rose-400">R: {moData.highestCallOIStrike != null ? `${curr}${moData.highestCallOIStrike.toLocaleString(loc)}` : '—'}</span>
+                <span className="text-emerald-400">S: {moData.highestPutOIStrike != null ? `${curr}${moData.highestPutOIStrike.toLocaleString(loc)}` : '—'}</span>
               </div>
             </div>
           ) : (
             <>
               <div className="text-[11px] mono font-bold flex items-center justify-between mt-1">
-                <span className="text-rose-400">RES: {curr}{chainData.highestCallOIStrike.toLocaleString(loc)}</span>
+                <span className="text-rose-400">RES: {chainData.highestCallOIStrike != null ? `${curr}${chainData.highestCallOIStrike.toLocaleString(loc)}` : '—'}</span>
               </div>
               <div className="text-[11px] mono font-bold flex items-center justify-between mt-0.5">
-                <span className="text-emerald-400">SUP: {curr}{chainData.highestPutOIStrike.toLocaleString(loc)}</span>
+                <span className="text-emerald-400">SUP: {chainData.highestPutOIStrike != null ? `${curr}${chainData.highestPutOIStrike.toLocaleString(loc)}` : '—'}</span>
               </div>
             </>
           )}

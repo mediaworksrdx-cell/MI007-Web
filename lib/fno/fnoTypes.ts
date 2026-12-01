@@ -108,10 +108,11 @@ export interface OptionChainData {
   totalPutOI: number;
   totalCallVolume: number;
   totalPutVolume: number;
-  pcr: number;
-  maxPain: number;
-  highestCallOIStrike: number;
-  highestPutOIStrike: number;
+  pcr: number | null;
+  maxPain: number | null;
+  highestCallOIStrike: number | null;
+  highestPutOIStrike: number | null;
+  isExpired?: boolean;
   timestamp: string;
   daysToExpiry?: number;
   provenance?: DataProvenance;
@@ -127,12 +128,16 @@ export interface FutureContract {
   volume: number;
   basis: number;
   vwap: number;
+  daysToExpiry?: number;
+  annualizedCarryPct?: number;
+  isTheoretical?: boolean;
 }
 
 export interface FuturesTermStructure {
   underlyingSymbol: string;
   spotPrice: number;
   contracts: FutureContract[];
+  isTheoretical?: boolean;
 }
 
 export interface BuildupRecord {

@@ -30,7 +30,7 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     name: 'NIFTY 50 Index',
     exchange: 'NSE',
     market: 'INDIA',
-    lotSize: 75,
+    lotSize: 65,
     tickSize: 0.05,
     strikeStep: 50,
     spotPrice: 25387.40,
@@ -60,7 +60,7 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     name: 'NIFTY Financial Services',
     exchange: 'NSE',
     market: 'INDIA',
-    lotSize: 65,
+    lotSize: 60,
     tickSize: 0.05,
     strikeStep: 50,
     spotPrice: 28195.00,
@@ -766,31 +766,79 @@ function getDeterministicDailyChange(
 
 const MONTH_NAMES_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'] as const;
 
-/**
- * Calculates the monthly expiry date for a given year and month (last Thursday of the month).
- */
-export function calculateNSEMonthlyExpiryDate(year: number, month: number, targetDayOfWeek: number = 4): string {
-  const lastDay = new Date(year, month + 1, 0).getDate();
-  for (let d = lastDay; d >= 1; d--) {
-    const dt = new Date(year, month, d);
-    if (dt.getDay() === targetDayOfWeek) {
-      return `${String(d).padStart(2, '0')} ${MONTH_NAMES_SHORT[month]} ${year}`;
+// Major NSE/BSE trading holidays (YYYY-MM-DD, IST). If an expiry falls on a holiday, shift back 1 trading day.
+const INDIA_MARKET_HOLIDAYS = new Set<string>([
+  '2026-01-26', '2026-03-03', '2026-03-26', '2026-03-31', '2026-04-03', '2026-04-14',
+  '2026-05-01', '2026-05-28', '2026-06-26', '2026-09-14', '2026-10-02', '2026-10-20',
+  '2026-11-10', '2026-11-24', '2026-12-25',
+  '2027-01-26', '2027-03-22', '2027-03-26', '2027-04-14', '2027-05-01', '2027-10-02', '2027-12-25',
+]);
+
+function getIstParts(refDate: Date): { year: number; month: number; day: number; dow: number; hour: number; minute: number } {
+  const istMs = refDate.getTime() + 5.5 * 60 * 60 * 1000;
+  const d = new Date(istMs);
+  return {
+    year: d.getUTCFullYear(),
+    month: d.getUTCMonth(),
+    day: d.getUTCDate(),
+    dow: d.getUTCDay(),
+    hour: d.getUTCHours(),
+    minute: d.getUTCMinutes(),
+  };
+}
+
+function formatExpiryDateUtc(y: number, m: number, d: number): string {
+  return `${String(d).padStart(2, '0')} ${MONTH_NAMES_SHORT[m]} ${y}`;
+}
+
+function adjustForIndiaHoliday(year: number, month: number, day: number): { year: number; month: number; day: number } {
+  const dt = new Date(Date.UTC(year, month, day));
+  for (let guard = 0; guard < 7; guard++) {
+    const y = dt.getUTCFullYear();
+    const m = dt.getUTCMonth();
+    const d = dt.getUTCDate();
+    const dow = dt.getUTCDay();
+    const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    if (dow !== 0 && dow !== 6 && !INDIA_MARKET_HOLIDAYS.has(iso)) {
+      return { year: y, month: m, day: d };
     }
+    dt.setUTCDate(dt.getUTCDate() - 1);
   }
-  return `26 ${MONTH_NAMES_SHORT[month]} ${year}`;
+  return { year: dt.getUTCFullYear(), month: dt.getUTCMonth(), day: dt.getUTCDate() };
 }
 
 /**
- * Calculates the next upcoming weekly Thursday expiry date relative to refDate.
+ * Calculates the monthly expiry date for a given year and month in IST.
+ * NSE shifted default expiries to Tuesday (2); BSE SENSEX/BANKEX use Thursday (4).
  */
-export function calculateNSEWeeklyExpiryDate(refDate: Date = new Date(), targetDayOfWeek: number = 4): string | null {
-  const dt = new Date(refDate);
-  for (let i = 0; i < 7; i++) {
-    const candidate = new Date(dt.getTime() + i * 24 * 60 * 60 * 1000);
-    if (candidate.getDay() === targetDayOfWeek) {
-      const expTime = new Date(candidate.getFullYear(), candidate.getMonth(), candidate.getDate(), 15, 30, 0).getTime();
-      if (candidate.getTime() <= expTime) {
-        return `${String(candidate.getDate()).padStart(2, '0')} ${MONTH_NAMES_SHORT[candidate.getMonth()]} ${candidate.getFullYear()}`;
+export function calculateNSEMonthlyExpiryDate(year: number, month: number, targetDayOfWeek: number = 2): string {
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  for (let d = lastDay; d >= 1; d--) {
+    const dt = new Date(Date.UTC(year, month, d));
+    if (dt.getUTCDay() === targetDayOfWeek) {
+      const adj = adjustForIndiaHoliday(year, month, d);
+      return formatExpiryDateUtc(adj.year, adj.month, adj.day);
+    }
+  }
+  const fallback = adjustForIndiaHoliday(year, month, lastDay);
+  return formatExpiryDateUtc(fallback.year, fallback.month, fallback.day);
+}
+
+/**
+ * Calculates the next upcoming weekly expiry date in IST relative to refDate.
+ * NSE NIFTY weekly defaults to Tuesday (2); BSE SENSEX weekly uses Thursday (4).
+ */
+export function calculateNSEWeeklyExpiryDate(refDate: Date = new Date(), targetDayOfWeek: number = 2): string | null {
+  const ist = getIstParts(refDate);
+  const baseUtc = Date.UTC(ist.year, ist.month, ist.day);
+  for (let i = 0; i < 14; i++) {
+    const cand = new Date(baseUtc + i * 86_400_000);
+    if (cand.getUTCDay() === targetDayOfWeek) {
+      const adj = adjustForIndiaHoliday(cand.getUTCFullYear(), cand.getUTCMonth(), cand.getUTCDate());
+      const expStr = formatExpiryDateUtc(adj.year, adj.month, adj.day);
+      const expMs = Date.parse(`${expStr} 15:30:00 GMT+0530`);
+      if (!Number.isNaN(expMs) && refDate.getTime() <= expMs) {
+        return expStr;
       }
     }
   }
@@ -803,29 +851,32 @@ export function calculateNSEWeeklyExpiryDate(refDate: Date = new Date(), targetD
 export function calculateUSMonthlyExpiryDate(year: number, month: number): string {
   let fridayCount = 0;
   for (let d = 1; d <= 31; d++) {
-    const dt = new Date(year, month, d);
-    if (dt.getMonth() !== month) break;
-    if (dt.getDay() === 5) {
+    const dt = new Date(Date.UTC(year, month, d));
+    if (dt.getUTCMonth() !== month) break;
+    if (dt.getUTCDay() === 5) {
       fridayCount++;
       if (fridayCount === 3) {
-        return `${String(d).padStart(2, '0')} ${MONTH_NAMES_SHORT[month]} ${year}`;
+        return formatExpiryDateUtc(year, month, d);
       }
     }
   }
-  return `20 ${MONTH_NAMES_SHORT[month]} ${year}`;
+  return formatExpiryDateUtc(year, month, 19);
 }
 
 /**
  * Calculates the next upcoming weekly Friday expiry date for US index options (SPX / NDX).
  */
 export function calculateUSWeeklyExpiryDate(refDate: Date = new Date()): string | null {
-  const dt = new Date(refDate);
-  for (let i = 0; i < 7; i++) {
-    const candidate = new Date(dt.getTime() + i * 24 * 60 * 60 * 1000);
-    if (candidate.getDay() === 5) {
-      const expTime = new Date(candidate.getFullYear(), candidate.getMonth(), candidate.getDate(), 16, 0, 0).getTime();
-      if (candidate.getTime() <= expTime) {
-        return `${String(candidate.getDate()).padStart(2, '0')} ${MONTH_NAMES_SHORT[candidate.getMonth()]} ${candidate.getFullYear()}`;
+  const estMs = refDate.getTime() - 5 * 60 * 60 * 1000;
+  const est = new Date(estMs);
+  const baseUtc = Date.UTC(est.getUTCFullYear(), est.getUTCMonth(), est.getUTCDate());
+  for (let i = 0; i < 14; i++) {
+    const cand = new Date(baseUtc + i * 86_400_000);
+    if (cand.getUTCDay() === 5) {
+      const expStr = formatExpiryDateUtc(cand.getUTCFullYear(), cand.getUTCMonth(), cand.getUTCDate());
+      const expMs = Date.parse(`${expStr} 16:00:00 GMT-0500`);
+      if (!Number.isNaN(expMs) && refDate.getTime() <= expMs) {
+        return expStr;
       }
     }
   }
@@ -834,7 +885,7 @@ export function calculateUSWeeklyExpiryDate(refDate: Date = new Date()): string 
 
 /**
  * Automatically derives the dynamic 3-month contract cycle (Near, Next, Far)
- * and active weekly contract (for NIFTY 50 and SPX/NDX) based on current calendar date.
+ * and active weekly contract (for NIFTY 50, SENSEX, and SPX/NDX) based on current calendar date.
  * Fully automatic: rolls forward the moment a contract passes 15:30 IST / 16:00 EST on expiry day!
  */
 export function getAutoExpiriesForInstrument(
@@ -842,10 +893,13 @@ export function getAutoExpiriesForInstrument(
   market: MarketType = 'INDIA',
   refDate: Date = new Date()
 ): { expiries: string[]; currentExpiry: string } {
+  const normSym = symbol.toUpperCase();
+
   if (market === 'USA') {
-    const isUSIndex = symbol.toUpperCase() === 'SPX' || symbol.toUpperCase() === 'NDX' || symbol.toUpperCase() === 'DJI';
-    const curMonth = refDate.getMonth();
-    const curYear = refDate.getFullYear();
+    const isUSIndex = normSym === 'SPX' || normSym === 'NDX' || normSym === 'DJI';
+    const est = new Date(refDate.getTime() - 5 * 60 * 60 * 1000);
+    const curMonth = est.getUTCMonth();
+    const curYear = est.getUTCFullYear();
 
     const nearExpiryStr = calculateUSMonthlyExpiryDate(curYear, curMonth);
     const nearExpiryTime = Date.parse(`${nearExpiryStr} 16:00:00 GMT-0500`);
@@ -865,7 +919,7 @@ export function getAutoExpiriesForInstrument(
       if (weeklyExp && weeklyExp !== monthlyExpiries[0]) {
         return {
           expiries: [weeklyExp, ...monthlyExpiries],
-          currentExpiry: monthlyExpiries[0],
+          currentExpiry: weeklyExp,
         };
       }
     }
@@ -877,17 +931,38 @@ export function getAutoExpiriesForInstrument(
   }
 
   if (market !== 'INDIA') {
+    // Dynamic 3-month cycle (3rd Thursday) for UAE / other exchanges
+    const curMonth = refDate.getUTCMonth();
+    const curYear = refDate.getUTCFullYear();
+    const monthlyExpiries: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const totalMonth = curMonth + i;
+      const y = curYear + Math.floor(totalMonth / 12);
+      const m = totalMonth % 12;
+      const candidate = calculateUSMonthlyExpiryDate(y, m);
+      const expMs = Date.parse(`${candidate} 14:00:00 GMT+0400`);
+      if (i === 0 && !Number.isNaN(expMs) && refDate.getTime() > expMs) {
+        const nextTotal = curMonth + 3;
+        monthlyExpiries.push(calculateUSMonthlyExpiryDate(curYear + Math.floor(nextTotal / 12), nextTotal % 12));
+      } else {
+        monthlyExpiries.push(candidate);
+      }
+    }
     return {
-      expiries: ['20 NOV 2026', '18 DEC 2026', '15 JAN 2027'],
-      currentExpiry: '20 NOV 2026',
+      expiries: monthlyExpiries,
+      currentExpiry: monthlyExpiries[0],
     };
   }
 
-  const isNifty = symbol.toUpperCase().includes('NIFTY 50') || symbol.toUpperCase() === 'NIFTY';
-  const currentMonth = refDate.getMonth();
-  const currentYear = refDate.getFullYear();
+  const isBseIndex = normSym === 'SENSEX' || normSym === 'BANKEX';
+  const targetDow = isBseIndex ? 4 : 2; // BSE = Thursday (4), NSE = Tuesday (2)
+  const hasWeekly = normSym.includes('NIFTY 50') || normSym === 'NIFTY' || normSym === 'SENSEX';
 
-  const nearExpiryStr = calculateNSEMonthlyExpiryDate(currentYear, currentMonth);
+  const ist = getIstParts(refDate);
+  const currentMonth = ist.month;
+  const currentYear = ist.year;
+
+  const nearExpiryStr = calculateNSEMonthlyExpiryDate(currentYear, currentMonth, targetDow);
   const nearExpiryTime = Date.parse(`${nearExpiryStr} 15:30:00 GMT+0530`);
   const hasExpired = !Number.isNaN(nearExpiryTime) && refDate.getTime() > nearExpiryTime;
   const startOffset = hasExpired ? 1 : 0;
@@ -897,15 +972,15 @@ export function getAutoExpiriesForInstrument(
     const totalMonth = currentMonth + startOffset + i;
     const y = currentYear + Math.floor(totalMonth / 12);
     const m = totalMonth % 12;
-    monthlyExpiries.push(calculateNSEMonthlyExpiryDate(y, m));
+    monthlyExpiries.push(calculateNSEMonthlyExpiryDate(y, m, targetDow));
   }
 
-  if (isNifty) {
-    const weeklyExpiry = calculateNSEWeeklyExpiryDate(refDate);
+  if (hasWeekly) {
+    const weeklyExpiry = calculateNSEWeeklyExpiryDate(refDate, targetDow);
     if (weeklyExpiry && weeklyExpiry !== monthlyExpiries[0]) {
       return {
         expiries: [weeklyExpiry, ...monthlyExpiries],
-        currentExpiry: monthlyExpiries[0],
+        currentExpiry: weeklyExpiry,
       };
     }
   }
@@ -948,21 +1023,22 @@ export function convertZerodhaToFnoInstrument(
 
 /** Lookup an instrument by symbol across curated list and 3,800+ Zerodha Kite catalog */
 export function findFnoInstrument(symbol: string): FnoInstrument {
-  if (!symbol) return SUPPORTED_FNO_INSTRUMENTS[0];
+  const withDynamicExpiries = (inst: FnoInstrument): FnoInstrument => {
+    const autoExp = getAutoExpiriesForInstrument(inst.symbol, inst.market);
+    return {
+      ...inst,
+      expiries: autoExp.expiries,
+      currentExpiry: autoExp.currentExpiry,
+    };
+  };
+
+  if (!symbol) return withDynamicExpiries(SUPPORTED_FNO_INSTRUMENTS[0]);
   const norm = symbol.trim().toUpperCase();
 
   // 1. Direct match in curated instruments
   const exact = SUPPORTED_FNO_INSTRUMENTS.find((i) => i.symbol.toUpperCase() === norm);
   if (exact) {
-    if (exact.market === 'INDIA' || exact.market === 'USA') {
-      const autoExp = getAutoExpiriesForInstrument(exact.symbol, exact.market);
-      return {
-        ...exact,
-        expiries: autoExp.expiries,
-        currentExpiry: autoExp.currentExpiry,
-      };
-    }
-    return exact;
+    return withDynamicExpiries(exact);
   }
 
   // 2. Direct Zerodha catalog lookup (prevents partial match collision where LTIM/LTTS matched LT)
@@ -978,18 +1054,10 @@ export function findFnoInstrument(symbol: string): FnoInstrument {
       (i.symbol.length >= 4 && norm.includes(i.symbol.toUpperCase()))
   );
   if (partial) {
-    if (partial.market === 'INDIA' || partial.market === 'USA') {
-      const autoExp = getAutoExpiriesForInstrument(partial.symbol, partial.market);
-      return {
-        ...partial,
-        expiries: autoExp.expiries,
-        currentExpiry: autoExp.currentExpiry,
-      };
-    }
-    return partial;
+    return withDynamicExpiries(partial);
   }
 
-  return SUPPORTED_FNO_INSTRUMENTS[0]; // fallback to NIFTY 50
+  return withDynamicExpiries(SUPPORTED_FNO_INSTRUMENTS[0]); // fallback to NIFTY 50
 }
 
 /**
@@ -1058,36 +1126,28 @@ export function getWeeklyAndMonthlyExpiries(expiries: string[]): { weeklyExpiry:
     return { weeklyExpiry: '', monthlyExpiry: '' };
   }
   const weeklyExpiry = expiries[0];
-  const monthlyMatch = expiries.find((e) =>
-    e.includes('26 NOV') || e.includes('24 NOV') || e.includes('27 NOV') || e.includes('23 NOV')
-  );
-  const monthlyExpiry = monthlyMatch || (expiries.length >= 2 ? expiries[1] : expiries[0]);
+  // When a weekly contract is prepended before the 3 monthly contracts, expiries has 4 entries and index 1 is the near monthly.
+  const monthlyExpiry = expiries.length >= 4 ? expiries[1] : expiries[0];
   return { weeklyExpiry, monthlyExpiry };
 }
 
 /**
  * Deterministic helper to resolve calendar days to expiry from an expiry date string
- * (e.g. '19 NOV 2026', '26 NOV 2026', '03 DEC 2026', '31 DEC 2026', '28 JAN 2027').
- * Calculates precise days relative to current time or an optional reference date.
+ * (e.g. '29 DEC 2026', '26 JAN 2027'). Returns 0 for expired or unparseable strings (no silent hardcoded fallbacks).
  */
 export function parseExpiryDaysToExpiry(expiry: string, referenceDate?: Date | number): number {
-  if (!expiry) return 13;
+  if (!expiry) return 0;
   const clean = expiry.trim();
   const parsedExpiry = Date.parse(clean.includes(':') ? clean : `${clean} 15:30:00 GMT+0530`);
   const refNow = referenceDate
     ? (typeof referenceDate === 'number' ? referenceDate : referenceDate.getTime())
     : Date.now();
 
-  if (!Number.isNaN(parsedExpiry)) {
-    const diffDays = Math.ceil((parsedExpiry - refNow) / (1000 * 60 * 60 * 24));
-    return Math.max(0, diffDays);
+  if (Number.isNaN(parsedExpiry)) {
+    return 0;
   }
-
-  // Fallbacks for standard monthly cycles
-  if (clean.includes('NOV')) return 13;
-  if (clean.includes('DEC')) return 48;
-  if (clean.includes('JAN')) return 76;
-  return 7;
+  const diffDays = Math.ceil((parsedExpiry - refNow) / (1000 * 60 * 60 * 24));
+  return Math.max(0, diffDays);
 }
 
 /**
@@ -1107,7 +1167,43 @@ export function generateOptionChain(
 
   const daysToExpiry = parseExpiryDaysToExpiry(expiry);
   const isExpired = daysToExpiry <= 0;
-  const timeYears = isExpired ? 0.00001 : Math.max(0.002, daysToExpiry / 365.0);
+  const timestamp = new Date().toISOString();
+
+  // F3: Do not synthesize an option chain for an expired contract
+  if (isExpired) {
+    return {
+      underlyingSymbol: inst.symbol,
+      spotPrice: spot,
+      expiry,
+      expiries: inst.expiries,
+      lotSize: inst.lotSize,
+      strikes: [],
+      totalCallOI: 0,
+      totalPutOI: 0,
+      totalCallVolume: 0,
+      totalPutVolume: 0,
+      pcr: null,
+      maxPain: null,
+      highestCallOIStrike: null,
+      highestPutOIStrike: null,
+      isExpired: true,
+      timestamp,
+      daysToExpiry: 0,
+      provenance: {
+        spotSource: hasLiveSpot ? 'LIVE_OBSERVED' : 'CACHED_REFERENCE',
+        chainSource: 'MODEL_SYNTHESIZED_BSM',
+        ivSurfaceSource: 'PARAMETRIC_SKEW_MODEL',
+        oiSource: 'PARAMETRIC_PROFILE',
+        pricingModel: 'BLACK_SCHOLES_MERTON_EUROPEAN',
+        riskFreeRate: 0.068,
+        dividendYield: 0.0,
+        calculationTimestamp: timestamp,
+        disclaimer: 'Contract has expired; active option chain is unavailable.',
+      },
+    };
+  }
+
+  const timeYears = Math.max(0.002, daysToExpiry / 365.0);
 
   // Generate 51 strikes around ATM (-25 to +25 steps) for deep market visibility across custom ranges
   const strikeCount = 25;
@@ -1279,6 +1375,12 @@ export function generateOptionChain(
       isOTM: strike < spot,
     };
 
+    // F4: Accumulate total Call/Put OI and Volume across all strikes
+    totalCallOI += callOI;
+    totalPutOI += putOI;
+    totalCallVolume += callVol;
+    totalPutVolume += putVol;
+
     strikes.push({
       strike,
       call: callContract,
@@ -1287,37 +1389,38 @@ export function generateOptionChain(
     });
   }
 
-  // Put-Call Ratio
-  const pcr = totalCallOI > 0 ? Math.round((totalPutOI / totalCallOI) * 100) / 100 : 1.0;
+  // F3 & F4: Null-safe Put-Call Ratio, Max Pain, and OI walls when OI is zero
+  const hasOI = totalCallOI + totalPutOI > 0;
+  const pcr: number | null = totalCallOI > 0 ? Math.round((totalPutOI / totalCallOI) * 100) / 100 : null;
 
   // Max Pain Calculation: Strike where total payout to buyers is minimized
-  let minTotalLoss = Infinity;
-  let maxPainStrike = atmStrike;
-
-  for (const candidate of strikes) {
-    const k = candidate.strike;
-    let totalLoss = 0;
-    for (const s of strikes) {
-      // Call intrinsic loss
-      if (k > s.strike) {
-        totalLoss += (k - s.strike) * s.call.openInterest;
+  let maxPainStrike: number | null = null;
+  if (hasOI) {
+    let minTotalLoss = Infinity;
+    maxPainStrike = atmStrike;
+    for (const candidate of strikes) {
+      const k = candidate.strike;
+      let totalLoss = 0;
+      for (const s of strikes) {
+        if (k > s.strike) {
+          totalLoss += (k - s.strike) * s.call.openInterest;
+        }
+        if (k < s.strike) {
+          totalLoss += (s.strike - k) * s.put.openInterest;
+        }
       }
-      // Put intrinsic loss
-      if (k < s.strike) {
-        totalLoss += (s.strike - k) * s.put.openInterest;
+      if (totalLoss < minTotalLoss) {
+        minTotalLoss = totalLoss;
+        maxPainStrike = k;
       }
-    }
-    if (totalLoss < minTotalLoss) {
-      minTotalLoss = totalLoss;
-      maxPainStrike = k;
     }
   }
 
   // Support & Resistance (OI Magnets)
-  let highestCallOI = -1;
-  let highestCallStrike = atmStrike;
-  let highestPutOI = -1;
-  let highestPutStrike = atmStrike;
+  let highestCallOI = 0;
+  let highestCallStrike: number | null = null;
+  let highestPutOI = 0;
+  let highestPutStrike: number | null = null;
 
   for (const s of strikes) {
     if (s.call.openInterest > highestCallOI) {
@@ -1329,8 +1432,6 @@ export function generateOptionChain(
       highestPutStrike = s.strike;
     }
   }
-
-  const timestamp = new Date().toLocaleTimeString('en-US', { hour12: false });
 
   return {
     underlyingSymbol: inst.symbol,
@@ -1365,7 +1466,7 @@ export function generateOptionChain(
 }
 
 /**
- * Futures Term Structure for an instrument
+ * Futures Term Structure for an instrument (Theoretical Cost-of-Carry Model: F = S * e^((r - q) * T))
  */
 export function getFuturesTermStructure(
   symbol: string,
@@ -1380,46 +1481,48 @@ export function getFuturesTermStructure(
   const spotRatio = inst.spotPrice > 0 ? spot / inst.spotPrice : 1;
   const oiMultiplier = 1 + (changePct / 100) * 1.5;
 
-  const contracts: FutureContract[] = [
-    {
-      expiry: '26 NOV 2026',
-      ltp: Math.round((spot * 1.0022) * 20) / 20,
-      change: Math.round(change * 100) / 100,
-      changePct: Math.round(changePct * 100) / 100,
-      openInterest: Math.round(11450000 * oiMultiplier),
-      changeInOI: Math.round(345000 * oiMultiplier * spotRatio),
-      volume: Math.round(4890000 * (1 + Math.abs(changePct) * 0.08)),
-      basis: Math.round((spot * 0.0022) * 20) / 20,
-      vwap: Math.round((spot * 1.0018) * 20) / 20,
-    },
-    {
-      expiry: '31 DEC 2026',
-      ltp: Math.round((spot * 1.0055) * 20) / 20,
-      change: Math.round(change * 1.02 * 100) / 100,
-      changePct: Math.round((changePct + 0.04) * 100) / 100,
-      openInterest: 3280000,
-      changeInOI: 182000,
-      volume: 1240000,
-      basis: Math.round((spot * 0.0055) * 20) / 20,
-      vwap: Math.round((spot * 1.0048) * 20) / 20,
-    },
-    {
-      expiry: '28 JAN 2027',
-      ltp: Math.round((spot * 1.0095) * 20) / 20,
-      change: Math.round(change * 1.05 * 100) / 100,
-      changePct: Math.round((changePct + 0.08) * 100) / 100,
-      openInterest: 1420000,
-      changeInOI: 45000,
-      volume: 410000,
-      basis: Math.round((spot * 0.0095) * 20) / 20,
-      vwap: Math.round((spot * 1.0088) * 20) / 20,
-    },
-  ];
+  // Use the 3 active monthly expiries (skip weekly if 4 expiries are returned)
+  const monthlyExpiries = inst.expiries.length >= 4 ? inst.expiries.slice(1, 4) : inst.expiries.slice(0, 3);
+  const riskFreeRate = inst.market === 'INDIA' ? 0.068 : 0.045;
+  const isIndex = ['NIFTY 50', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY', 'SENSEX', 'BANKEX', 'SPX', 'NDX', 'DFMGI'].includes(
+    inst.symbol.toUpperCase()
+  );
+  const dividendYield = isIndex ? 0.012 : 0.0;
+
+  const baseOi = [11450000, 3280000, 1420000];
+  const baseChgOi = [345000, 182000, 45000];
+  const baseVol = [4890000, 1240000, 410000];
+
+  const contracts: FutureContract[] = monthlyExpiries.map((exp, idx) => {
+    const daysToExpiry = Math.max(1, parseExpiryDaysToExpiry(exp));
+    const T = daysToExpiry / 365.0;
+    const theoreticalF = spot * Math.exp((riskFreeRate - dividendYield) * T);
+    const ltp = Math.round(theoreticalF * 20) / 20;
+    const basis = Math.round((ltp - spot) * 100) / 100;
+    const annualizedCarryPct =
+      spot > 0 ? Math.round(((ltp - spot) / spot) * (365 / daysToExpiry) * 100 * 100) / 100 : 0;
+
+    return {
+      expiry: exp,
+      ltp,
+      change: Math.round(change * (1 + idx * 0.02) * 100) / 100,
+      changePct: Math.round((changePct + idx * 0.04) * 100) / 100,
+      openInterest: Math.round((baseOi[idx] ?? 1000000) * (idx === 0 ? oiMultiplier : 1)),
+      changeInOI: Math.round((baseChgOi[idx] ?? 40000) * (idx === 0 ? oiMultiplier * spotRatio : 1)),
+      volume: Math.round((baseVol[idx] ?? 300000) * (idx === 0 ? 1 + Math.abs(changePct) * 0.08 : 1)),
+      basis,
+      vwap: Math.round((spot + basis * 0.85) * 20) / 20,
+      daysToExpiry,
+      annualizedCarryPct,
+      isTheoretical: true,
+    };
+  });
 
   return {
     underlyingSymbol: inst.symbol,
     spotPrice: spot,
     contracts,
+    isTheoretical: true,
   };
 }
 
@@ -1867,13 +1970,22 @@ export function classifyMarketRegime(
     };
   }
 
+  if (pcr == null) {
+    return {
+      regime: 'RANGE_BOUND',
+      title: 'OI Unavailable',
+      bias: 'Neutral (Insufficient OI)',
+      rationale: 'Open interest data is unavailable or the selected contract has expired.',
+    };
+  }
+
   if (pcr > 1.25) {
     return {
       regime: 'TRENDING_UP',
       title: 'Strong Bullish Bias',
       bias: 'Bullish (Aggressive Put Writing)',
       rationale:
-        `PCR is elevated at ${pcr.toFixed(2)}, demonstrating heavy put accumulation beneath spot and firm floor at support strike ${curr}${chain.highestPutOIStrike}.`,
+        `PCR is elevated at ${pcr.toFixed(2)}, demonstrating heavy put accumulation beneath spot and firm floor at support strike ${chain.highestPutOIStrike != null ? `${curr}${chain.highestPutOIStrike}` : '—'}.`,
     };
   }
 
@@ -1883,7 +1995,7 @@ export function classifyMarketRegime(
       title: 'Bearish Distribution',
       bias: 'Bearish (Call Writing Overhead)',
       rationale:
-        `PCR is compressed at ${pcr.toFixed(2)}, indicating significant call selling overhead capped at resistance strike ${curr}${chain.highestCallOIStrike}.`,
+        `PCR is compressed at ${pcr.toFixed(2)}, indicating significant call selling overhead capped at resistance strike ${chain.highestCallOIStrike != null ? `${curr}${chain.highestCallOIStrike}` : '—'}.`,
     };
   }
 
@@ -1892,6 +2004,6 @@ export function classifyMarketRegime(
     title: 'Range-Bound Equilibrium',
     bias: 'Neutral / Range-Bound',
     rationale:
-      `Balanced derivatives flow with PCR at ${pcr.toFixed(2)} and spot anchored near Max Pain ${curr}${chain.maxPain}. Theta-positive structures (Iron Condor, Credit Spreads) favored.`,
+      `Balanced derivatives flow with PCR at ${pcr.toFixed(2)} and spot anchored near Max Pain ${chain.maxPain != null ? `${curr}${chain.maxPain}` : '—'}. Theta-positive structures (Iron Condor, Credit Spreads) favored.`,
   };
 }

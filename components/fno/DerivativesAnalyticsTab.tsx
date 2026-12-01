@@ -37,7 +37,7 @@ export function DerivativesAnalyticsTab({
   const [selectedGreek, setSelectedGreek] = useState<GreekType>('gamma');
   const [oiViewMode, setOiViewMode] = useState<OiViewMode>('TOTAL_OI');
   const [exposureMode, setExposureMode] = useState<ExposureMode>('GEX');
-  const [candidatePrice, setCandidatePrice] = useState<number>(chainData.maxPain);
+  const [candidatePrice, setCandidatePrice] = useState<number>(chainData.maxPain ?? chainData.spotPrice);
   const [hoveredStrike, setHoveredStrike] = useState<number | null>(null);
   const [hoveredMaxPainStrike, setHoveredMaxPainStrike] = useState<number | null>(null);
 
@@ -57,8 +57,8 @@ export function DerivativesAnalyticsTab({
 
   // Sync candidatePrice when instrument changes
   React.useEffect(() => {
-    setCandidatePrice(chainData.maxPain);
-  }, [chainData.maxPain, instrument.symbol]);
+    setCandidatePrice(chainData.maxPain ?? chainData.spotPrice);
+  }, [chainData.maxPain, chainData.spotPrice, instrument.symbol]);
 
   // ════════════════════════════════════════════════════════════════════════════
   // 1. MAX PAIN & WRITER PAYOUT LIABILITY COMPUTATION
@@ -92,11 +92,12 @@ export function DerivativesAnalyticsTab({
     });
 
     const maxLoss = Math.max(...points.map((p) => p.totalLossCr), 1);
+    const fallbackStrike = chainData.maxPain ?? spot;
     const minLossPoint = points.reduce(
       (min, p) => (p.totalLossCr < min.totalLossCr ? p : min),
-      points[0] || { strike: chainData.maxPain, totalLossCr: 0, callLossCr: 0, putLossCr: 0 }
+      points[0] || { strike: fallbackStrike, totalLossCr: 0, callLossCr: 0, putLossCr: 0 }
     );
-    const maxPainStrike = minLossPoint?.strike ?? chainData.maxPain;
+    const maxPainStrike = minLossPoint?.strike ?? fallbackStrike;
     const minLossCr = minLossPoint?.totalLossCr ?? 0;
     const distanceToSpot = spot - maxPainStrike;
     const distancePct = spot > 0 ? Math.round((Math.abs(distanceToSpot) / spot) * 10000) / 100 : 0;
@@ -144,7 +145,11 @@ export function DerivativesAnalyticsTab({
     let sentimentColor: string;
     let desc: string;
 
-    if (oiPcr < 0.65) {
+    if (oiPcr == null) {
+      sentiment = 'NEUTRAL';
+      sentimentColor = 'text-slate-400 bg-slate-500/15 border-slate-500/40';
+      desc = 'Open interest data is unavailable for this expiry.';
+    } else if (oiPcr < 0.65) {
       sentiment = 'EXTREME OVERSOLD';
       sentimentColor = 'text-rose-400 bg-rose-500/15 border-rose-500/40';
       desc = 'Aggressive Call writing dominates. Market is deeply oversold; high probability of short-covering squeeze.';
@@ -442,7 +447,7 @@ export function DerivativesAnalyticsTab({
           </div>
           <div className="flex items-baseline gap-2 mt-2 flex-wrap">
             <span className="mono text-2xl font-black text-emerald-400 tracking-tight">
-              {pcrData.oiPcr.toFixed(2)}
+              {pcrData.oiPcr != null ? pcrData.oiPcr.toFixed(2) : '—'}
             </span>
             <span className="mono text-xs text-[var(--theme-card-subtitle)] truncate">
               Vol PCR: <strong className="text-[var(--theme-card-text)]">{pcrData.volPcr}</strong>
@@ -523,7 +528,7 @@ export function DerivativesAnalyticsTab({
           </div>
           <div className="flex items-center justify-between text-[11px] mono text-[var(--theme-card-subtitle)] mt-2 pt-2 border-t border-[var(--theme-card-border)]/60 gap-1">
             <span className="shrink-0">Zero Γ Flip:</span>
-            <span className="font-bold text-purple-300 truncate">{curr}{exposureData.gexFlipStrike.toLocaleString(loc)}</span>
+            <span className="font-bold text-purple-300 truncate">{exposureData.gexFlipStrike != null ? `${curr}${exposureData.gexFlipStrike.toLocaleString(loc)}` : '—'}</span>
           </div>
         </div>
 
@@ -865,7 +870,7 @@ export function DerivativesAnalyticsTab({
                   <path d="M 75 22 A 40 40 0 0 1 90 50" fill="none" stroke="#a855f7" strokeWidth="8" strokeLinecap="round" />
 
                   {(() => {
-                    const clampedPcr = Math.max(0.5, Math.min(1.8, pcrData.oiPcr));
+                    const clampedPcr = Math.max(0.5, Math.min(1.8, pcrData.oiPcr ?? 1.0));
                     const angleDeg = -180 + ((clampedPcr - 0.5) / 1.3) * 180;
                     const rad = (angleDeg * Math.PI) / 180;
                     const nx = 50 + 32 * Math.cos(rad);
@@ -882,7 +887,7 @@ export function DerivativesAnalyticsTab({
               </div>
 
               <div className="mono text-2xl font-black text-emerald-400 -mt-2">
-                {pcrData.oiPcr.toFixed(2)}
+                {pcrData.oiPcr != null ? pcrData.oiPcr.toFixed(2) : '—'}
               </div>
               <p className="text-[11px] text-[var(--theme-card-subtitle)] mt-1 leading-snug">
                 {pcrData.desc}
@@ -952,10 +957,10 @@ export function DerivativesAnalyticsTab({
                   <span className="text-[var(--theme-card-subtitle)] font-bold">CYCLE COMPARISON:</span>
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
-                      <strong>{isIndex ? 'WK' : 'NEAR MO'} ({weeklyChainData.expiry}):</strong> PCR {weeklyChainData.pcr} · Max Pain {curr}{weeklyChainData.maxPain.toLocaleString(loc)}
+                      <strong>{isIndex ? 'WK' : 'NEAR MO'} ({weeklyChainData.expiry}):</strong> PCR {weeklyChainData.pcr != null ? weeklyChainData.pcr.toFixed(2) : '—'} · Max Pain {weeklyChainData.maxPain != null ? `${curr}${weeklyChainData.maxPain.toLocaleString(loc)}` : '—'}
                     </span>
                     <span className="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300">
-                      <strong>{isIndex ? 'MO' : 'NEXT MO'} ({monthlyChainData.expiry}):</strong> PCR {monthlyChainData.pcr} · Max Pain {curr}{monthlyChainData.maxPain.toLocaleString(loc)}
+                      <strong>{isIndex ? 'MO' : 'NEXT MO'} ({monthlyChainData.expiry}):</strong> PCR {monthlyChainData.pcr != null ? monthlyChainData.pcr.toFixed(2) : '—'} · Max Pain {monthlyChainData.maxPain != null ? `${curr}${monthlyChainData.maxPain.toLocaleString(loc)}` : '—'}
                     </span>
                   </div>
                 </div>
@@ -1224,8 +1229,8 @@ export function DerivativesAnalyticsTab({
               </div>
               <p className="text-xs text-[var(--theme-card-subtitle)] mt-1">
                 {exposureMode === 'GEX'
-                  ? `Quantifies dealer gamma hedging flows per 1% underlying move. Above Zero Gamma Flip (${curr}${exposureData.gexFlipStrike.toLocaleString(loc)}), dealers dampen volatility; below it, dealers amplify directional moves.`
-                  : `Quantifies net ${currencyName} delta sensitivity across strikes. Spot above Zero Delta Flip (${curr}${exposureData.dexFlipStrike.toLocaleString(loc)}) indicates stabilizing long-delta positioning.`}
+                  ? `Quantifies dealer gamma hedging flows per 1% underlying move. Above Zero Gamma Flip (${exposureData.gexFlipStrike != null ? `${curr}${exposureData.gexFlipStrike.toLocaleString(loc)}` : '—'}), dealers dampen volatility; below it, dealers amplify directional moves.`
+                  : `Quantifies net ${currencyName} delta sensitivity across strikes. Spot above Zero Delta Flip (${exposureData.dexFlipStrike != null ? `${curr}${exposureData.dexFlipStrike.toLocaleString(loc)}` : '—'}) indicates stabilizing long-delta positioning.`}
               </p>
             </div>
 
@@ -1275,7 +1280,10 @@ export function DerivativesAnalyticsTab({
                 Zero {exposureMode} Flip Level
               </span>
               <span className="text-base font-black text-purple-300">
-                {curr}{(exposureMode === 'GEX' ? exposureData.gexFlipStrike : exposureData.dexFlipStrike).toLocaleString(loc)}
+                {(() => {
+                  const flip = exposureMode === 'GEX' ? exposureData.gexFlipStrike : exposureData.dexFlipStrike;
+                  return flip != null ? `${curr}${flip.toLocaleString(loc)}` : '—';
+                })()}
               </span>
             </div>
             <div className="p-3 rounded-xl bg-[var(--theme-card-subsurface)] border border-[var(--theme-card-border)]">

@@ -67,12 +67,14 @@ export function MarketOverviewTab({
           <div>
             <h3 className="mono text-[14px] font-black text-[var(--theme-card-text)] uppercase tracking-wider flex items-center gap-2">
               <span>📈 FUTURES TERM STRUCTURE</span>
-              <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                ACTIVE MONTHS
+              <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20">
+                {termStructure.isTheoretical ? 'THEORETICAL · COST-OF-CARRY MODEL' : 'ACTIVE MONTHS'}
               </span>
             </h3>
             <p className="text-[11px] text-[var(--theme-card-subtitle)] mt-0.5">
-              Cost of carry and basis spread across near, next, and far-month futures expiries.
+              {termStructure.isTheoretical
+                ? 'Modelled theoretical futures (F = S·e^((r−q)T)) and annualized cost of carry across active monthly expiries.'
+                : 'Cost of carry and basis spread across near, next, and far-month futures expiries.'}
             </p>
           </div>
           <div className="mono text-[11px] text-[var(--theme-card-subtitle)]">
@@ -118,7 +120,18 @@ export function MarketOverviewTab({
                       </span>
                     </td>
                     <td className="py-3 px-3 text-[var(--theme-card-subtitle)] font-medium">
-                      +{(contract.basis * 0.08).toFixed(2)}% p.a.
+                      {(() => {
+                        const carry =
+                          contract.annualizedCarryPct !== undefined
+                            ? contract.annualizedCarryPct
+                            : chainData.spotPrice > 0 && (contract.daysToExpiry ?? 0) > 0
+                              ? ((contract.ltp - chainData.spotPrice) / chainData.spotPrice) *
+                                (365 / (contract.daysToExpiry as number)) *
+                                100
+                              : null;
+                        if (carry == null || !Number.isFinite(carry)) return '—';
+                        return `${carry >= 0 ? '+' : ''}${carry.toFixed(2)}% p.a.`;
+                      })()}
                     </td>
                     <td className="py-3 px-3 text-[var(--theme-card-text)] font-semibold">
                       {(contract.openInterest / oiDivisor).toFixed(1)}{oiSuffix}
@@ -152,7 +165,7 @@ export function MarketOverviewTab({
           </div>
           <div className="mt-3 flex items-baseline justify-between">
             <div className="mono text-[26px] font-black text-[var(--theme-card-text)]">
-              {curr}{chainData.highestCallOIStrike.toLocaleString(loc)}
+              {chainData.highestCallOIStrike != null ? `${curr}${chainData.highestCallOIStrike.toLocaleString(loc)}` : '—'}
             </div>
             <div className="text-right">
               <div className="mono text-[13px] font-extrabold text-rose-400">
@@ -164,7 +177,9 @@ export function MarketOverviewTab({
             </div>
           </div>
           <p className="mt-2.5 text-[11px] text-[var(--theme-card-subtitle)] leading-relaxed">
-            Market makers and option writers have constructed a strong technical ceiling here. A decisive breakout above {curr}{chainData.highestCallOIStrike.toLocaleString(loc)} triggers massive short covering.
+            {chainData.highestCallOIStrike != null
+              ? `Modelled peak call open interest concentration sits at ${curr}${chainData.highestCallOIStrike.toLocaleString(loc)}.`
+              : 'Open interest data is unavailable for this expiry.'}
           </p>
         </div>
 
@@ -181,7 +196,7 @@ export function MarketOverviewTab({
           </div>
           <div className="mt-3 flex items-baseline justify-between">
             <div className="mono text-[26px] font-black text-[var(--theme-card-text)]">
-              {curr}{chainData.highestPutOIStrike.toLocaleString(loc)}
+              {chainData.highestPutOIStrike != null ? `${curr}${chainData.highestPutOIStrike.toLocaleString(loc)}` : '—'}
             </div>
             <div className="text-right">
               <div className="mono text-[13px] font-extrabold text-emerald-400">
@@ -193,7 +208,9 @@ export function MarketOverviewTab({
             </div>
           </div>
           <p className="mt-2.5 text-[11px] text-[var(--theme-card-subtitle)] leading-relaxed">
-            Strong institutional put accumulation provides an underlying cushion. Bullish participants defend this zone; a sustained break below triggers panic long unwinding.
+            {chainData.highestPutOIStrike != null
+              ? `Modelled peak put open interest concentration sits at ${curr}${chainData.highestPutOIStrike.toLocaleString(loc)}.`
+              : 'Open interest data is unavailable for this expiry.'}
           </p>
         </div>
       </div>

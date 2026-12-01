@@ -57,7 +57,7 @@ console.log('4. Option Chain for SUZLON:', {
   totalCallOI: suzlonChain.totalCallOI,
   totalPutOI: suzlonChain.totalPutOI,
 });
-if (!suzlonChain.strikes.length || isNaN(suzlonChain.maxPain) || isNaN(suzlonChain.pcr)) {
+if (!suzlonChain.strikes.length || suzlonChain.maxPain == null || isNaN(suzlonChain.maxPain) || suzlonChain.pcr == null || isNaN(suzlonChain.pcr)) {
   throw new Error('Option Chain computation failed for SUZLON');
 }
 

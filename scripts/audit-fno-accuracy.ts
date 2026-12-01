@@ -63,12 +63,12 @@ console.log(`   - ATM Vega/1%IV:  ${greeksCallATM.vega} (Must be positive: ${gre
 
 // 4. Max Pain Algorithm Exact Minimization Verification
 console.log('4. MAX PAIN SETTLEMENT MINIMIZATION:');
-const chain = generateOptionChain('NIFTY 50', '26 NOV 2026', 22687.65);
+const chain = generateOptionChain('NIFTY 50', undefined, 22687.65);
 console.log(`   - Spot Price: ${chain.spotPrice}`);
 console.log(`   - Calculated Max Pain Strike: ${chain.maxPain}`);
 console.log(`   - Total Call OI: ${(chain.totalCallOI / 100000).toFixed(2)} Lakhs`);
 console.log(`   - Total Put OI:  ${(chain.totalPutOI / 100000).toFixed(2)} Lakhs`);
-console.log(`   - PCR (OI):      ${chain.pcr.toFixed(2)}`);
+console.log(`   - PCR (OI):      ${chain.pcr != null ? chain.pcr.toFixed(2) : '—'}`);
 console.log(`   - Call Wall (Resistance): ${chain.highestCallOIStrike}`);
 console.log(`   - Put Wall (Support):     ${chain.highestPutOIStrike}`);
 
@@ -80,13 +80,14 @@ function computePayout(settlementPrice: number) {
   }
   return payout;
 }
-const mpPayout = computePayout(chain.maxPain);
+const mp = chain.maxPain ?? chain.spotPrice;
+const mpPayout = computePayout(mp);
 const step = 50;
-const lowerPayout = computePayout(chain.maxPain - step);
-const higherPayout = computePayout(chain.maxPain + step);
-console.log(`   - Total Payout at Max Pain Strike (${chain.maxPain}): ${(mpPayout / 1e7).toFixed(2)} Cr`);
-console.log(`   - Total Payout at Strike - ${step} (${chain.maxPain - step}): ${(lowerPayout / 1e7).toFixed(2)} Cr`);
-console.log(`   - Total Payout at Strike + ${step} (${chain.maxPain + step}): ${(higherPayout / 1e7).toFixed(2)} Cr`);
+const lowerPayout = computePayout(mp - step);
+const higherPayout = computePayout(mp + step);
+console.log(`   - Total Payout at Max Pain Strike (${mp}): ${(mpPayout / 1e7).toFixed(2)} Cr`);
+console.log(`   - Total Payout at Strike - ${step} (${mp - step}): ${(lowerPayout / 1e7).toFixed(2)} Cr`);
+console.log(`   - Total Payout at Strike + ${step} (${mp + step}): ${(higherPayout / 1e7).toFixed(2)} Cr`);
 const isStrictMinimum = mpPayout <= lowerPayout && mpPayout <= higherPayout;
 console.log(`   - Max Pain Strict Minimum Proof: ${isStrictMinimum ? 'PASSED (Local Payout Minimum)' : 'BOUNDARY OCCURRENCE'}\n`);
 
