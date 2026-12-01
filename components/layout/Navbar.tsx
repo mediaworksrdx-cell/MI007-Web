@@ -30,6 +30,7 @@ interface NavbarProps {
 
 const PUBLIC_NAV_LINKS = [
   { href: '/',        label: 'Home' },
+  { href: '/pricing', label: 'Pricing' },
   { href: '/blog',    label: 'Blog' },
   { href: '/about',   label: 'About' },
   { href: '/contact', label: 'Contact' },
@@ -43,6 +44,7 @@ const TERMINAL_NAV_LINKS = [
   { href: '/academy',           label: 'Academy' },
   { href: '/calendar',          label: 'Calendar' },
   { href: '/news',              label: 'News' },
+  { href: '/pricing',           label: 'Pricing' },
 ];
 
 
@@ -60,6 +62,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
     pathname.startsWith('/calendar') ||
     pathname.startsWith('/news') ||
     pathname.startsWith('/pricing') ||
+    pathname.startsWith('/account') ||
     pathname.startsWith('/fno');
 
   const [scrolled, setScrolled] = useState(false);
@@ -659,6 +662,23 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                     </div>
 
                     <div className="pt-2 border-t border-current/10 flex flex-col gap-1.5">
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <Link
+                          href="/account/billing"
+                          onClick={() => setAccountMenuOpen(false)}
+                          className="py-1.5 px-2.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-mono font-bold transition-all text-center"
+                        >
+                          Billing
+                        </Link>
+                        <Link
+                          href="/pricing"
+                          onClick={() => setAccountMenuOpen(false)}
+                          className="py-1.5 px-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-mono font-bold transition-all text-center"
+                        >
+                          Plans
+                        </Link>
+                      </div>
+
                       <button
                         type="button"
                         onClick={() => {
