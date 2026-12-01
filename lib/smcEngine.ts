@@ -492,7 +492,7 @@ export const DEFAULT_SMC_CONFIG: SmcConfig = {
     volumeSmaMultiple: 1.10,
     requireBreakDisplacement: false,
     requireBreakVolume: false,
-    obStructureLinkBars: 10,
+    obStructureLinkBars: 6,
   },
 };
 
@@ -520,7 +520,7 @@ export function getStoredSmcConfig(): SmcConfig {
         displacementAtrMultiple: parsed.filters?.displacementAtrMultiple && parsed.filters.displacementAtrMultiple < 1.0
           ? parsed.filters.displacementAtrMultiple
           : 0.5,
-        obStructureLinkBars: Math.max(10, parsed.filters?.obStructureLinkBars || 10),
+        obStructureLinkBars: Math.max(1, Math.min(12, parsed.filters?.obStructureLinkBars || 6)),
       },
       // System decides Bullish vs. Bearish automatically from market structure & HTF bias
       showBullishSetups: true,
@@ -1283,7 +1283,7 @@ export function detectOrderBlocksAndBreakers(
   const reqDisp = options?.requireDisplacement ?? true;
   const dispMult = options?.displacementAtrMultiple ?? 0.5;
   const volMult = options?.volumeSmaMultiple ?? 1.10;
-  const linkBars = Math.max(1, options?.obStructureLinkBars ?? 12);
+  const linkBars = Math.max(1, options?.obStructureLinkBars ?? 6);
   const reqVolSetting = options?.requireVolumeExpansion ?? true;
   const atr = computeAtrSeries(candles, 14);
 
@@ -1302,21 +1302,47 @@ export function detectOrderBlocksAndBreakers(
     const isOpposing = isBull ? candle.close < candle.open : candle.close > candle.open;
     if (!isOpposing) return;
 
-    // Count consecutive closed same-direction candles immediately after candles[i] (3 to 5+ candle run)
-    let streak = 0;
-    while (i + 1 + streak < candles.length) {
-      const ck = candles[i + 1 + streak];
+    // Avoid marking a tiny mid-move pause candle as a duplicate OB when the real origin OB was just emitted 1–3 bars earlier
+    const recentSameSideOb = orderBlocks.find(
+      (prev) =>
+        prev.isBullish === isBull &&
+        i - prev.startIndex >= 1 &&
+        i - prev.startIndex <= 3 &&
+        (isBull ? candle.low > prev.bottomPrice : candle.high < prev.topPrice)
+    );
+    if (recentSameSideOb) return;
+
+    // Scan impulse leg after candles[i]: allow up to 1 small counter-candle (that holds above/below OB extreme)
+    // so genuine institutional origin zones aren't missed on a single pause bar inside the move.
+    let impulseLen = 0;
+    let sameDirCount = 0;
+    let counterCount = 0;
+    for (let step = 1; step <= 5 && i + step < candles.length; step++) {
+      const ck = candles[i + step];
       if (!ck || !isClosedIn(candles, ck)) break;
+      const violatedOrigin = isBull ? ck.close < candle.low : ck.close > candle.high;
+      if (violatedOrigin) break;
       const sameDir = isBull ? ck.close > ck.open : ck.close < ck.open;
-      if (!sameDir) break;
-      streak++;
+      if (sameDir) {
+        sameDirCount++;
+        impulseLen = step;
+      } else {
+        // First bar after OB must move in the impulse direction
+        if (step === 1) break;
+        if (counterCount >= 1) break;
+        const cBody = Math.abs(ck.close - ck.open);
+        const prevBody = Math.abs(candles[i + step - 1].close - candles[i + step - 1].open);
+        if (cBody > prevBody * 0.75) break;
+        counterCount++;
+        impulseLen = step;
+      }
     }
-    if (streak < 3) return;
+    if (sameDirCount < 2 || impulseLen < 2) return;
 
     // RULE 3: Move leaves a meaningful imbalance (shared ATR/price noise floor with FVG detector)
-    const maxCheck = Math.min(streak, 5);
+    const maxCheck = Math.min(impulseLen, 5);
     let fvgFound = false;
-    let fvgEndIdx = i + 3;
+    let fvgEndIdx = i + 2;
     const preImpulseAtr = computeRefAtr(candles, atr, i);
     for (let m = 1; m < maxCheck; m++) {
       const leftBar = candles[i + m - 1];
@@ -1326,7 +1352,7 @@ export function detectOrderBlocksAndBreakers(
       const minGap = computeSmcGapFloor(atr[i + m + 1] || preImpulseAtr, rightBar.close);
       if (gap > minGap) {
         fvgFound = true;
-        fvgEndIdx = Math.max(i + 3, i + m + 1);
+        fvgEndIdx = i + m + 1;
         break;
       }
     }
@@ -1355,16 +1381,17 @@ export function detectOrderBlocksAndBreakers(
       return;
     }
 
-    // RULE 2: Move breaks market structure (BOS / CHoCH linked to the impulse leg)
+    // RULE 2 (Mandatory): Move must break market structure (BOS / CHoCH linked within linkBars)
     const linked = breaks.find((b) => {
       if (b.isBullish !== isBull) return false;
-      if (b.candleIndex < i + 1 || b.candleIndex > i + Math.max(linkBars, streak + 2)) return false;
+      if (b.candleIndex < i + 1 || b.candleIndex > i + linkBars) return false;
       for (let k = i + 1; k <= b.candleIndex; k++) {
         if (isBull ? candles[k].close < candle.low : candles[k].close > candle.high) return false;
       }
       return true;
     });
-    const hasBosBreak = Boolean(linked);
+    if (!linked) return;
+    const hasBosBreak = true;
 
     // RULE 4: Best OBs sweep liquidity first (swept resting sell stops below low or buy stops above high near OB origin)
     const sweptNearOrigin = Boolean(
@@ -1433,44 +1460,61 @@ export function detectOrderBlocksAndBreakers(
         ob.mitigationIndex = ob.mitigationIndex ?? k;
         ob.perfectObRulesPassed = 0;
 
-        // SMC-018: breaker has its own lifecycle (FRESH → retest → INVALIDATED)
-        const brkVolEstimated = isWindowVolumeEstimated(candles, Math.max(0, k - 20), k);
-        const brk: SmcOrderBlock = {
-          id: `breaker-${isBull ? 'bear' : 'bull'}-${i}`,
-          startIndex: k,
-          endIndex: candles.length - 1,
-          topPrice: ob.topPrice,
-          bottomPrice: ob.bottomPrice,
-          isBullish: !isBull,
-          isBreaker: true,
-          isMitigated: false,
-          mitigationState: 'FRESH',
-          mitigationIndex: k,
-          volumeRatio: bar.volume / Math.max(1, volBaseline(k)),
-          volumeEstimated: brkVolEstimated || undefined,
-          label: isBull ? 'Breaker (Bear)' : 'Breaker (Bull)',
-          formationTime: bar.openTime,
-          originatingCandleIndex: i,
-          confirmationIndex: k,
-        };
-        for (let m = k + 1; m < candles.length; m++) {
-          const b2 = candles[m];
-          if (!isClosedIn(candles, b2)) break;
-          // Breaker (now opposite polarity) invalidated by close back through its far side
-          const brkInvalid = brk.isBullish ? b2.close < brk.bottomPrice : b2.close > brk.topPrice;
-          if (brkInvalid) {
-            brk.isMitigated = true;
-            brk.mitigationState = 'INVALIDATED';
-            brk.endIndex = m;
-            break;
+        // SMC-018: Only promote an invalidated OB to a Breaker Block when backed by a liquidity sweep or opposite structure shift
+        const hasOppositeShift = breaks.some(
+          (b) => b.isBullish === !isBull && b.candleIndex >= Math.max(i + 1, k - 6) && b.candleIndex <= k + 3
+        );
+        const hasSweepBeforeFlip = Boolean(
+          sweeps &&
+            sweeps.some(
+              (sw) =>
+                sw.isHighSweep === isBull &&
+                sw.candleIndex >= Math.max(0, i - 3) &&
+                sw.candleIndex <= k
+            )
+        );
+        const violAtr = computeRefAtr(candles, atr, k - 1);
+        const hasTrapDisplacement = ob.hasLiquiditySweep && Math.abs(bar.close - bar.open) >= 0.75 * violAtr;
+
+        if (hasOppositeShift || hasSweepBeforeFlip || hasTrapDisplacement) {
+          const brkVolEstimated = isWindowVolumeEstimated(candles, Math.max(0, k - 20), k);
+          const brk: SmcOrderBlock = {
+            id: `breaker-${isBull ? 'bear' : 'bull'}-${i}`,
+            startIndex: k,
+            endIndex: candles.length - 1,
+            topPrice: ob.topPrice,
+            bottomPrice: ob.bottomPrice,
+            isBullish: !isBull,
+            isBreaker: true,
+            isMitigated: false,
+            mitigationState: 'FRESH',
+            mitigationIndex: k,
+            volumeRatio: bar.volume / Math.max(1, volBaseline(k)),
+            volumeEstimated: brkVolEstimated || undefined,
+            label: isBull ? 'Breaker (Bear)' : 'Breaker (Bull)',
+            formationTime: bar.openTime,
+            originatingCandleIndex: i,
+            confirmationIndex: k,
+          };
+          for (let m = k + 1; m < candles.length; m++) {
+            const b2 = candles[m];
+            if (!isClosedIn(candles, b2)) break;
+            // Breaker (now opposite polarity) invalidated by close back through its far side
+            const brkInvalid = brk.isBullish ? b2.close < brk.bottomPrice : b2.close > brk.topPrice;
+            if (brkInvalid) {
+              brk.isMitigated = true;
+              brk.mitigationState = 'INVALIDATED';
+              brk.endIndex = m;
+              break;
+            }
+            const touched = brk.isBullish ? b2.low <= brk.topPrice : b2.high >= brk.bottomPrice;
+            if (touched && brk.retestIndex === undefined) {
+              brk.retestIndex = m;
+              brk.mitigationState = 'PARTIALLY_MITIGATED';
+            }
           }
-          const touched = brk.isBullish ? b2.low <= brk.topPrice : b2.high >= brk.bottomPrice;
-          if (touched && brk.retestIndex === undefined) {
-            brk.retestIndex = m;
-            brk.mitigationState = 'PARTIALLY_MITIGATED';
-          }
+          breakers.push(brk);
         }
-        breakers.push(brk);
         break;
       }
 
@@ -1510,41 +1554,22 @@ export function detectOrderBlocksAndBreakers(
 
 // ── 5. Fair Value Gaps (FVG) with Invalidation-First Waterfall ────────────────
 
+/** Single-bar FVG state evaluator aligned with detectFairValueGaps invalidation-first lifecycle. */
 export function evaluateFvgState(
   fvg: SmcFvg,
   candle: Candle,
   minLowSinceCreation: number,
   maxHighSinceCreation: number
 ): SmcFvgState {
-  if (fvg.isBullish) {
-    // STEP 1: Structural Invalidation evaluated FIRST
-    if (candle.close < fvg.bottomPrice) {
-      return 'INVALIDATED';
-    }
-    // STEP 2: Full Mitigation (100% Traversal) evaluated ONLY IF NOT INVALIDATED
-    if (minLowSinceCreation <= fvg.bottomPrice && candle.close >= fvg.bottomPrice) {
-      return 'MITIGATED';
-    }
-    // STEP 3: Partial Mitigation
-    if (minLowSinceCreation <= fvg.topPrice && minLowSinceCreation > fvg.bottomPrice) {
-      return 'PARTIALLY_MITIGATED';
-    }
-    return 'FRESH';
-  } else {
-    // STEP 1: Structural Invalidation evaluated FIRST
-    if (candle.close > fvg.topPrice) {
-      return 'INVALIDATED';
-    }
-    // STEP 2: Full Mitigation evaluated ONLY IF NOT INVALIDATED
-    if (maxHighSinceCreation >= fvg.topPrice && candle.close <= fvg.topPrice) {
-      return 'MITIGATED';
-    }
-    // STEP 3: Partial Mitigation
-    if (maxHighSinceCreation >= fvg.bottomPrice && maxHighSinceCreation < fvg.topPrice) {
-      return 'PARTIALLY_MITIGATED';
-    }
-    return 'FRESH';
-  }
+  if (fvg.isInvalidated || fvg.state === 'INVALIDATED') return 'INVALIDATED';
+  const support = fvg.isBullish;
+  const invalid = support ? candle.close < fvg.bottomPrice : candle.close > fvg.topPrice;
+  if (invalid) return 'INVALIDATED';
+  const extreme = support ? minLowSinceCreation : maxHighSinceCreation;
+  const height = Math.max(1e-9, fvg.topPrice - fvg.bottomPrice);
+  const pen = support ? (fvg.topPrice - extreme) / height : (extreme - fvg.bottomPrice) / height;
+  if (pen <= 0) return 'FRESH';
+  return Math.round(pen * 100) >= 100 ? 'MITIGATED' : 'PARTIALLY_MITIGATED';
 }
 
 export function detectFairValueGaps(
