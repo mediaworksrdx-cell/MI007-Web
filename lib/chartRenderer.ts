@@ -5523,18 +5523,20 @@ export function renderOverlay(
     ctx.restore();
   }
 
-  // 4. Draw Crosshair & Coordinate Badges
+  // 4. Draw Crosshair & Coordinate Badges (skip crosshair lines in clean Arrow pointer mode)
   if (crosshair) {
     const themeColors = getChartThemeColors();
     const cx = Math.max(0, Math.min(chartW, crosshair.x));
     const cy = Math.max(0, Math.min(H, crosshair.y));
     ctx.save();
-    ctx.setLineDash([4 * dpr, 3 * dpr]);
-    ctx.strokeStyle = options.cursorMode === 'arrow' ? 'rgba(128, 128, 128, 0.35)' : themeColors.crosshairColor;
-    ctx.lineWidth = 1 * dpr;
-    ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(chartW, cy); ctx.stroke();
-    ctx.setLineDash([]);
+    if (options.cursorMode !== 'arrow') {
+      ctx.setLineDash([4 * dpr, 3 * dpr]);
+      ctx.strokeStyle = themeColors.crosshairColor;
+      ctx.lineWidth = 1 * dpr;
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(chartW, cy); ctx.stroke();
+      ctx.setLineDash([]);
+    }
 
     if (cy <= chartH) {
       if (options.cursorMode !== 'arrow') {

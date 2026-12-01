@@ -1240,8 +1240,11 @@ export function CandlestickCanvas({
     if (!ctx) return;
 
     const ch = crosshairRef.current;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = rect.width > 0 ? canvas.width / rect.width : dprRef.current;
+    const scaleY = rect.height > 0 ? canvas.height / rect.height : dprRef.current;
     const chCoord = (ch && cursorModeRef.current !== 'pan')
-      ? { x: ch.x * dprRef.current, y: ch.y * dprRef.current }
+      ? { x: ch.x * scaleX, y: ch.y * scaleY }
       : null;
 
     renderOverlay(
@@ -1626,8 +1629,8 @@ export function CandlestickCanvas({
         dragScaleModeRef.current = 'none';
       }
 
-      // Detect hover over drawing or endpoint for cursor icon updates
-      if (!activeDrawingTool || activeDrawingTool === 'NONE') {
+      // Detect hover over drawing or endpoint for cursor icon updates (skip heavy work when no drawings exist)
+      if ((!activeDrawingTool || activeDrawingTool === 'NONE') && drawings.length > 0 && !isAllDrawingsHidden) {
         const panelInds = indicators.filter(i => !isOverlay(i.type) && i.enabled);
         const totalPanels = panelInds.length + (showVolumePanel ? 1 : 0);
         const panelH = calculateDynamicPanelHeight(size.h, totalPanels);
@@ -2323,7 +2326,7 @@ export function CandlestickCanvas({
         }
       }
     }
-  }, [activeDrawingTool, drawingInProgress, getPointFromEvent, isDrawingModeLocked, onAddDrawing, onDrawingToolChange, findSmcAtCoords]);
+  }, [activeDrawingTool, cleanCandles, drawingInProgress, drawings, getPointFromEvent, isAllDrawingsLocked, isDrawingModeLocked, onAddDrawing, onDrawingToolChange, onSelectDrawing, onUpdateDrawing, findSmcAtCoords]);
 
   const handlePointerLeave = useCallback((e?: React.PointerEvent<HTMLElement>) => {
     // If pointer moves onto a child element within container (e.g. zoom controls dock), do not clear crosshair
@@ -2845,13 +2848,14 @@ export function CandlestickCanvas({
   const canvasCursor = useMemo(() => {
     if (hoverScaleZone === 'price') return 'cursor-ns-resize';
     if (hoverScaleZone === 'time') return 'cursor-ew-resize';
-    if (cursorMode === 'eraser') return 'cursor-not-allowed';
+    if (cursorMode === 'eraser') return 'cursor-pointer';
     if (activeDrawingTool && activeDrawingTool !== 'NONE') return 'cursor-crosshair';
     if (isMovingDrawing || isDragging) return 'cursor-grabbing';
     if (isAdjustingDrawing || hoverDrawingZone === 'endpoint') return 'cursor-crosshair';
     if (hoverDrawingZone === 'drawing') return 'cursor-move';
     if (cursorMode === 'pan') return 'cursor-grab';
     if (cursorMode === 'arrow') return 'cursor-default';
+    if (cursorMode === 'dot') return 'cursor-none';
     return 'cursor-crosshair';
   }, [activeDrawingTool, cursorMode, hoverDrawingZone, hoverScaleZone, isAdjustingDrawing, isDragging, isMovingDrawing]);
 

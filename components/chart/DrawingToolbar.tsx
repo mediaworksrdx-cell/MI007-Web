@@ -206,14 +206,11 @@ export function DrawingToolbar({
 
   // Close flyouts on click outside, Esc key, window resize, or fullscreen changes
   useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
+    function handleClickOutside(e: PointerEvent) {
       const target = e.target as Node;
-      if (
-        toolbarRef.current &&
-        !toolbarRef.current.contains(target) &&
-        flyoutRef.current &&
-        !flyoutRef.current.contains(target)
-      ) {
+      const inToolbar = Boolean(toolbarRef.current?.contains(target));
+      const inFlyout = Boolean(flyoutRef.current?.contains(target));
+      if (!inToolbar && !inFlyout) {
         setOpenGroupId(null);
         setMenuPos(null);
       }
@@ -231,13 +228,13 @@ export function DrawingToolbar({
       setMenuPos(null);
     }
 
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('pointerdown', handleClickOutside, true);
     document.addEventListener('keydown', handleKeyDown);
     window.addEventListener('resize', handleDismiss);
     document.addEventListener('fullscreenchange', handleDismiss);
 
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('pointerdown', handleClickOutside, true);
       document.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('resize', handleDismiss);
       document.removeEventListener('fullscreenchange', handleDismiss);
