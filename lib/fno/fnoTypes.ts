@@ -68,6 +68,7 @@ export interface FnoInstrument {
   isZerodha?: boolean;
   token?: number;
   feedUnavailable?: boolean;
+  lotSizeEstimated?: boolean;
 }
 
 export interface OptionContract {

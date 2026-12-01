@@ -152,23 +152,23 @@ export function DerivativesAnalyticsTab({
     } else if (oiPcr < 0.65) {
       sentiment = 'EXTREME OVERSOLD';
       sentimentColor = 'text-rose-400 bg-rose-500/15 border-rose-500/40';
-      desc = 'Aggressive Call writing dominates. Market is deeply oversold; high probability of short-covering squeeze.';
+      desc = 'Modelled call OI significantly exceeds put OI (low PCR). Analytical observation only, not a trade signal.';
     } else if (oiPcr < 0.85) {
       sentiment = 'BEARISH';
       sentimentColor = 'text-amber-400 bg-amber-500/15 border-amber-500/40';
-      desc = 'Call writers capping upside advances. Supply resistance stacked heavily above current spot.';
+      desc = 'Modelled call OI concentration is higher than put OI above current spot (modelled distribution).';
     } else if (oiPcr <= 1.25) {
       sentiment = 'NEUTRAL';
       sentimentColor = 'text-cyan-400 bg-cyan-500/15 border-cyan-500/40';
-      desc = 'Balanced equilibrium between Call resistance and Put support. Favors theta-decay range strategies.';
+      desc = 'Modelled call and put OI concentrations are relatively balanced around spot.';
     } else if (oiPcr <= 1.55) {
       sentiment = 'BULLISH';
       sentimentColor = 'text-emerald-400 bg-emerald-500/15 border-emerald-500/40';
-      desc = 'Aggressive Put writing creating a strong downside floor. Institutional bulls defending dips.';
+      desc = 'Modelled put OI concentration exceeds call OI below current spot (modelled distribution).';
     } else {
       sentiment = 'EXTREME OVERBOUGHT';
       sentimentColor = 'text-purple-400 bg-purple-500/15 border-purple-500/40';
-      desc = 'Extreme Put concentration. Market is stretched; monitor for sudden profit-booking unwinds.';
+      desc = 'Modelled put OI is heavily concentrated relative to call OI (high PCR). Analytical observation only.';
     }
 
     const totalOI = callOI + putOI || 1;
@@ -306,16 +306,16 @@ export function DerivativesAnalyticsTab({
     const regime =
       totalNetGex >= 0
         ? {
-            title: 'POSITIVE GAMMA REGIME (MEAN-REVERTING)',
-            badge: 'POSITIVE GEX',
+            title: 'MODELLED POSITIVE GAMMA REGIME',
+            badge: 'MODELLED · +GEX',
             color: 'emerald',
-            desc: 'Dealers are Long Gamma. Market makers hedge by buying dips and selling rallies, compressing realized volatility and pinning price toward Max Pain.',
+            desc: 'Under the assumed dealer-positioning model, net GEX is positive (historically associated with lower realized volatility; model-only estimate).',
           }
         : {
-            title: 'NEGATIVE GAMMA REGIME (VOLATILITY ACCELERATOR)',
-            badge: 'NEGATIVE GEX',
+            title: 'MODELLED NEGATIVE GAMMA REGIME',
+            badge: 'MODELLED · -GEX',
             color: 'rose',
-            desc: 'Dealers are Short Gamma. Market makers must hedge in the same direction as price movement, amplifying directional breakouts and intraday momentum.',
+            desc: 'Under the assumed dealer-positioning model, net GEX is negative (historically associated with wider realized swings; model-only estimate).',
           };
 
     return {
@@ -627,7 +627,7 @@ export function DerivativesAnalyticsTab({
                 </h3>
               </div>
               <p className="text-xs text-[var(--theme-card-subtitle)] mt-1">
-                Models aggregate intrinsic payout owed by option writers at every candidate expiry settlement price. Gravitation toward <strong className="text-amber-300">{curr}{maxPainData.maxPainStrike.toLocaleString(loc)}</strong> minimizes institutional seller payout.
+                Modelled intrinsic payout owed by option sellers at each candidate expiry settlement price. The modelled minimum payout strike is <strong className="text-amber-300">{curr}{maxPainData.maxPainStrike.toLocaleString(loc)}</strong> (model-only estimate).
               </p>
             </div>
 
@@ -817,7 +817,7 @@ export function DerivativesAnalyticsTab({
                 </h3>
               </div>
               <p className="text-xs text-[var(--theme-card-subtitle)] mt-1">
-                Maps institutional support and resistance walls across strikes. Toggle between <strong className="text-[var(--theme-card-text)]">Total Open Interest</strong> and <strong className="text-[var(--theme-card-text)]">Intraday Change in OI</strong> to spot fresh writing vs. short covering.
+                Visualizes modelled open interest distribution across strikes. Toggle between <strong className="text-[var(--theme-card-text)]">Total Open Interest</strong> and <strong className="text-[var(--theme-card-text)]">Modelled Change in OI</strong> (modelled data, not verified exchange flow).
               </p>
             </div>
 

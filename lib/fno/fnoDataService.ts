@@ -38,8 +38,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 243.10,
     changePct: 0.97,
     sector: 'Broad Market Index',
-    expiries: ['19 NOV 2026', '26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'BANKNIFTY',
@@ -53,8 +53,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 1239.15,
     changePct: 2.03,
     sector: 'Banking Index',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'FINNIFTY',
@@ -68,8 +68,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 339.50,
     changePct: 1.22,
     sector: 'Financial Index',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'MIDCPNIFTY',
@@ -83,8 +83,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 64.80,
     changePct: 0.50,
     sector: 'Midcap Index',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'SENSEX',
@@ -98,8 +98,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 939.69,
     changePct: 1.15,
     sector: 'Broad Market Index',
-    expiries: ['20 NOV 2026', '27 NOV 2026', '04 DEC 2026', '25 DEC 2026'],
-    currentExpiry: '27 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'BANKEX',
@@ -113,8 +113,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 0.0,
     changePct: 0.0,
     sector: 'Banking Index',
-    expiries: ['20 NOV 2026', '27 NOV 2026', '04 DEC 2026', '25 DEC 2026'],
-    currentExpiry: '27 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
 
   // ── Indian Heavyweight F&O Equities ──
@@ -130,8 +130,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 22.20,
     changePct: 1.65,
     sector: 'Oil & Gas / Energy',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'HDFCBANK',
@@ -145,8 +145,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: -1.55,
     changePct: -0.19,
     sector: 'Banking - Private',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'TCS',
@@ -160,8 +160,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 1.60,
     changePct: 0.07,
     sector: 'Information Technology',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'INFY',
@@ -175,8 +175,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: -15.10,
     changePct: -1.32,
     sector: 'Information Technology',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'ICICIBANK',
@@ -190,8 +190,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 13.70,
     changePct: 0.86,
     sector: 'Banking - Private',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'SBIN',
@@ -205,8 +205,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 18.10,
     changePct: 1.66,
     sector: 'Banking - PSU',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'TATAMOTORS',
@@ -220,8 +220,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: -3.20,
     changePct: -1.22,
     sector: 'Automobile',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'BHARTIARTL',
@@ -235,8 +235,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 0.0,
     changePct: 0.0,
     sector: 'Telecommunication',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'AXISBANK',
@@ -250,8 +250,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 14.20,
     changePct: 1.21,
     sector: 'Banking - Private',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'KOTAKBANK',
@@ -265,8 +265,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 8.40,
     changePct: 0.47,
     sector: 'Banking - Private',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'LT',
@@ -280,8 +280,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 0.0,
     changePct: 0.0,
     sector: 'Infrastructure & Capital Goods',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'BAJFINANCE',
@@ -295,8 +295,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: -32.20,
     changePct: -0.45,
     sector: 'Financial Services - NBFC',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'TITAN',
@@ -310,8 +310,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 72.00,
     changePct: 2.10,
     sector: 'Consumer & Jewelry',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'ZOMATO',
@@ -325,8 +325,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 5.65,
     changePct: 2.15,
     sector: 'Consumer Internet / Quick Commerce',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'TATASTEEL',
@@ -340,8 +340,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 1.30,
     changePct: 0.85,
     sector: 'Metals & Mining',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'ADANIENT',
@@ -355,8 +355,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: -19.50,
     changePct: -0.65,
     sector: 'Diversified Conglomerate',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'BEL',
@@ -370,8 +370,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 5.20,
     changePct: 1.80,
     sector: 'Aerospace & Defense',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'HAL',
@@ -385,8 +385,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 41.50,
     changePct: 0.95,
     sector: 'Aerospace & Defense',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
 
   // ── Global & US Derivatives ──
@@ -402,8 +402,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: -103.80,
     changePct: -1.34,
     sector: 'US Broad Market',
-    expiries: ['20 NOV 2026', '27 NOV 2026', '18 DEC 2026', '15 JAN 2027'],
-    currentExpiry: '20 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'NDX',
@@ -417,8 +417,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 238.10,
     changePct: 1.17,
     sector: 'US Technology',
-    expiries: ['20 NOV 2026', '27 NOV 2026', '18 DEC 2026', '15 JAN 2027'],
-    currentExpiry: '20 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'NVDA',
@@ -432,8 +432,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 3.10,
     changePct: 2.22,
     sector: 'Semiconductors',
-    expiries: ['20 NOV 2026', '18 DEC 2026', '15 JAN 2027'],
-    currentExpiry: '20 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'AAPL',
@@ -447,8 +447,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: -1.20,
     changePct: -0.51,
     sector: 'Consumer Electronics',
-    expiries: ['20 NOV 2026', '18 DEC 2026', '15 JAN 2027'],
-    currentExpiry: '20 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'MSFT',
@@ -462,8 +462,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 4.85,
     changePct: 1.15,
     sector: 'Enterprise Software & Cloud',
-    expiries: ['20 NOV 2026', '18 DEC 2026', '15 JAN 2027'],
-    currentExpiry: '20 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'TSLA',
@@ -477,8 +477,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 8.70,
     changePct: 3.45,
     sector: 'Automotive & AI',
-    expiries: ['20 NOV 2026', '18 DEC 2026', '15 JAN 2027'],
-    currentExpiry: '20 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'AMZN',
@@ -492,8 +492,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 1.60,
     changePct: 0.85,
     sector: 'E-Commerce & Cloud Computing',
-    expiries: ['20 NOV 2026', '18 DEC 2026', '15 JAN 2027'],
-    currentExpiry: '20 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'GOOGL',
@@ -507,8 +507,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: -2.10,
     changePct: -1.25,
     sector: 'Search & Digital Media',
-    expiries: ['20 NOV 2026', '18 DEC 2026', '15 JAN 2027'],
-    currentExpiry: '20 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'META',
@@ -522,8 +522,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 10.50,
     changePct: 1.80,
     sector: 'Social Media & AI',
-    expiries: ['20 NOV 2026', '18 DEC 2026', '15 JAN 2027'],
-    currentExpiry: '20 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'AMD',
@@ -537,8 +537,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: -2.95,
     changePct: -1.85,
     sector: 'Semiconductors',
-    expiries: ['20 NOV 2026', '18 DEC 2026', '15 JAN 2027'],
-    currentExpiry: '20 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'NFLX',
@@ -552,8 +552,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 4.90,
     changePct: 0.65,
     sector: 'Digital Entertainment',
-    expiries: ['20 NOV 2026', '18 DEC 2026', '15 JAN 2027'],
-    currentExpiry: '20 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'JPM',
@@ -567,8 +567,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: -0.90,
     changePct: -0.40,
     sector: 'Investment Banking & Finance',
-    expiries: ['20 NOV 2026', '18 DEC 2026', '15 JAN 2027'],
-    currentExpiry: '20 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
 
   // ── UAE & Middle East Derivatives ──
@@ -584,8 +584,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 18.90,
     changePct: 0.42,
     sector: 'UAE Broad Market',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'EMAAR',
@@ -599,8 +599,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 0.12,
     changePct: 1.39,
     sector: 'Real Estate',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'FAB',
@@ -614,8 +614,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: -0.10,
     changePct: -0.74,
     sector: 'Banking - UAE',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'DEWA',
@@ -629,8 +629,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 0.01,
     changePct: 0.40,
     sector: 'Utilities & Infrastructure',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'ALDAR',
@@ -644,8 +644,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 0.11,
     changePct: 1.63,
     sector: 'Real Estate & Development',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'AIRARABIA',
@@ -659,8 +659,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: -0.02,
     changePct: -0.68,
     sector: 'Aviation & Travel',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'ETISALAT',
@@ -674,8 +674,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: 0.10,
     changePct: 0.55,
     sector: 'Telecommunications & Tech',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
   {
     symbol: 'EMIRATESNBD',
@@ -689,8 +689,8 @@ export const SUPPORTED_FNO_INSTRUMENTS: FnoInstrument[] = [
     change: -0.20,
     changePct: -1.02,
     sector: 'Banking & Financials',
-    expiries: ['26 NOV 2026', '31 DEC 2026', '28 JAN 2027'],
-    currentExpiry: '26 NOV 2026',
+    expiries: [],
+    currentExpiry: '',
   },
 ];
 
@@ -975,24 +975,101 @@ for (const inst of SUPPORTED_FNO_INSTRUMENTS) {
   inst.currentExpiry = autoExp.currentExpiry;
 }
 
-/** Convert a Zerodha catalog stock into an FnoInstrument (F9: no hash-fabricated spot prices) */
+/**
+ * Official NSE/BSE F&O lot sizes for active index and heavyweight equity derivatives.
+ * Used before falling back to heuristic estimation (which marks `lotSizeEstimated: true`).
+ */
+export const KNOWN_NSE_LOT_SIZES: Record<string, number> = {
+  'NIFTY 50': 65,
+  NIFTY: 65,
+  BANKNIFTY: 30,
+  FINNIFTY: 60,
+  MIDCPNIFTY: 120,
+  SENSEX: 20,
+  BANKEX: 30,
+  RELIANCE: 250,
+  HDFCBANK: 550,
+  TCS: 175,
+  INFY: 400,
+  ICICIBANK: 700,
+  SBIN: 750,
+  BHARTIARTL: 475,
+  ITC: 1600,
+  LT: 175,
+  AXISBANK: 625,
+  KOTAKBANK: 400,
+  BAJFINANCE: 125,
+  TATAMOTORS: 550,
+  TATASTEEL: 5500,
+  SUNPHARMA: 350,
+  MARUTI: 50,
+  HCLTECH: 350,
+  'M&M': 350,
+  NTPC: 1500,
+  POWERGRID: 1800,
+  ADANIENT: 300,
+  BEL: 1900,
+  HAL: 150,
+  TITAN: 175,
+  WIPRO: 3000,
+  ONGC: 2250,
+  COALINDIA: 1350,
+  INDUSINDBK: 500,
+  HINDALCO: 1400,
+  JSWSTEEL: 675,
+  BAJAJFINSV: 500,
+  ASIANPAINT: 250,
+  ULTRACEMCO: 50,
+  TECHM: 600,
+  DRREDDY: 625,
+  CIPLA: 375,
+  GRASIM: 250,
+  BPCL: 1800,
+  HEROMOTOCO: 150,
+  EICHERMOT: 175,
+  NESTLEIND: 250,
+  BRITANNIA: 100,
+  DIVISLAB: 100,
+  APOLLOHOSP: 125,
+  TRENT: 100,
+  ZOMATO: 2000,
+  SUZLON: 8000,
+};
+
+/** Returns all curated instruments with freshly computed IST/EST expiries (safe on long-running servers) */
+export function getSupportedFnoInstruments(refDate: Date = new Date()): FnoInstrument[] {
+  return SUPPORTED_FNO_INSTRUMENTS.map((inst) => {
+    const autoExp = getAutoExpiriesForInstrument(inst.symbol, inst.market, refDate);
+    return {
+      ...inst,
+      expiries: autoExp.expiries,
+      currentExpiry: autoExp.currentExpiry,
+    };
+  });
+}
+
+/** Convert a Zerodha catalog stock into an FnoInstrument (F2/F9: known NSE lot lookup, no hash-fabricated spot prices) */
 export function convertZerodhaToFnoInstrument(
   item: ZerodhaStockItem,
   livePrice?: number
 ): FnoInstrument {
+  const sym = item.symbol.toUpperCase();
   const spot = livePrice && livePrice > 0 ? livePrice : getVerifiedSpotPrice(item);
   const feedUnavailable = spot <= 0;
   const strikeStep = spot > 0 ? calculateRealisticStrikeStep(spot) : 10;
-  const lotSize = spot > 0 ? calculateRealisticLotSize(spot) : 100;
+  const knownLot = KNOWN_NSE_LOT_SIZES[sym];
+  const lotSize = knownLot ?? (spot > 0 ? calculateRealisticLotSize(spot) : 100);
+  const lotSizeEstimated = knownLot === undefined;
   const { change, changePct } = getVerifiedDailyChange();
-  const autoExp = getAutoExpiriesForInstrument(item.symbol, 'INDIA');
+  const autoExp = getAutoExpiriesForInstrument(sym, 'INDIA');
 
   return {
-    symbol: item.symbol.toUpperCase(),
+    symbol: sym,
     name: item.name || item.symbol,
     exchange: item.exchange || 'NSE',
     market: 'INDIA',
     lotSize,
+    lotSizeEstimated,
     tickSize: 0.05,
     strikeStep,
     spotPrice: spot,
@@ -1057,9 +1134,9 @@ export function searchFnoInstruments(
 ): FnoInstrument[] {
   const q = (query || '').trim().toUpperCase();
 
-  // Non-Indian markets: strictly return assets from that market
+  // Non-Indian markets: strictly return assets from that market with fresh expiries
   if (market !== 'INDIA') {
-    const marketList = SUPPORTED_FNO_INSTRUMENTS.filter((i) => i.market === market);
+    const marketList = getSupportedFnoInstruments().filter((i) => i.market === market);
     if (!q) return marketList;
     return marketList.filter(
       (i) =>
@@ -1070,7 +1147,7 @@ export function searchFnoInstruments(
   }
 
   // INDIA Market:
-  const curatedIndia = SUPPORTED_FNO_INSTRUMENTS.filter((i) => i.market === 'INDIA');
+  const curatedIndia = getSupportedFnoInstruments().filter((i) => i.market === 'INDIA');
   const seenSymbols = new Set<string>();
   const results: FnoInstrument[] = [];
 
@@ -1315,13 +1392,13 @@ export function generateOptionChain(
       const oiScale = isMonthly ? 2.6 : 1.0;
 
       // Call OI peaks at resistance (OTM Calls: strike > spot)
-      const callOIWeight = isMonthly ? (i >= 1 ? 1.35 : 0.65) : (i >= 0 ? 1.2 : 0.6);
+      const callOIWeight = isMonthly ? (i >= 1 ? 1.35 : 0.65) : (i >= 1 ? 1.25 : 0.65);
       callOI = Math.round((120000 * oiScale * decayFactor * strikeRoundFactor * callOIWeight) / 100) * 100;
       callChgOI = Math.round((callOI * 0.08 * (i >= 0 ? 1 : -0.5)) / 50) * 50;
       callVol = Math.round(callOI * (isMonthly ? 0.35 : 0.45));
 
       // Put OI peaks at support (OTM Puts: strike < spot)
-      const putOIWeight = isMonthly ? (i <= -1 ? 1.4 : 0.55) : (i <= 0 ? 1.3 : 0.5);
+      const putOIWeight = isMonthly ? (i <= -1 ? 1.4 : 0.55) : (i <= -1 ? 1.3 : 0.55);
       putOI = Math.round((140000 * oiScale * decayFactor * strikeRoundFactor * putOIWeight) / 100) * 100;
       putChgOI = Math.round((putOI * 0.07 * (i <= 0 ? 1 : -0.4)) / 50) * 50;
       putVol = Math.round(putOI * (isMonthly ? 0.32 : 0.42));

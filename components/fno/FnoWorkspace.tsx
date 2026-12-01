@@ -15,7 +15,7 @@ import {
   TrackedStrategy,
 } from '@/lib/fno/fnoTypes';
 import {
-  SUPPORTED_FNO_INSTRUMENTS,
+  getSupportedFnoInstruments,
   findFnoInstrument,
   generateOptionChain,
   getFuturesTermStructure,
@@ -50,14 +50,16 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
   const { market, setMarket } = useMarket();
   const { livePrices, getSymbolPrice, status: tradeEngineStatus } = useTradeEngine();
 
-  // Active instrument
+  // Active instrument (freshly computed expiries per mount)
   const [selectedInstrument, setSelectedInstrument] = useState<FnoInstrument>(() => {
-    return SUPPORTED_FNO_INSTRUMENTS.find((i) => i.market === market) || SUPPORTED_FNO_INSTRUMENTS[0];
+    const all = getSupportedFnoInstruments();
+    return all.find((i) => i.market === market) || all[0];
   });
 
   // Active expiry
   const [selectedExpiry, setSelectedExpiry] = useState<string>(() => {
-    const initialInst = SUPPORTED_FNO_INSTRUMENTS.find((i) => i.market === market) || SUPPORTED_FNO_INSTRUMENTS[0];
+    const all = getSupportedFnoInstruments();
+    const initialInst = all.find((i) => i.market === market) || all[0];
     return initialInst.currentExpiry;
   });
 
@@ -67,7 +69,7 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
   // Synchronize instrument when active market toggle changes
   useEffect(() => {
     if (selectedInstrument.market !== market) {
-      const match = SUPPORTED_FNO_INSTRUMENTS.find((i) => i.market === market);
+      const match = getSupportedFnoInstruments().find((i) => i.market === market);
       if (match) {
         handleSelectInstrument(match);
       }
@@ -271,7 +273,7 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
                 F&amp;O INTELLIGENCE HUB
               </h1>
               <p className="mono text-[10px] sm:text-[12px] font-bold text-[var(--theme-card-subtitle)] tracking-wide uppercase truncate">
-                Institutional Derivatives Terminal · Options Analytics &amp; Strategy Architect
+                Derivatives Analytics Terminal · Modelled Options &amp; Strategy Sandbox
               </p>
             </div>
           </div>

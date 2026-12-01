@@ -1,8 +1,10 @@
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const assert = require('assert');
 const {
-  SUPPORTED_FNO_INSTRUMENTS,
+  getSupportedFnoInstruments,
   findFnoInstrument,
   generateOptionChain,
   getFuturesTermStructure,
@@ -22,25 +24,46 @@ function run(label, fn) {
   console.log(`PASS [${passed}/${total}] ${label}`);
 }
 
-// 1. F1: Dynamic IST expiries + NSE Tuesday / BSE Thursday + holiday shift
-run('F1 Dynamic IST expiries & holiday shift (no stale 26 NOV 2026)', () => {
-  for (const inst of SUPPORTED_FNO_INSTRUMENTS) {
+// 1. F1: Dynamic IST expiries + NSE Tuesday / BSE Thursday + holiday shift + zero stale literals
+run('F1 Dynamic IST expiries (NSE Tue / BSE Thu), holiday shift, 0 stale literals', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'lib', 'fno', 'fnoDataService.ts'), 'utf8');
+  assert.strictEqual((src.match(/2[067] NOV 2026/g) || []).length, 0, 'Found stale NOV 2026 expiry literal in fnoDataService.ts');
+
+  for (const inst of getSupportedFnoInstruments()) {
     assert.ok(inst.expiries.length >= 3, `${inst.symbol} must have >= 3 expiries`);
-    assert.ok(!inst.expiries.includes('26 NOV 2026'), `${inst.symbol} still has stale 26 NOV 2026`);
-    assert.ok(!inst.expiries.includes('20 NOV 2026'), `${inst.symbol} still has stale 20 NOV 2026`);
     assert.ok(parseExpiryDaysToExpiry(inst.currentExpiry) > 0, `${inst.symbol} currentExpiry must be in the future`);
+  }
+  // Check NSE expiries land on Tuesday (2) or Monday (1) if shifted off holiday
+  const nifty = findFnoInstrument('NIFTY 50');
+  for (const exp of nifty.expiries) {
+    const dow = new Date(`${exp} 12:00:00 GMT+0530`).getUTCDay();
+    assert.ok(dow === 2 || dow === 1, `Expected NIFTY expiry ${exp} on Tue/Mon, got dow=${dow}`);
+  }
+  // Check BSE SENSEX expiries land on Thursday (4) or Wednesday (3) if shifted off holiday
+  const sensex = findFnoInstrument('SENSEX');
+  for (const exp of sensex.expiries) {
+    const dow = new Date(`${exp} 12:00:00 GMT+0530`).getUTCDay();
+    assert.ok(dow === 4 || dow === 3, `Expected SENSEX expiry ${exp} on Thu/Wed, got dow=${dow}`);
   }
   // 26 Jan 2027 is Republic Day (Tuesday) -> must shift back to Monday 25 JAN 2027
   const jan2027 = calculateNSEMonthlyExpiryDate(2027, 0, 2);
   assert.strictEqual(jan2027, '25 JAN 2027', `Expected Republic Day shift to 25 JAN 2027, got ${jan2027}`);
 });
 
-// 2. F2: Index lot sizes
-run('F2 Index lot sizes (NIFTY=65, FINNIFTY=60)', () => {
+// 2. F2: Index & catalog stock lot sizes
+run('F2 Index & NSE stock lot sizes (NIFTY=65, FINNIFTY=60, RELIANCE=250)', () => {
   const nifty = findFnoInstrument('NIFTY 50');
   const finnifty = findFnoInstrument('FINNIFTY');
+  const relianceFromCatalog = convertZerodhaToFnoInstrument({
+    symbol: 'RELIANCE',
+    name: 'Reliance Industries',
+    exchange: 'NSE',
+    token: 738561,
+  });
   assert.strictEqual(nifty.lotSize, 65, `Expected NIFTY lotSize 65, got ${nifty.lotSize}`);
   assert.strictEqual(finnifty.lotSize, 60, `Expected FINNIFTY lotSize 60, got ${finnifty.lotSize}`);
+  assert.strictEqual(relianceFromCatalog.lotSize, 250);
+  assert.strictEqual(relianceFromCatalog.lotSizeEstimated, false);
 });
 
 // 3. F3: Expired chains return empty strikes & null OI stats
@@ -54,8 +77,8 @@ run('F3 Expired chain returns empty strikes & null PCR/MaxPain/OI walls', () => 
   assert.strictEqual(expired.highestPutOIStrike, null);
 });
 
-// 4. F4: Active chain accumulates OI/Volume and computes real PCR
-run('F4 Active chain accumulates OI & volume and computes exact PCR', () => {
+// 4. F4: Active chain accumulates OI/Volume, computes real PCR, and has distinct Call/Put walls
+run('F4 Active chain accumulates OI & volume, exact PCR, distinct Call/Put walls', () => {
   const ch = generateOptionChain('NIFTY 50');
   assert.ok(ch.strikes.length >= 21, 'Expected active strikes');
   assert.ok(ch.totalCallOI > 0, 'totalCallOI must be > 0');
@@ -63,6 +86,12 @@ run('F4 Active chain accumulates OI & volume and computes exact PCR', () => {
   assert.ok(ch.totalCallVolume > 0, 'totalCallVolume must be > 0');
   assert.ok(ch.totalPutVolume > 0, 'totalPutVolume must be > 0');
   assert.ok(ch.pcr !== null && ch.pcr !== 1.0, `Expected real PCR != 1.00, got ${ch.pcr}`);
+  assert.ok(
+    ch.highestCallOIStrike !== null &&
+      ch.highestPutOIStrike !== null &&
+      ch.highestCallOIStrike !== ch.highestPutOIStrike,
+    `Expected distinct Call (${ch.highestCallOIStrike}) and Put (${ch.highestPutOIStrike}) OI walls`
+  );
   const expectedPcr = Math.round((ch.totalPutOI / ch.totalCallOI) * 100) / 100;
   assert.strictEqual(ch.pcr, expectedPcr);
 });
