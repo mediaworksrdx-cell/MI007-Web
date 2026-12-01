@@ -1219,7 +1219,8 @@ export function parseExpiryDaysToExpiry(expiry: string, referenceDate?: Date | n
 export function generateOptionChain(
   symbol: string,
   selectedExpiry?: string,
-  liveSpot?: number
+  liveSpot?: number,
+  baseIvOverride?: number
 ): OptionChainData {
   const inst = findFnoInstrument(symbol);
   const hasLiveSpot = Boolean(liveSpot && liveSpot > 0);
@@ -1229,6 +1230,12 @@ export function generateOptionChain(
   const atmStrike = Math.round(spot / step) * step;
 
   const bsmParams = getBsmPricingParams(inst.symbol, inst.market);
+  const hasLiveVixAnchor =
+    typeof baseIvOverride === 'number' && Number.isFinite(baseIvOverride) && baseIvOverride > 0.05 && baseIvOverride < 1.5;
+  const anchoredBaseIv = hasLiveVixAnchor
+    ? Math.max(0.08, Math.min(0.8, baseIvOverride as number))
+    : bsmParams.defaultBaseIv;
+  const ivSurfaceSource = hasLiveVixAnchor ? 'LIVE_VIX_ANCHORED_SKEW' : 'PARAMETRIC_SKEW_MODEL';
   const daysToExpiry = parseExpiryDaysToExpiry(expiry);
   const isExpired = daysToExpiry <= 0;
   const timestamp = new Date().toISOString();
@@ -1336,8 +1343,8 @@ export function generateOptionChain(
       callSpread = 0;
       putSpread = 0;
     } else {
-      // Modelled volatility smile / skew anchored to centralized config baseline
-      const baseIV = bsmParams.defaultBaseIv;
+      // Modelled volatility smile / skew anchored to live VIX (when available) or config baseline
+      const baseIV = anchoredBaseIv;
       const skew = -moneyness * 0.12; // lower strikes have higher IV
       const smile = moneyness * moneyness * 0.45;
       callIV = Math.max(0.08, baseIV + skew * 0.5 + smile);
@@ -1527,7 +1534,7 @@ export function generateOptionChain(
     provenance: {
       spotSource: hasLiveSpot ? 'LIVE_OBSERVED' : 'CACHED_REFERENCE',
       chainSource: 'MODEL_SYNTHESIZED_BSM',
-      ivSurfaceSource: 'PARAMETRIC_SKEW_MODEL',
+      ivSurfaceSource,
       oiSource: 'PARAMETRIC_PROFILE',
       pricingModel: 'BLACK_SCHOLES_MERTON_EUROPEAN',
       riskFreeRate: bsmParams.riskFreeRate,

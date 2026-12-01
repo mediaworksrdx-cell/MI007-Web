@@ -6,8 +6,11 @@ import { TradeEngineProvider } from '@/lib/tradeEngineContext';
 import { GlobalCommandPalette } from '@/components/ui/GlobalCommandPalette';
 
 export const metadata: Metadata = {
-  title: 'MARKET INTELLIGENCE MI-007 | Intelligence Beyond the Noise',
-  description: 'Intelligence Beyond the Noise. Institutional-grade quantitative analytics and multi-market microstructure telemetry across India, USA & UAE financial markets.',
+  title: {
+    default: 'MI-007 Market Intelligence | Intelligence Beyond the Noise',
+    template: '%s | MI-007 Market Intelligence',
+  },
+  description: 'Intelligence Beyond the Noise. Quantitative charting, SMC analytics, and multi-market telemetry across India, USA & UAE financial markets.',
   icons: { icon: '/favicon.png', apple: '/logo-falcon.png' },
   manifest: '/manifest.json',
 };

@@ -16,7 +16,7 @@ const { getBsmPricingParams } = require('../lib/fno/fnoConfig');
 const { calculateBSPrice } = require('../lib/fno/blackScholes');
 
 let passed = 0;
-const total = 8;
+const total = 9;
 
 function run(label, fn) {
   fn();
@@ -153,6 +153,19 @@ run('F13 parseExpiryDaysToExpiry has no silent hardcoded fallbacks', () => {
   assert.strictEqual(parseExpiryDaysToExpiry('NOV'), 0);
   assert.strictEqual(parseExpiryDaysToExpiry('DEC'), 0);
   assert.strictEqual(parseExpiryDaysToExpiry('JAN'), 0);
+});
+
+// 9. F10 (Item 3): Live India VIX / CBOE VIX anchor shifts ATM IV & marks LIVE_VIX_ANCHORED_SKEW
+run('F10 Live VIX anchor shifts ATM IV and records LIVE_VIX_ANCHORED_SKEW provenance', () => {
+  const baseChain = generateOptionChain('NIFTY 50', undefined, 25000);
+  const vixChain = generateOptionChain('NIFTY 50', undefined, 25000, 0.24);
+  assert.strictEqual(baseChain.provenance?.ivSurfaceSource, 'PARAMETRIC_SKEW_MODEL');
+  assert.strictEqual(vixChain.provenance?.ivSurfaceSource, 'LIVE_VIX_ANCHORED_SKEW');
+  const atmBase = baseChain.strikes.find((s) => s.isATM);
+  const atmVix = vixChain.strikes.find((s) => s.isATM);
+  assert.ok(atmBase && atmVix);
+  assert.ok(atmVix.call.impliedVolatility > atmBase.call.impliedVolatility + 5, 'VIX 24% must raise ATM IV above baseline');
+  assert.ok(atmVix.call.ltp > atmBase.call.ltp, 'Higher VIX must raise ATM option theoretical price');
 });
 
 console.log(`\nALL ${passed}/${total} F&O AUDIT REGRESSION TESTS PASSED!`);

@@ -42,7 +42,7 @@ export interface Greeks {
 export interface DataProvenance {
   spotSource: 'LIVE_OBSERVED' | 'CACHED_REFERENCE';
   chainSource: 'EXCHANGE_OBSERVED' | 'MODEL_SYNTHESIZED_BSM';
-  ivSurfaceSource: 'PARAMETRIC_SKEW_MODEL' | 'IMPLIED_FROM_LTP';
+  ivSurfaceSource: 'PARAMETRIC_SKEW_MODEL' | 'LIVE_VIX_ANCHORED_SKEW' | 'IMPLIED_FROM_LTP';
   oiSource: 'EXCHANGE_REPORTED' | 'PARAMETRIC_PROFILE';
   pricingModel: 'BLACK_SCHOLES_MERTON_EUROPEAN';
   riskFreeRate: number;

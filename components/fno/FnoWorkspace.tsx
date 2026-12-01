@@ -124,10 +124,19 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
     }
   }
 
+  // Anchor baseline IV to live India VIX / CBOE VIX when available from Trade Engine
+  const liveVixQuote = isIndia
+    ? getSymbolPrice('INDIA VIX') || getSymbolPrice('INDIAVIX')
+    : getSymbolPrice('VIX');
+  const liveBaseIv =
+    liveVixQuote && liveVixQuote.price > 5 && liveVixQuote.price < 150
+      ? liveVixQuote.price / 100
+      : undefined;
+
   // Option Chain Data (active selected expiry)
   const chainData = useMemo(() => {
-    return generateOptionChain(selectedInstrument.symbol, selectedExpiry, liveSpot);
-  }, [selectedInstrument.symbol, selectedExpiry, liveSpot]);
+    return generateOptionChain(selectedInstrument.symbol, selectedExpiry, liveSpot, liveBaseIv);
+  }, [selectedInstrument.symbol, selectedExpiry, liveSpot, liveBaseIv]);
 
   // Weekly & Monthly Expiries
   const { weeklyExpiry, monthlyExpiry } = useMemo(() => {
@@ -137,14 +146,14 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
   // Weekly Option Chain Data
   const weeklyChainData = useMemo(() => {
     if (selectedExpiry === weeklyExpiry) return chainData;
-    return generateOptionChain(selectedInstrument.symbol, weeklyExpiry, liveSpot);
-  }, [selectedInstrument.symbol, weeklyExpiry, liveSpot, selectedExpiry, chainData]);
+    return generateOptionChain(selectedInstrument.symbol, weeklyExpiry, liveSpot, liveBaseIv);
+  }, [selectedInstrument.symbol, weeklyExpiry, liveSpot, liveBaseIv, selectedExpiry, chainData]);
 
   // Monthly Option Chain Data
   const monthlyChainData = useMemo(() => {
     if (selectedExpiry === monthlyExpiry) return chainData;
-    return generateOptionChain(selectedInstrument.symbol, monthlyExpiry, liveSpot);
-  }, [selectedInstrument.symbol, monthlyExpiry, liveSpot, selectedExpiry, chainData]);
+    return generateOptionChain(selectedInstrument.symbol, monthlyExpiry, liveSpot, liveBaseIv);
+  }, [selectedInstrument.symbol, monthlyExpiry, liveSpot, liveBaseIv, selectedExpiry, chainData]);
 
   // Futures Term Structure
   const termStructure = useMemo(() => {
