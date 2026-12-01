@@ -67,6 +67,7 @@ export interface FnoInstrument {
   currentExpiry: string;
   isZerodha?: boolean;
   token?: number;
+  feedUnavailable?: boolean;
 }
 
 export interface OptionContract {

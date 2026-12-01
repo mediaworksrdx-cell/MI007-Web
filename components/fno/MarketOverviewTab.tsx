@@ -159,8 +159,8 @@ export function MarketOverviewTab({
               <span className="h-2 w-2 rounded-full bg-rose-400" />
               PRIMARY RESISTANCE (CALL OI MAGNET)
             </span>
-            <span className="text-[10px] mono text-[var(--theme-card-subtitle)]">
-              Heavy Call Writing Overhead
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 mono font-bold">
+              MODELLED
             </span>
           </div>
           <div className="mt-3 flex items-baseline justify-between">
@@ -190,8 +190,8 @@ export function MarketOverviewTab({
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
               PRIMARY SUPPORT (PUT OI MAGNET)
             </span>
-            <span className="text-[10px] mono text-[var(--theme-card-subtitle)]">
-              Aggressive Put Writing Floor
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 mono font-bold">
+              MODELLED
             </span>
           </div>
           <div className="mt-3 flex items-baseline justify-between">
@@ -223,11 +223,11 @@ export function MarketOverviewTab({
               🏭 SECTORAL DERIVATIVES POSITIONING HEATMAP
             </h3>
             <p className="text-[11px] text-[var(--theme-card-subtitle)] mt-0.5">
-              Aggregated institutional open interest flow and price momentum across core industrial sectors.
+              Illustrative sector positioning reference snapshot (modelled data, not live exchange order flow).
             </p>
           </div>
-          <span className="mono text-[10px] text-[var(--theme-card-subtitle)]">
-            Updated Real-Time
+          <span className="mono text-[10px] px-2 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 font-bold">
+            ILLUSTRATIVE · MODELLED
           </span>
         </div>
 

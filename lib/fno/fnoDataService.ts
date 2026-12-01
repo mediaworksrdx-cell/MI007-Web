@@ -14,6 +14,7 @@ import {
   Greeks,
 } from './fnoTypes';
 import { calculateBSPrice, calculateBSGreeks } from './blackScholes';
+import { getBsmPricingParams } from './fnoConfig';
 import { MarketType } from '@/lib/types';
 import {
   searchZerodhaStocks,
@@ -725,43 +726,19 @@ export function calculateRealisticLotSize(spot: number): number {
   return Math.max(5, Math.round(rawLot / 5) * 5);
 }
 
-function getDeterministicSpotPrice(item: ZerodhaStockItem): number {
+function getVerifiedSpotPrice(item: ZerodhaStockItem): number {
   if (item.lastPrice && item.lastPrice > 0) return item.lastPrice;
   const sym = item.symbol.toUpperCase();
-  if (KNOWN_ZERODHA_PRICES[sym]) return KNOWN_ZERODHA_PRICES[sym];
-
-  let hash = 0;
-  const str = `${item.symbol}-${item.token || 1000}`;
-  for (let i = 0; i < str.length; i++) {
-    hash = (hash << 5) - hash + str.charCodeAt(i);
-    hash |= 0;
+  if (KNOWN_ZERODHA_PRICES[sym] && KNOWN_ZERODHA_PRICES[sym] > 0) {
+    return KNOWN_ZERODHA_PRICES[sym];
   }
-  const abs = Math.abs(hash);
-  const tiers = [
-    { min: 45, max: 280 },
-    { min: 280, max: 950 },
-    { min: 950, max: 2400 },
-    { min: 2400, max: 4800 },
-  ];
-  const tier = tiers[abs % tiers.length];
-  const price = tier.min + (abs % (tier.max - tier.min)) + ((abs % 90) + 10) / 100;
-  return Math.round(price * 100) / 100;
+  // F9: Never fabricate hash-generated stock prices when no real/reference quote exists
+  return 0;
 }
 
-function getDeterministicDailyChange(
-  item: ZerodhaStockItem,
-  spot: number
-): { change: number; changePct: number } {
-  let hash = 0;
-  const str = `change-${item.symbol}-${item.token || 500}`;
-  for (let i = 0; i < str.length; i++) {
-    hash = (hash << 5) - hash + str.charCodeAt(i);
-    hash |= 0;
-  }
-  const abs = Math.abs(hash);
-  const pct = Math.round((((abs % 700) - 330) / 100) * 100) / 100;
-  const change = Math.round(spot * (pct / 100) * 100) / 100;
-  return { change, changePct: pct };
+function getVerifiedDailyChange(): { change: number; changePct: number } {
+  // F9: Never fabricate hash-generated daily % changes
+  return { change: 0, changePct: 0 };
 }
 
 const MONTH_NAMES_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'] as const;
@@ -998,15 +975,16 @@ for (const inst of SUPPORTED_FNO_INSTRUMENTS) {
   inst.currentExpiry = autoExp.currentExpiry;
 }
 
-/** Convert a Zerodha catalog stock into an institutional FnoInstrument */
+/** Convert a Zerodha catalog stock into an FnoInstrument (F9: no hash-fabricated spot prices) */
 export function convertZerodhaToFnoInstrument(
   item: ZerodhaStockItem,
   livePrice?: number
 ): FnoInstrument {
-  const spot = livePrice && livePrice > 0 ? livePrice : getDeterministicSpotPrice(item);
-  const strikeStep = calculateRealisticStrikeStep(spot);
-  const lotSize = calculateRealisticLotSize(spot);
-  const { change, changePct } = getDeterministicDailyChange(item, spot);
+  const spot = livePrice && livePrice > 0 ? livePrice : getVerifiedSpotPrice(item);
+  const feedUnavailable = spot <= 0;
+  const strikeStep = spot > 0 ? calculateRealisticStrikeStep(spot) : 10;
+  const lotSize = spot > 0 ? calculateRealisticLotSize(spot) : 100;
+  const { change, changePct } = getVerifiedDailyChange();
   const autoExp = getAutoExpiriesForInstrument(item.symbol, 'INDIA');
 
   return {
@@ -1025,6 +1003,7 @@ export function convertZerodhaToFnoInstrument(
     currentExpiry: autoExp.currentExpiry,
     isZerodha: true,
     token: item.token,
+    feedUnavailable,
   };
 }
 
@@ -1172,12 +1151,13 @@ export function generateOptionChain(
   const step = inst.strikeStep;
   const atmStrike = Math.round(spot / step) * step;
 
+  const bsmParams = getBsmPricingParams(inst.symbol, inst.market);
   const daysToExpiry = parseExpiryDaysToExpiry(expiry);
   const isExpired = daysToExpiry <= 0;
   const timestamp = new Date().toISOString();
 
-  // F3: Do not synthesize an option chain for an expired contract
-  if (isExpired) {
+  // F3 & F9: Do not synthesize an option chain for expired contracts or unavailable spot feeds
+  if (isExpired || spot <= 0) {
     return {
       underlyingSymbol: inst.symbol,
       spotPrice: spot,
@@ -1193,19 +1173,22 @@ export function generateOptionChain(
       maxPain: null,
       highestCallOIStrike: null,
       highestPutOIStrike: null,
-      isExpired: true,
+      isExpired,
       timestamp,
-      daysToExpiry: 0,
+      daysToExpiry: isExpired ? 0 : daysToExpiry,
       provenance: {
         spotSource: hasLiveSpot ? 'LIVE_OBSERVED' : 'CACHED_REFERENCE',
         chainSource: 'MODEL_SYNTHESIZED_BSM',
         ivSurfaceSource: 'PARAMETRIC_SKEW_MODEL',
         oiSource: 'PARAMETRIC_PROFILE',
         pricingModel: 'BLACK_SCHOLES_MERTON_EUROPEAN',
-        riskFreeRate: 0.068,
-        dividendYield: 0.0,
+        riskFreeRate: bsmParams.riskFreeRate,
+        dividendYield: bsmParams.dividendYield,
         calculationTimestamp: timestamp,
-        disclaimer: 'Contract has expired; active option chain is unavailable.',
+        disclaimer:
+          spot <= 0
+            ? 'Underlying spot feed unavailable; modelled chain not generated.'
+            : 'Contract has expired; active option chain is unavailable.',
       },
     };
   }
@@ -1276,42 +1259,49 @@ export function generateOptionChain(
       callSpread = 0;
       putSpread = 0;
     } else {
-      // Realistic volatility smile / skew
-      // Puts have higher IV due to downside crash protection demand (skew)
-      const baseIV = 0.145; // 14.5% base
+      // Modelled volatility smile / skew anchored to centralized config baseline
+      const baseIV = bsmParams.defaultBaseIv;
       const skew = -moneyness * 0.12; // lower strikes have higher IV
       const smile = moneyness * moneyness * 0.45;
       callIV = Math.max(0.08, baseIV + skew * 0.5 + smile);
       putIV = Math.max(0.08, baseIV - skew * 1.2 + smile);
 
-      // Theoretical prices
+      // Theoretical prices under Generalized BSM (explicit rate r & dividend yield q)
       const callLtpRaw = calculateBSPrice('CE', {
         spot,
         strike,
         timeYears,
+        rate: bsmParams.riskFreeRate,
+        dividendYield: bsmParams.dividendYield,
         volatility: callIV,
       });
       const putLtpRaw = calculateBSPrice('PE', {
         spot,
         strike,
         timeYears,
+        rate: bsmParams.riskFreeRate,
+        dividendYield: bsmParams.dividendYield,
         volatility: putIV,
       });
 
       callLtp = Math.max(0.05, Math.round(callLtpRaw * 20) / 20);
       putLtp = Math.max(0.05, Math.round(putLtpRaw * 20) / 20);
 
-      // Greeks
+      // Greeks under Generalized BSM (explicit rate r & dividend yield q)
       callGreeks = calculateBSGreeks('CE', {
         spot,
         strike,
         timeYears,
+        rate: bsmParams.riskFreeRate,
+        dividendYield: bsmParams.dividendYield,
         volatility: callIV,
       });
       putGreeks = calculateBSGreeks('PE', {
         spot,
         strike,
         timeYears,
+        rate: bsmParams.riskFreeRate,
+        dividendYield: bsmParams.dividendYield,
         volatility: putIV,
       });
 
@@ -1463,11 +1453,11 @@ export function generateOptionChain(
       ivSurfaceSource: 'PARAMETRIC_SKEW_MODEL',
       oiSource: 'PARAMETRIC_PROFILE',
       pricingModel: 'BLACK_SCHOLES_MERTON_EUROPEAN',
-      riskFreeRate: 0.068,
-      dividendYield: 0.0,
+      riskFreeRate: bsmParams.riskFreeRate,
+      dividendYield: bsmParams.dividendYield,
       calculationTimestamp: timestamp,
       disclaimer:
-        'Option strikes, IV skew, and OI profiles are model-synthesized around the underlying reference price via Black-Scholes-Merton. Dealer GEX is assumption-dependent and does not represent verified exchange dealer inventory.',
+        'Modelled analytics only: option strikes, IV skew, and OI profiles are synthesized around the reference spot via Generalized Black-Scholes-Merton. Not exchange-verified market depth or investment advice.',
     },
   };
 }
@@ -1490,11 +1480,7 @@ export function getFuturesTermStructure(
 
   // Use the 3 active monthly expiries (skip weekly if 4 expiries are returned)
   const monthlyExpiries = inst.expiries.length >= 4 ? inst.expiries.slice(1, 4) : inst.expiries.slice(0, 3);
-  const riskFreeRate = inst.market === 'INDIA' ? 0.068 : 0.045;
-  const isIndex = ['NIFTY 50', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY', 'SENSEX', 'BANKEX', 'SPX', 'NDX', 'DFMGI'].includes(
-    inst.symbol.toUpperCase()
-  );
-  const dividendYield = isIndex ? 0.012 : 0.0;
+  const { riskFreeRate, dividendYield } = getBsmPricingParams(inst.symbol, inst.market);
 
   const baseOi = [11450000, 3280000, 1420000];
   const baseChgOi = [345000, 182000, 45000];
@@ -1989,28 +1975,28 @@ export function classifyMarketRegime(
   if (pcr > 1.25) {
     return {
       regime: 'TRENDING_UP',
-      title: 'Strong Bullish Bias',
-      bias: 'Bullish (Aggressive Put Writing)',
+      title: 'Modelled Put-Heavy Skew',
+      bias: 'Put-Weighted (Modelled)',
       rationale:
-        `PCR is elevated at ${pcr.toFixed(2)}, demonstrating heavy put accumulation beneath spot and firm floor at support strike ${chain.highestPutOIStrike != null ? `${curr}${chain.highestPutOIStrike}` : '—'}.`,
+        `Modelled PCR is ${pcr.toFixed(2)} with highest modelled put OI concentration at ${chain.highestPutOIStrike != null ? `${curr}${chain.highestPutOIStrike}` : '—'} (analytical observation only, not a trade recommendation).`,
     };
   }
 
   if (pcr < 0.75) {
     return {
       regime: 'TRENDING_DOWN',
-      title: 'Bearish Distribution',
-      bias: 'Bearish (Call Writing Overhead)',
+      title: 'Modelled Call-Heavy Skew',
+      bias: 'Call-Weighted (Modelled)',
       rationale:
-        `PCR is compressed at ${pcr.toFixed(2)}, indicating significant call selling overhead capped at resistance strike ${chain.highestCallOIStrike != null ? `${curr}${chain.highestCallOIStrike}` : '—'}.`,
+        `Modelled PCR is ${pcr.toFixed(2)} with highest modelled call OI concentration at ${chain.highestCallOIStrike != null ? `${curr}${chain.highestCallOIStrike}` : '—'} (analytical observation only, not a trade recommendation).`,
     };
   }
 
   return {
     regime: 'RANGE_BOUND',
-    title: 'Range-Bound Equilibrium',
-    bias: 'Neutral / Range-Bound',
+    title: 'Modelled Balanced Distribution',
+    bias: 'Neutral / Balanced (Modelled)',
     rationale:
-      `Balanced derivatives flow with PCR at ${pcr.toFixed(2)} and spot anchored near Max Pain ${chain.maxPain != null ? `${curr}${chain.maxPain}` : '—'}. Theta-positive structures (Iron Condor, Credit Spreads) favored.`,
+      `Modelled PCR is ${pcr.toFixed(2)} with modelled Max Pain near ${chain.maxPain != null ? `${curr}${chain.maxPain}` : '—'} (analytical observation only, not a trade recommendation).`,
   };
 }

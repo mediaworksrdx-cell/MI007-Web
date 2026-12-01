@@ -27,3 +27,42 @@ export function getFnoConfig(): FnoConfig {
     isIsolated: true,
   };
 }
+
+export interface BsmPricingParams {
+  riskFreeRate: number;
+  dividendYield: number;
+  defaultBaseIv: number;
+  isIndex: boolean;
+}
+
+const INDEX_SYMBOLS = new Set([
+  'NIFTY 50',
+  'NIFTY',
+  'BANKNIFTY',
+  'FINNIFTY',
+  'MIDCPNIFTY',
+  'SENSEX',
+  'BANKEX',
+  'SPX',
+  'NDX',
+  'DJI',
+  'DFMGI',
+]);
+
+/**
+ * Centralized BSM risk-free rate (r), continuous dividend yield (q), and baseline IV anchor.
+ * Indices carry an explicit continuous dividend yield (q = 1.2% default) so BSM forward pricing
+ * and option Greeks properly discount index carry.
+ */
+export function getBsmPricingParams(symbol: string, market: 'INDIA' | 'USA' | 'UAE' | string = 'INDIA'): BsmPricingParams {
+  const norm = (symbol || '').trim().toUpperCase();
+  const isIndex = INDEX_SYMBOLS.has(norm);
+  const riskFreeRate = market === 'INDIA' ? 0.068 : 0.045;
+  const dividendYield = isIndex ? (market === 'INDIA' ? 0.012 : 0.014) : 0.0;
+  return {
+    riskFreeRate,
+    dividendYield,
+    defaultBaseIv: 0.145,
+    isIndex,
+  };
+}
