@@ -1002,7 +1002,9 @@ export const MI007_SMC_PRESET: Partial<SmcConfig> = {
   showBullishFvg: true,
   showBearishFvg: true,
   showLiquidityLevels: false,
-  showSweeps: true,
+  showSweeps: false,
+  showSslSweeps: false,
+  showBslSweeps: false,
   showMitigatedOb: false,
   showMitigatedFvg: false,
   showBreakers: false,
@@ -1200,8 +1202,10 @@ export function renderChart(
       ...rawSmcCfg,
       enabled: true,
       visualizationMode: rawSmcCfg.visualizationMode || 'clean',
-      showEqualHighLow: false,
       ...(useMi007DefaultPreset ? MI007_SMC_PRESET : {}),
+      // Removed EQH/EQL & standalone liquidity-level lines must never render regardless of stale config/presets
+      showEqualHighLow: false,
+      showLiquidityLevels: false,
     };
     const smcData = resolvedSmcData;
     const isBullishMaster = smcCfg.showBullishSetups !== false;
@@ -1244,7 +1248,7 @@ export function renderChart(
 
     // 1. Premium & Discount Zones (Dealing Range)
     const dr = smcData.dealingRange;
-    if (smcCfg.showPremiumDiscount !== false && dr.highPrice > dr.lowPrice) {
+    if (smcCfg.showPremiumDiscount === true && dr.highPrice > dr.lowPrice) {
       const yHigh = Math.max(0, Math.min(chartH, priceToY(dr.highPrice)));
       const yLow = Math.max(0, Math.min(chartH, priceToY(dr.lowPrice)));
       const yEq = Math.max(0, Math.min(chartH, priceToY(dr.equilibriumPrice)));
@@ -1309,7 +1313,7 @@ export function renderChart(
     }
 
     // 1b. Optimal Trade Entry (OTE 61.8% to 78.6%) — Subtle Translucent Background Zone (No full-width horizontal stroke lines)
-    if (smcCfg.showOte !== false && (isBullishMaster || isBearishMaster) && dr.highPrice > dr.lowPrice) {
+    if (smcCfg.showOte === true && (isBullishMaster || isBearishMaster) && dr.highPrice > dr.lowPrice) {
       ctx.save();
       // Bullish Discount OTE: rendered in Discount zone (Long retracement)
       if (isBullishMaster && dr.discountOteRange && dr.discountOteRange[0] > 0) {
@@ -1347,7 +1351,7 @@ export function renderChart(
     }
 
     // 2. Equilibrium Midline (EQ 50% — Golden Dash) — Anchored cleanly to recent candles, stops before active price beacon
-    if (smcCfg.showEquilibrium !== false && smcData.equilibriumPrice > 0 && smcData.equilibriumPrice >= pMin && smcData.equilibriumPrice <= pMax) {
+    if (smcCfg.showEquilibrium === true && smcData.equilibriumPrice > 0 && smcData.equilibriumPrice >= pMin && smcData.equilibriumPrice <= pMax) {
       const eqY = priceToY(smcData.equilibriumPrice);
       const eqStartX = isCleanMode ? Math.max(0, lastCandleX - 220 * dpr) : 0;
       const eqStopX = isCleanMode ? Math.min(chartW - 65 * dpr, lastCandleX - 16 * dpr) : chartW;
@@ -1383,7 +1387,7 @@ export function renderChart(
     }
 
     // 3. Swing Point Labels (HH, HL, LH, LL) - Non-Overlapping Collision Prevention & Density Control
-    if (smcCfg.showSwings !== false && smcData.swings) {
+    if (smcCfg.showSwings === true && smcData.swings) {
       ctx.save();
       ctx.font = `bold ${8.5 * dpr}px "JetBrains Mono",monospace`;
       const th = 13 * dpr;
@@ -1539,56 +1543,82 @@ export function renderChart(
 
     // Pure Order Blocks (Demand & Supply) — Dedicated compact quotas (active unmitigated OBs only by default; never flood every candle)
     // Direct toggle precedence: smcCfg.showBullishOb & smcCfg.showBearishOb govern display directly (never draws +BRK/-BRK)
-    const showDemandBlocks = Boolean(smcCfg.showBullishOb);
-    const showSupplyBlocks = Boolean(smcCfg.showBearishOb);
-    const maxObPerSide = Math.min(smcCfg.maxVisibleZones || 4, 4);
+    const showDemandBlocks = smcCfg.showBullishOb === true;
+    const showSupplyBlocks = smcCfg.showBearishOb === true;
+    const maxObPerSide = Math.min(smcCfg.maxVisibleZones || 3, 3);
+    const isNotBreakerOb = (ob: SmcOrderBlock) =>
+      !ob.isBreaker && !(ob.label && ob.label.toUpperCase().includes('BRK'));
+    const dedupeVerticalZones = <T extends { topPrice: number; bottomPrice: number }>(zones: T[]): T[] => {
+      const kept: T[] = [];
+      for (const z of zones) {
+        const zH = Math.max(1e-6, Math.abs(z.topPrice - z.bottomPrice));
+        const overlapsExisting = kept.some((k) => {
+          const ov = Math.min(z.topPrice, k.topPrice) - Math.max(z.bottomPrice, k.bottomPrice);
+          return ov > zH * 0.45;
+        });
+        if (!overlapsExisting) kept.push(z);
+      }
+      return kept;
+    };
 
     const allCandidateDemand = (showDemandBlocks ? smcData.orderBlocks : [])
-      .filter((ob) => ob.isBullish && !ob.isBreaker && ob.mitigationState !== 'INVALIDATED' && ob.startIndex <= endIdx && (ob.endIndex >= startIdx || !ob.isMitigated));
-    const unmitigatedDemand = sortZonesByProximity(allCandidateDemand.filter(ob => !ob.isMitigated)).slice(0, maxObPerSide);
+      .filter((ob) => ob.isBullish && isNotBreakerOb(ob) && ob.mitigationState !== 'INVALIDATED' && ob.startIndex <= endIdx && (ob.endIndex >= startIdx || !ob.isMitigated) && ob.topPrice >= pMin && ob.bottomPrice <= pMax);
+    const unmitigatedDemand = dedupeVerticalZones(
+      sortZonesByProximity(allCandidateDemand.filter(ob => !ob.isMitigated))
+    ).slice(0, maxObPerSide);
     const mitigatedDemand = (smcCfg.showMitigatedOb === true)
-      ? sortZonesByProximity(allCandidateDemand.filter(ob => ob.isMitigated && ob.endIndex >= startIdx)).slice(0, 2)
+      ? dedupeVerticalZones(sortZonesByProximity(allCandidateDemand.filter(ob => ob.isMitigated && ob.endIndex >= startIdx))).slice(0, 2)
       : [];
     const demandBlocks = [...unmitigatedDemand, ...mitigatedDemand];
 
     const allCandidateSupply = (showSupplyBlocks ? smcData.orderBlocks : [])
-      .filter((ob) => !ob.isBullish && !ob.isBreaker && ob.mitigationState !== 'INVALIDATED' && ob.startIndex <= endIdx && (ob.endIndex >= startIdx || !ob.isMitigated));
-    const unmitigatedSupply = sortZonesByProximity(allCandidateSupply.filter(ob => !ob.isMitigated)).slice(0, maxObPerSide);
+      .filter((ob) => !ob.isBullish && isNotBreakerOb(ob) && ob.mitigationState !== 'INVALIDATED' && ob.startIndex <= endIdx && (ob.endIndex >= startIdx || !ob.isMitigated) && ob.topPrice >= pMin && ob.bottomPrice <= pMax);
+    const unmitigatedSupply = dedupeVerticalZones(
+      sortZonesByProximity(allCandidateSupply.filter(ob => !ob.isMitigated))
+    ).slice(0, maxObPerSide);
     const mitigatedSupply = (smcCfg.showMitigatedOb === true)
-      ? sortZonesByProximity(allCandidateSupply.filter(ob => ob.isMitigated && ob.endIndex >= startIdx)).slice(0, 2)
+      ? dedupeVerticalZones(sortZonesByProximity(allCandidateSupply.filter(ob => ob.isMitigated && ob.endIndex >= startIdx))).slice(0, 2)
       : [];
     const supplyBlocks = [...unmitigatedSupply, ...mitigatedSupply];
 
     // Breaker Blocks (+BRK Support & -BRK Resistance) — ONLY rendered when "Breakers & Inverse FVG" toggle is explicitly ON
-    const shouldCheckBreakers = Boolean(smcCfg.showBreakers === true);
+    const shouldCheckBreakers = smcCfg.showBreakers === true && (smcCfg.showBullishBreakers === true || smcCfg.showBearishBreakers === true);
     const allCandidateBreakers = (shouldCheckBreakers ? smcData.breakers : []).filter((brk) => {
-      if (!smcCfg.showBreakers) return false;
-      if (brk.isBullish && smcCfg.showBullishBreakers === false) return false;
-      if (!brk.isBullish && smcCfg.showBearishBreakers === false) return false;
+      if (smcCfg.showBreakers !== true) return false;
+      if (brk.isBullish && smcCfg.showBullishBreakers !== true) return false;
+      if (!brk.isBullish && smcCfg.showBearishBreakers !== true) return false;
       if (brk.isMitigated || brk.mitigationState === 'INVALIDATED') return false;
       if (brk.startIndex > endIdx) return false;
+      if (brk.topPrice < pMin || brk.bottomPrice > pMax) return false;
       return true;
     });
-    const bullBreakers = sortZonesByProximity(allCandidateBreakers.filter(b => b.isBullish)).slice(0, 3);
-    const bearBreakers = sortZonesByProximity(allCandidateBreakers.filter(b => !b.isBullish)).slice(0, 3);
+    const bullBreakers = dedupeVerticalZones(sortZonesByProximity(allCandidateBreakers.filter(b => b.isBullish))).slice(0, 3);
+    const bearBreakers = dedupeVerticalZones(sortZonesByProximity(allCandidateBreakers.filter(b => !b.isBullish))).slice(0, 3);
     const breakerBlocks = [...bullBreakers, ...bearBreakers];
 
     const blocksToRender = [...demandBlocks, ...supplyBlocks, ...breakerBlocks];
 
     for (const ob of blocksToRender) {
       const rawLs = ob.startIndex - startIdx;
-      const ls = Math.max(0, rawLs);
-      let le: number;
+      const rightLimitX = Math.min(chartW - 55 * dpr, Math.max(0, (candles.length - 1 - startIdx) * candleW - 4 * dpr));
+      let lx: number;
       let rx: number;
       if (ob.isMitigated) {
-        le = Math.min(visCnt, Math.max(ls, ob.endIndex - startIdx));
-        rx = le * candleW + candleW;
+        const ls = Math.max(0, rawLs);
+        const le = Math.min(visCnt, Math.max(ls, ob.endIndex - startIdx));
+        lx = ls * candleW;
+        rx = Math.min(rightLimitX, le * candleW + candleW);
+      } else if (rawLs < 0) {
+        // Off-screen historical active OB: render as a clean compact right-side price zone instead of carpeting all candles from x=0
+        const compactW = Math.min(chartW * 0.22, Math.max(96 * dpr, candleW * 12));
+        rx = rightLimitX;
+        lx = Math.max(8 * dpr, rx - compactW);
       } else {
-        // Active unmitigated zone stops cleanly BEFORE the current forming candle
-        le = Math.min(visCnt, Math.max(ls, (candles.length - 1) - startIdx));
-        rx = Math.min(chartW - 55 * dpr, le * candleW - 4 * dpr);
+        // Active OB originated inside viewport: anchor cleanly at formation candle with bounded institutional width (never floods every candle)
+        lx = rawLs * candleW;
+        const maxZoneW = Math.max(candleW * 16, chartW * 0.28);
+        rx = Math.min(rightLimitX, lx + maxZoneW);
       }
-      const lx = ls * candleW;
       const bw = Math.max(candleW * 1.5, rx - lx);
       const yT = priceToY(ob.topPrice);
       const yB = priceToY(ob.bottomPrice);
@@ -1703,17 +1733,18 @@ export function renderChart(
 
     const inWindowFvgs = smcData.fvgs.filter((fvg) => {
       if (fvg.isInverse) {
-        if (!smcCfg.showBullishIfvg && !smcCfg.showBearishIfvg) return false;
-        if (fvg.isBullish && !smcCfg.showBullishIfvg) return false;
-        if (!fvg.isBullish && !smcCfg.showBearishIfvg) return false;
+        if (smcCfg.showBullishIfvg !== true && smcCfg.showBearishIfvg !== true) return false;
+        if (fvg.isBullish && smcCfg.showBullishIfvg !== true) return false;
+        if (!fvg.isBullish && smcCfg.showBearishIfvg !== true) return false;
         if (fvg.isMitigated || fvg.isInvalidated) return false;
       } else {
-        if (!smcCfg.showBullishFvg && !smcCfg.showBearishFvg) return false;
-        if (fvg.isBullish && !smcCfg.showBullishFvg) return false;
-        if (!fvg.isBullish && !smcCfg.showBearishFvg) return false;
+        if (smcCfg.showBullishFvg !== true && smcCfg.showBearishFvg !== true) return false;
+        if (fvg.isBullish && smcCfg.showBullishFvg !== true) return false;
+        if (!fvg.isBullish && smcCfg.showBearishFvg !== true) return false;
         if ((fvg.isMitigated || fvg.isInvalidated) && !includeHistoricalMitigatedFvg) return false;
       }
       if (fvg.startIndex > endIdx) return false;
+      if (fvg.topPrice < pMin || fvg.bottomPrice > pMax) return false;
       const isMit = fvg.isMitigated || fvg.isInvalidated;
       if (isMit && fvg.endIndex < startIdx) return false;
       return true;
@@ -1738,18 +1769,23 @@ export function renderChart(
     for (const fvg of fvgsToRender) {
       const isMit = fvg.isMitigated || fvg.isInvalidated;
       const rawLs = fvg.startIndex - startIdx;
-      const ls = Math.max(0, rawLs);
-      let le: number;
+      const rightLimitX = Math.min(chartW - 55 * dpr, Math.max(0, (candles.length - 1 - startIdx) * candleW - 4 * dpr));
+      let lx: number;
       let rx: number;
       if (isMit) {
-        le = Math.min(visCnt, Math.max(ls, fvg.endIndex - startIdx));
-        rx = le * candleW + candleW;
+        const ls = Math.max(0, rawLs);
+        const le = Math.min(visCnt, Math.max(ls, fvg.endIndex - startIdx));
+        lx = ls * candleW;
+        rx = Math.min(rightLimitX, le * candleW + candleW);
+      } else if (rawLs < 0) {
+        const compactW = Math.min(chartW * 0.20, Math.max(88 * dpr, candleW * 10));
+        rx = rightLimitX;
+        lx = Math.max(8 * dpr, rx - compactW);
       } else {
-        // Active unmitigated FVG stops cleanly BEFORE the current forming candle
-        le = Math.min(visCnt, Math.max(ls, (candles.length - 1) - startIdx));
-        rx = Math.min(chartW - 55 * dpr, le * candleW - 4 * dpr);
+        lx = rawLs * candleW;
+        const maxZoneW = Math.max(candleW * 14, chartW * 0.26);
+        rx = Math.min(rightLimitX, lx + maxZoneW);
       }
-      const lx = ls * candleW;
       const bw = Math.max(candleW * 1.5, rx - lx);
       const yT = priceToY(fvg.topPrice);
       const yB = priceToY(fvg.bottomPrice);
@@ -1843,9 +1879,9 @@ export function renderChart(
     const inWindowBreaks = smcData.structureBreaks.filter((sb) => {
       const isBos = sb.breakType === 'BOS';
       const isChoch = sb.breakType === 'CHoCH' || sb.breakType === 'MSS';
-      if (isBos && smcCfg.showBos === false) return false;
-      if (isChoch && smcCfg.showChoch === false) return false;
-      if (!smcCfg.showBos && !smcCfg.showChoch) return false;
+      if (isBos && smcCfg.showBos !== true) return false;
+      if (isChoch && smcCfg.showChoch !== true) return false;
+      if (smcCfg.showBos !== true && smcCfg.showChoch !== true) return false;
 
       // Respect Major Structure Only / Internal Market Structure across all interface modes
       if ((smcCfg.showMajorStructureOnly ?? isCleanMode) && !smcCfg.showInternalStructure && sb.significance === 'MINOR') {
@@ -1963,78 +1999,18 @@ export function renderChart(
     }
 
     // 7. Liquidity Levels & 7b. Equal Highs / Equal Lows:
-    // Equal High / Equal Low toggle was removed from the SMC filter, and Liquidity Sweeps is governed solely by `showSweeps` in Section 8 below.
-    if (Boolean(smcCfg.showSweeps === true) && Boolean(smcCfg.showLiquidityLevels === true) && smcData.liquidityLevels) {
-      const rawLevels = smcData.liquidityLevels.filter((lvl) => {
-        if (lvl.type === 'EQH' || lvl.type === 'EQL') return false;
-        if (lvl.isSwept) return false;
-        return true;
-      });
-
-      const vpMidPrice = (pMin + pMax) / 2;
-      const consolidated = sam.consolidateLiquidityLevels(rawLevels, vpMidPrice, isCleanMode ? 0.0035 : 0.0025);
-      const inViewLevels = consolidated.filter((l) => l.price >= pMin && l.price <= pMax);
-      const bslLevels = inViewLevels
-        .filter((l) => l.type === 'BSL' && isBearishMaster)
-        .sort((a, b) => Math.abs(a.price - vpMidPrice) - Math.abs(b.price - vpMidPrice))
-        .slice(0, 2);
-      const sslLevels = inViewLevels
-        .filter((l) => l.type === 'SSL' && isBullishMaster)
-        .sort((a, b) => Math.abs(a.price - vpMidPrice) - Math.abs(b.price - vpMidPrice))
-        .slice(0, 2);
-
-      const levelsToDraw = [...bslLevels, ...sslLevels];
-
-      for (const lvl of levelsToDraw) {
-        const y = Math.max(10 * dpr, Math.min(chartH - 10 * dpr, priceToY(lvl.price)));
-        const isHighSide = lvl.type === 'BSL';
-        const color = isHighSide ? 'rgba(244, 63, 94, 0.85)' : 'rgba(16, 185, 129, 0.85)';
-        const originIdx = lvl.candleIndices && lvl.candleIndices.length > 0 ? lvl.candleIndices[0] : startIdx;
-        const x1 = Math.max(0, (originIdx - startIdx) * candleW + candleW / 2);
-        const x2 = isCleanMode ? Math.min(chartW - 65 * dpr, lastCandleX - 16 * dpr) : chartW;
-
-        ctx.save();
-        ctx.setLineDash([3 * dpr, 4 * dpr]);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.0 * dpr;
-        ctx.beginPath();
-        ctx.moveTo(x1, y);
-        ctx.lineTo(x2, y);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        const isNearCurrentPrice = curPriceY > 0 && Math.abs(y - curPriceY) < 18 * dpr;
-        if (!isNearCurrentPrice) {
-          const text = lvl.label;
-          ctx.font = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
-          const tm = ctx.measureText(text);
-          const tw = tm.width + 6 * dpr;
-          const th = 12 * dpr;
-
-          const badgeX = isCleanMode ? x2 - tw - 4 * dpr : x2 - tw - 6 * dpr;
-          ctx.fillStyle = isHighSide ? 'rgba(244, 63, 94, 0.15)' : 'rgba(16, 185, 129, 0.15)';
-          ctx.fillRect(badgeX, y - th / 2, tw, th);
-          ctx.strokeStyle = color;
-          ctx.lineWidth = 0.8 * dpr;
-          ctx.strokeRect(badgeX, y - th / 2, tw, th);
-
-          ctx.fillStyle = isHighSide ? '#E11D48' : '#059669';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(text, badgeX + tw / 2, y);
-        }
-        ctx.restore();
-      }
-    }
+    // Equal High / Equal Low toggle was removed from the SMC filter — never render EQH/EQL or standalone liquidity-level lines.
+    // Liquidity Sweeps is governed exclusively by `showSweeps === true` in Section 8 below.
 
     // 8. Liquidity Sweeps (SSL & BSL) — Strictly gated on `showSweeps === true` and never renders removed EQH/EQL sweep tags
-    const shouldRenderSweeps = Boolean(smcCfg.showSweeps === true);
+    const shouldRenderSweeps = smcCfg.showSweeps === true;
     if (shouldRenderSweeps && smcData.sweeps) {
       const visibleSweeps = smcData.sweeps.filter((sw) => {
-        if (!smcCfg.showSweeps) return false;
+        if (smcCfg.showSweeps !== true) return false;
         if (sw.isHighSweep && smcCfg.showBslSweeps === false) return false;
         if (!sw.isHighSweep && smcCfg.showSslSweeps === false) return false;
-        if (sw.label && (sw.label.includes('EQH') || sw.label.includes('EQL'))) return false;
+        const upperLbl = (sw.label || '').toUpperCase();
+        if (upperLbl.includes('EQH') || upperLbl.includes('EQL')) return false;
         return sw.candleIndex >= startIdx - 5 && sw.candleIndex <= endIdx;
       });
 
@@ -2217,7 +2193,7 @@ export function renderChart(
     }
 
     // 10. Confirmed Directional SMC Setups (strictly governed by "SMC Trade Brackets" toggle: showBullishConfluence / showBearishConfluence; auto-suppressed when MI-007 owns the bracket)
-    const showTradeBrackets = Boolean(smcCfg.showBullishConfluence || smcCfg.showBearishConfluence);
+    const showTradeBrackets = Boolean(smcCfg.showBullishConfluence === true || smcCfg.showBearishConfluence === true);
     const mi007OwnsBracket = Boolean(options.showMi007 && options.mi007Config?.showSmc !== false && options.mi007Data?.activeSetup?.isTradeable);
     if (showTradeBrackets && !mi007OwnsBracket && (smcData.confirmedSetups || smcData.allSetups || smcData.rejectedSetups)) {
       const terminalClose = candles[candles.length - 1]?.close ?? 0;
@@ -2348,34 +2324,46 @@ export function renderChart(
           }
         }
 
-        // Fallback 2: if SMC Trade Brackets is explicitly ON and no pre-packaged setup matched, synthesize a live structural Trade Bracket from the latest active Order Block or BOS/CHoCH break so the toggle always renders a valid Entry/SL/TP bracket
+        // Fallback 2: if SMC Trade Brackets is explicitly ON and no pre-packaged setup matched, synthesize a live structural Trade Bracket anchored cleanly in the visible viewport so the toggle always renders a valid active Entry/SL/TP bracket
         if (setupsToRender.length === 0 && candles.length >= 10) {
           const lastC = candles[lastBarIdx];
           const refClose = lastC.close;
           const avgRange =
             candles.slice(-14).reduce((acc, c) => acc + Math.max(c.high - c.low, c.close * 0.002), 0) /
             Math.min(14, candles.length);
+          const allowBull = smcCfg.showBullishConfluence === true && isBullishMaster;
+          const allowBear = smcCfg.showBearishConfluence === true && isBearishMaster;
           const latestOb = [...(smcData.orderBlocks || [])]
-            .filter((ob) => !ob.isMitigated && !ob.isBreaker && ob.mitigationState !== 'INVALIDATED')
+            .filter((ob) =>
+              !ob.isMitigated &&
+              !ob.isBreaker &&
+              ob.mitigationState !== 'INVALIDATED' &&
+              ((ob.isBullish && allowBull) || (!ob.isBullish && allowBear)) &&
+              Math.abs((ob.topPrice + ob.bottomPrice) / 2 - refClose) <= refClose * 0.08
+            )
             .sort((a, b) => b.startIndex - a.startIndex)[0];
           const latestBrk = [...(smcData.structureBreaks || [])]
+            .filter((sb) => (sb.isBullish && allowBull) || (!sb.isBullish && allowBear))
             .sort((a, b) => b.candleIndex - a.candleIndex)[0];
-          const isBullSynth = latestOb
+          const isBullSynth = !allowBear
+            ? true
+            : !allowBull
+            ? false
+            : latestOb
             ? latestOb.isBullish
             : latestBrk
             ? latestBrk.isBullish
             : smcData.htfBias !== 'BEARISH';
-          const anchorIdx = latestOb
-            ? (latestOb.confirmationIndex ?? latestOb.startIndex)
-            : latestBrk
-            ? latestBrk.candleIndex
-            : Math.max(0, lastBarIdx - 12);
-          const entryP = latestOb
-            ? (latestOb.topPrice + latestOb.bottomPrice) / 2
-            : refClose;
-          const slP = latestOb
+          const anchorIdx = Math.max(startIdx, Math.max(0, lastBarIdx - 12));
+          let entryP = latestOb ? (latestOb.topPrice + latestOb.bottomPrice) / 2 : refClose;
+          let slP = latestOb
             ? (isBullSynth ? latestOb.bottomPrice - avgRange * 0.35 : latestOb.topPrice + avgRange * 0.35)
             : (isBullSynth ? entryP - avgRange * 1.5 : entryP + avgRange * 1.5);
+          // Never emit a synthesized bracket whose SL is already violated by current price
+          if ((isBullSynth && refClose <= slP) || (!isBullSynth && refClose >= slP)) {
+            entryP = refClose;
+            slP = isBullSynth ? entryP - avgRange * 1.5 : entryP + avgRange * 1.5;
+          }
           const riskP = Math.max(Math.abs(entryP - slP), avgRange * 0.5);
           const tp1P = isBullSynth ? entryP + riskP * 2.0 : entryP - riskP * 2.0;
           const tp2P = isBullSynth ? entryP + riskP * 3.0 : entryP - riskP * 3.0;
@@ -2424,6 +2412,7 @@ export function renderChart(
 
       for (const st of setupsToRender) {
         const isBull = st.direction === 'BULLISH';
+        const isSynthLiveBracket = Boolean(st.id && st.id.startsWith('synth_bracket_'));
         const stDayKey = isIntradayChart
           ? getSmcTradingDayKey(candles[st.candleIndex]?.openTime ?? st.time, options.symbol)
           : '';
@@ -2435,7 +2424,7 @@ export function renderChart(
         let tp2Reached = Boolean(st.tp2Hit);
         let tradeOutcome = tp2Reached ? 'TP2 HIT' : tp1Reached ? 'TP1 HIT' : 'ACTIVE';
 
-        for (let ci = st.candleIndex + 1; ci < candles.length; ci++) {
+        for (let ci = st.candleIndex + 1; !isSynthLiveBracket && ci < candles.length; ci++) {
           const c = candles[ci];
           if (!c || !isCandleClosed(c, barIntervalMs)) break;
           if (isIntradayChart && stDayKey && getSmcTradingDayKey(c.openTime, options.symbol) !== stDayKey) {
@@ -2598,8 +2587,8 @@ export function renderChart(
         ctx.lineTo(x + boxW, yEntry);
         ctx.stroke();
 
-        // 3b. Validating Structural Break Line (Confirmed Swing -> Break Candle)
-        if (st.validatingBreak && st.validatingBreak.swingIndex !== undefined && st.validatingBreak.price > 0) {
+        // 3b. Validating Structural Break Line (Confirmed Swing -> Break Candle) — only show when BOS/CHoCH is enabled
+        if ((smcCfg.showBos === true || smcCfg.showChoch === true) && st.validatingBreak && st.validatingBreak.swingIndex !== undefined && st.validatingBreak.price > 0) {
           const vb = st.validatingBreak;
           const yVb = Math.max(12 * dpr, Math.min(chartH - 12 * dpr, priceToY(vb.price)));
           const xSw = Math.max(4 * dpr, Math.min(maxRightX, (vb.swingIndex! - startIdx) * candleW + candleW / 2));
@@ -5609,12 +5598,35 @@ export function renderOverlay(
 
     let hoveredOB: HoveredOrderBlockInfo | null = null;
 
-    // Check SMC Order Blocks and Breakers (skip until worker data is available)
+    // Check SMC Order Blocks and Breakers (strictly gated on active SMC & individual OB/Breaker toggles)
+    const mi007WantsSmcOverlay = Boolean(options.showMi007 && options.mi007Config?.showSmc !== false);
+    const standaloneSmcOverlay = options.smcConfig !== undefined
+      ? Boolean(options.smcConfig?.enabled)
+      : Boolean(options.showSmcOverlay);
+    const isSmcOverlayVisible = standaloneSmcOverlay || mi007WantsSmcOverlay;
     const smcData = (options.showMi007 && options.mi007Data?.smc)
       ? options.mi007Data.smc
       : (options.smcData ?? null);
-    if (smcData) {
-      const allBlocks = [...(smcData.orderBlocks || []), ...(smcData.breakers || [])];
+    if (isSmcOverlayVisible && smcData) {
+      const overlaySmcCfg = options.smcConfig || DEFAULT_SMC_CONFIG;
+      const allowBullObHover = overlaySmcCfg.showBullishOb === true;
+      const allowBearObHover = overlaySmcCfg.showBearishOb === true;
+      const allowBreakerHover = overlaySmcCfg.showBreakers === true;
+      const candidateObs = (allowBullObHover || allowBearObHover)
+        ? (smcData.orderBlocks || []).filter((ob) =>
+            !ob.isBreaker &&
+            ((ob.isBullish && allowBullObHover) || (!ob.isBullish && allowBearObHover)) &&
+            (!ob.isMitigated || overlaySmcCfg.showMitigatedOb === true)
+          )
+        : [];
+      const candidateBrks = allowBreakerHover
+        ? (smcData.breakers || []).filter((brk) =>
+            !brk.isMitigated &&
+            ((brk.isBullish && overlaySmcCfg.showBullishBreakers !== false) ||
+              (!brk.isBullish && overlaySmcCfg.showBearishBreakers !== false))
+          )
+        : [];
+      const allBlocks = [...candidateObs, ...candidateBrks];
       for (const ob of allBlocks) {
         if (ob.endIndex < startIdx || ob.startIndex > endIdx) continue;
         const lx = Math.max(0, ob.startIndex - startIdx) * candleW;

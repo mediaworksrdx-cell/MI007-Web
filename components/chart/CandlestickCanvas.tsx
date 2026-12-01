@@ -1156,9 +1156,10 @@ export function CandlestickCanvas({
       ...DEFAULT_SMC_CONFIG,
       ...(smcConfig || {}),
       enabled: true,
-      visualizationMode: (smcConfig?.visualizationMode || 'analysis') as SmcConfig['visualizationMode'],
-      showEqualHighLow: false,
+      visualizationMode: (smcConfig?.visualizationMode || 'clean') as SmcConfig['visualizationMode'],
       ...(useMi007DefaultPreset ? MI007_SMC_PRESET : {}),
+      showEqualHighLow: false,
+      showLiquidityLevels: false,
     };
     effectiveSmcCfgRef.current = effectiveSmcCfg;
     const reqKey = `${symbol ?? ''}|${timeframe}|${closedCandlesForSmc.length}`;
@@ -1531,9 +1532,10 @@ export function CandlestickCanvas({
             ...DEFAULT_SMC_CONFIG,
             ...(smcConfig || {}),
             enabled: standaloneSmcEnabled || mi007WantsSmc,
-            visualizationMode: (smcConfig?.visualizationMode || 'analysis') as SmcConfig['visualizationMode'],
-            showEqualHighLow: false,
+            visualizationMode: (smcConfig?.visualizationMode || 'clean') as SmcConfig['visualizationMode'],
             ...(useMi007DefaultPreset ? MI007_SMC_PRESET : {}),
+            showEqualHighLow: false,
+            showLiquidityLevels: false,
           },
           smcData: memoizedSmcData || undefined,
           targetSetupId: targetSetupIdRef.current || targetSetupId,
@@ -2014,17 +2016,23 @@ export function CandlestickCanvas({
       }
     }
 
-    // 1. Order Blocks & Breakers
-    const allBlocks = [...(smc.orderBlocks || []), ...(smc.breakers || [])];
+    // 1. Order Blocks & Breakers (strict per-toggle isolation)
+    const hoverCfg = effectiveSmcCfgRef.current;
+    const allBlocks = [
+      ...(hoverCfg.showBullishOb === true || hoverCfg.showBearishOb === true ? (smc.orderBlocks || []) : []),
+      ...(hoverCfg.showBreakers === true ? (smc.breakers || []) : []),
+    ];
     for (const ob of allBlocks) {
       if (ob.endIndex < startIdx || ob.startIndex > endIdx) continue;
       if (ob.isBreaker) {
-        if (smcConfig?.showBreakers === false) continue;
+        if (hoverCfg.showBreakers !== true) continue;
+        if (ob.isBullish && hoverCfg.showBullishBreakers !== true) continue;
+        if (!ob.isBullish && hoverCfg.showBearishBreakers !== true) continue;
       } else {
-        if (ob.isBullish && smcConfig?.showBullishOb === false) continue;
-        if (!ob.isBullish && smcConfig?.showBearishOb === false) continue;
+        if (ob.isBullish && hoverCfg.showBullishOb !== true) continue;
+        if (!ob.isBullish && hoverCfg.showBearishOb !== true) continue;
       }
-      if (ob.isMitigated && smcConfig?.showMitigatedOb === false) continue;
+      if (ob.isMitigated && hoverCfg.showMitigatedOb !== true) continue;
 
       const lx = Math.max(0, ob.startIndex - startIdx) * candleW;
       const rx = Math.min(visCnt, ob.endIndex - startIdx) * candleW + candleW;
@@ -2060,18 +2068,18 @@ export function CandlestickCanvas({
       }
     }
 
-    // 2. Fair Value Gaps & Inverse FVGs
+    // 2. Fair Value Gaps & Inverse FVGs (strict per-toggle isolation)
     for (const fvg of smc.fvgs) {
       if (fvg.endIndex < startIdx || fvg.startIndex > endIdx) continue;
       if (fvg.isInverse) {
-        if (fvg.isBullish && smcConfig?.showBullishIfvg === false) continue;
-        if (!fvg.isBullish && smcConfig?.showBearishIfvg === false) continue;
-        if (fvg.isInvalidated && smcConfig?.showMitigatedFvg === false) continue;
+        if (fvg.isBullish && hoverCfg.showBullishIfvg !== true) continue;
+        if (!fvg.isBullish && hoverCfg.showBearishIfvg !== true) continue;
+        if (fvg.isInvalidated && hoverCfg.showMitigatedFvg !== true) continue;
       } else {
-        if (fvg.isBullish && smcConfig?.showBullishFvg === false) continue;
-        if (!fvg.isBullish && smcConfig?.showBearishFvg === false) continue;
-        if (fvg.isMitigated && smcConfig?.showMitigatedFvg === false) continue;
-        if (fvg.isInvalidated && smcConfig?.showMitigatedFvg === false) continue;
+        if (fvg.isBullish && hoverCfg.showBullishFvg !== true) continue;
+        if (!fvg.isBullish && hoverCfg.showBearishFvg !== true) continue;
+        if (fvg.isMitigated && hoverCfg.showMitigatedFvg !== true) continue;
+        if (fvg.isInvalidated && hoverCfg.showMitigatedFvg !== true) continue;
       }
 
       const lx = Math.max(0, fvg.startIndex - startIdx) * candleW;
@@ -2110,9 +2118,9 @@ export function CandlestickCanvas({
 
     // 3. Structure Breaks (BOS / CHoCH)
     for (const sb of smc.structureBreaks) {
-      if (sb.breakType === 'BOS' && smcConfig?.showBos === false) continue;
-      if (sb.breakType === 'CHoCH' && smcConfig?.showChoch === false) continue;
-      if (smcConfig?.showBos === false && smcConfig?.showChoch === false) continue;
+      if (sb.breakType === 'BOS' && hoverCfg.showBos !== true) continue;
+      if ((sb.breakType === 'CHoCH' || sb.breakType === 'MSS') && hoverCfg.showChoch !== true) continue;
+      if (hoverCfg.showBos !== true && hoverCfg.showChoch !== true) continue;
 
       const lineY = priceToY(sb.price);
       if (Math.abs(y - lineY) <= 8 && x < chartW) {
@@ -2133,11 +2141,13 @@ export function CandlestickCanvas({
       }
     }
 
-    // 3.5. Liquidity Sweeps
-    const shouldCheckSweeps = smcConfig?.showSweeps !== false;
+    // 3.5. Liquidity Sweeps (strictly gated on showSweeps === true, never EQH/EQL)
+    const shouldCheckSweeps = hoverCfg.showSweeps === true;
     if (shouldCheckSweeps && smc.sweeps) {
       for (const sw of smc.sweeps) {
         if (sw.candleIndex < startIdx || sw.candleIndex > endIdx) continue;
+        const upperLbl = (sw.label || '').toUpperCase();
+        if (upperLbl.includes('EQH') || upperLbl.includes('EQL')) continue;
 
         const li = sw.candleIndex - startIdx;
         const sweepX = li * candleW + candleW / 2;
@@ -2161,8 +2171,8 @@ export function CandlestickCanvas({
       }
     }
 
-    // 4. Equilibrium Midline (50%)
-    if (smc.equilibriumPrice > 0) {
+    // 4. Equilibrium Midline (50%) — only when Equilibrium / Premium-Discount is ON
+    if (hoverCfg.showEquilibrium === true && smc.equilibriumPrice > 0) {
       const eqY = priceToY(smc.equilibriumPrice);
       if (Math.abs(y - eqY) <= 8 && x < chartW) {
         return {

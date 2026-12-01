@@ -496,7 +496,7 @@ export const DEFAULT_SMC_CONFIG: SmcConfig = {
 };
 
 const SMC_STORAGE_KEY = 'mi007_smc_config';
-const SMC_CONFIG_VERSION = 3; // Version 3: Respect individual toggle isolation (EQH/EQL off, Breakers/IFVG off by default, respect Trade Brackets toggle)
+const SMC_CONFIG_VERSION = 4; // Version 4: Strict per-toggle isolation (EQH/EQL permanently off, Liquidity Sweeps & Breakers/IFVG strictly opt-in)
 
 export function getStoredSmcConfig(): SmcConfig {
   if (typeof window === 'undefined') return { ...DEFAULT_SMC_CONFIG };
@@ -504,9 +504,9 @@ export function getStoredSmcConfig(): SmcConfig {
     const raw = localStorage.getItem(SMC_STORAGE_KEY);
     if (!raw) return { ...DEFAULT_SMC_CONFIG };
     const parsed = JSON.parse(raw);
-    const isV3 = parsed._version === SMC_CONFIG_VERSION;
-    const sweepsOn = parsed.showSweeps ?? true;
-    const breakersOn = isV3 ? Boolean(parsed.showBreakers) : false;
+    const isCurrentVer = parsed._version === SMC_CONFIG_VERSION;
+    const sweepsOn = isCurrentVer ? Boolean(parsed.showSweeps) : false;
+    const breakersOn = isCurrentVer ? Boolean(parsed.showBreakers) : false;
     const tradeBracketsOn = parsed.showBullishConfluence !== undefined
       ? Boolean(parsed.showBullishConfluence)
       : true;
@@ -529,14 +529,14 @@ export function getStoredSmcConfig(): SmcConfig {
       showSweeps: sweepsOn,
       showSslSweeps: sweepsOn,
       showBslSweeps: sweepsOn,
-      // Equal High/Low toggle was removed from SMC filter — never render EQH/EQL or standalone BSL/SSL lines unless sweeps are active
+      // Equal High/Low toggle was removed from SMC filter — never render EQH/EQL or standalone liquidity-level lines
       showEqualHighLow: false,
       showLiquidityLevels: false,
       showBreakers: breakersOn,
       showBullishBreakers: breakersOn,
       showBearishBreakers: breakersOn,
-      showBullishIfvg: isV3 ? Boolean(parsed.showBullishIfvg) : false,
-      showBearishIfvg: isV3 ? Boolean(parsed.showBearishIfvg) : false,
+      showBullishIfvg: isCurrentVer ? Boolean(parsed.showBullishIfvg) : false,
+      showBearishIfvg: isCurrentVer ? Boolean(parsed.showBearishIfvg) : false,
       showBullishConfluence: tradeBracketsOn,
       showBearishConfluence: tradeBracketsOn,
       maxVisibleZones: parsed.maxVisibleZones || 6,

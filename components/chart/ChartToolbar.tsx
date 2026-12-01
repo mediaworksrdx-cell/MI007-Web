@@ -310,8 +310,8 @@ export function ChartToolbar({
         showSweeps: true,
         showSslSweeps: true,
         showBslSweeps: false,
-        showEqualHighLow: true,
-        showLiquidityLevels: true,
+        showEqualHighLow: false,
+        showLiquidityLevels: false,
         showBullishOb: true,
         showBearishOb: false,
         showBreakers: true,
@@ -344,8 +344,8 @@ export function ChartToolbar({
         showSweeps: true,
         showSslSweeps: false,
         showBslSweeps: true,
-        showEqualHighLow: true,
-        showLiquidityLevels: true,
+        showEqualHighLow: false,
+        showLiquidityLevels: false,
         showBullishOb: false,
         showBearishOb: true,
         showBreakers: true,
@@ -380,8 +380,8 @@ export function ChartToolbar({
         showSweeps: true,
         showSslSweeps: true,
         showBslSweeps: true,
-        showEqualHighLow: true,
-        showLiquidityLevels: true,
+        showEqualHighLow: false,
+        showLiquidityLevels: false,
         showBullishOb: false,
         showBearishOb: false,
         showBreakers: false,
@@ -1053,6 +1053,45 @@ export function ChartToolbar({
                 </button>
                 <button
                   type="button"
+                  onClick={() => handleUpdateSmc({
+                    enabled: true,
+                    visualizationMode: 'clean',
+                    showBos: false,
+                    showChoch: false,
+                    showBullishStructure: true,
+                    showBearishStructure: true,
+                    showSwings: false,
+                    showSweeps: false,
+                    showSslSweeps: false,
+                    showBslSweeps: false,
+                    showEqualHighLow: false,
+                    showLiquidityLevels: false,
+                    showBullishOb: false,
+                    showBearishOb: false,
+                    showMitigatedOb: false,
+                    showBreakers: false,
+                    showBullishBreakers: false,
+                    showBearishBreakers: false,
+                    showBullishFvg: false,
+                    showBearishFvg: false,
+                    showBullishIfvg: false,
+                    showBearishIfvg: false,
+                    showMitigatedFvg: false,
+                    showFvgMidpoint: false,
+                    showPremiumDiscount: false,
+                    showEquilibrium: false,
+                    showOte: false,
+                    showPdhPdl: false,
+                    showPwhPwl: false,
+                    showBullishConfluence: false,
+                    showBearishConfluence: false,
+                  })}
+                  className="px-2 py-0.5 text-[10.5px] font-semibold rounded-md border bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-colors"
+                >
+                  None
+                </button>
+                <button
+                  type="button"
                   onClick={() => handleSetPreset('reset')}
                   className="px-2 py-0.5 text-[10.5px] font-semibold rounded-md border bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-colors"
                 >
@@ -1071,15 +1110,21 @@ export function ChartToolbar({
                     <SmcToggleRow
                       label="Break of Structure (BOS)"
                       sublabel="Confirms trend continuation"
-                      checked={activeSmcConfig.showBos !== false}
-                      onChange={(v) => handleUpdateSmc({ showBos: v, showBullishStructure: v, showBearishStructure: v })}
+                      checked={activeSmcConfig.showBos === true}
+                      onChange={(v) => {
+                        const anyStruct = v || activeSmcConfig.showChoch === true;
+                        handleUpdateSmc({ showBos: v, showBullishStructure: anyStruct, showBearishStructure: anyStruct });
+                      }}
                       badge="BOS"
                     />
                     <SmcToggleRow
                       label="Change of Character (CHoCH)"
                       sublabel="Early trend reversal shift"
-                      checked={activeSmcConfig.showChoch !== false}
-                      onChange={(v) => handleUpdateSmc({ showChoch: v, showBullishStructure: v, showBearishStructure: v })}
+                      checked={activeSmcConfig.showChoch === true}
+                      onChange={(v) => {
+                        const anyStruct = v || activeSmcConfig.showBos === true;
+                        handleUpdateSmc({ showChoch: v, showBullishStructure: anyStruct, showBearishStructure: anyStruct });
+                      }}
                       badge="CHoCH"
                     />
                     <SmcToggleRow
