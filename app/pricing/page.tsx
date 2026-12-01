@@ -110,8 +110,7 @@ function loadRazorpayScript(): Promise<boolean> {
 function computeDisplayPrice(monthlyInr: number, cycle: BillingCycle) {
   const months = cycle === 'ANNUAL' ? 12 : 1;
   const gross = monthlyInr * months;
-  const afterAnnual = cycle === 'ANNUAL' ? Math.round(gross * 0.9) : gross;
-  const discountedBase = Math.round(afterAnnual * 0.9); // 10% launch offer
+  const discountedBase = Math.round(gross * 0.9); // Flat 10% off only (no stacking)
   const gst = Math.round(discountedBase * 0.18);
   const total = discountedBase + gst;
   const effectiveMonthly = Math.round(discountedBase / months);
@@ -294,7 +293,7 @@ export default function PricingPage() {
         {/* Header */}
         <div className="text-center">
           <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3.5 py-1 text-xs font-semibold tracking-wide text-emerald-700 ring-1 ring-emerald-200">
-            LAUNCH OFFER · 10% OFF ALL PLANS + 10% EXTRA ON ANNUAL
+            LAUNCH OFFER · 10% OFF ALL PLANS
           </span>
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl">
             Institutional Market Intelligence Plans
@@ -326,13 +325,6 @@ export default function PricingPage() {
               }`}
             >
               Annual
-              <span
-                className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                  billingCycle === 'ANNUAL' ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-700'
-                }`}
-              >
-                SAVE 10%
-              </span>
             </button>
           </div>
         </div>

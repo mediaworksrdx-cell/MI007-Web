@@ -115,8 +115,8 @@ export function calculatePlanPricing(
   const plan = MI007_PLANS[planId];
   const months = billingCycle === 'ANNUAL' ? 12 : 1;
   const grossInr = plan.monthlyInr * months;
-  const afterAnnualInr = billingCycle === 'ANNUAL' ? Math.round(grossInr * 0.9) : grossInr;
-  const discountedBaseInr = applyLaunchOffer ? Math.round(afterAnnualInr * 0.9) : afterAnnualInr;
+  const afterAnnualInr = grossInr;
+  const discountedBaseInr = applyLaunchOffer ? Math.round(grossInr * 0.9) : grossInr;
   const gstInr = Math.round(discountedBaseInr * 0.18);
   const totalInr = discountedBaseInr + gstInr;
   return {
