@@ -348,14 +348,15 @@ export interface SmcAnalysis {
 }
 
 export interface SmcFilterOptions {
-  requireDisplacement?: boolean;     // OB impulse must be >= displacementAtrMultiple × ATR(14). Default: true (SMC-016)
-  displacementAtrMultiple?: number;  // Default: 1.0 × ATR(14)
-  requireVolumeExpansion?: boolean;  // Default: true; auto-bypassed when volume is estimated (SMC-016, CH-003)
-  volumeSmaMultiple?: number;        // Default: 1.10 × SMA(Volume, 20) excluding the displacement bar
-  requireBreakDisplacement?: boolean; // Structure-break candle body >= displacementAtrMultiple × ATR. Default: false
-  requireBreakVolume?: boolean;       // Structure-break candle volume expansion. Default: false
-  obStructureLinkBars?: number;       // Max bars between OB and the structural break it caused. Default: 6
-  maxRetestWaitBars?: number;         // Max bars to wait for entry-zone retest before expiring. Default: 18
+  requireDisplacement?: boolean;        // OB impulse must be >= displacementAtrMultiple × ATR(14). Default: true (SMC-016)
+  displacementAtrMultiple?: number;     // Default: 0.5 × ATR(14) in DEFAULT_SMC_CONFIG
+  requireVolumeExpansion?: boolean;     // Default: true; auto-bypassed when volume is estimated or zero-volume feed (SMC-016, CH-003)
+  volumeSmaMultiple?: number;           // Default: 1.10 × SMA(Volume, 20) excluding the displacement bar
+  requireBreakDisplacement?: boolean;   // Structure-break candle body >= displacementAtrMultiple × ATR. Default: false
+  requireBreakVolume?: boolean;         // Structure-break candle volume expansion. Default: false
+  obStructureLinkBars?: number;         // Max bars between OB and the structural break it caused. Default: 10
+  maxRetestWaitBars?: number;           // Max bars to wait for entry-zone retest before expiring. Default: 18
+  fvgDisplacementAtrMultiple?: number;  // FVG middle-candle range >= multiple × ATR(14). Default: 1.0 (0 = all gaps)
 }
 
 export type SmcVisualizationMode = 'clean' | 'advanced' | 'analysis';
@@ -1240,6 +1241,35 @@ function isWindowVolumeEstimated(candles: Candle[], startIdx: number, endIdx: nu
   return estCount / total > 0.3;
 }
 
+/** Shared ATR reference with early-series True Range mean fallback (avoids disabling displacement checks before bar 14). */
+function computeRefAtr(candles: Candle[], atr: number[], refIdx: number): number {
+  const idx = Math.max(0, Math.min(candles.length - 1, refIdx));
+  if (atr[idx] && atr[idx] > 0) return atr[idx];
+  let trSum = 0;
+  let count = 0;
+  for (let k = 0; k <= idx; k++) {
+    const cur = candles[k];
+    if (!cur) continue;
+    const prevClose = k > 0 ? candles[k - 1].close : cur.open;
+    const tr = Math.max(
+      cur.high - cur.low,
+      Math.abs(cur.high - prevClose),
+      Math.abs(cur.low - prevClose)
+    );
+    if (tr > 0) {
+      trSum += tr;
+      count++;
+    }
+  }
+  return count > 0 ? trSum / count : Math.max(1e-9, (candles[idx]?.close || 1) * 0.001);
+}
+
+/** Shared imbalance noise floor used identically by both Order Block and Fair Value Gap detectors. */
+function computeSmcGapFloor(atrVal: number, price: number, minGapThreshold?: number): number {
+  if (minGapThreshold !== undefined && minGapThreshold > 0) return minGapThreshold;
+  return Math.max((atrVal || 0) * 0.1, Math.abs(price) * 0.0001);
+}
+
 export function detectOrderBlocksAndBreakers(
   candles: Candle[],
   breaks: SmcStructureBreak[],
@@ -1283,16 +1313,18 @@ export function detectOrderBlocksAndBreakers(
     }
     if (streak < 3) return;
 
-    // RULE 3: Move leaves an imbalance (FVG must be present within the consecutive impulse candles)
+    // RULE 3: Move leaves a meaningful imbalance (shared ATR/price noise floor with FVG detector)
     const maxCheck = Math.min(streak, 5);
     let fvgFound = false;
     let fvgEndIdx = i + 3;
+    const preImpulseAtr = computeRefAtr(candles, atr, i);
     for (let m = 1; m < maxCheck; m++) {
       const leftBar = candles[i + m - 1];
       const rightBar = candles[i + m + 1];
       if (!leftBar || !rightBar) continue;
       const gap = isBull ? rightBar.low - leftBar.high : leftBar.low - rightBar.high;
-      if (gap > 0) {
+      const minGap = computeSmcGapFloor(atr[i + m + 1] || preImpulseAtr, rightBar.close);
+      if (gap > minGap) {
         fvgFound = true;
         fvgEndIdx = Math.max(i + 3, i + m + 1);
         break;
@@ -1305,6 +1337,11 @@ export function detectOrderBlocksAndBreakers(
     const impulseBody = isBull ? cLast.close - cFirst.open : cFirst.open - cLast.close;
     if (impulseBody <= 0) return;
 
+    // SMC-016: Enforce displacement filter (impulseBody >= displacementAtrMultiple × pre-impulse ATR)
+    if (reqDisp && dispMult > 0 && preImpulseAtr > 0 && impulseBody < dispMult * preImpulseAtr) {
+      return;
+    }
+
     const ma = volBaseline(i + 1);
     let maxImpulseVol = 0;
     for (let k = i + 1; k <= i + maxCheck; k++) {
@@ -1312,6 +1349,11 @@ export function detectOrderBlocksAndBreakers(
     }
     const volumeRatio = maxImpulseVol / Math.max(1, ma);
     const obVolEstimated = isWindowVolumeEstimated(candles, Math.max(0, i + 1 - 20), fvgEndIdx);
+
+    // SMC-016 / CH-003: Enforce volume expansion when real (non-estimated, non-zero) volume is available
+    if (reqVolSetting && volMult > 0 && !obVolEstimated && ma > 0 && volumeRatio < volMult) {
+      return;
+    }
 
     // RULE 2: Move breaks market structure (BOS / CHoCH linked to the impulse leg)
     const linked = breaks.find((b) => {
@@ -1505,16 +1547,20 @@ export function evaluateFvgState(
   }
 }
 
-export function detectFairValueGaps(candles: Candle[], minGapThreshold?: number): SmcFvg[] {
+export function detectFairValueGaps(
+  candles: Candle[],
+  minGapThreshold?: number,
+  displacementAtrMultiple = 1.0
+): SmcFvg[] {
   const fvgs: SmcFvg[] = [];
   if (candles.length < 3) return fvgs;
 
   const atr = computeAtrSeries(candles, 14);
-  const DISP_ATR_MULT = 1.0; // SMC-020: displacement candle range must be >= 1.0 × ATR(14)
+  const dispAtrMult = Math.max(0, displacementAtrMultiple); // SMC-020: default 1.0 × ATR(14); 0 = all-gaps mode
 
-  // Noise floor: gap must exceed 10% of ATR or 0.01% of price
+  // Shared noise floor: gap must exceed 10% of ATR or 0.01% of price (or explicit minGapThreshold)
   const gapFloor = (i: number, price: number) =>
-    minGapThreshold || Math.max((atr[i] || 0) * 0.1, price * 0.0001);
+    computeSmcGapFloor(atr[i] || computeRefAtr(candles, atr, i - 1), price, minGapThreshold);
 
   /**
    * SMC-021 / SMC-023: unified FVG / IFVG lifecycle with separate mitigation and invalidation paths.
@@ -1567,12 +1613,15 @@ export function detectFairValueGaps(candles: Candle[], minGapThreshold?: number)
     if (!isClosedIn(candles, c3)) break;
 
     const c2Range = c2.high - c2.low;
-    const refAtr = atr[i - 2] || c2Range; // ATR before the displacement bar
-    const strongRange = c2Range >= DISP_ATR_MULT * refAtr;
+    // Use pre-displacement ATR with early-series True Range mean fallback (never trivially c2Range)
+    const refAtr = computeRefAtr(candles, atr, i - 2);
+    const strongRange = dispAtrMult <= 0 ? true : c2Range >= dispAtrMult * refAtr;
 
     for (const isBull of [true, false]) {
       const body = isBull ? c2.close - c2.open : c2.open - c2.close;
-      const isDisplacement = body > 0 && body >= c2Range * 0.5 && strongRange;
+      const isDisplacement = dispAtrMult <= 0
+        ? body > 0
+        : body > 0 && body >= c2Range * 0.5 && strongRange;
       const gap = isBull ? c3.low - c1.high : c1.low - c3.high;
       if (!(gap > gapFloor(i, c3.close) && isDisplacement)) continue;
 
@@ -4421,7 +4470,7 @@ function calculateSMCInner(
     });
 
   // 5. Detect Fair Value Gaps (FVGs) with Invalidation-First Waterfall
-  const fvgs = detectFairValueGaps(candles);
+  const fvgs = detectFairValueGaps(candles, undefined, opt?.fvgDisplacementAtrMultiple ?? 1.0);
 
   // 6. Detect Dealing Range & Equilibrium (SMC-024: major external structure swings)
   const dealingRange = detectDealingRange(candles, majorSwings);

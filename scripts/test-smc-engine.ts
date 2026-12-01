@@ -56,16 +56,16 @@ assert(DEFAULT_SMC_CONFIG.showSslSweeps === true, 'showSslSweeps default is true
 assert(DEFAULT_SMC_CONFIG.showBslSweeps === true, 'showBslSweeps default is true');
 assert(DEFAULT_SMC_CONFIG.showBullishOb === true, 'showBullishOb default is true');
 assert(DEFAULT_SMC_CONFIG.showBearishOb === true, 'showBearishOb default is true');
-assert(DEFAULT_SMC_CONFIG.showBreakers === true, 'showBreakers default is true');
-assert(DEFAULT_SMC_CONFIG.showBullishBreakers === true, 'showBullishBreakers default is true');
-assert(DEFAULT_SMC_CONFIG.showBearishBreakers === true, 'showBearishBreakers default is true');
+assert(DEFAULT_SMC_CONFIG.showBreakers === false, 'showBreakers default is false (opt-in Optional toggle)');
+assert(DEFAULT_SMC_CONFIG.showBullishBreakers === false, 'showBullishBreakers default is false (opt-in Optional toggle)');
+assert(DEFAULT_SMC_CONFIG.showBearishBreakers === false, 'showBearishBreakers default is false (opt-in Optional toggle)');
 assert(DEFAULT_SMC_CONFIG.showBullishFvg === true, 'showBullishFvg default is true');
 assert(DEFAULT_SMC_CONFIG.showBearishFvg === true, 'showBearishFvg default is true');
 assert(DEFAULT_SMC_CONFIG.showBullishIfvg === false, 'showBullishIfvg default is false (opt-in noise control)');
 assert(DEFAULT_SMC_CONFIG.showBearishIfvg === false, 'showBearishIfvg default is false (opt-in noise control)');
 assert(DEFAULT_SMC_CONFIG.showBullishConfluence === true, 'showBullishConfluence default is true');
 assert(DEFAULT_SMC_CONFIG.showBearishConfluence === true, 'showBearishConfluence default is true');
-assert(DEFAULT_SMC_CONFIG.showFvgMidpoint === true, 'showFvgMidpoint (50% CE) default is true');
+assert(DEFAULT_SMC_CONFIG.showFvgMidpoint === false, 'showFvgMidpoint (50% CE) default is false (clean chart default)');
 assert(DEFAULT_SMC_CONFIG.showPremiumDiscount === true, 'showPremiumDiscount default is true');
 assert(DEFAULT_SMC_CONFIG.showEquilibrium === true, 'showEquilibrium (50% EQ) default is true');
 
