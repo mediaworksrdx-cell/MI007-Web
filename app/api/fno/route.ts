@@ -26,7 +26,11 @@ export async function GET(request: NextRequest) {
   const symbol = searchParams.get('symbol') || 'SPX';
   const expiry = searchParams.get('expiry') || undefined;
   const spotParam = searchParams.get('spot');
-  const overrideSpot = spotParam ? parseFloat(spotParam) : undefined;
+  const parsedSpot = spotParam !== null ? Number(spotParam) : undefined;
+  const overrideSpot =
+    parsedSpot !== undefined && Number.isFinite(parsedSpot) && parsedSpot > 0 && parsedSpot < 10_000_000
+      ? parsedSpot
+      : undefined;
 
   try {
     switch (action) {

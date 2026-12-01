@@ -213,7 +213,7 @@ export function FnoHeader({
                             <div className="font-bold flex items-center gap-1.5">
                               <span>{item.symbol}</span>
                               <span className="text-[9px] px-1 py-0.2 rounded bg-[var(--theme-card-subsurface)] text-[var(--theme-card-subtitle)] font-normal">
-                                {item.exchange} · Lot {item.lotSize}
+                                {item.exchange} · Lot {item.lotSize}{item.lotSizeEstimated ? ' (Est.)' : ''}
                               </span>
                               {item.isZerodha && (
                                 <span className="text-[8.5px] px-1 py-0.2 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30 font-semibold tracking-wide">
@@ -318,8 +318,32 @@ export function FnoHeader({
               );
             })}
           </select>
-          <div className="text-[9.5px] mono text-[var(--theme-card-subtitle)] mt-0.5">
-            Lot Size: <span className="font-bold text-[var(--theme-card-text)]">{selectedInstrument.lotSize}</span>
+          <div className="text-[9.5px] mono text-[var(--theme-card-subtitle)] mt-0.5 flex flex-wrap items-center gap-1.5">
+            <span>
+              Lot Size: <span className="font-bold text-[var(--theme-card-text)]">{selectedInstrument.lotSize}</span>
+              {selectedInstrument.lotSizeEstimated && (
+                <span
+                  className="ml-1 px-1 py-0.2 rounded bg-amber-500/15 text-amber-500 border border-amber-500/30 text-[8.5px] font-bold"
+                  title="Estimated lot size — verify against official NSE F&O lot circular"
+                >
+                  EST.
+                </span>
+              )}
+            </span>
+            <span
+              className={`px-1 py-0.2 rounded text-[8.5px] font-bold border ${
+                chainData.provenance?.ivSurfaceSource === 'LIVE_VIX_ANCHORED_SKEW'
+                  ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30'
+                  : 'bg-amber-500/10 text-amber-500 border-amber-500/30'
+              }`}
+              title={
+                chainData.provenance?.ivSurfaceSource === 'LIVE_VIX_ANCHORED_SKEW'
+                  ? 'Option chain baseline IV anchored to live India VIX / CBOE VIX'
+                  : 'Live VIX unavailable — using 14.5% modelled baseline IV fallback'
+              }
+            >
+              {chainData.provenance?.ivSurfaceSource === 'LIVE_VIX_ANCHORED_SKEW' ? 'IV: Live VIX' : 'IV: 14.5% Fallback'}
+            </span>
           </div>
         </div>
 

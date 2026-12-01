@@ -26,9 +26,6 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   transpilePackages: ['three'],
   serverExternalPackages: ['@whiskeysockets/baileys', 'pino'],
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   experimental: {
     agentUpgrade: "security",
   },
