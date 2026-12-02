@@ -1473,9 +1473,13 @@ export function generateOptionChain(
       putSpread = 0;
     } else {
       // Modelled volatility smile / skew anchored to per-instrument baseline (or live VIX when passed),
-      // scaled by 1 / sqrt(T * 12) so short-dated weekly OTM wings capture real NSE/CBOE smirk steepness.
+      // with 30-day VIX -> weekly ATM term-structure adjustment for < 21 DTE and 1/sqrt(T) OTM skew steepening.
       // Lower strikes (moneyness < 0 -> skew > 0) carry higher IV (equity crash-protection skew).
-      const baseIV = anchoredBaseIv;
+      const vixTermFactor =
+        hasLiveVixAnchor && daysToExpiry < 21
+          ? 0.90 + 0.10 * (Math.max(0, daysToExpiry) / 21)
+          : 1.0;
+      const baseIV = Math.max(0.08, anchoredBaseIv * vixTermFactor);
       const termScale = Math.min(2.2, Math.max(0.75, 1 / Math.sqrt(Math.max(0.02, timeYears * 12))));
       const skew = -moneyness * 0.12 * termScale; // positive for lower strikes (OTM puts)
       const smile = moneyness * moneyness * 0.45 * termScale;

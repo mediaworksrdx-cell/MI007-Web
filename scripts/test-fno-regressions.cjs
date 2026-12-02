@@ -22,7 +22,7 @@ const {
 } = require('../lib/fno/blackScholes');
 
 let passed = 0;
-const total = 19;
+const total = 20;
 
 function run(label, fn) {
   fn();
@@ -305,6 +305,20 @@ run('Option CHNG uses exact BSM revaluation from liveChange (down day -> negativ
   assert.ok(atm, 'Expected ATM strike');
   assert.ok(atm.call.change < -100, `Expected negative ATM call change on -223pt drop, got ${atm.call.change}`);
   assert.ok(atm.put.change > 50, `Expected positive ATM put change on -223pt drop, got ${atm.put.change}`);
+});
+
+// 20. 30-day VIX term-structure scaling discounts short-dated weekly ATM IV (<21 DTE) vs monthly
+run('VIX term-structure scaling trims 30d VIX on weekly (<21 DTE) while keeping monthly at full VIX', () => {
+  const nifty = findFnoInstrument('NIFTY 50');
+  const weekly = generateOptionChain('NIFTY 50', nifty.expiries[0], 25670, 0.161, -223.25);
+  const monthly = generateOptionChain('NIFTY 50', nifty.expiries[1], 25670, 0.161, -223.25);
+  const wAtm = weekly.strikes.find((s) => s.isATM);
+  const mAtm = monthly.strikes.find((s) => s.isATM);
+  assert.ok(wAtm && mAtm);
+  assert.ok(
+    wAtm.call.impliedVolatility < mAtm.call.impliedVolatility,
+    `Expected weekly ATM IV (${wAtm.call.impliedVolatility}%) < monthly (${mAtm.call.impliedVolatility}%) under 30d VIX`
+  );
 });
 
 console.log(`\nALL ${passed}/${total} F&O AUDIT REGRESSION TESTS PASSED!`);
