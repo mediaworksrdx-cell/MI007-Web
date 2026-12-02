@@ -17,12 +17,30 @@ let cachedPayload: LivePriceResponse[] | null = null;
 let lastCacheTimestamp = 0;
 const CACHE_TTL_MS = 2500; // 2.5-second cache (India Zerodha/Yahoo, Crypto, Forex, UAE)
 
-// Dedicated 5-minute Twelve Data cache + per-key 429 circuit-breaker until midnight UTC
-const TWELVE_DATA_US_CACHE_TTL_MS = 5 * 60 * 1000; // 7 credits × 12/hr = 84/hr (~540/US session < 800/day)
+// Dedicated Twelve Data US cache (3-min during US market hours, 30-min off-hours) + per-key 429 circuit-breaker until 00:00 UTC
+// 7 stocks × 20/hr × 6.5h = 910 credits (open) + 7 × 2/hr × 17.5h = 245 (closed) = ~1,155/day (< 1,600 across 2 keys, < 2,400 with 3 keys)
+const TWELVE_DATA_US_OPEN_TTL_MS = 3 * 60 * 1000;
+const TWELVE_DATA_US_CLOSED_TTL_MS = 30 * 60 * 1000;
 let tdUsStockCache = new Map<string, LivePriceResponse>();
 let tdUsLastFetchTs = 0;
 let tdUsFetchInFlight: Promise<void> | null = null;
 const tdExhaustedUntilUtcMs = new Map<string, number>();
+
+function isUsMarketOpenNow(nowMs: number): boolean {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(new Date(nowMs));
+  const weekday = parts.find((p) => p.type === 'weekday')?.value || '';
+  if (weekday === 'Sat' || weekday === 'Sun') return false;
+  const hour = Number(parts.find((p) => p.type === 'hour')?.value || 0);
+  const minute = Number(parts.find((p) => p.type === 'minute')?.value || 0);
+  const totalMin = hour * 60 + minute;
+  return totalMin >= 9 * 60 + 25 && totalMin <= 16 * 60 + 5;
+}
 
 function getNextUtcMidnightMs(nowMs: number): number {
   const d = new Date(nowMs);
@@ -34,6 +52,7 @@ function getAvailableTwelveDataKeys(nowMs: number): string[] {
   const raw = [
     (process.env.TWELVE_DATA_API_KEY || '').trim(),
     (process.env.TWELVE_DATA_BACKUP_KEY || '').trim(),
+    (process.env.TWELVE_DATA_KEY_3 || process.env.TWELVE_DATA_API_KEY_3 || '').trim(),
   ];
   const active: string[] = [];
   for (const key of raw) {
@@ -140,15 +159,17 @@ const US_INDEX_YAHOO: Record<string, string> = {
   'VIX': '^VIX',
 };
 
-// UAE Stocks & Indices
+// UAE Stocks & Indices (Live 2.5s Yahoo Finance — 0 Twelve Data credits)
 const UAE_YAHOO_MAP: Record<string, string> = {
   'EMAAR': 'EMAAR.AE',
   'DEWA': 'DEWA.AE',
   'SALIK': 'SALIK.AE',
+  'DIB': 'DIB.AE',
   'DFMGI': 'DFMGI.AE',
   'ADXGI': 'FADGI.FGI',
   'ADX': 'FADGI.FGI',
   'ENBD': 'EMIRATESNBD.AE',
+  'EMIRATESNBD': 'EMIRATESNBD.AE',
   'AIRARABIA': 'AIRARABIA.AE',
   'DFM': 'DFM.AE',
 };
@@ -340,7 +361,8 @@ export async function GET() {
       }
     };
 
-    if (now - tdUsLastFetchTs < TWELVE_DATA_US_CACHE_TTL_MS && tdUsStockCache.size > 0) {
+    const tdCacheTtlMs = isUsMarketOpenNow(now) ? TWELVE_DATA_US_OPEN_TTL_MS : TWELVE_DATA_US_CLOSED_TTL_MS;
+    if (now - tdUsLastFetchTs < tdCacheTtlMs && tdUsStockCache.size > 0) {
       applyCachedTdStocks();
     } else {
       // Deduplicate concurrent refreshes when the 5-minute cache window rolls over

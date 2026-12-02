@@ -6,6 +6,7 @@ function getConfiguredTwelveDataKeys(): string[] {
   return [
     process.env.TWELVE_DATA_API_KEY,
     process.env.TWELVE_DATA_BACKUP_KEY,
+    process.env.TWELVE_DATA_KEY_3 || process.env.TWELVE_DATA_API_KEY_3,
   ]
     .map((k) => (k || '').trim())
     .filter((k) => k.length > 0);
