@@ -1145,7 +1145,7 @@ export function convertZerodhaToFnoInstrument(
 }
 
 /** Lookup an instrument by symbol across curated list and 3,800+ Zerodha Kite catalog */
-export function findFnoInstrument(symbol: string): FnoInstrument {
+export function findFnoInstrument(symbol: string, marketHint?: MarketType): FnoInstrument {
   const withDynamicExpiries = (inst: FnoInstrument): FnoInstrument => {
     const autoExp = getAutoExpiriesForInstrument(inst.symbol, inst.market);
     return {
@@ -1164,7 +1164,27 @@ export function findFnoInstrument(symbol: string): FnoInstrument {
     return withDynamicExpiries(exact);
   }
 
-  // 2. Direct Zerodha catalog lookup (prevents partial match collision where LTIM/LTTS matched LT)
+  // 2. Dynamic USA equity/ETF construction when explicitly scoped to USA market
+  if (marketHint === 'USA') {
+    return withDynamicExpiries({
+      symbol: norm,
+      name: norm,
+      exchange: 'NASDAQ',
+      market: 'USA',
+      lotSize: 100,
+      tickSize: 0.01,
+      strikeStep: 5,
+      spotPrice: 0,
+      feedUnavailable: true,
+      change: 0,
+      changePct: 0,
+      sector: 'US Equity / ETF',
+      expiries: [],
+      currentExpiry: '',
+    });
+  }
+
+  // 3. Direct Zerodha catalog lookup (prevents partial match collision where LTIM/LTTS matched LT)
   const zItem = findZerodhaStockBySymbol(norm);
   if (zItem) {
     return convertZerodhaToFnoInstrument(zItem);

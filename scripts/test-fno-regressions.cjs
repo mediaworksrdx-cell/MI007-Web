@@ -22,7 +22,7 @@ const {
 } = require('../lib/fno/blackScholes');
 
 let passed = 0;
-const total = 17;
+const total = 18;
 
 function run(label, fn) {
   fn();
@@ -284,6 +284,18 @@ run('Per-stock baseline IV (NVDA=46%, TSLA=54%, RELIANCE=22%) & 1/sqrt(T) OTM sk
     nearOtmPut.put.impliedVolatility > farOtmPut.put.impliedVolatility,
     `Expected near-term OTM put IV (${nearOtmPut.put.impliedVolatility}) > far-term (${farOtmPut.put.impliedVolatility})`
   );
+});
+
+// 18. Dynamic US stock lookup via marketHint='USA' never falls back to NIFTY 50
+run('Dynamic US stock lookup (PLTR, USA) gets USA market, 3.9% rate & American style', () => {
+  const pltr = findFnoInstrument('PLTR', 'USA');
+  assert.strictEqual(pltr.symbol, 'PLTR');
+  assert.strictEqual(pltr.market, 'USA');
+  assert.strictEqual(pltr.lotSize, 100);
+  const p = getBsmPricingParams(pltr.symbol, pltr.market);
+  assert.strictEqual(p.riskFreeRate, 0.039);
+  assert.strictEqual(p.exerciseStyle, 'AMERICAN');
+  assert.strictEqual(p.defaultBaseIv, 0.26);
 });
 
 console.log(`\nALL ${passed}/${total} F&O AUDIT REGRESSION TESTS PASSED!`);

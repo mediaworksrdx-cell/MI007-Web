@@ -56,6 +56,7 @@ const CRYPTO_SYMBOLS = new Set([
 // ─── 3. US CASH INDICES & EQUITIES (TWELVE DATA) ────────────────────────────
 const US_SYMBOLS = new Set([
   'SPX', 'S&P 500', 'SP500', 'NDX', 'NASDAQ', 'NASDAQ 100', 'DJI', 'DOW JONES', 'DOW', 'VIX',
+  'SPY', 'QQQ', 'DIA', 'IWM',
   'NVDA', 'AAPL', 'MSFT', 'TSLA', 'AMZN', 'META', 'GOOGL', 'GOOG', 'AMD', 'NFLX', 'INTC', 'JPM', 'V', 'WMT', 'DIS'
 ]);
 
@@ -118,15 +119,17 @@ const QUOTE_TTL_MS = 15_000;
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const symbol = searchParams.get('symbol') || '';
+  const marketParam = (searchParams.get('market') || '').trim().toUpperCase();
   if (!symbol) {
     return NextResponse.json({ error: 'Symbol query parameter required' }, { status: 400 });
   }
 
   const cleanUpper = symbol.toUpperCase().trim();
   const cleanKey = normalizeSymbolKey(symbol);
+  const cacheKey = marketParam ? `${marketParam}:${cleanUpper}` : cleanUpper;
 
   // Check in-memory cache
-  const cached = quoteCache.get(cleanUpper) || quoteCache.get(cleanKey);
+  const cached = quoteCache.get(cacheKey) || (!marketParam ? (quoteCache.get(cleanUpper) || quoteCache.get(cleanKey)) : undefined);
   if (cached && Date.now() - cached.timestamp < QUOTE_TTL_MS) {
     return NextResponse.json(cached.data);
   }
@@ -202,7 +205,7 @@ export async function GET(req: NextRequest) {
               changePercent: !isNaN(pct) ? +pct.toFixed(2) : 0,
               timestamp: ticker.closeTime || Date.now(),
             };
-            quoteCache.set(cleanUpper, { timestamp: Date.now(), data: quoteData });
+            quoteCache.set(cacheKey, { timestamp: Date.now(), data: quoteData });
             return NextResponse.json(quoteData);
           }
         }
@@ -213,7 +216,7 @@ export async function GET(req: NextRequest) {
   // ══════════════════════════════════════════════════════════════════════════
   // TIER 3: US EQUITIES & INDICES -> YAHOO FINANCE (EXACT EXCHANGE RATES)
   // ══════════════════════════════════════════════════════════════════════════
-  const isUsSymbol = US_SYMBOLS.has(cleanUpper) || US_SYMBOLS.has(cleanKey);
+  const isUsSymbol = marketParam === 'USA' || US_SYMBOLS.has(cleanUpper) || US_SYMBOLS.has(cleanKey);
   if (isUsSymbol) {
     const US_INDEX_YAHOO: Record<string, string> = {
       'SPX': '^GSPC', 'S&P 500': '^GSPC', 'SP500': '^GSPC',
@@ -247,7 +250,7 @@ export async function GET(req: NextRequest) {
               changePercent,
               timestamp: (meta.regularMarketTime || Math.floor(Date.now() / 1000)) * 1000,
             };
-            quoteCache.set(cleanUpper, { timestamp: Date.now(), data: quoteData });
+            quoteCache.set(cacheKey, { timestamp: Date.now(), data: quoteData });
             return NextResponse.json(quoteData);
           }
         }

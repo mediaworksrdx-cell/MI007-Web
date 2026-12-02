@@ -349,6 +349,48 @@ function Sparkline({ symbol, up, changePct }: { symbol?: string; up?: boolean; c
   );
 }
 
+// ─── Live Quote Fallback for Newly Added Zerodha / US / Custom Symbols ───────
+function useFallbackQuote(
+  symbol: string,
+  market: MarketType,
+  hasLiveStream: boolean,
+  isOpen: boolean
+): { price: number; changePct: number } | null {
+  const [quote, setQuote] = useState<{ price: number; changePct: number } | null>(null);
+
+  useEffect(() => {
+    if (hasLiveStream || !symbol) return;
+    let cancelled = false;
+
+    const loadQuote = async () => {
+      try {
+        const res = await fetch(
+          `/api/quote?symbol=${encodeURIComponent(symbol)}&market=${encodeURIComponent(market)}`,
+          { cache: 'no-store' }
+        );
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        const ltp = typeof data?.ltp === 'number' ? data.ltp : 0;
+        const pct = typeof data?.changePercent === 'number' ? data.changePercent : 0;
+        if (!cancelled && ltp > 0) {
+          setQuote({ price: ltp, changePct: pct });
+        }
+      } catch {
+        // Soft fallback to catalog base price
+      }
+    };
+
+    loadQuote();
+    const timer = isOpen ? setInterval(loadQuote, 20_000) : null;
+    return () => {
+      cancelled = true;
+      if (timer) clearInterval(timer);
+    };
+  }, [symbol, market, hasLiveStream, isOpen]);
+
+  return hasLiveStream ? null : quote;
+}
+
 // ─── Index Tile with Delete Support & Dynamic Flash ───────────────────────────
 const IndexTile = React.memo(function IndexTile({
   symbol,
@@ -370,12 +412,14 @@ const IndexTile = React.memo(function IndexTile({
   onDelete?: () => void;
 }) {
   const { live } = useLiveSymbol(symbol);
-  const price = live && live.price > 0 ? live.price : base;
+  const hasLiveStream = Boolean(live && live.price > 0);
+  const isOpen = isSymbolMarketOpen(symbol);
+  const fallbackQuote = useFallbackQuote(symbol, market, hasLiveStream, isOpen);
+  const price = hasLiveStream ? (live!.price) : (fallbackQuote?.price || base);
   const currentPct = (live && typeof live.changePct === 'number' && (live.changePct !== 0 || live.change !== 0))
     ? live.changePct
-    : (typeof changePct === 'number' ? changePct : 0.0);
+    : (fallbackQuote ? fallbackQuote.changePct : (typeof changePct === 'number' ? changePct : 0.0));
   const up = currentPct >= 0;
-  const isOpen = isSymbolMarketOpen(symbol);
   const isLiveStreaming = isOpen;
 
   const [flash, setFlash] = useState<'up' | 'down' | null>(null);
@@ -481,12 +525,14 @@ const WatchlistRow = React.memo(function WatchlistRow({
   onDelete?: () => void;
 }) {
   const { live } = useLiveSymbol(symbol);
-  const price = live && live.price > 0 ? live.price : base;
+  const hasLiveStream = Boolean(live && live.price > 0);
+  const isOpen = isSymbolMarketOpen(symbol);
+  const fallbackQuote = useFallbackQuote(symbol, market, hasLiveStream, isOpen);
+  const price = hasLiveStream ? (live!.price) : (fallbackQuote?.price || base);
   const currentPct = (live && typeof live.changePct === 'number' && (live.changePct !== 0 || live.change !== 0))
     ? live.changePct
-    : (typeof changePct === 'number' ? changePct : 0.0);
+    : (fallbackQuote ? fallbackQuote.changePct : (typeof changePct === 'number' ? changePct : 0.0));
   const up = currentPct >= 0;
-  const isOpen = isSymbolMarketOpen(symbol);
   const isLiveStreaming = isOpen;
 
   const [flash, setFlash] = useState<'up' | 'down' | null>(null);
