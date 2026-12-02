@@ -48,17 +48,35 @@ object MarketFeedService {
     private const val MACRO_CACHE_TTL_MS = 15_000L
     private const val QUOTE_CACHE_TTL_MS = 15_000L
 
-    // Twelve Data US Stocks: 4.5-min US market open, 60-min closed, hard 750 credits/day UTC cap
-    private const val TD_US_OPEN_TTL_MS = 270_000L
-    private const val TD_US_CLOSED_TTL_MS = 3_600_000L
+    // Twelve Data US Stocks (7) + US Index ETFs (4) = 11 credits/cycle, staggered >= 65s apart (peak 7/8 per min)
+    // Open (6.5h @ 7m = 56 cycles × 11 = 616) + Closed (17.5h @ 90m = 12 cycles × 11 = 132) = 748/day (hard-capped at 750/day)
+    private const val TD_US_OPEN_TTL_MS = 7 * 60 * 1000L
+    private const val TD_US_CLOSED_TTL_MS = 90 * 60 * 1000L
+    private const val TD_MIN_BATCH_SPACING_MS = 65_000L
     private const val TD_DAILY_CREDIT_CAP = 750
 
     private val tdMutex = Mutex()
     @Volatile private var tdUsStockCache: Map<String, LivePrice> = emptyMap()
     @Volatile private var tdUsLastFetchTs: Long = 0L
+    @Volatile private var tdUsIndexCache: Map<String, LivePrice> = emptyMap()
+    @Volatile private var tdUsIndexLastFetchTs: Long = 0L
+    @Volatile private var tdLastAnyCallTs: Long = 0L
     private val tdDailyCreditsUsed = AtomicInteger(0)
     @Volatile private var tdUtcDay: Int = utcDayOfYear()
     private val tdExhaustedUntilUtcMs = ConcurrentHashMap<String, Long>()
+
+    // Daily-calibrated Cash-Index-to-ETF scale ratios (updated once per hour from Yahoo so SPX/NASDAQ/DJI/VIX match exact cash index levels)
+    private val cashToEtfRatios = ConcurrentHashMap<String, Double>(
+        mapOf(
+            "SPX" to 10.035,
+            "NASDAQ" to 37.21,
+            "NDX" to 40.15,
+            "DJI" to 100.05,
+            "VIX" to 1.028
+        )
+    )
+    @Volatile private var lastRatioCalibTs: Long = 0L
+    private const val RATIO_CALIB_TTL_MS = 60 * 60 * 1000L
 
     @Volatile private var livePricesCache: List<LivePrice>? = null
     @Volatile private var livePricesCacheTs: Long = 0L
@@ -71,6 +89,7 @@ object MarketFeedService {
 
     // ─── Symbol Maps ─────────────────────────────────────────────────────────
     private val US_STOCKS = listOf("NVDA", "AAPL", "MSFT", "TSLA", "AMZN", "META", "GOOGL")
+    private val US_INDEX_ETFS = listOf("SPY", "QQQ", "DIA", "VIXY")
 
     private val INDIAN_YAHOO_MAP = linkedMapOf(
         "NIFTY" to "^NSEI",
@@ -286,6 +305,90 @@ object MarketFeedService {
         }
     }
 
+    private fun fetchTwelveDataBatch(symbols: List<String>, tokenBase: Long, now: Long): Map<String, LivePrice> {
+        val batchCost = symbols.size
+        val keys = getAvailableTwelveDataKeys(now, batchCost)
+        val freshMap = LinkedHashMap<String, LivePrice>()
+
+        for (apiKey in keys) {
+            try {
+                val encodedSyms = URLEncoder.encode(symbols.joinToString(","), "UTF-8")
+                val encodedKey = URLEncoder.encode(apiKey, "UTF-8")
+                val url = URL("https://api.twelvedata.com/quote?symbol=$encodedSyms&apikey=$encodedKey")
+                val conn = url.openConnection() as HttpURLConnection
+                conn.connectTimeout = 3000
+                conn.readTimeout = 3500
+                conn.setRequestProperty("Accept", "application/json")
+
+                val status = conn.responseCode
+                if (status == 429) {
+                    tdExhaustedUntilUtcMs[apiKey] = nextUtcMidnightMs()
+                    continue
+                }
+
+                val stream = if (status in 200..299) conn.inputStream else conn.errorStream
+                val body = stream?.bufferedReader()?.use { it.readText() } ?: ""
+                val root = try { jsonParser.parseToJsonElement(body).jsonObject } catch (_: Exception) { null }
+                val errCode = root?.get("code")?.jsonPrimitive?.content?.toIntOrNull()
+                val errMsg = root?.get("message")?.jsonPrimitive?.content?.lowercase() ?: ""
+                if (errCode == 429 || (root?.get("status")?.jsonPrimitive?.content == "error" && (errMsg.contains("run out of api credits") || errMsg.contains("daily limit")))) {
+                    tdExhaustedUntilUtcMs[apiKey] = nextUtcMidnightMs()
+                    continue
+                }
+
+                tdDailyCreditsUsed.addAndGet(batchCost)
+                tdLastAnyCallTs = now
+                if (status in 200..299 && root != null) {
+                    symbols.forEachIndexed { idx, sym ->
+                        val item = root[sym]?.jsonObject ?: return@forEachIndexed
+                        val price = item["close"]?.jsonPrimitive?.doubleOrNull ?: return@forEachIndexed
+                        if (price > 0.0) {
+                            val chg = item["change"]?.jsonPrimitive?.doubleOrNull ?: 0.0
+                            val pct = item["percent_change"]?.jsonPrimitive?.doubleOrNull ?: 0.0
+                            val ts = item["timestamp"]?.jsonPrimitive?.content?.toLongOrNull()?.times(1000L) ?: now
+                            freshMap[sym] = LivePrice(
+                                instrumentToken = tokenBase + idx,
+                                symbol = sym,
+                                ltp = roundTo(price, 2),
+                                change = roundTo(chg, 2),
+                                changePercent = roundTo(pct, 2),
+                                timestamp = ts
+                            )
+                        }
+                    }
+                    if (freshMap.isNotEmpty()) break
+                }
+            } catch (e: Exception) {
+                logger.warn("[MarketFeedService] Twelve Data batch warning (${symbols.joinToString(",")}): ${e.message}")
+            }
+        }
+        return freshMap
+    }
+
+    private fun calibrateCashToEtfRatiosIfNeeded(etfQuotes: Map<String, LivePrice>, now: Long) {
+        if (etfQuotes.isEmpty() || (now - lastRatioCalibTs < RATIO_CALIB_TTL_MS && lastRatioCalibTs > 0L)) return
+        val pairs = listOf(
+            Triple("SPX", "^GSPC", "SPY"),
+            Triple("NASDAQ", "^IXIC", "QQQ"),
+            Triple("NDX", "^NDX", "QQQ"),
+            Triple("DJI", "^DJI", "DIA"),
+            Triple("VIX", "^VIX", "VIXY")
+        )
+        var anyCalibrated = false
+        for ((cashSym, yahooCash, etfSym) in pairs) {
+            val etfPrice = etfQuotes[etfSym]?.ltp ?: continue
+            if (etfPrice <= 0.0) continue
+            val cashQ = fetchYahooChartQuote(yahooCash, 2) ?: continue
+            if (cashQ.ltp > 0.0) {
+                cashToEtfRatios[cashSym] = cashQ.ltp / etfPrice
+                anyCalibrated = true
+            }
+        }
+        if (anyCalibrated) {
+            lastRatioCalibTs = now
+        }
+    }
+
     private suspend fun refreshTwelveDataUsStocksIfNeeded(now: Long): Map<String, LivePrice> {
         val ttl = if (isUsMarketOpenNow()) TD_US_OPEN_TTL_MS else TD_US_CLOSED_TTL_MS
         if (now - tdUsLastFetchTs < ttl && tdUsStockCache.isNotEmpty()) {
@@ -297,68 +400,71 @@ object MarketFeedService {
             if (lockedNow - tdUsLastFetchTs < lockedTtl && tdUsStockCache.isNotEmpty()) {
                 return@withLock tdUsStockCache
             }
-
-            val batchCost = US_STOCKS.size
-            val keys = getAvailableTwelveDataKeys(lockedNow, batchCost)
-            val freshMap = LinkedHashMap<String, LivePrice>()
-
-            for (apiKey in keys) {
-                try {
-                    val encodedSyms = URLEncoder.encode(US_STOCKS.joinToString(","), "UTF-8")
-                    val encodedKey = URLEncoder.encode(apiKey, "UTF-8")
-                    val url = URL("https://api.twelvedata.com/quote?symbol=$encodedSyms&apikey=$encodedKey")
-                    val conn = url.openConnection() as HttpURLConnection
-                    conn.connectTimeout = 3000
-                    conn.readTimeout = 3500
-                    conn.setRequestProperty("Accept", "application/json")
-
-                    val status = conn.responseCode
-                    if (status == 429) {
-                        tdExhaustedUntilUtcMs[apiKey] = nextUtcMidnightMs()
-                        continue
-                    }
-
-                    val stream = if (status in 200..299) conn.inputStream else conn.errorStream
-                    val body = stream?.bufferedReader()?.use { it.readText() } ?: ""
-                    val root = try { jsonParser.parseToJsonElement(body).jsonObject } catch (_: Exception) { null }
-                    val errCode = root?.get("code")?.jsonPrimitive?.content?.toIntOrNull()
-                    val errMsg = root?.get("message")?.jsonPrimitive?.content?.lowercase() ?: ""
-                    if (errCode == 429 || (root?.get("status")?.jsonPrimitive?.content == "error" && (errMsg.contains("run out of api credits") || errMsg.contains("daily limit")))) {
-                        tdExhaustedUntilUtcMs[apiKey] = nextUtcMidnightMs()
-                        continue
-                    }
-
-                    tdDailyCreditsUsed.addAndGet(batchCost)
-                    if (status in 200..299 && root != null) {
-                        US_STOCKS.forEachIndexed { idx, sym ->
-                            val item = root[sym]?.jsonObject ?: return@forEachIndexed
-                            val price = item["close"]?.jsonPrimitive?.doubleOrNull ?: return@forEachIndexed
-                            if (price > 0.0) {
-                                val chg = item["change"]?.jsonPrimitive?.doubleOrNull ?: 0.0
-                                val pct = item["percent_change"]?.jsonPrimitive?.doubleOrNull ?: 0.0
-                                val ts = item["timestamp"]?.jsonPrimitive?.content?.toLongOrNull()?.times(1000L) ?: lockedNow
-                                freshMap[sym] = LivePrice(
-                                    instrumentToken = 600000L + idx,
-                                    symbol = sym,
-                                    ltp = roundTo(price, 2),
-                                    change = roundTo(chg, 2),
-                                    changePercent = roundTo(pct, 2),
-                                    timestamp = ts
-                                )
-                            }
-                        }
-                        if (freshMap.isNotEmpty()) {
-                            tdUsStockCache = freshMap
-                            break
-                        }
-                    }
-                } catch (e: Exception) {
-                    logger.warn("[MarketFeedService] Twelve Data US batch warning: ${e.message}")
-                }
+            // Enforce >= 65s spacing between Twelve Data batches so peak rate never exceeds 7/8 per minute
+            if (tdLastAnyCallTs > 0L && lockedNow - tdLastAnyCallTs < TD_MIN_BATCH_SPACING_MS && tdUsStockCache.isNotEmpty()) {
+                return@withLock tdUsStockCache
             }
 
+            val fresh = fetchTwelveDataBatch(US_STOCKS, 600000L, lockedNow)
+            if (fresh.isNotEmpty()) {
+                tdUsStockCache = fresh
+            }
             tdUsLastFetchTs = lockedNow
             tdUsStockCache
+        }
+    }
+
+    private suspend fun refreshTwelveDataUsIndicesIfNeeded(now: Long): Map<String, LivePrice> {
+        val ttl = if (isUsMarketOpenNow()) TD_US_OPEN_TTL_MS else TD_US_CLOSED_TTL_MS
+        if (now - tdUsIndexLastFetchTs < ttl && tdUsIndexCache.isNotEmpty()) {
+            return tdUsIndexCache
+        }
+        return tdMutex.withLock {
+            val lockedNow = System.currentTimeMillis()
+            val lockedTtl = if (isUsMarketOpenNow()) TD_US_OPEN_TTL_MS else TD_US_CLOSED_TTL_MS
+            if (lockedNow - tdUsIndexLastFetchTs < lockedTtl && tdUsIndexCache.isNotEmpty()) {
+                return@withLock tdUsIndexCache
+            }
+            // Enforce >= 65s spacing after US stocks batch so peak rate stays <= 7/8 per minute
+            if (tdLastAnyCallTs > 0L && lockedNow - tdLastAnyCallTs < TD_MIN_BATCH_SPACING_MS) {
+                return@withLock tdUsIndexCache
+            }
+
+            val etfQuotes = fetchTwelveDataBatch(US_INDEX_ETFS, 660000L, lockedNow)
+            if (etfQuotes.isNotEmpty()) {
+                calibrateCashToEtfRatiosIfNeeded(etfQuotes, lockedNow)
+                val out = LinkedHashMap<String, LivePrice>()
+                // Expose ETFs themselves (SPY, QQQ, DIA, VIXY)
+                etfQuotes.forEach { (sym, lp) -> out[sym] = lp }
+
+                // Project Twelve Data ETF quotes onto exact US Cash Index scales (SPX, NASDAQ, NDX, DJI, VIX)
+                fun project(cashSym: String, aliases: List<String>, etfSym: String, tokenBase: Long) {
+                    val etf = etfQuotes[etfSym] ?: return
+                    val ratio = cashToEtfRatios[cashSym] ?: return
+                    val cashLtp = roundTo(etf.ltp * ratio, 2)
+                    val cashChg = roundTo(etf.change * ratio, 2)
+                    aliases.forEachIndexed { idx, alias ->
+                        out[alias.uppercase()] = LivePrice(
+                            instrumentToken = tokenBase + idx,
+                            symbol = alias,
+                            ltp = cashLtp,
+                            change = cashChg,
+                            changePercent = etf.changePercent,
+                            timestamp = etf.timestamp
+                        )
+                    }
+                }
+
+                project("SPX", listOf("SPX", "S&P 500"), "SPY", 650000L)
+                project("NASDAQ", listOf("NASDAQ"), "QQQ", 650010L)
+                project("NDX", listOf("NDX", "NASDAQ 100"), "QQQ", 650020L)
+                project("DJI", listOf("DJI", "DOW JONES"), "DIA", 650030L)
+                project("VIX", listOf("VIX"), "VIXY", 650040L)
+
+                tdUsIndexCache = out
+            }
+            tdUsIndexLastFetchTs = lockedNow
+            tdUsIndexCache
         }
     }
 
@@ -411,17 +517,18 @@ object MarketFeedService {
                 }
             }
 
-            // Deduplicate Yahoo fetches across identical tickers
+            // Deduplicate Yahoo fetches across identical tickers (US indices come from Twelve Data when populated)
             val uniqueYahooTickers = LinkedHashSet<String>().apply {
                 addAll(INDIAN_YAHOO_MAP.values)
-                addAll(US_INDEX_YAHOO_MAP.values)
+                if (tdUsIndexCache.isEmpty()) addAll(US_INDEX_YAHOO_MAP.values)
                 addAll(UAE_YAHOO_MAP.values)
                 addAll(COMMODITIES_FOREX_YAHOO_MAP.values)
             }
 
             coroutineScope {
-                // Parallel Twelve Data US 7 stocks (cached 4.5m/60m, <= 750/day)
-                val tdDeferred = async(Dispatchers.IO) { refreshTwelveDataUsStocksIfNeeded(lockedNow) }
+                // Parallel Twelve Data US 7 stocks + 4 US Index ETFs (staggered >= 65s apart, <= 750/day)
+                val tdStocksDeferred = async(Dispatchers.IO) { refreshTwelveDataUsStocksIfNeeded(lockedNow) }
+                val tdIndicesDeferred = async(Dispatchers.IO) { refreshTwelveDataUsIndicesIfNeeded(lockedNow) }
 
                 // Parallel Yahoo Finance fetches (free, 0 TD credits)
                 val yahooDeferreds = uniqueYahooTickers.map { ticker ->
@@ -431,7 +538,8 @@ object MarketFeedService {
                     }
                 }
 
-                val tdUsStocks = tdDeferred.await()
+                val tdUsStocks = tdStocksDeferred.await()
+                val tdUsIndices = tdIndicesDeferred.await()
                 val yahooResults = yahooDeferreds.awaitAll().toMap()
 
                 // Apply India Yahoo (only if Kite WS tick not already fresh)
@@ -444,14 +552,18 @@ object MarketFeedService {
                     tokenIdx++
                 }
 
-                // Apply US Core Indices (Yahoo, 0 TD credits)
-                tokenIdx = 0L
-                US_INDEX_YAHOO_MAP.forEach { (sym, ySym) ->
-                    val q = yahooResults[ySym]
-                    if (q != null) {
-                        pricesMap[sym.uppercase()] = LivePrice(650000L + tokenIdx, sym, q.ltp, q.change, q.changePercent, q.timestampMs)
+                // Apply US Core Indices (Twelve Data primary — 7m open / 90m closed; Yahoo fallback only if TD cache empty)
+                if (tdUsIndices.isNotEmpty()) {
+                    tdUsIndices.forEach { (k, lp) -> pricesMap[k] = lp }
+                } else {
+                    tokenIdx = 0L
+                    US_INDEX_YAHOO_MAP.forEach { (sym, ySym) ->
+                        val q = yahooResults[ySym]
+                        if (q != null) {
+                            pricesMap[sym.uppercase()] = LivePrice(650000L + tokenIdx, sym, q.ltp, q.change, q.changePercent, q.timestampMs)
+                        }
+                        tokenIdx++
                     }
-                    tokenIdx++
                 }
 
                 // Apply US 7 Stocks (Twelve Data cache, Yahoo fallback for any missing)
