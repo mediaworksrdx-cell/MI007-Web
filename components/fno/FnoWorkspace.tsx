@@ -26,6 +26,7 @@ import {
   buildLegsFromPreset,
 } from '@/lib/fno/strategyPresets';
 import { useFnoDataFeed } from '@/lib/fno/useFnoDataFeed';
+import { getBsmPricingParams } from '@/lib/fno/fnoConfig';
 import { FnoHeader } from './FnoHeader';
 import { MarketOverviewTab } from './MarketOverviewTab';
 import { OptionChainTab } from './OptionChainTab';
@@ -124,19 +125,24 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
     }
   }
 
-  // Anchor baseline IV to live India VIX / CBOE VIX when available from Trade Engine
+  // Anchor baseline IV to live India VIX / CBOE VIX:
+  // - Indices use live VIX directly
+  // - Single stocks/ETFs preserve their per-stock baseline IV, scaled gently by VIX regime
+  const bsmMeta = getBsmPricingParams(selectedInstrument.symbol, selectedInstrument.market);
   const liveVixQuote = isIndia
     ? getSymbolPrice('INDIA VIX') || getSymbolPrice('INDIAVIX')
     : getSymbolPrice('VIX');
   const liveBaseIv =
     liveVixQuote && liveVixQuote.price > 5 && liveVixQuote.price < 150
-      ? liveVixQuote.price / 100
+      ? (bsmMeta.isIndex
+          ? liveVixQuote.price / 100
+          : Math.max(0.10, Math.min(1.0, bsmMeta.defaultBaseIv * Math.max(0.75, Math.min(1.5, liveVixQuote.price / 15.0)))))
       : undefined;
 
   // Option Chain Data (active selected expiry)
   const chainData = useMemo(() => {
-    return generateOptionChain(selectedInstrument.symbol, selectedExpiry, liveSpot, liveBaseIv);
-  }, [selectedInstrument.symbol, selectedExpiry, liveSpot, liveBaseIv]);
+    return generateOptionChain(selectedInstrument.symbol, selectedExpiry, liveSpot, liveBaseIv, liveChange);
+  }, [selectedInstrument.symbol, selectedExpiry, liveSpot, liveBaseIv, liveChange]);
 
   // Weekly & Monthly Expiries
   const { weeklyExpiry, monthlyExpiry } = useMemo(() => {
@@ -146,14 +152,14 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
   // Weekly Option Chain Data
   const weeklyChainData = useMemo(() => {
     if (selectedExpiry === weeklyExpiry) return chainData;
-    return generateOptionChain(selectedInstrument.symbol, weeklyExpiry, liveSpot, liveBaseIv);
-  }, [selectedInstrument.symbol, weeklyExpiry, liveSpot, liveBaseIv, selectedExpiry, chainData]);
+    return generateOptionChain(selectedInstrument.symbol, weeklyExpiry, liveSpot, liveBaseIv, liveChange);
+  }, [selectedInstrument.symbol, weeklyExpiry, liveSpot, liveBaseIv, liveChange, selectedExpiry, chainData]);
 
   // Monthly Option Chain Data
   const monthlyChainData = useMemo(() => {
     if (selectedExpiry === monthlyExpiry) return chainData;
-    return generateOptionChain(selectedInstrument.symbol, monthlyExpiry, liveSpot, liveBaseIv);
-  }, [selectedInstrument.symbol, monthlyExpiry, liveSpot, liveBaseIv, selectedExpiry, chainData]);
+    return generateOptionChain(selectedInstrument.symbol, monthlyExpiry, liveSpot, liveBaseIv, liveChange);
+  }, [selectedInstrument.symbol, monthlyExpiry, liveSpot, liveBaseIv, liveChange, selectedExpiry, chainData]);
 
   // Futures Term Structure
   const termStructure = useMemo(() => {

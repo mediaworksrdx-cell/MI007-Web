@@ -22,7 +22,7 @@ const {
 } = require('../lib/fno/blackScholes');
 
 let passed = 0;
-const total = 18;
+const total = 19;
 
 function run(label, fn) {
   fn();
@@ -296,6 +296,15 @@ run('Dynamic US stock lookup (PLTR, USA) gets USA market, 3.9% rate & American s
   assert.strictEqual(p.riskFreeRate, 0.039);
   assert.strictEqual(p.exerciseStyle, 'AMERICAN');
   assert.strictEqual(p.defaultBaseIv, 0.26);
+});
+
+// 19. Option daily CHNG matches direction of live underlying change (down day -> red calls, green puts)
+run('Option CHNG uses exact BSM revaluation from liveChange (down day -> negative CE, positive PE)', () => {
+  const ch = generateOptionChain('NIFTY 50', undefined, 25670, 0.161, -223.25);
+  const atm = ch.strikes.find((s) => s.isATM);
+  assert.ok(atm, 'Expected ATM strike');
+  assert.ok(atm.call.change < -100, `Expected negative ATM call change on -223pt drop, got ${atm.call.change}`);
+  assert.ok(atm.put.change > 50, `Expected positive ATM put change on -223pt drop, got ${atm.put.change}`);
 });
 
 console.log(`\nALL ${passed}/${total} F&O AUDIT REGRESSION TESTS PASSED!`);

@@ -258,13 +258,15 @@ export async function fetchFnoOptionChain(
 
   // Resolve spot price via dedicated F&O spot quote
   let spot = overrideSpot;
+  let liveChange: number | undefined;
   if (!spot || spot <= 0) {
     const spotQuote = await fetchFnoSpotQuote(symbol);
     spot = spotQuote.price;
+    liveChange = spotQuote.change;
   }
 
   // Generate quantitative institutional derivatives model using pure BSM / CRR
-  const chain = generateOptionChain(symbol, selectedExpiry, spot);
+  const chain = generateOptionChain(symbol, selectedExpiry, spot, undefined, liveChange);
   if (!overrideSpot) {
     setFnoCached(cacheKey, chain);
   }

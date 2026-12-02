@@ -1346,11 +1346,14 @@ export function generateOptionChain(
   symbol: string,
   selectedExpiry?: string,
   liveSpot?: number,
-  baseIvOverride?: number
+  baseIvOverride?: number,
+  liveChange?: number
 ): OptionChainData {
   const inst = findFnoInstrument(symbol);
   const hasLiveSpot = Boolean(liveSpot && liveSpot > 0);
   const spot = hasLiveSpot ? (liveSpot as number) : inst.spotPrice;
+  const spotDailyChange =
+    typeof liveChange === 'number' && Number.isFinite(liveChange) ? liveChange : inst.change;
   const expiry = selectedExpiry || inst.currentExpiry;
   const step = inst.strikeStep;
   const atmStrike = Math.round(spot / step) * step;
@@ -1547,13 +1550,42 @@ export function generateOptionChain(
       putSpread = Math.max(0.05, Math.round(putLtp * 0.005 * 20) / 20);
     }
 
+    // Compute accurate 1-day option price change via full BSM/CRR revaluation from previous close
+    // (captures Delta, Gamma convexity, and 1-day Theta decay accurately on large spot moves)
+    const prevSpot = spot - spotDailyChange;
+    let callDayChange = Math.round(spotDailyChange * callGreeks.delta * 100) / 100;
+    let putDayChange = Math.round(spotDailyChange * putGreeks.delta * 100) / 100;
+    if (prevSpot > 0 && timeYears > 1e-9) {
+      const prevTimeYears = timeYears + 1 / 365.0;
+      const prevCall = calculateBSPrice('CE', {
+        spot: prevSpot,
+        strike,
+        timeYears: prevTimeYears,
+        rate: bsmParams.riskFreeRate,
+        dividendYield: bsmParams.dividendYield,
+        volatility: callIV,
+        exerciseStyle: bsmParams.exerciseStyle,
+      });
+      const prevPut = calculateBSPrice('PE', {
+        spot: prevSpot,
+        strike,
+        timeYears: prevTimeYears,
+        rate: bsmParams.riskFreeRate,
+        dividendYield: bsmParams.dividendYield,
+        volatility: putIV,
+        exerciseStyle: bsmParams.exerciseStyle,
+      });
+      callDayChange = Math.round((callLtp - Math.max(0.05, prevCall)) * 100) / 100;
+      putDayChange = Math.round((putLtp - Math.max(0.05, prevPut)) * 100) / 100;
+    }
+
     const callContract: OptionContract = {
       strike,
       type: 'CE',
       symbol: `${inst.symbol} ${expiry} ${strike} CE`,
       ltp: callLtp,
-      change: Math.round((inst.change * callGreeks.delta) * 100) / 100,
-      changePct: Math.round(((inst.change * callGreeks.delta) / Math.max(1, callLtp)) * 10000) / 100,
+      change: callDayChange,
+      changePct: Math.round((callDayChange / Math.max(1, callLtp - callDayChange)) * 10000) / 100,
       bid: Math.max(0.05, Math.round((callLtp - callSpread) * 20) / 20),
       ask: Math.round((callLtp + callSpread) * 20) / 20,
       bidQty: Math.round(callVol * 0.02) * inst.lotSize,
@@ -1573,8 +1605,8 @@ export function generateOptionChain(
       type: 'PE',
       symbol: `${inst.symbol} ${expiry} ${strike} PE`,
       ltp: putLtp,
-      change: Math.round((inst.change * putGreeks.delta) * 100) / 100,
-      changePct: Math.round(((inst.change * putGreeks.delta) / Math.max(1, putLtp)) * 10000) / 100,
+      change: putDayChange,
+      changePct: Math.round((putDayChange / Math.max(1, putLtp - putDayChange)) * 10000) / 100,
       bid: Math.max(0.05, Math.round((putLtp - putSpread) * 20) / 20),
       ask: Math.round((putLtp + putSpread) * 20) / 20,
       bidQty: Math.round(putVol * 0.02) * inst.lotSize,
