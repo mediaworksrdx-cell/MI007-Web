@@ -49,5 +49,9 @@ next-env.d.ts
 /fonts_cache/
 /fonts_cache_handwriting/
 
-# backend trade-engine (managed & deployed separately)
-/trade-engine/
+# backend trade-engine (track Kotlin source & build script; never commit secrets or compiled jars)
+/trade-engine/build/
+/trade-engine/bin/
+/trade-engine/.gradle/
+/trade-engine/config.properties
+/trade-engine/*.jar
