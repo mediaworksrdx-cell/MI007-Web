@@ -423,26 +423,6 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
               <span className="font-mono font-bold">{selectedInstrument.symbol}</span>. Modelled option chains and Greeks are suppressed rather than fabricated.
             </div>
           )}
-
-          {/* F7, F10, F11: Modelled Analytics & SEBI Compliance Disclaimer */}
-          <footer className="mt-6 rounded-xl border border-amber-500/25 bg-[var(--theme-card-surface)] px-4 py-3 text-[11px] leading-relaxed text-[var(--theme-card-subtitle)]">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="mono text-[10px] font-bold uppercase tracking-wider text-amber-500">
-                MODELLED ANALYTICS · RISK &amp; SEBI DISCLAIMER
-              </span>
-              <div className="flex items-center gap-3 text-[11px]">
-                <Link href="/terms" className="font-semibold text-emerald-500 hover:underline">
-                  Terms &amp; Risk Disclosure
-                </Link>
-                <Link href="/privacy" className="font-semibold text-emerald-500 hover:underline">
-                  Privacy &amp; Alert Consent
-                </Link>
-              </div>
-            </div>
-            <p className="mt-1.5">
-              Option chains, Strategy Builder payoffs, Probability of Profit (POP), Monte Carlo simulations, Futures cost-of-carry, and Dealer Exposure (GEX/DEX) are <strong>model-only</strong> Generalized Black-Scholes-Merton (BSM) / parametric estimates and do not represent live exchange depth or verified dealer inventory. MI-007 is not a SEBI-registered Investment Adviser or Research Analyst; all outputs are educational/analytical only and not investment advice.
-            </p>
-          </footer>
         </div>
       </div>
     </div>
