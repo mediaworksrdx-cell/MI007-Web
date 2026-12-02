@@ -2,8 +2,10 @@
 // Manages local persistence and live simulation tracking for built strategies.
 
 import { TrackedStrategy, StrategyLeg, StrategyCategory } from './fnoTypes';
+import { findFnoInstrument } from './fnoDataService';
 
 const STORAGE_KEY = 'mi007_fno_tracked_strategies';
+const DEFAULT_SEED_EXPIRY = findFnoInstrument('NIFTY 50').currentExpiry;
 
 const DEFAULT_SEEDED_STRATEGIES: TrackedStrategy[] = [
   {
@@ -14,14 +16,14 @@ const DEFAULT_SEEDED_STRATEGIES: TrackedStrategy[] = [
     spotPriceAtCreation: 22687.65,
     currentSpotPrice: 22687.65,
     createdAt: '2026-11-13',
-    expiry: '26 NOV 2026',
+    expiry: DEFAULT_SEED_EXPIRY,
     legs: [
       {
         id: 'l1',
         action: 'SELL',
         instrument: 'CE',
         strike: 22850,
-        expiry: '26 NOV 2026',
+        expiry: DEFAULT_SEED_EXPIRY,
         lots: 1,
         lotSize: 65,
         entryPrice: 58.40,
@@ -34,7 +36,7 @@ const DEFAULT_SEEDED_STRATEGIES: TrackedStrategy[] = [
         action: 'BUY',
         instrument: 'CE',
         strike: 23000,
-        expiry: '26 NOV 2026',
+        expiry: DEFAULT_SEED_EXPIRY,
         lots: 1,
         lotSize: 65,
         entryPrice: 22.10,
@@ -47,7 +49,7 @@ const DEFAULT_SEEDED_STRATEGIES: TrackedStrategy[] = [
         action: 'SELL',
         instrument: 'PE',
         strike: 22500,
-        expiry: '26 NOV 2026',
+        expiry: DEFAULT_SEED_EXPIRY,
         lots: 1,
         lotSize: 65,
         entryPrice: 64.20,
@@ -60,7 +62,7 @@ const DEFAULT_SEEDED_STRATEGIES: TrackedStrategy[] = [
         action: 'BUY',
         instrument: 'PE',
         strike: 22350,
-        expiry: '26 NOV 2026',
+        expiry: DEFAULT_SEED_EXPIRY,
         lots: 1,
         lotSize: 65,
         entryPrice: 26.50,
@@ -87,14 +89,14 @@ const DEFAULT_SEEDED_STRATEGIES: TrackedStrategy[] = [
     spotPriceAtCreation: 54925.70,
     currentSpotPrice: 54925.70,
     createdAt: '2026-11-13',
-    expiry: '26 NOV 2026',
+    expiry: DEFAULT_SEED_EXPIRY,
     legs: [
       {
         id: 'l5',
         action: 'BUY',
         instrument: 'CE',
         strike: 54900,
-        expiry: '26 NOV 2026',
+        expiry: DEFAULT_SEED_EXPIRY,
         lots: 1,
         lotSize: 30,
         entryPrice: 380.00,
@@ -107,7 +109,7 @@ const DEFAULT_SEEDED_STRATEGIES: TrackedStrategy[] = [
         action: 'SELL',
         instrument: 'CE',
         strike: 55300,
-        expiry: '26 NOV 2026',
+        expiry: DEFAULT_SEED_EXPIRY,
         lots: 1,
         lotSize: 30,
         entryPrice: 195.00,

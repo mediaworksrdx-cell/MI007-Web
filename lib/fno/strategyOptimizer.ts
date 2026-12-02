@@ -380,7 +380,7 @@ function materializeBlueprintFromChain(
     const expOffset = spec.expiryIndexOffset ?? 0;
     const legExpiry =
       expOffset > 0
-        ? expiries[Math.min(expiries.length - 1, baseExpiryIdx + expOffset)] || '26 NOV 2026'
+        ? expiries[Math.min(expiries.length - 1, baseExpiryIdx + expOffset)] || chain.expiry
         : chain.expiry;
 
     let entryPrice = contract.ltp;
@@ -449,7 +449,7 @@ export function optimizeStrategiesForIntent(
   const spot = chain.spotPrice;
 
   // Drift aligned with directional view or target spot for Monte Carlo EV evaluation
-  let impliedDrift = 0.068;
+  let impliedDrift = 0.055;
   if (constraints.targetSpotPrice && constraints.targetSpotPrice > 0) {
     const targetReturn = (constraints.targetSpotPrice - spot) / spot;
     impliedDrift = Math.max(-0.6, Math.min(0.6, targetReturn * (365.0 / Math.max(3, frontDte))));

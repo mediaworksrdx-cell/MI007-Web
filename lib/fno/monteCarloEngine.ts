@@ -164,7 +164,7 @@ export function runMonteCarloSimulation(params: {
       1,
       Math.min(safeFrontDte, Math.round(params.config?.horizonDays ?? safeFrontDte))
     ),
-    annualDrift: params.config?.annualDrift ?? 0.068,
+    annualDrift: params.config?.annualDrift ?? 0.055,
     annualVolatility: Math.max(0.05, params.config?.annualVolatility ?? avgLegIvDec),
     distribution: params.config?.distribution ?? 'STUDENT_T_FAT_TAIL',
     regime: params.config?.regime ?? 'VOL_CLUSTER_JUMP',

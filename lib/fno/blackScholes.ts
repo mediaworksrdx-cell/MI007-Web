@@ -164,9 +164,12 @@ function evaluateAmericanTree(
   }
 
   const values = new Float64Array(N + 1);
+  const u2 = u * u;
+  let stepBase = S * Math.pow(d, N);
+  let st = stepBase;
   for (let i = 0; i <= N; i++) {
-    const st = S * Math.pow(u, i) * Math.pow(d, N - i);
     values[i] = type === 'CE' ? Math.max(0, st - K) : Math.max(0, K - st);
+    st *= u2;
   }
 
   let v2_0 = 0;
@@ -176,11 +179,13 @@ function evaluateAmericanTree(
   let v1_1 = 0;
 
   for (let step = N - 1; step >= 0; step--) {
+    stepBase *= u; // S * d^step
+    st = stepBase;
     for (let i = 0; i <= step; i++) {
       const hold = disc * (p * values[i + 1] + (1.0 - p) * values[i]);
-      const st = S * Math.pow(u, i) * Math.pow(d, step - i);
       const ex = type === 'CE' ? Math.max(0, st - K) : Math.max(0, K - st);
       values[i] = hold > ex ? hold : ex;
+      st *= u2;
     }
     if (step === 2) {
       v2_0 = values[0];

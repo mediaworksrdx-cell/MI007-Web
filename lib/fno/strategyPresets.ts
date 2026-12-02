@@ -6,7 +6,7 @@ import {
   StrategyLeg,
 } from './fnoTypes';
 import { calculateBSPrice, calculateBSGreeks } from './blackScholes';
-import { parseExpiryDaysToExpiry } from './fnoDataService';
+import { findFnoInstrument, parseExpiryDaysToExpiry } from './fnoDataService';
 
 export const INSTITUTIONAL_STRATEGY_PRESETS: OptionStrategyPreset[] = [
   // ─────────────────────────────────────────────────────────────────────────────
@@ -517,7 +517,7 @@ export function buildLegsFromPreset(
   const baseIV = 0.145;
   const defaultExpiries = availableExpiries && availableExpiries.length > 0
     ? availableExpiries
-    : ['19 NOV 2026', '26 NOV 2026', '31 DEC 2026', '28 JAN 2027'];
+    : findFnoInstrument('NIFTY 50').expiries;
   const baseExpiryIdx = Math.max(0, defaultExpiries.indexOf(expiry));
 
   return preset.legsTemplate.map((tmpl, index) => {
@@ -529,7 +529,7 @@ export function buildLegsFromPreset(
 
     const expiryOffset = tmpl.expiryIndexOffset ?? 0;
     const legExpiry = expiryOffset > 0
-      ? (defaultExpiries[Math.min(defaultExpiries.length - 1, baseExpiryIdx + expiryOffset)] || '26 NOV 2026')
+      ? (defaultExpiries[Math.min(defaultExpiries.length - 1, baseExpiryIdx + expiryOffset)] || expiry)
       : expiry;
     const legDte = parseExpiryDaysToExpiry(legExpiry);
     const timeYears = Math.max(0.002, legDte / 365.0);

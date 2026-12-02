@@ -127,7 +127,7 @@ export function evaluateRepricedNetGexAtSpot(
   timeYears: number,
   callSign: 1 | -1,
   putSign: 1 | -1,
-  rate = 0.068,
+  rate = 0.055,
   dividendYield = 0.0
 ): RepricedGexCurvePoint {
   if (candidateSpot <= 0 || chain.strikes.length === 0) {

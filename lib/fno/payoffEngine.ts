@@ -27,7 +27,7 @@ export function resolveLegExpiries(
   if (!legs || legs.length === 0) {
     return { frontDte: overrideFrontDte ?? 7, legExtraDays: [] };
   }
-  const parsedDtes = legs.map((l) => parseExpiryDaysToExpiry(l.expiry || '26 NOV 2026'));
+  const parsedDtes = legs.map((l) => parseExpiryDaysToExpiry(l.expiry || ''));
   const minParsedDte = Math.min(...parsedDtes);
   const frontDte = overrideFrontDte ?? minParsedDte;
   const legExtraDays = parsedDtes.map((d) => Math.max(0, d - minParsedDte));
@@ -425,7 +425,7 @@ export function calculateStrategyPayoff(
   }
   const effectiveSigma = totalIvWeight > 0 ? weightedIvSum / totalIvWeight : 0.145;
   const tYears = Math.max(0.002, daysToExpiry / 365.0);
-  const r = 0.068;
+  const r = 0.055;
 
   const probSpotAbove = (k: number): number => {
     if (k <= 0) return 1.0;
