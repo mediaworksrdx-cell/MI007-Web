@@ -15,6 +15,7 @@ import {
 } from './fnoTypes';
 import { calculateBSPrice, calculateBSGreeks } from './blackScholes';
 import { getBsmPricingParams } from './fnoConfig';
+import { calibrateFnoRegime } from './regimeCalibrator';
 import { MarketType } from '@/lib/types';
 import {
   searchZerodhaStocks,
@@ -1406,7 +1407,21 @@ export function generateOptionChain(
     };
   }
 
-  const timeYears = Math.max(0.002, daysToExpiry / 365.0);
+  const timeYears = Math.max(1e-6, daysToExpiry / 365.0);
+
+  // Universal Market-Regime & Basis Calibration (INDIA, USA, UAE — all indices, ETFs & stocks)
+  const regimeCal = calibrateFnoRegime({
+    symbol: inst.symbol,
+    market: inst.market,
+    spot,
+    spotDailyChange,
+    daysToExpiry,
+    baseRiskFreeRate: bsmParams.riskFreeRate,
+    baseDividendYield: bsmParams.dividendYield,
+    baseIv: anchoredBaseIv,
+    isIndex: bsmParams.isIndex,
+    hasLiveVixAnchor,
+  });
 
   // Generate 51 strikes around ATM (-25 to +25 steps) for deep market visibility across custom ranges
   const strikeCount = 25;
@@ -1472,27 +1487,22 @@ export function generateOptionChain(
       callSpread = 0;
       putSpread = 0;
     } else {
-      // Modelled volatility smile / skew anchored to per-instrument baseline (or live VIX when passed),
-      // with 30-day VIX -> weekly ATM term-structure adjustment for < 21 DTE and 1/sqrt(T) OTM skew steepening.
-      // Lower strikes (moneyness < 0 -> skew > 0) carry higher IV (equity crash-protection skew).
-      const vixTermFactor =
-        hasLiveVixAnchor && daysToExpiry < 21
-          ? 0.90 + 0.10 * (Math.max(0, daysToExpiry) / 21)
-          : 1.0;
-      const baseIV = Math.max(0.08, anchoredBaseIv * vixTermFactor);
+      // Modelled volatility smile / skew anchored to regime-calibrated IV (VIX term-structure +
+      // intraday move regime) with 1/sqrt(T) OTM skew steepening and asymmetric regime smirk.
+      const baseIV = regimeCal.calibratedBaseIv;
       const termScale = Math.min(2.2, Math.max(0.75, 1 / Math.sqrt(Math.max(0.02, timeYears * 12))));
       const skew = -moneyness * 0.12 * termScale; // positive for lower strikes (OTM puts)
       const smile = moneyness * moneyness * 0.45 * termScale;
-      callIV = Math.max(0.08, baseIV + skew * 0.5 + smile);
-      putIV = Math.max(0.08, baseIV + skew * 1.2 + smile);
+      callIV = Math.max(0.08, baseIV + skew * 0.5 * regimeCal.callSkewMultiplier + smile);
+      putIV = Math.max(0.08, baseIV + skew * 1.2 * regimeCal.putSkewMultiplier + smile);
 
       // Theoretical prices under Generalized BSM (European) or CRR (American US equities/ETFs)
       const callLtpRaw = calculateBSPrice('CE', {
         spot,
         strike,
         timeYears,
-        rate: bsmParams.riskFreeRate,
-        dividendYield: bsmParams.dividendYield,
+        rate: regimeCal.effectiveRate,
+        dividendYield: regimeCal.effectiveDividendYield,
         volatility: callIV,
         exerciseStyle: bsmParams.exerciseStyle,
       });
@@ -1500,8 +1510,8 @@ export function generateOptionChain(
         spot,
         strike,
         timeYears,
-        rate: bsmParams.riskFreeRate,
-        dividendYield: bsmParams.dividendYield,
+        rate: regimeCal.effectiveRate,
+        dividendYield: regimeCal.effectiveDividendYield,
         volatility: putIV,
         exerciseStyle: bsmParams.exerciseStyle,
       });
@@ -1514,8 +1524,8 @@ export function generateOptionChain(
         spot,
         strike,
         timeYears,
-        rate: bsmParams.riskFreeRate,
-        dividendYield: bsmParams.dividendYield,
+        rate: regimeCal.effectiveRate,
+        dividendYield: regimeCal.effectiveDividendYield,
         volatility: callIV,
         exerciseStyle: bsmParams.exerciseStyle,
       });
@@ -1523,8 +1533,8 @@ export function generateOptionChain(
         spot,
         strike,
         timeYears,
-        rate: bsmParams.riskFreeRate,
-        dividendYield: bsmParams.dividendYield,
+        rate: regimeCal.effectiveRate,
+        dividendYield: regimeCal.effectiveDividendYield,
         volatility: putIV,
         exerciseStyle: bsmParams.exerciseStyle,
       });

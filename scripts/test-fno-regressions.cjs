@@ -21,8 +21,10 @@ const {
   solveImpliedVolatility,
 } = require('../lib/fno/blackScholes');
 
+const { calibrateFnoRegime } = require('../lib/fno/regimeCalibrator');
+
 let passed = 0;
-const total = 20;
+const total = 22;
 
 function run(label, fn) {
   fn();
@@ -319,6 +321,67 @@ run('VIX term-structure scaling trims 30d VIX on weekly (<21 DTE) while keeping 
     wAtm.call.impliedVolatility < mAtm.call.impliedVolatility,
     `Expected weekly ATM IV (${wAtm.call.impliedVolatility}%) < monthly (${mAtm.call.impliedVolatility}%) under 30d VIX`
   );
+});
+
+// 21. Universal Market-Regime Calibrator across INDIA, USA, and UAE
+run('Universal Regime Calibrator adapts basis & skew across INDIA, USA, and UAE', () => {
+  for (const mkt of ['INDIA', 'USA', 'UAE']) {
+    const calm = calibrateFnoRegime({
+      symbol: mkt === 'INDIA' ? 'NIFTY 50' : mkt === 'USA' ? 'SPX' : 'DFMGI',
+      market: mkt,
+      spot: 1000,
+      spotDailyChange: 0,
+      daysToExpiry: 6,
+      baseRiskFreeRate: mkt === 'INDIA' ? 0.055 : 0.039,
+      baseDividendYield: 0.012,
+      baseIv: 0.16,
+      isIndex: true,
+      hasLiveVixAnchor: false,
+    });
+    const selloff = calibrateFnoRegime({
+      symbol: mkt === 'INDIA' ? 'NIFTY 50' : mkt === 'USA' ? 'SPX' : 'DFMGI',
+      market: mkt,
+      spot: 985,
+      spotDailyChange: -15,
+      daysToExpiry: 6,
+      baseRiskFreeRate: mkt === 'INDIA' ? 0.055 : 0.039,
+      baseDividendYield: 0.012,
+      baseIv: 0.16,
+      isIndex: true,
+      hasLiveVixAnchor: false,
+    });
+    const monthly = calibrateFnoRegime({
+      symbol: mkt === 'INDIA' ? 'NIFTY 50' : mkt === 'USA' ? 'SPX' : 'DFMGI',
+      market: mkt,
+      spot: 985,
+      spotDailyChange: -15,
+      daysToExpiry: 30,
+      baseRiskFreeRate: mkt === 'INDIA' ? 0.055 : 0.039,
+      baseDividendYield: 0.012,
+      baseIv: 0.16,
+      isIndex: true,
+      hasLiveVixAnchor: false,
+    });
+    assert.strictEqual(calm.regime, 'CALM');
+    assert.strictEqual(calm.effectiveDividendYield, 0.012, `${mkt} calm day must preserve base q`);
+    assert.ok(selloff.effectiveDividendYield > calm.effectiveDividendYield, `${mkt} selloff must compress short-dated forward`);
+    assert.strictEqual(monthly.effectiveDividendYield, 0.012, `${mkt} >=21 DTE must keep base carry`);
+  }
+});
+
+// 22. Selloff regime calibration narrows Call/Put split while keeping straddle & parity intact
+run('Selloff regime narrows NIFTY weekly Call/Put split vs calm without breaking straddle', () => {
+  const nifty = findFnoInstrument('NIFTY 50');
+  const calmCh = generateOptionChain('NIFTY 50', nifty.expiries[0], 25670, 0.161, 0);
+  const sellCh = generateOptionChain('NIFTY 50', nifty.expiries[0], 25670, 0.161, -223.25);
+  const cAtm = calmCh.strikes.find((s) => s.isATM);
+  const sAtm = sellCh.strikes.find((s) => s.isATM);
+  assert.ok(cAtm && sAtm);
+  assert.ok(sAtm.call.ltp < cAtm.call.ltp, 'Selloff must lower weekly Call forward bias');
+  assert.ok(sAtm.put.ltp > cAtm.put.ltp, 'Selloff must raise weekly Put forward bias');
+  const calmStraddle = cAtm.call.ltp + cAtm.put.ltp;
+  const sellStraddle = sAtm.call.ltp + sAtm.put.ltp;
+  assert.ok(Math.abs(sellStraddle - calmStraddle) < 5.0, `Straddle should remain consistent: ${sellStraddle} vs ${calmStraddle}`);
 });
 
 console.log(`\nALL ${passed}/${total} F&O AUDIT REGRESSION TESTS PASSED!`);
