@@ -142,8 +142,15 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
 
   // Option Chain Data (active selected expiry)
   const chainData = useMemo(() => {
-    return generateOptionChain(selectedInstrument.symbol, selectedExpiry, liveSpot, liveBaseIv, liveChange);
-  }, [selectedInstrument.symbol, selectedExpiry, liveSpot, liveBaseIv, liveChange]);
+    return generateOptionChain(
+      selectedInstrument.symbol,
+      selectedExpiry,
+      liveSpot,
+      liveBaseIv,
+      liveChange,
+      selectedInstrument.market
+    );
+  }, [selectedInstrument.symbol, selectedInstrument.market, selectedExpiry, liveSpot, liveBaseIv, liveChange]);
 
   // Weekly & Monthly Expiries
   const { weeklyExpiry, monthlyExpiry } = useMemo(() => {
@@ -153,19 +160,39 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
   // Weekly Option Chain Data
   const weeklyChainData = useMemo(() => {
     if (selectedExpiry === weeklyExpiry) return chainData;
-    return generateOptionChain(selectedInstrument.symbol, weeklyExpiry, liveSpot, liveBaseIv, liveChange);
-  }, [selectedInstrument.symbol, weeklyExpiry, liveSpot, liveBaseIv, liveChange, selectedExpiry, chainData]);
+    return generateOptionChain(
+      selectedInstrument.symbol,
+      weeklyExpiry,
+      liveSpot,
+      liveBaseIv,
+      liveChange,
+      selectedInstrument.market
+    );
+  }, [selectedInstrument.symbol, selectedInstrument.market, weeklyExpiry, liveSpot, liveBaseIv, liveChange, selectedExpiry, chainData]);
 
   // Monthly Option Chain Data
   const monthlyChainData = useMemo(() => {
     if (selectedExpiry === monthlyExpiry) return chainData;
-    return generateOptionChain(selectedInstrument.symbol, monthlyExpiry, liveSpot, liveBaseIv, liveChange);
-  }, [selectedInstrument.symbol, monthlyExpiry, liveSpot, liveBaseIv, liveChange, selectedExpiry, chainData]);
+    return generateOptionChain(
+      selectedInstrument.symbol,
+      monthlyExpiry,
+      liveSpot,
+      liveBaseIv,
+      liveChange,
+      selectedInstrument.market
+    );
+  }, [selectedInstrument.symbol, selectedInstrument.market, monthlyExpiry, liveSpot, liveBaseIv, liveChange, selectedExpiry, chainData]);
 
   // Futures Term Structure
   const termStructure = useMemo(() => {
-    return getFuturesTermStructure(selectedInstrument.symbol, liveSpot, liveChange, liveChangePct);
-  }, [selectedInstrument.symbol, liveSpot, liveChange, liveChangePct]);
+    return getFuturesTermStructure(
+      selectedInstrument.symbol,
+      liveSpot,
+      liveChange,
+      liveChangePct,
+      selectedInstrument.market
+    );
+  }, [selectedInstrument.symbol, selectedInstrument.market, liveSpot, liveChange, liveChangePct]);
 
   // Active Strategy Legs (Starts clean and empty until user adds legs or selects a preset)
   const [activeLegs, setActiveLegs] = useState<StrategyLeg[]>([]);

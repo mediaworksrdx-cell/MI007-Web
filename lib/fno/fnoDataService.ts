@@ -1348,15 +1348,27 @@ export function generateOptionChain(
   selectedExpiry?: string,
   liveSpot?: number,
   baseIvOverride?: number,
-  liveChange?: number
+  liveChange?: number,
+  marketHint?: MarketType
 ): OptionChainData {
-  const inst = findFnoInstrument(symbol);
+  const inst = findFnoInstrument(symbol, marketHint);
   const hasLiveSpot = Boolean(liveSpot && liveSpot > 0);
   const spot = hasLiveSpot ? (liveSpot as number) : inst.spotPrice;
   const spotDailyChange =
     typeof liveChange === 'number' && Number.isFinite(liveChange) ? liveChange : inst.change;
   const expiry = selectedExpiry || inst.currentExpiry;
-  const step = inst.strikeStep;
+  const step =
+    inst.feedUnavailable && hasLiveSpot
+      ? spot < 20
+        ? 0.5
+        : spot < 50
+          ? 1
+          : spot < 150
+            ? 2.5
+            : spot < 500
+              ? 5
+              : 10
+      : inst.strikeStep;
   const atmStrike = Math.round(spot / step) * step;
 
   const bsmParams = getBsmPricingParams(inst.symbol, inst.market);
@@ -1732,9 +1744,10 @@ export function getFuturesTermStructure(
   symbol: string,
   liveSpot?: number,
   liveChange?: number,
-  liveChangePct?: number
+  liveChangePct?: number,
+  marketHint?: MarketType
 ): FuturesTermStructure {
-  const inst = findFnoInstrument(symbol);
+  const inst = findFnoInstrument(symbol, marketHint);
   const spot = liveSpot && liveSpot > 0 ? liveSpot : inst.spotPrice;
   const change = liveChange !== undefined ? liveChange : inst.change;
   const changePct = liveChangePct !== undefined ? liveChangePct : inst.changePct;
