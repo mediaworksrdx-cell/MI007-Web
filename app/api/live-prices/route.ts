@@ -17,14 +17,35 @@ let cachedPayload: LivePriceResponse[] | null = null;
 let lastCacheTimestamp = 0;
 const CACHE_TTL_MS = 2500; // 2.5-second cache (India Zerodha/Yahoo, Crypto, Forex, UAE)
 
-// Dedicated Twelve Data US cache (3-min during US market hours, 30-min off-hours) + per-key 429 circuit-breaker until 00:00 UTC
-// 7 stocks × 20/hr × 6.5h = 910 credits (open) + 7 × 2/hr × 17.5h = 245 (closed) = ~1,155/day (< 1,600 across 2 keys, < 2,400 with 3 keys)
-const TWELVE_DATA_US_OPEN_TTL_MS = 3 * 60 * 1000;
-const TWELVE_DATA_US_CLOSED_TTL_MS = 30 * 60 * 1000;
+// Dedicated Twelve Data US cache (4.5-min US market hours, 60-min off-hours) + hard 750 credits/day cap
+// 7 stocks × (390/4.5 ≈ 87 calls) = 609 (open) + 7 × 17 calls = 119 (closed) = ~728/day (hard-capped at 750/day)
+const TWELVE_DATA_US_OPEN_TTL_MS = 270 * 1000; // 4.5 minutes during US market hours
+const TWELVE_DATA_US_CLOSED_TTL_MS = 60 * 60 * 1000; // 60 minutes when US market is closed
+const TWELVE_DATA_DAILY_CREDIT_CAP = 750;
 let tdUsStockCache = new Map<string, LivePriceResponse>();
 let tdUsLastFetchTs = 0;
 let tdUsFetchInFlight: Promise<void> | null = null;
+let tdDailyCreditsUsed = 0;
+let tdDailyCreditUtcDay = new Date().toISOString().slice(0, 10);
 const tdExhaustedUntilUtcMs = new Map<string, number>();
+
+function hasDailyCreditBudget(cost: number, nowMs: number): boolean {
+  const utcDay = new Date(nowMs).toISOString().slice(0, 10);
+  if (utcDay !== tdDailyCreditUtcDay) {
+    tdDailyCreditUtcDay = utcDay;
+    tdDailyCreditsUsed = 0;
+  }
+  return tdDailyCreditsUsed + cost <= TWELVE_DATA_DAILY_CREDIT_CAP;
+}
+
+function recordDailyCredits(cost: number, nowMs: number) {
+  const utcDay = new Date(nowMs).toISOString().slice(0, 10);
+  if (utcDay !== tdDailyCreditUtcDay) {
+    tdDailyCreditUtcDay = utcDay;
+    tdDailyCreditsUsed = 0;
+  }
+  tdDailyCreditsUsed += cost;
+}
 
 function isUsMarketOpenNow(nowMs: number): boolean {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -369,7 +390,10 @@ export async function GET() {
       if (!tdUsFetchInFlight) {
         tdUsFetchInFlight = (async () => {
           const fetchNow = Date.now();
-          const candidateKeys = getAvailableTwelveDataKeys(fetchNow);
+          const batchCost = US_STOCKS.length;
+          const candidateKeys = hasDailyCreditBudget(batchCost, fetchNow)
+            ? getAvailableTwelveDataKeys(fetchNow)
+            : [];
           const symbolsBatch = US_STOCKS.join(',');
           const freshMap = new Map<string, LivePriceResponse>();
 
@@ -395,6 +419,8 @@ export async function GET() {
                 tdExhaustedUntilUtcMs.set(apiKey, getNextUtcMidnightMs(fetchNow));
                 continue;
               }
+
+              recordDailyCredits(batchCost, fetchNow);
 
               if (res.ok && data && typeof data === 'object') {
                 US_STOCKS.forEach((sym, idx) => {
