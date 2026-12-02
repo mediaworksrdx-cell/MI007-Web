@@ -242,7 +242,7 @@ export function OptionChainTab({
               {/* Column Attribute Sub-Headers */}
               <tr className="text-[9.5px] uppercase tracking-wider text-indigo-100 font-extrabold bg-[#31275f] dark:bg-[#231c46] border-b border-indigo-900/60">
                 {/* ── Call Columns ── */}
-                <th className="py-2.5 px-1 text-center font-bold w-10">Action</th>
+                <th className="py-2.5 px-1 text-center font-bold w-10">Chart</th>
                 <th className="py-2.5 px-2 text-right font-bold min-w-[70px]">OI</th>
                 <th className="py-2.5 px-2 text-right font-bold min-w-[75px]">Chng in OI</th>
                 <th className="py-2.5 px-2 text-right font-bold min-w-[70px]">Volume</th>
@@ -278,7 +278,7 @@ export function OptionChainTab({
                 <th className="py-2.5 px-2 text-left font-bold min-w-[70px]">Volume</th>
                 <th className="py-2.5 px-2 text-left font-bold min-w-[75px]">Chng in OI</th>
                 <th className="py-2.5 px-2 text-left font-bold min-w-[70px]">OI</th>
-                <th className="py-2.5 px-1 text-center font-bold w-10">Action</th>
+                <th className="py-2.5 px-1 text-center font-bold w-10">Chart</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/60 tabular-nums">
@@ -313,35 +313,21 @@ export function OptionChainTab({
                         : 'hover:brightness-95 dark:hover:brightness-110'
                     }`}
                   >
-                    {/* ── Call Action Buttons ── */}
+                    {/* ── Call Strike Chart Button ── */}
                     <td className={`py-1.5 px-1 text-center whitespace-nowrap ${callBgClass}`}>
-                      <div className="flex items-center justify-center gap-1 opacity-75 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center justify-center">
                         <button
                           type="button"
-                          onClick={() => handleQuickAdd('BUY', 'CE', row.call)}
-                          className="px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500 hover:text-slate-950 transition-colors cursor-pointer"
-                          title="Buy Call"
+                          onClick={() => onOpenChart?.('CE', row.strike)}
+                          className="inline-flex items-center justify-center w-6 h-6 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/35 hover:bg-emerald-500 hover:text-slate-950 transition-colors cursor-pointer"
+                          title={`Open ${chainData.underlyingSymbol} ${row.strike} CE Chart`}
+                          aria-label={`Open ${row.strike} CE Chart`}
                         >
-                          B
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="3 17 9 11 13 15 21 7" />
+                            <polyline points="15 7 21 7 21 13" />
+                          </svg>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => handleQuickAdd('SELL', 'CE', row.call)}
-                          className="px-1.5 py-0.5 rounded text-[9px] font-black bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/40 hover:bg-rose-500 hover:text-white transition-colors cursor-pointer"
-                          title="Sell Call"
-                        >
-                          S
-                        </button>
-                        {onOpenChart && (
-                          <button
-                            type="button"
-                            onClick={() => onOpenChart('CE', row.strike)}
-                            className="px-1 py-0.5 rounded text-[9px] font-black bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/40 hover:bg-sky-500 hover:text-white transition-colors cursor-pointer"
-                            title={`View CE ${row.strike} Candlestick Chart`}
-                          >
-                            📊
-                          </button>
-                        )}
                       </div>
                     </td>
 
@@ -504,34 +490,20 @@ export function OptionChainTab({
                       {formatNumber(row.put.openInterest)}
                     </td>
 
-                    {/* ── Put Action Buttons ── */}
+                    {/* ── Put Strike Chart Button ── */}
                     <td className={`py-1.5 px-1 text-center whitespace-nowrap ${putBgClass}`}>
-                      <div className="flex items-center justify-center gap-1 opacity-75 group-hover:opacity-100 transition-opacity">
-                        {onOpenChart && (
-                          <button
-                            type="button"
-                            onClick={() => onOpenChart('PE', row.strike)}
-                            className="px-1 py-0.5 rounded text-[9px] font-black bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/40 hover:bg-sky-500 hover:text-white transition-colors cursor-pointer"
-                            title={`View PE ${row.strike} Candlestick Chart`}
-                          >
-                            📊
-                          </button>
-                        )}
+                      <div className="flex items-center justify-center">
                         <button
                           type="button"
-                          onClick={() => handleQuickAdd('BUY', 'PE', row.put)}
-                          className="px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500 hover:text-slate-950 transition-colors cursor-pointer"
-                          title="Buy Put"
+                          onClick={() => onOpenChart?.('PE', row.strike)}
+                          className="inline-flex items-center justify-center w-6 h-6 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/35 hover:bg-emerald-500 hover:text-slate-950 transition-colors cursor-pointer"
+                          title={`Open ${chainData.underlyingSymbol} ${row.strike} PE Chart`}
+                          aria-label={`Open ${row.strike} PE Chart`}
                         >
-                          B
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleQuickAdd('SELL', 'PE', row.put)}
-                          className="px-1.5 py-0.5 rounded text-[9px] font-black bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/40 hover:bg-rose-500 hover:text-white transition-colors cursor-pointer"
-                          title="Sell Put"
-                        >
-                          S
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="3 17 9 11 13 15 21 7" />
+                            <polyline points="15 7 21 7 21 13" />
+                          </svg>
                         </button>
                       </div>
                     </td>
@@ -559,8 +531,7 @@ export function OptionChainTab({
             </span>
           </div>
           <div>
-            Click <span className="font-black text-emerald-600 dark:text-emerald-400">B</span> (Buy) or{' '}
-            <span className="font-black text-rose-600 dark:text-rose-400">S</span> (Sell) to inject directly into Strategy Builder.
+            Click the <span className="font-black text-emerald-600 dark:text-emerald-400">Chart</span> icon on any strike to open its CE / PE candlestick chart.
           </div>
         </div>
       </div>

@@ -27,6 +27,7 @@ import {
 } from '@/lib/fno/strategyPresets';
 import { useFnoDataFeed } from '@/lib/fno/useFnoDataFeed';
 import { getBsmPricingParams } from '@/lib/fno/fnoConfig';
+import { FnoCandlestickChartTab } from './FnoCandlestickChartTab';
 import { FnoHeader } from './FnoHeader';
 import { MarketOverviewTab } from './MarketOverviewTab';
 import { OptionChainTab } from './OptionChainTab';
@@ -169,6 +170,10 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
   // Active Strategy Legs (Starts clean and empty until user adds legs or selects a preset)
   const [activeLegs, setActiveLegs] = useState<StrategyLeg[]>([]);
   const [loadedStrategy, setLoadedStrategy] = useState<{ id: string; name: string } | null>(null);
+  const [activeStrikeChart, setActiveStrikeChart] = useState<{
+    contractType: 'CE' | 'PE';
+    strike: number;
+  } | null>(null);
 
   // Synchronize active strategy legs' live option prices, IV & Greeks whenever chainData updates
   useEffect(() => {
@@ -372,6 +377,7 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
               chainData={chainData}
               onAddLegToBuilder={handleAddLegFromChain}
               onOpenBuilderTab={() => setActiveTab('builder')}
+              onOpenChart={(contractType, strike) => setActiveStrikeChart({ contractType, strike })}
             />
           )}
 
@@ -425,6 +431,55 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
           )}
         </div>
       </div>
+
+      {/* ── Per-Strike Interactive Candlestick Chart Modal ── */}
+      {activeStrikeChart && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-2 sm:p-4"
+          onClick={() => setActiveStrikeChart(null)}
+        >
+          <div
+            className="relative w-full max-w-6xl max-h-[92vh] overflow-y-auto rounded-2xl border border-[var(--theme-card-border)] bg-[var(--theme-page-bg)] p-3 sm:p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between gap-3 border-b border-[var(--theme-card-border)] pb-2.5">
+              <div className="flex items-center gap-2">
+                <span className="mono text-xs sm:text-sm font-black tracking-wide text-[var(--theme-page-text)]">
+                  {selectedInstrument.symbol} · {activeStrikeChart.strike} {activeStrikeChart.contractType}
+                </span>
+                <span className="mono rounded px-2 py-0.5 text-[10px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
+                  {selectedExpiry}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveStrikeChart(null)}
+                className="rounded-lg border border-[var(--theme-card-border)] px-2.5 py-1 text-xs font-bold text-[var(--theme-page-text)] hover:bg-rose-500/15 hover:text-rose-400 transition-colors cursor-pointer"
+              >
+                ✕ Close
+              </button>
+            </div>
+            <FnoCandlestickChartTab
+              key={`${selectedInstrument.symbol}-${activeStrikeChart.strike}-${activeStrikeChart.contractType}`}
+              instrument={selectedInstrument}
+              chainData={chainData}
+              termStructure={termStructure}
+              selectedExpiry={selectedExpiry}
+              onSelectExpiry={setSelectedExpiry}
+              initialContractType={activeStrikeChart.contractType}
+              initialStrike={activeStrikeChart.strike}
+              onAddLegToBuilder={(action, instType, strike, price, iv, greeks) => {
+                handleAddLegFromChain(action, instType, strike, price, iv, greeks);
+                setActiveStrikeChart(null);
+              }}
+              onOpenBuilderTab={() => {
+                setActiveStrikeChart(null);
+                setActiveTab('builder');
+              }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
