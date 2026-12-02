@@ -10,7 +10,8 @@ import {
   StrategyPayoff,
 } from './fnoTypes';
 import { calculateBSGreeks, calculateBSPrice } from './blackScholes';
-import { parseExpiryDaysToExpiry } from './fnoDataService';
+import { getBsmPricingParams } from './fnoConfig';
+import { findFnoInstrument, parseExpiryDaysToExpiry } from './fnoDataService';
 import { calculateStrategyPayoff } from './payoffEngine';
 
 export type RepairActionType =
@@ -60,8 +61,10 @@ function priceStrikeFromChainOrBsm(
     };
   }
 
-  const timeYears = Math.max(0.002, daysToExpiry / 365.0);
-  const ivDec = 0.145;
+  const inst = findFnoInstrument(chain.underlyingSymbol);
+  const bsmParams = getBsmPricingParams(inst.symbol, inst.market);
+  const timeYears = Math.max(1e-6, daysToExpiry / 365.0);
+  const ivDec = bsmParams.defaultBaseIv;
   const price = Math.max(
     0.05,
     Math.round(
@@ -69,7 +72,10 @@ function priceStrikeFromChainOrBsm(
         spot: spotPrice,
         strike,
         timeYears,
+        rate: bsmParams.riskFreeRate,
+        dividendYield: bsmParams.dividendYield,
         volatility: ivDec,
+        exerciseStyle: bsmParams.exerciseStyle,
       }) * 20
     ) / 20
   );
@@ -77,9 +83,12 @@ function priceStrikeFromChainOrBsm(
     spot: spotPrice,
     strike,
     timeYears,
+    rate: bsmParams.riskFreeRate,
+    dividendYield: bsmParams.dividendYield,
     volatility: ivDec,
+    exerciseStyle: bsmParams.exerciseStyle,
   });
-  return { price, iv: 14.5, greeks };
+  return { price, iv: Math.round(ivDec * 1000) / 10, greeks };
 }
 
 function buildProposalMetrics(params: {

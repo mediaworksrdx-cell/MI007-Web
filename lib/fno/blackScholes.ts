@@ -1,55 +1,176 @@
-// ─── Institutional Black-Scholes Analytical Engine ───────────────────────────
-// High-precision European & American Option Pricing, Greeks, and Implied Volatility.
+// ─── Institutional Black-Scholes & American CRR Analytical Engine ────────────
+// High-precision European (Generalized BSM) & American (CRR Binomial) Option Pricing,
+// 1st/2nd-Order Greeks, and Implied Volatility Solver.
 
 import { Greeks, OptionType } from './fnoTypes';
 
-// Cumulative Standard Normal Distribution Approximation (Abramowitz & Stegun formula 26.2.17)
+const INV_SQRT_2PI = 0.3989422804014327; // 1 / sqrt(2 * PI)
+const INV_SQRT_2 = 0.7071067811865475; // 1 / sqrt(2)
+
+/**
+ * High-precision complementary error function erfc(x) using Cody's rational
+ * Chebyshev approximation (W. J. Cody, Math. Comp. 23 (1969), 631-637).
+ * Achieves ~1e-15 relative accuracy across the full double-precision domain,
+ * including deep tails.
+ */
+function erfcCody(x: number): number {
+  const z = Math.abs(x);
+  if (z === 0) return 1.0;
+
+  let res: number;
+  if (z <= 0.46875) {
+    const z2 = z * z;
+    const num =
+      ((((1.85777706184603153e-1 * z2 + 3.16112374387056560e00) * z2 +
+        1.13864154151050156e02) * z2 +
+        3.77485237685302021e02) * z2 +
+        3.20937758913846947e03);
+    const den =
+      ((((1.0 * z2 + 2.36012909523441209e01) * z2 +
+        2.44024637934444173e02) * z2 +
+        1.28261652607737228e03) * z2 +
+        2.84423683343917062e03);
+    const erfVal = z * (num / den);
+    return x >= 0 ? 1.0 - erfVal : 1.0 + erfVal;
+  } else if (z <= 4.0) {
+    const num =
+      (((((((2.15311535474403846e-8 * z + 5.64188496988670089e-1) * z +
+        8.88314979438837594e00) * z +
+        6.61191906371416295e01) * z +
+        2.98635138197400131e02) * z +
+        8.81952221241769090e02) * z +
+        1.71204761263407058e03) * z +
+        2.05107837782607147e03) * z +
+      1.23033935479799725e03;
+    const den =
+      (((((((1.0 * z + 1.57449261107098347e01) * z +
+        1.17693950891312499e02) * z +
+        5.37181101862009858e02) * z +
+        1.62138957456669019e03) * z +
+        3.29079923573345963e03) * z +
+        4.36261909014324716e03) * z +
+        3.43936767414372164e03) * z +
+      1.23033935480374942e03;
+    const zsq = Math.floor(z * 16.0) / 16.0;
+    const del = (z - zsq) * (z + zsq);
+    res = Math.exp(-zsq * zsq) * Math.exp(-del) * (num / den);
+  } else {
+    if (z >= 26.543) {
+      res = 0.0;
+    } else {
+      const invZ2 = 1.0 / (z * z);
+      const num =
+        ((((1.63153871373020978e-2 * invZ2 + 3.05326634961232344e-1) * invZ2 +
+          3.60344899949804439e-1) * invZ2 +
+          1.25781726111229246e-1) * invZ2 +
+          1.60837851487422766e-2) * invZ2 +
+        6.58749161529837803e-4;
+      const den =
+        ((((1.0 * invZ2 + 2.56852019228982242e00) * invZ2 +
+          1.87295284992346047e00) * invZ2 +
+          5.27905102951428412e-1) * invZ2 +
+          6.05183413124413191e-2) * invZ2 +
+        2.33520497626869185e-3;
+      const zsq = Math.floor(z * 16.0) / 16.0;
+      const del = (z - zsq) * (z + zsq);
+      res = Math.exp(-zsq * zsq) * Math.exp(-del) * ((INV_SQRT_2PI * Math.SQRT2 - invZ2 * (num / den)) / z);
+    }
+  }
+
+  return x >= 0 ? res : 2.0 - res;
+}
+
+// High-precision Cumulative Standard Normal Distribution (~1e-15 accuracy)
 export function cdfNormal(x: number): number {
-  if (x < -8.0) return 0.0;
-  if (x > 8.0) return 1.0;
-
-  const b1 = 0.31938153;
-  const b2 = -0.356563782;
-  const b3 = 1.781477937;
-  const b4 = -1.821255978;
-  const b5 = 1.330274429;
-  const p = 0.2316419;
-  const c2 = 0.3989422804014327; // 1 / sqrt(2 * PI)
-
-  const sign = x < 0 ? -1 : 1;
-  const absX = Math.abs(x);
-  const t = 1.0 / (1.0 + p * absX);
-  const poly = t * (b1 + t * (b2 + t * (b3 + t * (b4 + t * b5))));
-  const pdf = c2 * Math.exp(-0.5 * absX * absX);
-  const cdf = 1.0 - pdf * poly;
-
-  return sign < 0 ? 1.0 - cdf : cdf;
+  if (x <= -38.0) return 0.0;
+  if (x >= 38.0) return 1.0;
+  return 0.5 * erfcCody(-x * INV_SQRT_2);
 }
 
 // Probability Density Function of standard normal distribution
 export function pdfNormal(x: number): number {
-  const c2 = 0.3989422804014327;
-  return c2 * Math.exp(-0.5 * x * x);
+  return INV_SQRT_2PI * Math.exp(-0.5 * x * x);
 }
+
+export type ExerciseStyle = 'EUROPEAN' | 'AMERICAN';
 
 export interface BSParams {
   spot: number; // S
   strike: number; // K
   timeYears: number; // T (in years, e.g. 7 days = 7 / 365)
-  rate?: number; // Risk-free rate (e.g. 0.07 for 7%)
+  rate?: number; // Risk-free rate (e.g. 0.055 for 5.50% India RBI repo)
   volatility: number; // sigma (e.g. 0.15 for 15%)
   dividendYield?: number; // q (e.g. 0.012 for 1.2%)
+  exerciseStyle?: ExerciseStyle; // 'EUROPEAN' (default) or 'AMERICAN' (US equities/ETFs)
 }
 
 /**
- * Calculates theoretical Black-Scholes option price.
+ * Prices an American option via Cox-Ross-Rubinstein (CRR) binomial tree with
+ * early exercise check at every node.
  */
-export function calculateBSPrice(
+export function calculateAmericanPrice(
+  type: OptionType,
+  params: BSParams,
+  steps = 100
+): number {
+  const { spot: S, strike: K, timeYears: T, volatility: sigma } = params;
+  const r = params.rate ?? 0.055;
+  const q = params.dividendYield ?? 0.0;
+
+  if (S <= 0 || K <= 0) return 0;
+
+  const intrinsic = type === 'CE' ? Math.max(0, S - K) : Math.max(0, K - S);
+  if (T <= 1e-9 || sigma <= 1e-9) {
+    const dfS = Math.exp(-q * T);
+    const dfK = Math.exp(-r * T);
+    const europeanBound = type === 'CE' ? Math.max(0, S * dfS - K * dfK) : Math.max(0, K * dfK - S * dfS);
+    return Math.max(intrinsic, europeanBound);
+  }
+
+  // American call on a non-dividend-paying stock equals European call
+  if (type === 'CE' && q <= 1e-12) {
+    return calculateEuropeanBSPrice(type, params);
+  }
+
+  const N = Math.max(25, Math.min(250, Math.floor(steps)));
+  const dt = T / N;
+  const u = Math.exp(sigma * Math.sqrt(dt));
+  const d = 1.0 / u;
+  const disc = Math.exp(-r * dt);
+  const growth = Math.exp((r - q) * dt);
+  const p = (growth - d) / (u - d);
+
+  // Guard against degenerate parameters where p falls outside [0, 1]
+  if (!Number.isFinite(p) || p <= 0 || p >= 1) {
+    return Math.max(intrinsic, calculateEuropeanBSPrice(type, params));
+  }
+
+  const values = new Float64Array(N + 1);
+  // Terminal payoffs at step N
+  for (let i = 0; i <= N; i++) {
+    const st = S * Math.pow(u, i) * Math.pow(d, N - i);
+    values[i] = type === 'CE' ? Math.max(0, st - K) : Math.max(0, K - st);
+  }
+
+  // Backward induction with early exercise check
+  for (let step = N - 1; step >= 0; step--) {
+    for (let i = 0; i <= step; i++) {
+      const hold = disc * (p * values[i + 1] + (1.0 - p) * values[i]);
+      const st = S * Math.pow(u, i) * Math.pow(d, step - i);
+      const ex = type === 'CE' ? Math.max(0, st - K) : Math.max(0, K - st);
+      values[i] = hold > ex ? hold : ex;
+    }
+  }
+
+  return values[0];
+}
+
+function calculateEuropeanBSPrice(
   type: OptionType,
   params: BSParams
 ): number {
   const { spot: S, strike: K, timeYears: T, volatility: sigma } = params;
-  const r = params.rate ?? 0.068; // Indian Repo rate ~6.8% or default
+  const r = params.rate ?? 0.055;
   const q = params.dividendYield ?? 0.0;
 
   if (S <= 0 || K <= 0) {
@@ -59,7 +180,7 @@ export function calculateBSPrice(
   const dfS = Math.exp(-q * T);
   const dfK = Math.exp(-r * T);
 
-  if (T <= 0.0001 || sigma <= 0.0001) {
+  if (T <= 1e-9 || sigma <= 1e-9) {
     // At expiration or zero volatility: discounted intrinsic boundary value
     return type === 'CE' ? Math.max(0, S * dfS - K * dfK) : Math.max(0, K * dfK - S * dfS);
   }
@@ -76,8 +197,25 @@ export function calculateBSPrice(
 }
 
 /**
+ * Calculates theoretical option price.
+ * Uses Generalized Black-Scholes-Merton for European options (default) and
+ * Cox-Ross-Rubinstein binomial tree when `exerciseStyle === 'AMERICAN'`.
+ */
+export function calculateBSPrice(
+  type: OptionType,
+  params: BSParams
+): number {
+  if (params.exerciseStyle === 'AMERICAN') {
+    return calculateAmericanPrice(type, params);
+  }
+  return calculateEuropeanBSPrice(type, params);
+}
+
+/**
  * Calculates full double-precision first-order and second-order analytical Greeks
  * under Generalized Black-Scholes-Merton (continuous dividend yield q, risk-free rate r).
+ * For American options (`exerciseStyle === 'AMERICAN'`), 1st-order Greeks (delta, gamma,
+ * theta, vega, rho) are computed via central finite differences on the CRR pricer.
  *
  * Units & Sign Conventions:
  * - delta: dV / dS (per 1.0 spot change)
@@ -88,20 +226,21 @@ export function calculateBSPrice(
  * - vanna: (dDelta / dSigma) / 100 (Delta change per +1% [+0.01] IV change)
  * - charm: -(dDelta / dT) / 365 (Delta change per 1 calendar day passage of time)
  * - vomma: (dVega / dSigma) / 100 (Vega change per +1% [+0.01] IV change; Volga)
+ * - color: -(dGamma / dT) / 365 (Gamma change per 1 calendar day passage of time)
  */
 export function calculateBSGreeksUnrounded(
   type: OptionType,
   params: BSParams
 ): Required<Greeks> {
   const { spot: S, strike: K, timeYears: T, volatility: sigma } = params;
-  const r = params.rate ?? 0.068;
+  const r = params.rate ?? 0.055;
   const q = params.dividendYield ?? 0.0;
 
   if (S <= 0 || K <= 0) {
     return { delta: 0, gamma: 0, theta: 0, vega: 0, rho: 0, vanna: 0, charm: 0, vomma: 0, speed: 0, zomma: 0, color: 0 };
   }
 
-  if (T <= 0.0001 || sigma <= 0.0001) {
+  if (T <= 1e-9 || sigma <= 1e-9) {
     const isITM = type === 'CE' ? S > K : K > S;
     return {
       delta: type === 'CE' ? (isITM ? 1 : 0) : (isITM ? -1 : 0),
@@ -126,14 +265,10 @@ export function calculateBSGreeksUnrounded(
   const dfK = Math.exp(-r * T);
   const pdfD1 = pdfNormal(d1);
 
-  // 1st-Order Greeks
-  // Delta
-  const delta = type === 'CE' ? dfS * cdfNormal(d1) : -dfS * cdfNormal(-d1);
+  // 1st-Order Greeks (European BSM analytical)
+  let delta = type === 'CE' ? dfS * cdfNormal(d1) : -dfS * cdfNormal(-d1);
+  let gamma = (dfS * pdfD1) / (S * sigma * sqrtT);
 
-  // Gamma (Identical for Call and Put)
-  const gamma = (dfS * pdfD1) / (S * sigma * sqrtT);
-
-  // Theta (Per calendar day: -dV/dT / 365)
   const term1 = (-S * dfS * pdfD1 * sigma) / (2 * sqrtT);
   let thetaAnnual: number;
   if (type === 'CE') {
@@ -141,45 +276,57 @@ export function calculateBSGreeksUnrounded(
   } else {
     thetaAnnual = term1 + r * K * dfK * cdfNormal(-d2) - q * S * dfS * cdfNormal(-d1);
   }
-  const theta = thetaAnnual / 365.0;
-
-  // Vega (Per 1% change in implied volatility)
-  const vega = (S * dfS * sqrtT * pdfD1) / 100.0;
-
-  // Rho (Per 1% change in interest rate)
-  const rho = type === 'CE'
+  let theta = thetaAnnual / 365.0;
+  let vega = (S * dfS * sqrtT * pdfD1) / 100.0;
+  let rho = type === 'CE'
     ? (K * T * dfK * cdfNormal(d2)) / 100.0
     : (-K * T * dfK * cdfNormal(-d2)) / 100.0;
 
-  // 2nd-Order Greeks
-  // Vanna: dDelta / dSigma per 1% (+0.01) change in IV
-  // Analytical: dDelta/dSigma = -e^(-qT) * pdf(d1) * (d2 / sigma)
+  // 2nd-Order Greeks (European BSM analytical)
   const vanna = (-dfS * pdfD1 * d2) / (100.0 * sigma);
-
-  // Charm: -dDelta / dT per 1 calendar day passage of time
-  // d(d1)/dT = (2*(r - q)*T - d2 * sigma * sqrtT) / (2 * T * sigma * sqrtT)
   const dd1_dT = (2 * (r - q) * T - d2 * sigma * sqrtT) / (2 * T * sigma * sqrtT);
   const charmAnnual = type === 'CE'
     ? q * dfS * cdfNormal(d1) - dfS * pdfD1 * dd1_dT
     : -q * dfS * cdfNormal(-d1) - dfS * pdfD1 * dd1_dT;
   const charm = charmAnnual / 365.0;
-
-  // Vomma (Volga): dVega / dSigma per 1% (+0.01) change in IV
   const vomma = (vega * d1 * d2) / (100.0 * sigma);
-
-  // Speed: dGamma / dSpot
   const speed = -(gamma / S) * (d1 / (sigma * sqrtT) + 1.0);
-
-  // Zomma: dGamma / dSigma per 1% (+0.01) change in IV
   const zomma = (gamma * (d1 * d2 - 1.0)) / (100.0 * sigma);
 
-  // Color: -dGamma / dT per 1 calendar day passage of time
-  const colorAnnual = -gamma * (
+  // Color: -dGamma / dT per 1 calendar day passage of time (positive for ATM as expiry nears)
+  const colorAnnual = gamma * (
     q +
     ((r - q) * d1) / (sigma * sqrtT) +
     (1.0 - d1 * d2) / (2.0 * T)
   );
   const color = colorAnnual / 365.0;
+
+  // For American options (where early exercise is possible: puts, or calls with q > 0),
+  // compute 1st-order Greeks via central finite differences on the CRR pricer.
+  if (params.exerciseStyle === 'AMERICAN' && (type === 'PE' || q > 1e-12)) {
+    const baseP = calculateAmericanPrice(type, params, 80);
+    const dS = Math.max(1e-4, S * 0.005);
+    const pUp = calculateAmericanPrice(type, { ...params, spot: S + dS }, 80);
+    const pDn = calculateAmericanPrice(type, { ...params, spot: Math.max(1e-4, S - dS) }, 80);
+    delta = (pUp - pDn) / (2 * dS);
+    gamma = (pUp - 2 * baseP + pDn) / (dS * dS);
+
+    const dT = Math.min(T * 0.5, 1 / 365);
+    if (dT > 1e-7) {
+      const pTdn = calculateAmericanPrice(type, { ...params, timeYears: Math.max(1e-9, T - dT) }, 80);
+      theta = (pTdn - baseP) / (dT * 365.0);
+    }
+
+    const dSig = 0.005;
+    const pVup = calculateAmericanPrice(type, { ...params, volatility: sigma + dSig }, 80);
+    const pVdn = calculateAmericanPrice(type, { ...params, volatility: Math.max(1e-4, sigma - dSig) }, 80);
+    vega = (pVup - pVdn) / (2 * dSig * 100.0);
+
+    const dR = 0.001;
+    const pRup = calculateAmericanPrice(type, { ...params, rate: r + dR }, 80);
+    const pRdn = calculateAmericanPrice(type, { ...params, rate: r - dR }, 80);
+    rho = (pRup - pRdn) / (2 * dR * 100.0);
+  }
 
   return {
     delta,
@@ -221,7 +368,9 @@ export function calculateBSGreeks(
 }
 
 /**
- * Solves Implied Volatility given market LTP using Newton-Raphson with bisection fallback.
+ * Solves European Implied Volatility given market LTP using Newton-Raphson
+ * with bisection fallback. Accounts for continuous dividend yield `q` and
+ * returns `NaN` for invalid or arbitrage-violating inputs.
  */
 export function solveImpliedVolatility(
   marketPrice: number,
@@ -229,62 +378,81 @@ export function solveImpliedVolatility(
   spot: number,
   strike: number,
   timeYears: number,
-  rate = 0.068
+  rate = 0.055,
+  dividendYield = 0.0
 ): number {
-  if (marketPrice <= 0 || timeYears <= 0.0001) return 0.145; // default ~14.5%
+  if (
+    !Number.isFinite(marketPrice) ||
+    !Number.isFinite(spot) ||
+    !Number.isFinite(strike) ||
+    !Number.isFinite(timeYears) ||
+    marketPrice <= 0 ||
+    spot <= 0 ||
+    strike <= 0 ||
+    timeYears <= 1e-9
+  ) {
+    return NaN;
+  }
 
-  const intrinsic = type === 'CE' ? Math.max(0, spot - strike) : Math.max(0, strike - spot);
-  if (marketPrice <= intrinsic) {
-    return 0.05; // at or below intrinsic lower boundary
+  const dfS = Math.exp(-dividendYield * timeYears);
+  const dfK = Math.exp(-rate * timeYears);
+  const lowerBound = type === 'CE'
+    ? Math.max(0, spot * dfS - strike * dfK)
+    : Math.max(0, strike * dfK - spot * dfS);
+  const upperBound = type === 'CE' ? spot * dfS : strike * dfK;
+
+  if (marketPrice <= lowerBound + 1e-12 || marketPrice >= upperBound - 1e-12) {
+    return NaN;
   }
 
   let vol = 0.20; // Initial guess: 20%
   const maxIterations = 50;
-  const precision = 0.001;
+  const precision = 1e-7;
+  const sqrtT = Math.sqrt(timeYears);
 
   for (let i = 0; i < maxIterations; i++) {
-    const p = calculateBSPrice(type, {
+    const p = calculateEuropeanBSPrice(type, {
       spot,
       strike,
       timeYears,
       rate,
+      dividendYield,
       volatility: vol,
     });
     const diff = p - marketPrice;
     if (Math.abs(diff) < precision) {
-      return Math.max(0.01, Math.min(vol, 3.5));
+      return Math.max(0.0001, Math.min(vol, 5.0));
     }
 
-    // Vega derivative
-    const sqrtT = Math.sqrt(timeYears);
-    const d1 = (Math.log(spot / strike) + (rate + 0.5 * vol * vol) * timeYears) / (vol * sqrtT);
-    const vega = spot * sqrtT * pdfNormal(d1);
+    const d1 = (Math.log(spot / strike) + (rate - dividendYield + 0.5 * vol * vol) * timeYears) / (vol * sqrtT);
+    const vega = spot * dfS * sqrtT * pdfNormal(d1);
 
-    if (Math.abs(vega) < 1e-6) {
+    if (Math.abs(vega) < 1e-10) {
       break; // Vega too small, switch to bisection
     }
 
     vol = vol - diff / vega;
-    if (vol <= 0.001 || vol > 4.0) {
+    if (!Number.isFinite(vol) || vol <= 1e-5 || vol > 5.0) {
       break;
     }
   }
 
   // Bisection Fallback
-  let low = 0.01;
-  let high = 3.5;
+  let low = 1e-4;
+  let high = 5.0;
   let mid = (low + high) / 2;
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 60; i++) {
     mid = (low + high) / 2;
-    const p = calculateBSPrice(type, {
+    const p = calculateEuropeanBSPrice(type, {
       spot,
       strike,
       timeYears,
       rate,
+      dividendYield,
       volatility: mid,
     });
     if (Math.abs(p - marketPrice) < precision) {
-      return Math.round(mid * 1000) / 1000;
+      return mid;
     }
     if (p > marketPrice) {
       high = mid;
@@ -293,5 +461,5 @@ export function solveImpliedVolatility(
     }
   }
 
-  return Math.round(mid * 1000) / 1000;
+  return mid;
 }

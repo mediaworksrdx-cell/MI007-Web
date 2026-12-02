@@ -1195,13 +1195,58 @@ export function getWeeklyAndMonthlyExpiries(expiries: string[]): { weeklyExpiry:
 }
 
 /**
- * Deterministic helper to resolve calendar days to expiry from an expiry date string
- * (e.g. '29 DEC 2026', '26 JAN 2027'). Returns 0 for expired or unparseable strings (no silent hardcoded fallbacks).
+ * Determines whether a given calendar date (YYYY-MM-DD) falls inside US Daylight Saving Time
+ * (2nd Sunday of March through 1st Sunday of November) for accurate 16:00 ET expiry timestamps.
  */
-export function parseExpiryDaysToExpiry(expiry: string, referenceDate?: Date | number): number {
+function isUsDstDate(year: number, monthIndex: number, day: number): boolean {
+  if (monthIndex < 2 || monthIndex > 10) return false;
+  if (monthIndex > 2 && monthIndex < 10) return true;
+  if (monthIndex === 2) {
+    // 2nd Sunday of March
+    const firstDow = new Date(Date.UTC(year, 2, 1)).getUTCDay();
+    const secondSunday = 1 + ((7 - firstDow) % 7) + 7;
+    return day >= secondSunday;
+  }
+  // 1st Sunday of November
+  const firstDow = new Date(Date.UTC(year, 10, 1)).getUTCDay();
+  const firstSunday = 1 + ((7 - firstDow) % 7);
+  return day < firstSunday;
+}
+
+/**
+ * Deterministic helper to resolve exact fractional calendar days to expiry from an expiry date string
+ * (e.g. '29 DEC 2026', '26 JAN 2027') using each market's true exchange close time:
+ * - INDIA: 15:30 IST (UTC+05:30)
+ * - USA:   16:00 ET  (UTC-04:00 EDT / UTC-05:00 EST)
+ * - UAE:   15:00 GST (UTC+04:00)
+ * Returns 0 for expired or unparseable strings (no silent hardcoded fallbacks).
+ */
+export function parseExpiryDaysToExpiry(
+  expiry: string,
+  referenceDate?: Date | number,
+  market: 'INDIA' | 'USA' | 'UAE' | string = 'INDIA'
+): number {
   if (!expiry) return 0;
   const clean = expiry.trim();
-  const parsedExpiry = Date.parse(clean.includes(':') ? clean : `${clean} 15:30:00 GMT+0530`);
+  const mkt = (market || 'INDIA').trim().toUpperCase();
+
+  let parsedExpiry: number;
+  if (clean.includes(':')) {
+    parsedExpiry = Date.parse(clean);
+  } else if (mkt === 'USA') {
+    const base = Date.parse(`${clean} 12:00:00 UTC`);
+    if (Number.isNaN(base)) return 0;
+    const d = new Date(base);
+    const offset = isUsDstDate(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())
+      ? 'GMT-0400'
+      : 'GMT-0500';
+    parsedExpiry = Date.parse(`${clean} 16:00:00 ${offset}`);
+  } else if (mkt === 'UAE') {
+    parsedExpiry = Date.parse(`${clean} 15:00:00 GMT+0400`);
+  } else {
+    parsedExpiry = Date.parse(`${clean} 15:30:00 GMT+0530`);
+  }
+
   const refNow = referenceDate
     ? (typeof referenceDate === 'number' ? referenceDate : referenceDate.getTime())
     : Date.now();
@@ -1209,8 +1254,9 @@ export function parseExpiryDaysToExpiry(expiry: string, referenceDate?: Date | n
   if (Number.isNaN(parsedExpiry)) {
     return 0;
   }
-  const diffDays = Math.ceil((parsedExpiry - refNow) / (1000 * 60 * 60 * 24));
-  return Math.max(0, diffDays);
+  const diffDays = (parsedExpiry - refNow) / (1000 * 60 * 60 * 24);
+  if (diffDays <= 0) return 0;
+  return Math.round(diffDays * 1_000_000) / 1_000_000;
 }
 
 /**
@@ -1236,7 +1282,7 @@ export function generateOptionChain(
     ? Math.max(0.08, Math.min(0.8, baseIvOverride as number))
     : bsmParams.defaultBaseIv;
   const ivSurfaceSource = hasLiveVixAnchor ? 'LIVE_VIX_ANCHORED_SKEW' : 'PARAMETRIC_SKEW_MODEL';
-  const daysToExpiry = parseExpiryDaysToExpiry(expiry);
+  const daysToExpiry = parseExpiryDaysToExpiry(expiry, undefined, inst.market);
   const isExpired = daysToExpiry <= 0;
   const timestamp = new Date().toISOString();
 
@@ -1350,7 +1396,7 @@ export function generateOptionChain(
       callIV = Math.max(0.08, baseIV + skew * 0.5 + smile);
       putIV = Math.max(0.08, baseIV - skew * 1.2 + smile);
 
-      // Theoretical prices under Generalized BSM (explicit rate r & dividend yield q)
+      // Theoretical prices under Generalized BSM (European) or CRR (American US equities/ETFs)
       const callLtpRaw = calculateBSPrice('CE', {
         spot,
         strike,
@@ -1358,6 +1404,7 @@ export function generateOptionChain(
         rate: bsmParams.riskFreeRate,
         dividendYield: bsmParams.dividendYield,
         volatility: callIV,
+        exerciseStyle: bsmParams.exerciseStyle,
       });
       const putLtpRaw = calculateBSPrice('PE', {
         spot,
@@ -1366,12 +1413,13 @@ export function generateOptionChain(
         rate: bsmParams.riskFreeRate,
         dividendYield: bsmParams.dividendYield,
         volatility: putIV,
+        exerciseStyle: bsmParams.exerciseStyle,
       });
 
       callLtp = Math.max(0.05, Math.round(callLtpRaw * 20) / 20);
       putLtp = Math.max(0.05, Math.round(putLtpRaw * 20) / 20);
 
-      // Greeks under Generalized BSM (explicit rate r & dividend yield q)
+      // Greeks under Generalized BSM (European) or CRR finite-diff (American)
       callGreeks = calculateBSGreeks('CE', {
         spot,
         strike,
@@ -1379,6 +1427,7 @@ export function generateOptionChain(
         rate: bsmParams.riskFreeRate,
         dividendYield: bsmParams.dividendYield,
         volatility: callIV,
+        exerciseStyle: bsmParams.exerciseStyle,
       });
       putGreeks = calculateBSGreeks('PE', {
         spot,
@@ -1387,6 +1436,7 @@ export function generateOptionChain(
         rate: bsmParams.riskFreeRate,
         dividendYield: bsmParams.dividendYield,
         volatility: putIV,
+        exerciseStyle: bsmParams.exerciseStyle,
       });
 
       // Realistic OI distribution: Higher concentration near round ATM/OTM strikes
@@ -1571,7 +1621,7 @@ export function getFuturesTermStructure(
   const baseVol = [4890000, 1240000, 410000];
 
   const contracts: FutureContract[] = monthlyExpiries.map((exp, idx) => {
-    const daysToExpiry = Math.max(1, parseExpiryDaysToExpiry(exp));
+    const daysToExpiry = Math.max(1 / 24, parseExpiryDaysToExpiry(exp, undefined, inst.market));
     const T = daysToExpiry / 365.0;
     const theoreticalF = spot * Math.exp((riskFreeRate - dividendYield) * T);
     const ltp = Math.round(theoreticalF * 20) / 20;

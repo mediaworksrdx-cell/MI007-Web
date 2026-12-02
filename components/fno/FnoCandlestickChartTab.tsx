@@ -14,6 +14,7 @@ import {
   Greeks,
 } from '@/lib/fno/fnoTypes';
 import { calculateBSPrice } from '@/lib/fno/blackScholes';
+import { getBsmPricingParams } from '@/lib/fno/fnoConfig';
 import type { Candle, IndicatorConfig } from '@/lib/types';
 import {
   calculateEMA,
@@ -297,7 +298,8 @@ export function FnoCandlestickChartTab({
   const optionCandles: Candle[] = useMemo(() => {
     if (!baseSpotCandles || baseSpotCandles.length === 0 || !activeOptionContract) return [];
     const iv = activeOptionContract.impliedVolatility || 15;
-    const currentDte = Math.max(1, chainData.daysToExpiry ?? 7);
+    const currentDte = Math.max(1 / 24, chainData.daysToExpiry ?? 7);
+    const bsmParams = getBsmPricingParams(instrument.symbol, instrument.market);
     const lastBarTime = baseSpotCandles[baseSpotCandles.length - 1]?.openTime || Date.now();
     const isCall = contractType !== 'PE';
     const type: OptionType = isCall ? 'CE' : 'PE';
@@ -306,12 +308,20 @@ export function FnoCandlestickChartTab({
       const isLast = idx === baseSpotCandles.length - 1;
       const daysPrior = Math.max(0, (lastBarTime - c.openTime) / 86_400_000);
       const timeYears = (currentDte + daysPrior) / 365;
-      let o = calculateBSPrice(type, { spot: c.open, strike: selectedStrike, timeYears, volatility: iv / 100 });
+      const common = {
+        strike: selectedStrike,
+        timeYears,
+        rate: bsmParams.riskFreeRate,
+        dividendYield: bsmParams.dividendYield,
+        volatility: iv / 100,
+        exerciseStyle: bsmParams.exerciseStyle,
+      };
+      let o = calculateBSPrice(type, { spot: c.open, ...common });
       let cl = isLast
         ? activeOptionContract.ltp
-        : calculateBSPrice(type, { spot: c.close, strike: selectedStrike, timeYears, volatility: iv / 100 });
-      let h1 = calculateBSPrice(type, { spot: isCall ? c.high : c.low, strike: selectedStrike, timeYears, volatility: iv / 100 });
-      let l1 = calculateBSPrice(type, { spot: isCall ? c.low : c.high, strike: selectedStrike, timeYears, volatility: iv / 100 });
+        : calculateBSPrice(type, { spot: c.close, ...common });
+      let h1 = calculateBSPrice(type, { spot: isCall ? c.high : c.low, ...common });
+      let l1 = calculateBSPrice(type, { spot: isCall ? c.low : c.high, ...common });
 
       o = Math.max(0.05, Math.round(o * 100) / 100);
       cl = Math.max(0.05, Math.round(cl * 100) / 100);

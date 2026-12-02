@@ -4,6 +4,8 @@
 import React, { useState, useMemo } from 'react';
 import { StrategyLeg, TradeAction, InstrumentType, FnoInstrument } from '@/lib/fno/fnoTypes';
 import { calculateBSPrice, calculateBSGreeks } from '@/lib/fno/blackScholes';
+import { getBsmPricingParams } from '@/lib/fno/fnoConfig';
+import { parseExpiryDaysToExpiry } from '@/lib/fno/fnoDataService';
 
 interface ManualPositionBarProps {
   instrument: FnoInstrument;
@@ -39,29 +41,39 @@ export function ManualPositionBar({
   // Estimated Price
   const estimatedPrice = useMemo(() => {
     if (segment === 'FUTURES') return spotPrice;
-    const timeYears = 7 / 365.0;
+    const bsmParams = getBsmPricingParams(instrument.symbol, instrument.market);
+    const dte = parseExpiryDaysToExpiry(expiry, undefined, instrument.market);
+    const timeYears = Math.max(1e-6, dte / 365.0);
     const moneyness = (strike - spotPrice) / spotPrice;
-    const iv = Math.max(0.08, 0.145 + (optionType === 'PE' ? -moneyness * 0.12 : moneyness * 0.05));
+    const iv = Math.max(0.08, bsmParams.defaultBaseIv + (optionType === 'PE' ? -moneyness * 0.12 : moneyness * 0.05));
     const price = calculateBSPrice(optionType, {
       spot: spotPrice,
       strike,
       timeYears,
+      rate: bsmParams.riskFreeRate,
+      dividendYield: bsmParams.dividendYield,
       volatility: iv,
+      exerciseStyle: bsmParams.exerciseStyle,
     });
     return Math.max(0.05, Math.round(price * 20) / 20);
-  }, [segment, spotPrice, strike, optionType]);
+  }, [segment, spotPrice, strike, optionType, expiry, instrument.symbol, instrument.market]);
 
   const handleAdd = () => {
     const instrumentType: InstrumentType = segment === 'FUTURES' ? 'FUT' : optionType;
     let greeks: StrategyLeg['greeks'] = { delta: 1.0, gamma: 0, theta: 0, vega: 0, rho: 0 };
 
     if (segment === 'OPTIONS') {
-      const timeYears = 7 / 365.0;
+      const bsmParams = getBsmPricingParams(instrument.symbol, instrument.market);
+      const dte = parseExpiryDaysToExpiry(expiry, undefined, instrument.market);
+      const timeYears = Math.max(1e-6, dte / 365.0);
       greeks = calculateBSGreeks(optionType, {
         spot: spotPrice,
         strike,
         timeYears,
-        volatility: 0.145,
+        rate: bsmParams.riskFreeRate,
+        dividendYield: bsmParams.dividendYield,
+        volatility: bsmParams.defaultBaseIv,
+        exerciseStyle: bsmParams.exerciseStyle,
       });
     }
 

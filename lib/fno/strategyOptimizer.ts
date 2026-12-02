@@ -11,7 +11,8 @@ import {
   StrategyPayoff,
 } from './fnoTypes';
 import { calculateBSGreeks, calculateBSPrice } from './blackScholes';
-import { parseExpiryDaysToExpiry } from './fnoDataService';
+import { getBsmPricingParams } from './fnoConfig';
+import { findFnoInstrument, parseExpiryDaysToExpiry } from './fnoDataService';
 import { calculateStrategyPayoff } from './payoffEngine';
 import { runMonteCarloSimulation } from './monteCarloEngine';
 
@@ -386,9 +387,11 @@ function materializeBlueprintFromChain(
     let greeks: Greeks = contract.greeks;
 
     if (expOffset > 0) {
-      // Price far-month leg using Black-Scholes at back-month DTE
-      const farDte = parseExpiryDaysToExpiry(legExpiry);
-      const timeYears = Math.max(0.01, farDte / 365.0);
+      // Price far-month leg using Black-Scholes/CRR at back-month DTE with instrument rate/dividend/style
+      const inst = findFnoInstrument(chain.underlyingSymbol);
+      const bsmParams = getBsmPricingParams(inst.symbol, inst.market);
+      const farDte = parseExpiryDaysToExpiry(legExpiry, undefined, inst.market);
+      const timeYears = Math.max(1e-6, farDte / 365.0);
       const ivDec = Math.max(0.08, (contract.impliedVolatility || 14.5) / 100.0);
       entryPrice = Math.max(
         0.05,
@@ -397,7 +400,10 @@ function materializeBlueprintFromChain(
             spot: chain.spotPrice,
             strike: row.strike,
             timeYears,
+            rate: bsmParams.riskFreeRate,
+            dividendYield: bsmParams.dividendYield,
             volatility: ivDec,
+            exerciseStyle: bsmParams.exerciseStyle,
           }) * 20
         ) / 20
       );
@@ -405,7 +411,10 @@ function materializeBlueprintFromChain(
         spot: chain.spotPrice,
         strike: row.strike,
         timeYears,
+        rate: bsmParams.riskFreeRate,
+        dividendYield: bsmParams.dividendYield,
         volatility: ivDec,
+        exerciseStyle: bsmParams.exerciseStyle,
       });
     }
 

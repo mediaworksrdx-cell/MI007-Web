@@ -24,6 +24,7 @@ import PositionRepairPanel from './PositionRepairPanel';
 import { StrategyNameModal } from './StrategyNameModal';
 import { saveTrackedStrategy, renameTrackedStrategy } from '@/lib/fno/savedStrategiesService';
 import { calculateBSPrice, calculateBSGreeks } from '@/lib/fno/blackScholes';
+import { getBsmPricingParams } from '@/lib/fno/fnoConfig';
 import {
   generateOptionChain,
   parseExpiryDaysToExpiry,
@@ -191,6 +192,7 @@ export function StrategyBuilderTab({
         },
       });
 
+      const bsmParams = getBsmPricingParams(instrument.symbol, instrument.market);
       const scenarioPrice = isScenarioActive
         ? Math.max(
             0.05,
@@ -199,7 +201,10 @@ export function StrategyBuilderTab({
                 spot: simulatedSpot,
                 strike: leg.strike,
                 timeYears: timeYearsScenario,
+                rate: bsmParams.riskFreeRate,
+                dividendYield: bsmParams.dividendYield,
                 volatility: shockedVol,
+                exerciseStyle: bsmParams.exerciseStyle,
               }) * 100
             ) / 100
           )
@@ -209,7 +214,10 @@ export function StrategyBuilderTab({
         spot: simulatedSpot,
         strike: leg.strike,
         timeYears: timeYearsScenario,
+        rate: bsmParams.riskFreeRate,
+        dividendYield: bsmParams.dividendYield,
         volatility: shockedVol,
+        exerciseStyle: bsmParams.exerciseStyle,
       });
 
       return {
@@ -304,8 +312,9 @@ export function StrategyBuilderTab({
             vomma: 0,
           };
         } else {
-          const legDte = parseExpiryDaysToExpiry(merged.expiry || selectedExpiry);
-          const timeYears = Math.max(0.002, legDte / 365.0);
+          const bsmParams = getBsmPricingParams(instrument.symbol, instrument.market);
+          const legDte = parseExpiryDaysToExpiry(merged.expiry || selectedExpiry, undefined, instrument.market);
+          const timeYears = Math.max(1e-6, legDte / 365.0);
           const vol = Math.max(0.05, merged.iv / 100.0);
           merged.entryPrice = Math.max(
             0.05,
@@ -314,7 +323,10 @@ export function StrategyBuilderTab({
                 spot: spotPrice,
                 strike: merged.strike,
                 timeYears,
+                rate: bsmParams.riskFreeRate,
+                dividendYield: bsmParams.dividendYield,
                 volatility: vol,
+                exerciseStyle: bsmParams.exerciseStyle,
               }) * 20
             ) / 20
           );
@@ -323,7 +335,10 @@ export function StrategyBuilderTab({
             spot: spotPrice,
             strike: merged.strike,
             timeYears,
+            rate: bsmParams.riskFreeRate,
+            dividendYield: bsmParams.dividendYield,
             volatility: vol,
+            exerciseStyle: bsmParams.exerciseStyle,
           });
         }
       }

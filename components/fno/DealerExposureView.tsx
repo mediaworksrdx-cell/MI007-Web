@@ -60,7 +60,7 @@ export default function DealerExposureView({
               Dealer Gamma Exposure (GEX) & Zero-Gamma Flip Model
             </span>
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/10 text-blue-500 font-bold">
-              {profile.expiry} ({profile.daysToExpiry} DTE)
+              {profile.expiry} ({profile.daysToExpiry < 1 ? `${(profile.daysToExpiry * 24).toFixed(1)}h` : `${Math.round(profile.daysToExpiry * 10) / 10} DTE`})
             </span>
           </div>
 

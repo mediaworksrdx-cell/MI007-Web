@@ -13,10 +13,16 @@ const {
   calculateNSEMonthlyExpiryDate,
 } = require('../lib/fno/fnoDataService');
 const { getBsmPricingParams } = require('../lib/fno/fnoConfig');
-const { calculateBSPrice } = require('../lib/fno/blackScholes');
+const {
+  calculateBSPrice,
+  calculateBSGreeksUnrounded,
+  calculateAmericanPrice,
+  cdfNormal,
+  solveImpliedVolatility,
+} = require('../lib/fno/blackScholes');
 
 let passed = 0;
-const total = 9;
+const total = 14;
 
 function run(label, fn) {
   fn();
@@ -126,24 +132,31 @@ run('F9 Unknown ticker returns spotPrice=0 & feedUnavailable=true (no hash price
   assert.strictEqual(unknown.changePct, 0);
 });
 
-// 7. F10: Centralized BSM config, index dividend yield q, and Put-Call Parity
-run('F10 Centralized BSM config, index dividend yield q=1.2%, and Put-Call Parity', () => {
+// 7. F10: Centralized BSM config, updated RBI/Fed rates, stock & index dividend yields, and Put-Call Parity
+run('F10 Centralized BSM config, updated rates (5.5%/3.9%), dividend yields, and Put-Call Parity', () => {
   const idxParams = getBsmPricingParams('NIFTY 50', 'INDIA');
   const eqParams = getBsmPricingParams('RELIANCE', 'INDIA');
-  assert.strictEqual(idxParams.riskFreeRate, 0.068);
+  const usIdxParams = getBsmPricingParams('SPX', 'USA');
+  const usEqParams = getBsmPricingParams('AAPL', 'USA');
+  assert.strictEqual(idxParams.riskFreeRate, 0.055);
   assert.strictEqual(idxParams.dividendYield, 0.012);
-  assert.strictEqual(eqParams.dividendYield, 0.0);
+  assert.strictEqual(idxParams.exerciseStyle, 'EUROPEAN');
+  assert.strictEqual(eqParams.dividendYield, 0.004);
+  assert.strictEqual(eqParams.exerciseStyle, 'EUROPEAN');
+  assert.strictEqual(usIdxParams.riskFreeRate, 0.039);
+  assert.strictEqual(usIdxParams.exerciseStyle, 'EUROPEAN');
+  assert.strictEqual(usEqParams.exerciseStyle, 'AMERICAN');
 
   const ch = generateOptionChain('NIFTY 50');
   assert.strictEqual(ch.provenance?.dividendYield, 0.012);
 
   // Put-Call Parity: C - P = S*e^(-qT) - K*e^(-rT)
-  const S = 25000, K = 25000, T = 30 / 365, r = 0.068, q = 0.012, sigma = 0.15;
+  const S = 25000, K = 25000, T = 30 / 365, r = 0.055, q = 0.012, sigma = 0.15;
   const c = calculateBSPrice('CE', { spot: S, strike: K, timeYears: T, rate: r, dividendYield: q, volatility: sigma });
   const p = calculateBSPrice('PE', { spot: S, strike: K, timeYears: T, rate: r, dividendYield: q, volatility: sigma });
   const lhs = c - p;
   const rhs = S * Math.exp(-q * T) - K * Math.exp(-r * T);
-  assert.ok(Math.abs(lhs - rhs) < 1e-4, `Put-Call Parity violated: ${lhs} vs ${rhs}`);
+  assert.ok(Math.abs(lhs - rhs) < 1e-10, `Put-Call Parity violated: ${lhs} vs ${rhs}`);
 });
 
 // 8. F13: parseExpiryDaysToExpiry returns 0 on invalid strings (no silent 13/48/76 fallbacks)
@@ -166,6 +179,67 @@ run('F10 Live VIX anchor shifts ATM IV and records LIVE_VIX_ANCHORED_SKEW proven
   assert.ok(atmBase && atmVix);
   assert.ok(atmVix.call.impliedVolatility > atmBase.call.impliedVolatility + 5, 'VIX 24% must raise ATM IV above baseline');
   assert.ok(atmVix.call.ltp > atmBase.call.ltp, 'Higher VIX must raise ATM option theoretical price');
+});
+
+// 10. Color sign & numerical derivative parity (-dGamma/dT / 365)
+run('BSM Color has correct sign (+ for ATM) and matches numerical -dGamma/dT', () => {
+  const S = 25000, K = 25000, T = 15 / 365, r = 0.055, q = 0.012, sigma = 0.16;
+  const g = calculateBSGreeksUnrounded('CE', { spot: S, strike: K, timeYears: T, rate: r, dividendYield: q, volatility: sigma });
+  const h = 1e-6;
+  const gPlus = calculateBSGreeksUnrounded('CE', { spot: S, strike: K, timeYears: T + h, rate: r, dividendYield: q, volatility: sigma }).gamma;
+  const gMinus = calculateBSGreeksUnrounded('CE', { spot: S, strike: K, timeYears: T - h, rate: r, dividendYield: q, volatility: sigma }).gamma;
+  const numColor = -((gPlus - gMinus) / (2 * h)) / 365.0;
+  assert.ok(g.color > 0, `Expected positive ATM color as expiry approaches, got ${g.color}`);
+  assert.ok(Math.abs(g.color - numColor) < 1e-8, `Color mismatch: analytical=${g.color} vs numerical=${numColor}`);
+});
+
+// 11. No 53-minute expiry cliff (smooth pricing down to T=1e-9)
+run('No 53-minute expiry cliff (ATM NIFTY at 0.8h stays continuous with 0.9h)', () => {
+  const p09 = calculateBSPrice('CE', { spot: 25000, strike: 25000, timeYears: 0.9 / 8760, rate: 0.055, dividendYield: 0.012, volatility: 0.15 });
+  const p08 = calculateBSPrice('CE', { spot: 25000, strike: 25000, timeYears: 0.8 / 8760, rate: 0.055, dividendYield: 0.012, volatility: 0.15 });
+  assert.ok(p09 > 10 && p08 > 10, `Expected smooth intraday ATM prices (>10), got p09=${p09.toFixed(2)}, p08=${p08.toFixed(2)}`);
+  assert.ok(p08 < p09 && p09 - p08 < 2.0, `Unexpected cliff between 0.9h (${p09}) and 0.8h (${p08})`);
+});
+
+// 12. High-precision Cody CDF & dividend-aware IV solver
+run('High-precision CDF (deep tail) & dividend-aware solveImpliedVolatility', () => {
+  assert.strictEqual(cdfNormal(0), 0.5);
+  // True Phi(-6) = 9.865876450376946e-10
+  const tailRelErr = Math.abs(cdfNormal(-6) - 9.865876450376946e-10) / 9.865876450376946e-10;
+  assert.ok(tailRelErr < 1e-8, `Deep tail CDF relative error too high: ${tailRelErr}`);
+
+  const trueVol = 0.22;
+  const price = calculateBSPrice('CE', { spot: 25000, strike: 25200, timeYears: 45 / 365, rate: 0.055, dividendYield: 0.03, volatility: trueVol });
+  const solved = solveImpliedVolatility(price, 'CE', 25000, 25200, 45 / 365, 0.055, 0.03);
+  assert.ok(Math.abs(solved - trueVol) < 1e-5, `IV solver missed true 0.22 with q=3%: got ${solved}`);
+  assert.ok(Number.isNaN(solveImpliedVolatility(-5, 'CE', 25000, 25000, 30 / 365)), 'Invalid price must return NaN');
+});
+
+// 13. Fractional time-to-expiry per market (15:30 IST vs 16:00 ET)
+run('Fractional TTE per market (6h left = 0.25d on NSE; USA closes 16:00 ET)', () => {
+  // 09:30 IST on expiry day -> exactly 6 hours (0.25 days) before 15:30 IST close
+  const refIst = Date.parse('29 DEC 2026 09:30:00 GMT+0530');
+  const dteIndia = parseExpiryDaysToExpiry('29 DEC 2026', refIst, 'INDIA');
+  assert.ok(Math.abs(dteIndia - 0.25) < 1e-5, `Expected 0.25d at 09:30 IST, got ${dteIndia}`);
+
+  // 10:00 EST (GMT-0500) on expiry day -> exactly 6 hours (0.25 days) before 16:00 EST close
+  const refEst = Date.parse('18 DEC 2026 10:00:00 GMT-0500');
+  const dteUsa = parseExpiryDaysToExpiry('18 DEC 2026', refEst, 'USA');
+  assert.ok(Math.abs(dteUsa - 0.25) < 1e-5, `Expected 0.25d at 10:00 EST, got ${dteUsa}`);
+});
+
+// 14. American CRR pricer captures early-exercise premium on ITM US stock puts
+run('American CRR pricer prices ITM US stock puts above European BSM', () => {
+  const params = { spot: 100, strike: 130, timeYears: 1.0, rate: 0.039, dividendYield: 0.0, volatility: 0.25 };
+  const euroPut = calculateBSPrice('PE', { ...params, exerciseStyle: 'EUROPEAN' });
+  const amerPut = calculateAmericanPrice('PE', params);
+  assert.ok(amerPut >= 30.0, `American ITM put must be >= intrinsic (30), got ${amerPut}`);
+  assert.ok(amerPut > euroPut * 1.03, `Expected American ITM put (${amerPut.toFixed(2)}) > European (${euroPut.toFixed(2)}) by >3%`);
+
+  // Non-dividend American call equals European call
+  const euroCall = calculateBSPrice('CE', { ...params, exerciseStyle: 'EUROPEAN' });
+  const amerCall = calculateAmericanPrice('CE', params);
+  assert.ok(Math.abs(amerCall - euroCall) < 1e-6, `Non-dividend American call should equal European call`);
 });
 
 console.log(`\nALL ${passed}/${total} F&O AUDIT REGRESSION TESTS PASSED!`);

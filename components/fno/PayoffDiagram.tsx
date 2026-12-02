@@ -1781,12 +1781,12 @@ export function PayoffDiagram({
           label="Next n Days"
           value={timeShiftDays}
           min={0}
-          max={Math.max(1, daysToExpiry)}
+          max={Math.max(1, Math.ceil(daysToExpiry))}
           step={1}
           onChange={onChangeTimeShift}
           color="#475569"
           infoTooltip="Simulate forward time decay towards contract expiration"
-          ticksCount={Math.min(15, Math.max(1, daysToExpiry) + 1)}
+          ticksCount={Math.min(15, Math.ceil(Math.max(1, daysToExpiry)) + 1)}
         />
       </div>
     </div>

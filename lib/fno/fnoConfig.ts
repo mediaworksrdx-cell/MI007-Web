@@ -28,11 +28,14 @@ export function getFnoConfig(): FnoConfig {
   };
 }
 
+import type { ExerciseStyle } from './blackScholes';
+
 export interface BsmPricingParams {
   riskFreeRate: number;
   dividendYield: number;
   defaultBaseIv: number;
   isIndex: boolean;
+  exerciseStyle: ExerciseStyle;
 }
 
 const INDEX_SYMBOLS = new Set([
@@ -49,20 +52,98 @@ const INDEX_SYMBOLS = new Set([
   'DFMGI',
 ]);
 
+// Approximate trailing annual continuous dividend yields for liquid F&O equities & ETFs
+const STOCK_DIVIDEND_YIELDS: Record<string, number> = {
+  // India NSE F&O Equities
+  RELIANCE: 0.004,
+  TCS: 0.015,
+  INFY: 0.024,
+  HDFCBANK: 0.012,
+  ICICIBANK: 0.008,
+  SBIN: 0.017,
+  ITC: 0.031,
+  LT: 0.008,
+  BHARTIARTL: 0.005,
+  WIPRO: 0.018,
+  HCLTECH: 0.032,
+  AXISBANK: 0.001,
+  KOTAKBANK: 0.001,
+  BAJFINANCE: 0.005,
+  MARUTI: 0.010,
+  TATAMOTORS: 0.007,
+  TATASTEEL: 0.023,
+  COALINDIA: 0.055,
+  ONGC: 0.045,
+  NTPC: 0.022,
+  POWERGRID: 0.034,
+  SUNPHARMA: 0.008,
+  HINDUNILVR: 0.018,
+  ASIANPAINT: 0.012,
+  // USA Equities & ETFs
+  SPY: 0.0125,
+  QQQ: 0.006,
+  DIA: 0.017,
+  IWM: 0.013,
+  AAPL: 0.0045,
+  MSFT: 0.0075,
+  NVDA: 0.0003,
+  GOOGL: 0.0045,
+  GOOG: 0.0045,
+  META: 0.0035,
+  JPM: 0.021,
+  BAC: 0.024,
+  XOM: 0.033,
+  CVX: 0.042,
+  JNJ: 0.031,
+  KO: 0.029,
+  PG: 0.024,
+  WMT: 0.010,
+  V: 0.0075,
+  MA: 0.0055,
+};
+
+function readEnvRate(envName: string, fallback: number): number {
+  if (typeof process !== 'undefined' && process.env && process.env[envName]) {
+    const parsed = Number(process.env[envName]);
+    if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 0.25) {
+      return parsed;
+    }
+  }
+  return fallback;
+}
+
 /**
- * Centralized BSM risk-free rate (r), continuous dividend yield (q), and baseline IV anchor.
- * Indices carry an explicit continuous dividend yield (q = 1.2% default) so BSM forward pricing
- * and option Greeks properly discount index carry.
+ * Centralized BSM / CRR risk-free rate (r), continuous dividend yield (q),
+ * baseline IV anchor, and exercise style (`EUROPEAN` vs `AMERICAN`).
+ * - India: RBI repo rate 5.50% (overridable via FNO_INDIA_RISK_FREE_RATE), European-style.
+ * - USA: 3M T-bill / Fed funds 3.90% (overridable via FNO_USA_RISK_FREE_RATE);
+ *   cash indices (SPX/NDX/DJI) are European-style, equities/ETFs are American-style.
+ * - UAE: 3.90% (AED USD-pegged), European-style.
  */
 export function getBsmPricingParams(symbol: string, market: 'INDIA' | 'USA' | 'UAE' | string = 'INDIA'): BsmPricingParams {
   const norm = (symbol || '').trim().toUpperCase();
+  const mkt = (market || 'INDIA').trim().toUpperCase();
   const isIndex = INDEX_SYMBOLS.has(norm);
-  const riskFreeRate = market === 'INDIA' ? 0.068 : 0.045;
-  const dividendYield = isIndex ? (market === 'INDIA' ? 0.012 : 0.014) : 0.0;
+
+  const indiaRate = readEnvRate('FNO_INDIA_RISK_FREE_RATE', 0.055);
+  const usaRate = readEnvRate('FNO_USA_RISK_FREE_RATE', 0.039);
+  const uaeRate = readEnvRate('FNO_UAE_RISK_FREE_RATE', 0.039);
+
+  const riskFreeRate =
+    mkt === 'INDIA' ? indiaRate : mkt === 'UAE' ? uaeRate : usaRate;
+
+  const dividendYield = isIndex
+    ? (mkt === 'INDIA' ? 0.012 : 0.014)
+    : (STOCK_DIVIDEND_YIELDS[norm] ?? 0.0);
+
+  const exerciseStyle: ExerciseStyle =
+    mkt === 'USA' && !isIndex ? 'AMERICAN' : 'EUROPEAN';
+
   return {
     riskFreeRate,
     dividendYield,
     defaultBaseIv: 0.145,
     isIndex,
+    exerciseStyle,
   };
 }
