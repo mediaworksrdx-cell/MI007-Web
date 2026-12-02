@@ -3,7 +3,10 @@
 
 import React, { useState, useEffect } from 'react';
 import { TrackedStrategy, StrategyLeg } from '@/lib/fno/fnoTypes';
-import { findFnoInstrument } from '@/lib/fno/fnoDataService';
+import { findFnoInstrument, parseExpiryDaysToExpiry } from '@/lib/fno/fnoDataService';
+import { calculateBSPrice } from '@/lib/fno/blackScholes';
+import { getBsmPricingParams } from '@/lib/fno/fnoConfig';
+import { useTradeEngine } from '@/lib/tradeEngineContext';
 import {
   getTrackedStrategies,
   deleteTrackedStrategy,
@@ -21,6 +24,7 @@ export function SavedStrategiesTab({
   onLoadStrategy,
   onOpenBuilderTab,
 }: SavedStrategiesTabProps) {
+  const { getSymbolPrice } = useTradeEngine();
   const [strategies, setStrategies] = useState<TrackedStrategy[]>([]);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameInput, setRenameInput] = useState<string>('');
@@ -108,10 +112,40 @@ export function SavedStrategiesTab({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
             {strategies.map((strat) => {
-              const isProfit = strat.currentPnl >= 0;
               const inst = findFnoInstrument(strat.underlyingSymbol);
               const curr = inst.market === 'USA' ? '$' : inst.market === 'UAE' ? 'AED ' : '₹';
               const loc = inst.market === 'INDIA' ? 'en-IN' : 'en-US';
+              const liveQuote = getSymbolPrice(strat.underlyingSymbol);
+              const liveSpot = liveQuote && liveQuote.price > 0 ? liveQuote.price : 0;
+
+              let displayPnl = strat.currentPnl;
+              if (liveSpot > 0 && strat.legs.length > 0) {
+                const bsm = getBsmPricingParams(inst.symbol, inst.market);
+                let mtm = 0;
+                for (const leg of strat.legs) {
+                  const qty = leg.lots * leg.lotSize;
+                  const sign = leg.action === 'BUY' ? 1 : -1;
+                  if (leg.instrument === 'FUT') {
+                    mtm += (liveSpot - leg.entryPrice) * qty * sign;
+                  } else {
+                    const dte = parseExpiryDaysToExpiry(leg.expiry || strat.expiry, undefined, inst.market);
+                    const timeYears = Math.max(1e-6, dte / 365.0);
+                    const vol = Math.max(0.08, (leg.iv || bsm.defaultBaseIv * 100) / 100.0);
+                    const mark = calculateBSPrice(leg.instrument, {
+                      spot: liveSpot,
+                      strike: leg.strike,
+                      timeYears,
+                      rate: bsm.riskFreeRate,
+                      dividendYield: bsm.dividendYield,
+                      volatility: vol,
+                      exerciseStyle: bsm.exerciseStyle,
+                    });
+                    mtm += (mark - leg.entryPrice) * qty * sign;
+                  }
+                }
+                displayPnl = Math.round(mtm);
+              }
+              const isProfit = displayPnl >= 0;
               return (
                 <div
                   key={strat.id}
@@ -196,10 +230,10 @@ export function SavedStrategiesTab({
                           isProfit ? 'text-emerald-400' : 'text-rose-400'
                         }`}
                       >
-                        {isProfit ? '+' : ''}{curr}{strat.currentPnl.toLocaleString(loc)}
+                        {isProfit ? '+' : ''}{curr}{displayPnl.toLocaleString(loc)}
                       </div>
                       <div className="text-[9.5px] mono text-[var(--theme-card-subtitle)]">
-                        POP: {strat.probabilityOfProfit}%
+                        {liveSpot > 0 ? `Live ${curr}${liveSpot.toLocaleString(loc)} · ` : ''}POP: {strat.probabilityOfProfit}%
                       </div>
                     </div>
                   </div>

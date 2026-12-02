@@ -551,7 +551,7 @@ export function StrategyBuilderTab({
               </strong>
             </span>
             <span className="text-[10px] text-slate-400 block -mt-0.5">
-              {daysToExpiry} Calendar Days
+              {daysToExpiry < 1 ? `${(daysToExpiry * 24).toFixed(1)} Hours` : `${daysToExpiry.toFixed(1)} Calendar Days`}
             </span>
           </div>
         </div>
@@ -603,7 +603,7 @@ export function StrategyBuilderTab({
         <div className="inline-flex items-center gap-1.5 bg-[var(--theme-card-surface)] border border-[var(--theme-card-border)] text-slate-400 px-2.5 py-1 rounded-lg">
           <span className="font-semibold">DTE:</span>
           <span className="font-mono font-bold text-[var(--theme-card-text)] tabular-nums">
-            {daysToExpiry}d
+            {daysToExpiry < 1 ? `${(daysToExpiry * 24).toFixed(1)}h` : `${daysToExpiry.toFixed(1)}d`}
           </span>
         </div>
 
