@@ -354,20 +354,6 @@ function aggregateTo4H(
   return result;
 }
 
-/** Detects artificial synthetic linear staircase ramps */
-function isArtificialLinearStaircase(candles: Candle[]): boolean {
-  if (!candles || candles.length < 6) return false;
-  let matchingDeltas = 0;
-  for (let i = 2; i < Math.min(25, candles.length); i++) {
-    const d1 = candles[i].close - candles[i - 1].close;
-    const d2 = candles[i - 1].close - candles[i - 2].close;
-    if (Math.abs(d1 - d2) < 0.25 && Math.abs(d1) > 0.05) {
-      matchingDeltas++;
-    }
-  }
-  return matchingDeltas >= 4;
-}
-
 function getSynthesizedVolume(
   symbol: string,
   timeframe: string,

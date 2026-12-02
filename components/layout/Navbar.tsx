@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { motion } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -331,11 +332,18 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
               <Link
                 key={href}
                 href={href}
-                className={`px-3 py-1 rounded-lg text-[13px] sm:text-[13.5px] font-bold transition-all duration-150 ${
+                className={`relative px-3 py-1 rounded-lg text-[13px] sm:text-[13.5px] font-bold transition-all duration-150 ${
                   isActive ? 'nav-link-active' : 'nav-link-inactive'
                 }`}
               >
                 {label}
+                {isActive && (
+                  <motion.span
+                    layoutId="mi007-nav-active-indicator"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute left-2.5 right-2.5 -bottom-[2px] h-[2px] rounded-full bg-current opacity-85 pointer-events-none"
+                  />
+                )}
               </Link>
             );
           })}

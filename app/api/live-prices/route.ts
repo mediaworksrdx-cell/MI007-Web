@@ -1,10 +1,7 @@
 import { NextResponse } from 'next/server';
 import { INITIAL_SEED_ITEMS } from '@/lib/seedData';
-import { fetchTwelveDataQuote } from '@/lib/twelveDataService';
 
 export const dynamic = 'force-dynamic';
-
-const GCP_TRADE_ENGINE_URL = process.env.TRADE_ENGINE_URL || 'https://synthetixanalytics.com';
 
 export interface LivePriceResponse {
   instrumentToken: number;
@@ -44,12 +41,6 @@ const INDIAN_YAHOO_MAP: Record<string, string> = {
   'ITC': 'ITC.NS',
   'LT': 'LT.NS',
 };
-
-const INDIAN_SYMBOLS = new Set([
-  'NIFTY', 'NIFTY 50', 'NIFTY50', 'BANKNIFTY', 'BANK NIFTY', 'SENSEX', 'BSE SENSEX',
-  'FINNIFTY', 'NIFTY FINANCIAL', 'MIDCPNIFTY', 'BANKEX', 'RELIANCE', 'TCS', 'HDFCBANK',
-  'INFY', 'ICICIBANK', 'TATAMOTORS', 'SBIN', 'BHARTIARTL', 'ITC', 'LT'
-]);
 
 // ─── 2. YAHOO FINANCE FOREX & COMMODITIES MAPPING (24/5) ────────────────────
 const COMMODITY_FOREX_YAHOO_MAP: Record<string, string> = {

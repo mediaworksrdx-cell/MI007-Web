@@ -1310,3 +1310,205 @@ h1, h2, h3, h4 {
   border: 1px solid var(--theme-card-border, rgba(255, 255, 255, 0.2));
 }
 
+/* ══════════════════════════════════════════════════════════════════════════════
+   MI-007 LIVING VISUAL LAYER (Depth, Specular Glass, Tabular Numerals & Motion)
+   Non-destructive overlay preserving all 4 themes & 100% of content/features.
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+/* 1. Theme-Aware Ambient Radial Mesh & Subtle Quantitative Grid Backdrop */
+html[data-theme="ocean"] body,
+html:not([data-theme]) body {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 18% -10%, rgba(0, 229, 255, 0.11), transparent 60%),
+    radial-gradient(ellipse 65% 45% at 85% 15%, rgba(0, 245, 155, 0.08), transparent 55%),
+    radial-gradient(rgba(125, 211, 252, 0.07) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px;
+  background-attachment: fixed;
+}
+
+html[data-theme="violet"] body {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 15% -10%, rgba(168, 85, 247, 0.16), transparent 60%),
+    radial-gradient(ellipse 65% 45% at 85% 18%, rgba(34, 229, 85, 0.09), transparent 55%),
+    radial-gradient(rgba(192, 132, 252, 0.08) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px;
+  background-attachment: fixed;
+}
+
+html[data-theme="cream"] body {
+  background-image:
+    radial-gradient(ellipse 75% 45% at 15% -8%, rgba(16, 124, 65, 0.07), transparent 58%),
+    radial-gradient(ellipse 60% 45% at 88% 12%, rgba(217, 119, 6, 0.06), transparent 55%),
+    radial-gradient(rgba(15, 23, 42, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px;
+  background-attachment: fixed;
+}
+
+html[data-theme="sky"] body {
+  background-image:
+    radial-gradient(ellipse 75% 45% at 15% -8%, rgba(2, 132, 199, 0.10), transparent 58%),
+    radial-gradient(ellipse 60% 45% at 88% 12%, rgba(0, 180, 216, 0.09), transparent 55%),
+    radial-gradient(rgba(2, 132, 199, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px;
+  background-attachment: fixed;
+}
+
+/* 2. Tabular Numerals for Zero-Jitter Live Prices, F&O & Screener Data */
+.mono,
+.font-mono,
+table td,
+table th {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3. Specular Top-Edge Highlight & Interactive Hover Elevation on Cards */
+.engine-card,
+.forces-card,
+.hero-stats-panel,
+.terminal-frame,
+.final-cta-card,
+.terminal-page-panel,
+.inst-card {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 220ms ease;
+}
+
+html[data-theme="ocean"] .engine-card,
+html[data-theme="ocean"] .forces-card,
+html[data-theme="ocean"] .inst-card,
+html[data-theme="violet"] .engine-card,
+html[data-theme="violet"] .forces-card,
+html[data-theme="violet"] .inst-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 32px -8px rgba(0, 0, 0, 0.42),
+    0 0 0 1px var(--theme-card-border) !important;
+}
+
+.engine-card:hover,
+.forces-card:hover,
+.inst-subcard:hover {
+  transform: translateY(-2px);
+}
+
+/* 4. Pointer-Tracking Spotlight Sheen (.mi-spotlight-card) */
+.mi-spotlight-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.mi-spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 280ms ease;
+  background: radial-gradient(
+    260px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    var(--spot-color, rgba(0, 229, 255, 0.16)),
+    transparent 70%
+  );
+  z-index: 0;
+}
+
+.mi-spotlight-card:hover::before {
+  opacity: 1;
+}
+
+.mi-spotlight-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* 5. Primary CTA Subtle Light-Sweep Sheen */
+.launch-terminal-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.launch-terminal-btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.24) 50%,
+    transparent 100%
+  );
+  transform: skewX(-18deg);
+  transition: left 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.launch-terminal-btn:hover::after {
+  left: 145%;
+}
+
+/* 6. Live Tick-Flash & Shimmer Skeleton Keyframes */
+@keyframes miTickFlashUp {
+  0% {
+    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.65), 0 0 18px rgba(16, 185, 129, 0.28);
+  }
+  100% {
+    box-shadow: 0 0 0 1px transparent, 0 0 0 transparent;
+  }
+}
+
+@keyframes miTickFlashDown {
+  0% {
+    box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.65), 0 0 18px rgba(244, 63, 94, 0.28);
+  }
+  100% {
+    box-shadow: 0 0 0 1px transparent, 0 0 0 transparent;
+  }
+}
+
+.mi-tick-up {
+  animation: miTickFlashUp 800ms ease-out;
+}
+
+.mi-tick-down {
+  animation: miTickFlashDown 800ms ease-out;
+}
+
+@keyframes miShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.mi-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.08) 25%,
+    rgba(148, 163, 184, 0.2) 50%,
+    rgba(148, 163, 184, 0.08) 75%
+  );
+  background-size: 200% 100%;
+  animation: miShimmer 1.6s ease-in-out infinite;
+}
+
+/* Respect user reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .engine-card,
+  .forces-card,
+  .inst-subcard,
+  .launch-terminal-btn::after,
+  .mi-tick-up,
+  .mi-tick-down,
+  .mi-shimmer {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+

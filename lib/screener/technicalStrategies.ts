@@ -696,14 +696,15 @@ export function evaluateAllStrategiesForStock(
     }
   }
   const emaSpread = currEma21 > 0 ? ((currEma9 - currEma21) / currEma21) * 100 : 0;
-  const isEmaBull = crossEmaBull && currEma9 > currEma21 && currEma21 > 0;
+  const isEmaBullAligned = currEma9 > currEma21 && currEma21 > 0;
+  const isEmaBull = crossEmaBull && isEmaBullAligned;
   results.push({
     symbol,
     companyName,
     market,
     strategyId: 'ema_9_21_cross',
     strategyName: 'EMA 9 / 21 Momentum Cross',
-    direction: isEmaBull ? 'bullish' : 'bearish',
+    direction: isEmaBullAligned ? 'bullish' : 'bearish',
     signalTriggered: isEmaBull,
     signalDate: dateStr,
     currentPrice,
@@ -714,7 +715,7 @@ export function evaluateAllStrategiesForStock(
       'Spread %': `${emaSpread.toFixed(2)}%`,
     },
     status: 'Confirmed',
-    explanation: isEmaBull
+    explanation: isEmaBullAligned
       ? `Fast 9 EMA (${currency}${currEma9.toFixed(1)}) maintains a +${emaSpread.toFixed(2)}% slope above 21 EMA (${currency}${currEma21.toFixed(1)}), confirming active buyer aggression.`
       : 'Fast 9 EMA is below 21 EMA baseline.',
     historicalWinRate: 59.8,

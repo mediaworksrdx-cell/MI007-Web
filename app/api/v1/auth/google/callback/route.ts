@@ -29,10 +29,17 @@ export async function GET(req: NextRequest) {
 
   const url = new URL(req.url);
   const code = url.searchParams.get('code');
-  const state = url.searchParams.get('state');
-  const expectedState = req.cookies.get('mi007_oauth_state')?.value;
+  const state = url.searchParams.get('state') || '';
+  const expectedState = req.cookies.get('mi007_oauth_state')?.value || '';
 
-  if (!code || !state || !expectedState || state !== expectedState) {
+  const stateBuf = Buffer.from(state, 'utf8');
+  const expectedBuf = Buffer.from(expectedState, 'utf8');
+  const stateValid =
+    stateBuf.length > 0 &&
+    stateBuf.length === expectedBuf.length &&
+    crypto.timingSafeEqual(stateBuf, expectedBuf);
+
+  if (!code || !stateValid) {
     const errRes = NextResponse.redirect(`${origin}/terminal?authError=invalid_oauth_state`);
     errRes.cookies.delete('mi007_oauth_state');
     return errRes;

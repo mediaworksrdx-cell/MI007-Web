@@ -1,34 +1,19 @@
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { enforceApiSubscription } from '@/lib/auth/serverSubscriptionStore';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 const GCP_TRADE_ENGINE_URL = (process.env.TRADE_ENGINE_URL || 'https://synthetixanalytics.com').replace(/\/$/, '');
 
 export const dynamic = 'force-dynamic';
 
-// Simple per-IP sliding window rate limiter for proxy GET requests (120 req/min)
+// Per-IP sliding window rate limiter for proxy GET requests (120 req/min)
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_REQ = 120;
-const ipBuckets = new Map<string, { count: number; resetAt: number }>();
 
 function isRateLimited(req: NextRequest): boolean {
-  const ip =
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    req.headers.get('x-real-ip')?.trim() ||
-    'unknown';
-  const now = Date.now();
-  const bucket = ipBuckets.get(ip);
-  if (!bucket || now >= bucket.resetAt) {
-    ipBuckets.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS });
-    if (ipBuckets.size > 5000) {
-      for (const [k, v] of ipBuckets) {
-        if (now >= v.resetAt) ipBuckets.delete(k);
-      }
-    }
-    return false;
-  }
-  bucket.count += 1;
-  return bucket.count > RATE_MAX_REQ;
+  const ip = getClientIp(req);
+  return !checkRateLimit('trade-engine-proxy', ip, RATE_MAX_REQ, RATE_WINDOW_MS).allowed;
 }
 
 const PAID_GET_PREFIXES = ['fno/', 'historical/kite/'];

@@ -65,9 +65,15 @@ export default function CapabilitiesSection() {
               transition={{ delay: idx * 0.05, duration: 0.5 }}
               onMouseEnter={() => setHoveredIdx(idx)}
               onMouseLeave={() => setHoveredIdx(null)}
-              className="p-5 rounded-2xl border engine-card flex flex-col justify-between hover:shadow-md transition-all duration-300 relative group overflow-hidden shadow-xs"
+              onMouseMove={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                e.currentTarget.style.setProperty('--spot-x', `${e.clientX - rect.left}px`);
+                e.currentTarget.style.setProperty('--spot-y', `${e.clientY - rect.top}px`);
+              }}
+              className="p-5 rounded-2xl border engine-card mi-spotlight-card flex flex-col justify-between hover:shadow-md transition-all duration-300 relative group overflow-hidden shadow-xs"
               style={{
                 boxShadow: hoveredIdx === idx ? `0 0 25px ${eng.color}25` : undefined,
+                ['--spot-color' as string]: `${eng.color}24`,
               }}
             >
               <div>

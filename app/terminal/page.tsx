@@ -21,8 +21,30 @@ const DynamicChartContainer = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="w-full h-full min-h-[500px] flex items-center justify-center mono text-sm text-[var(--theme-card-text-muted)]">
-        Loading Interactive Chart Module...
+      <div className="w-full h-full min-h-[500px] p-5 flex flex-col justify-between gap-4 rounded-xl border inst-card">
+        <div className="flex items-center justify-between gap-3">
+          <div className="h-5 w-44 rounded-md mi-shimmer" />
+          <div className="flex items-center gap-2">
+            <div className="h-5 w-16 rounded-md mi-shimmer" />
+            <div className="h-5 w-16 rounded-md mi-shimmer" />
+            <div className="h-5 w-20 rounded-md mi-shimmer" />
+          </div>
+        </div>
+        <div className="flex-1 flex flex-col items-center justify-center gap-3">
+          <div className="flex items-end gap-2 h-24 opacity-60">
+            {[42, 68, 55, 84, 62, 92, 74, 88, 60, 78].map((h, i) => (
+              <div
+                key={i}
+                className="w-2.5 rounded-sm mi-shimmer"
+                style={{ height: `${h}%` }}
+              />
+            ))}
+          </div>
+          <span className="mono text-sm text-[var(--theme-card-text-muted)]">
+            Loading Interactive Chart Module...
+          </span>
+        </div>
+        <div className="h-4 w-full rounded-md mi-shimmer opacity-60" />
       </div>
     ),
   }
@@ -380,7 +402,9 @@ const IndexTile = React.memo(function IndexTile({
     <div className="relative group">
       <Link
         href={`/chart/${symbol}?market=${market}`}
-        className="rounded-xl border inst-subcard p-3.5 flex flex-col gap-1.5 hover:border-emerald-500 hover:shadow-md transition-all shadow-sm group block min-h-[96px]"
+        className={`rounded-xl border inst-subcard p-3.5 flex flex-col gap-1.5 hover:border-emerald-500 hover:shadow-md transition-all shadow-sm group block min-h-[96px] ${
+          flash === 'up' ? 'mi-tick-up' : flash === 'down' ? 'mi-tick-down' : ''
+        }`}
       >
         <div className="flex items-start justify-between">
           <div className="min-w-0 pr-4">

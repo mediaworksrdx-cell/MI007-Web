@@ -10,10 +10,20 @@ import {
   getFnoEngineStatus,
 } from '@/lib/fno/fnoTwelveDataEngine';
 import { enforceApiSubscription } from '@/lib/auth/serverSubscriptionStore';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
+  const ip = getClientIp(request);
+  const rate = checkRateLimit('fno-api', ip, 60, 60_000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: `Too many requests. Retry in ${rate.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const action = searchParams.get('action') || 'status';
   if (action !== 'status') {
@@ -70,10 +80,10 @@ export async function GET(request: NextRequest) {
           { status: 400 }
         );
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[API /api/fno] Error:', error);
     return NextResponse.json(
-      { error: 'Fno Engine internal error', details: error?.message || String(error) },
+      { error: 'Fno Engine internal error' },
       { status: 500 }
     );
   }

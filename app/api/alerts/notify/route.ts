@@ -262,8 +262,6 @@ async function sendGmail(
   isAdmin: boolean,
   verifiedUserEmail?: string
 ): Promise<{ ok: boolean; message: string }> {
-  const clientUser = (payload.config?.gmailUser || '').trim();
-  const clientPass = (payload.config?.gmailAppPassword || '').replace(/\s+/g, '');
   const serverUser = (process.env.GMAIL_USER || '').trim();
   const serverPass = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
   const resendKey = (process.env.RESEND_API_KEY || '').trim();
