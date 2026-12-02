@@ -88,6 +88,13 @@ function normalizeSymbol(symbol: string): { tdSymbol: string; yahooSymbol: strin
   if (upper === 'MIDCPNIFTY') {
     return { tdSymbol: 'MIDCPNIFTY', yahooSymbol: '^NSEMDCP50' };
   }
+  const inst = findFnoInstrument(upper);
+  if (inst.market === 'USA') {
+    return { tdSymbol: upper, yahooSymbol: upper };
+  }
+  if (inst.market === 'UAE') {
+    return { tdSymbol: upper, yahooSymbol: upper.includes('.') ? upper : `${upper}.AE` };
+  }
   const yahooSym = upper.includes('.NS') || upper.includes('.BO') || upper.includes('^')
     ? upper
     : `${upper}.NS`;
@@ -236,9 +243,8 @@ export async function fetchFnoSpotQuote(symbol: string): Promise<FnoSpotQuote> {
 }
 
 /**
- * Returns Option Chain data for an instrument.
- * Synthesizes institutional quantitative models dynamically anchored to the real Twelve Data spot price.
- * When Twelve Data Venture options feeds are provisioned, this adapter directly ingests the exchange payload.
+ * Returns Option Chain data for an instrument using pure Black-Scholes / CRR pricing
+ * anchored to the live spot quote and per-instrument volatility & 1/sqrt(T) skew calibration.
  */
 export async function fetchFnoOptionChain(
   symbol: string,
@@ -250,14 +256,14 @@ export async function fetchFnoOptionChain(
   const cached = getFnoCached<OptionChainData>(cacheKey, config.chainCacheTtlMs);
   if (cached && !overrideSpot) return cached;
 
-  // Resolve authentic spot price via dedicated F&O spot quote
+  // Resolve spot price via dedicated F&O spot quote
   let spot = overrideSpot;
   if (!spot || spot <= 0) {
     const spotQuote = await fetchFnoSpotQuote(symbol);
     spot = spotQuote.price;
   }
 
-  // Generate quantitative institutional derivatives model anchored to real live spot
+  // Generate quantitative institutional derivatives model using pure BSM / CRR
   const chain = generateOptionChain(symbol, selectedExpiry, spot);
   if (!overrideSpot) {
     setFnoCached(cacheKey, chain);

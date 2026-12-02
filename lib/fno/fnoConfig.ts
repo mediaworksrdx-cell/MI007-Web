@@ -102,6 +102,72 @@ const STOCK_DIVIDEND_YIELDS: Record<string, number> = {
   MA: 0.0055,
 };
 
+// Realistic baseline ATM implied volatility per instrument (used when live VIX/HV20 anchor is unavailable)
+const INSTRUMENT_DEFAULT_IV: Record<string, number> = {
+  // India Indices
+  'NIFTY 50': 0.145,
+  NIFTY: 0.145,
+  BANKNIFTY: 0.165,
+  FINNIFTY: 0.16,
+  MIDCPNIFTY: 0.175,
+  SENSEX: 0.145,
+  BANKEX: 0.165,
+  // India Equities
+  RELIANCE: 0.22,
+  TCS: 0.21,
+  INFY: 0.24,
+  HDFCBANK: 0.20,
+  ICICIBANK: 0.21,
+  SBIN: 0.26,
+  ITC: 0.19,
+  LT: 0.24,
+  BHARTIARTL: 0.23,
+  WIPRO: 0.25,
+  HCLTECH: 0.24,
+  AXISBANK: 0.24,
+  KOTAKBANK: 0.22,
+  BAJFINANCE: 0.28,
+  MARUTI: 0.23,
+  TATAMOTORS: 0.31,
+  TATASTEEL: 0.30,
+  COALINDIA: 0.27,
+  ONGC: 0.28,
+  NTPC: 0.25,
+  POWERGRID: 0.23,
+  SUNPHARMA: 0.22,
+  HINDUNILVR: 0.19,
+  ASIANPAINT: 0.22,
+  // USA Indices & ETFs
+  SPX: 0.15,
+  NDX: 0.20,
+  DJI: 0.14,
+  SPY: 0.15,
+  QQQ: 0.20,
+  DIA: 0.14,
+  IWM: 0.22,
+  // USA Equities
+  AAPL: 0.24,
+  MSFT: 0.23,
+  NVDA: 0.46,
+  TSLA: 0.54,
+  AMZN: 0.29,
+  META: 0.33,
+  GOOGL: 0.26,
+  GOOG: 0.26,
+  AMD: 0.44,
+  NFLX: 0.34,
+  JPM: 0.22,
+  BAC: 0.25,
+  XOM: 0.22,
+  CVX: 0.22,
+  JNJ: 0.16,
+  KO: 0.16,
+  PG: 0.16,
+  WMT: 0.20,
+  V: 0.19,
+  MA: 0.20,
+};
+
 function readEnvRate(envName: string, fallback: number): number {
   if (typeof process !== 'undefined' && process.env && process.env[envName]) {
     const parsed = Number(process.env[envName]);
@@ -139,10 +205,12 @@ export function getBsmPricingParams(symbol: string, market: 'INDIA' | 'USA' | 'U
   const exerciseStyle: ExerciseStyle =
     mkt === 'USA' && !isIndex ? 'AMERICAN' : 'EUROPEAN';
 
+  const defaultBaseIv = INSTRUMENT_DEFAULT_IV[norm] ?? (isIndex ? 0.145 : 0.26);
+
   return {
     riskFreeRate,
     dividendYield,
-    defaultBaseIv: 0.145,
+    defaultBaseIv,
     isIndex,
     exerciseStyle,
   };

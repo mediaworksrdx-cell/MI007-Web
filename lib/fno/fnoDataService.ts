@@ -1449,12 +1449,15 @@ export function generateOptionChain(
       callSpread = 0;
       putSpread = 0;
     } else {
-      // Modelled volatility smile / skew anchored to live VIX (when available) or config baseline
+      // Modelled volatility smile / skew anchored to per-instrument baseline (or live VIX when passed),
+      // scaled by 1 / sqrt(T * 12) so short-dated weekly OTM wings capture real NSE/CBOE smirk steepness.
+      // Lower strikes (moneyness < 0 -> skew > 0) carry higher IV (equity crash-protection skew).
       const baseIV = anchoredBaseIv;
-      const skew = -moneyness * 0.12; // lower strikes have higher IV
-      const smile = moneyness * moneyness * 0.45;
+      const termScale = Math.min(2.2, Math.max(0.75, 1 / Math.sqrt(Math.max(0.02, timeYears * 12))));
+      const skew = -moneyness * 0.12 * termScale; // positive for lower strikes (OTM puts)
+      const smile = moneyness * moneyness * 0.45 * termScale;
       callIV = Math.max(0.08, baseIV + skew * 0.5 + smile);
-      putIV = Math.max(0.08, baseIV - skew * 1.2 + smile);
+      putIV = Math.max(0.08, baseIV + skew * 1.2 + smile);
 
       // Theoretical prices under Generalized BSM (European) or CRR (American US equities/ETFs)
       const callLtpRaw = calculateBSPrice('CE', {

@@ -22,7 +22,7 @@ const {
 } = require('../lib/fno/blackScholes');
 
 let passed = 0;
-const total = 16;
+const total = 17;
 
 function run(label, fn) {
   fn();
@@ -265,6 +265,25 @@ run('US ETFs (SPY, QQQ, DIA, IWM) resolve as USA market with American style & US
   const qqq = findFnoInstrument('QQQ');
   assert.strictEqual(qqq.market, 'USA');
   assert.strictEqual(getBsmPricingParams(qqq.symbol, qqq.market).dividendYield, 0.006);
+});
+
+// 17. Per-stock baseline IV & 1/sqrt(T) time-scaled OTM skew
+run('Per-stock baseline IV (NVDA=46%, TSLA=54%, RELIANCE=22%) & 1/sqrt(T) OTM skew steepening', () => {
+  assert.strictEqual(getBsmPricingParams('NVDA', 'USA').defaultBaseIv, 0.46);
+  assert.strictEqual(getBsmPricingParams('TSLA', 'USA').defaultBaseIv, 0.54);
+  assert.strictEqual(getBsmPricingParams('RELIANCE', 'INDIA').defaultBaseIv, 0.22);
+
+  const nifty = findFnoInstrument('NIFTY 50');
+  const nearChain = generateOptionChain('NIFTY 50', nifty.expiries[0], 25000);
+  const farChain = generateOptionChain('NIFTY 50', nifty.expiries[nifty.expiries.length - 1], 25000);
+  // Compare deep OTM put (~5% below ATM) IV: near-term expiry must have steeper wing than far-term
+  const nearOtmPut = nearChain.strikes.find((s) => s.strike <= 24500);
+  const farOtmPut = farChain.strikes.find((s) => s.strike === nearOtmPut.strike);
+  assert.ok(nearOtmPut && farOtmPut, 'Expected matching OTM strike in near & far chains');
+  assert.ok(
+    nearOtmPut.put.impliedVolatility > farOtmPut.put.impliedVolatility,
+    `Expected near-term OTM put IV (${nearOtmPut.put.impliedVolatility}) > far-term (${farOtmPut.put.impliedVolatility})`
+  );
 });
 
 console.log(`\nALL ${passed}/${total} F&O AUDIT REGRESSION TESTS PASSED!`);
