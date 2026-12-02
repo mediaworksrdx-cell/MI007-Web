@@ -104,32 +104,43 @@ export interface BSParams {
   exerciseStyle?: ExerciseStyle; // 'EUROPEAN' (default) or 'AMERICAN' (US equities/ETFs)
 }
 
+interface AmericanTreeResult {
+  price: number;
+  delta: number;
+  gamma: number;
+  theta: number;
+}
+
 /**
- * Prices an American option via Cox-Ross-Rubinstein (CRR) binomial tree with
- * early exercise check at every node.
+ * Evaluates an American option via Cox-Ross-Rubinstein (CRR) binomial tree and
+ * extracts smooth price, delta, gamma, and theta directly from tree nodes at
+ * steps 0, 1, and 2 (eliminating finite-difference bump vs. node-spacing noise).
  */
-export function calculateAmericanPrice(
+function evaluateAmericanTree(
   type: OptionType,
   params: BSParams,
   steps = 100
-): number {
+): AmericanTreeResult {
   const { spot: S, strike: K, timeYears: T, volatility: sigma } = params;
   const r = params.rate ?? 0.055;
   const q = params.dividendYield ?? 0.0;
 
-  if (S <= 0 || K <= 0) return 0;
+  if (S <= 0 || K <= 0) {
+    return { price: 0, delta: 0, gamma: 0, theta: 0 };
+  }
 
   const intrinsic = type === 'CE' ? Math.max(0, S - K) : Math.max(0, K - S);
   if (T <= 1e-9 || sigma <= 1e-9) {
     const dfS = Math.exp(-q * T);
     const dfK = Math.exp(-r * T);
     const europeanBound = type === 'CE' ? Math.max(0, S * dfS - K * dfK) : Math.max(0, K * dfK - S * dfS);
-    return Math.max(intrinsic, europeanBound);
-  }
-
-  // American call on a non-dividend-paying stock equals European call
-  if (type === 'CE' && q <= 1e-12) {
-    return calculateEuropeanBSPrice(type, params);
+    const isITM = type === 'CE' ? S > K : K > S;
+    return {
+      price: Math.max(intrinsic, europeanBound),
+      delta: type === 'CE' ? (isITM ? 1 : 0) : (isITM ? -1 : 0),
+      gamma: 0,
+      theta: 0,
+    };
   }
 
   const N = Math.max(25, Math.min(250, Math.floor(steps)));
@@ -140,19 +151,30 @@ export function calculateAmericanPrice(
   const growth = Math.exp((r - q) * dt);
   const p = (growth - d) / (u - d);
 
-  // Guard against degenerate parameters where p falls outside [0, 1]
+  // Guard against degenerate parameters where p falls outside (0, 1)
   if (!Number.isFinite(p) || p <= 0 || p >= 1) {
-    return Math.max(intrinsic, calculateEuropeanBSPrice(type, params));
+    const euroPrice = calculateEuropeanBSPrice(type, params);
+    const euroG = calculateBSGreeksUnrounded(type, { ...params, exerciseStyle: 'EUROPEAN' });
+    return {
+      price: Math.max(intrinsic, euroPrice),
+      delta: euroG.delta,
+      gamma: euroG.gamma,
+      theta: euroG.theta,
+    };
   }
 
   const values = new Float64Array(N + 1);
-  // Terminal payoffs at step N
   for (let i = 0; i <= N; i++) {
     const st = S * Math.pow(u, i) * Math.pow(d, N - i);
     values[i] = type === 'CE' ? Math.max(0, st - K) : Math.max(0, K - st);
   }
 
-  // Backward induction with early exercise check
+  let v2_0 = 0;
+  let v2_1 = 0;
+  let v2_2 = 0;
+  let v1_0 = 0;
+  let v1_1 = 0;
+
   for (let step = N - 1; step >= 0; step--) {
     for (let i = 0; i <= step; i++) {
       const hold = disc * (p * values[i + 1] + (1.0 - p) * values[i]);
@@ -160,9 +182,46 @@ export function calculateAmericanPrice(
       const ex = type === 'CE' ? Math.max(0, st - K) : Math.max(0, K - st);
       values[i] = hold > ex ? hold : ex;
     }
+    if (step === 2) {
+      v2_0 = values[0];
+      v2_1 = values[1];
+      v2_2 = values[2];
+    } else if (step === 1) {
+      v1_0 = values[0];
+      v1_1 = values[1];
+    }
   }
 
-  return values[0];
+  const v0 = values[0];
+  const su = S * u;
+  const sd = S * d;
+  const su2 = S * u * u;
+  const sd2 = S * d * d;
+
+  const delta = (v1_1 - v1_0) / (su - sd);
+  const deltaUp = (v2_2 - v2_1) / (su2 - S);
+  const deltaDn = (v2_1 - v2_0) / (S - sd2);
+  const gamma = Math.max(0, (deltaUp - deltaDn) / (0.5 * (su2 - sd2)));
+  const theta = (v2_1 - v0) / (2.0 * dt * 365.0);
+
+  return { price: v0, delta, gamma, theta };
+}
+
+/**
+ * Prices an American option via Cox-Ross-Rubinstein (CRR) binomial tree with
+ * early exercise check at every node.
+ */
+export function calculateAmericanPrice(
+  type: OptionType,
+  params: BSParams,
+  steps = 100
+): number {
+  const q = params.dividendYield ?? 0.0;
+  // American call on a non-dividend-paying stock equals European call
+  if (type === 'CE' && q <= 1e-12) {
+    return calculateEuropeanBSPrice(type, params);
+  }
+  return evaluateAmericanTree(type, params, steps).price;
 }
 
 function calculateEuropeanBSPrice(
@@ -302,20 +361,13 @@ export function calculateBSGreeksUnrounded(
   const color = colorAnnual / 365.0;
 
   // For American options (where early exercise is possible: puts, or calls with q > 0),
-  // compute 1st-order Greeks via central finite differences on the CRR pricer.
+  // extract smooth delta, gamma, and theta directly from the CRR tree nodes (steps 0..2),
+  // and compute vega & rho via central finite differences.
   if (params.exerciseStyle === 'AMERICAN' && (type === 'PE' || q > 1e-12)) {
-    const baseP = calculateAmericanPrice(type, params, 80);
-    const dS = Math.max(1e-4, S * 0.005);
-    const pUp = calculateAmericanPrice(type, { ...params, spot: S + dS }, 80);
-    const pDn = calculateAmericanPrice(type, { ...params, spot: Math.max(1e-4, S - dS) }, 80);
-    delta = (pUp - pDn) / (2 * dS);
-    gamma = (pUp - 2 * baseP + pDn) / (dS * dS);
-
-    const dT = Math.min(T * 0.5, 1 / 365);
-    if (dT > 1e-7) {
-      const pTdn = calculateAmericanPrice(type, { ...params, timeYears: Math.max(1e-9, T - dT) }, 80);
-      theta = (pTdn - baseP) / (dT * 365.0);
-    }
+    const tree = evaluateAmericanTree(type, params, 100);
+    delta = tree.delta;
+    gamma = tree.gamma;
+    theta = tree.theta;
 
     const dSig = 0.005;
     const pVup = calculateAmericanPrice(type, { ...params, volatility: sigma + dSig }, 80);

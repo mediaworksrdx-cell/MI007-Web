@@ -22,7 +22,7 @@ const {
 } = require('../lib/fno/blackScholes');
 
 let passed = 0;
-const total = 14;
+const total = 16;
 
 function run(label, fn) {
   fn();
@@ -240,6 +240,31 @@ run('American CRR pricer prices ITM US stock puts above European BSM', () => {
   const euroCall = calculateBSPrice('CE', { ...params, exerciseStyle: 'EUROPEAN' });
   const amerCall = calculateAmericanPrice('CE', params);
   assert.ok(Math.abs(amerCall - euroCall) < 1e-6, `Non-dividend American call should equal European call`);
+});
+
+// 15. American CRR tree-node gamma is smooth & accurate (no 0.150 oscillation on 1-year ATM put)
+run('American CRR tree-node gamma is accurate (1-year ATM put ~0.016-0.035, no node-spacing spike)', () => {
+  const params = { spot: 100, strike: 100, timeYears: 1.0, rate: 0.039, dividendYield: 0.0, volatility: 0.25 };
+  const euroG = calculateBSGreeksUnrounded('PE', { ...params, exerciseStyle: 'EUROPEAN' });
+  const amerG = calculateBSGreeksUnrounded('PE', { ...params, exerciseStyle: 'AMERICAN' });
+  // True 1-year ATM American put gamma (~0.016-0.018 at S=100, sigma=25%) must be close to European (~0.0157), never 0.150!
+  assert.ok(amerG.gamma > 0 && amerG.gamma < euroG.gamma * 1.35, `American gamma spiked: amer=${amerG.gamma} vs euro=${euroG.gamma}`);
+  assert.ok(amerG.gamma > euroG.gamma * 0.85, `American gamma too low: amer=${amerG.gamma} vs euro=${euroG.gamma}`);
+});
+
+// 16. US ETFs (SPY, QQQ, DIA, IWM) resolve as USA market with American style & US dividend yields
+run('US ETFs (SPY, QQQ, DIA, IWM) resolve as USA market with American style & US dividend yields', () => {
+  const spy = findFnoInstrument('SPY');
+  assert.strictEqual(spy.market, 'USA', `Expected SPY market=USA, got ${spy.market}`);
+  assert.strictEqual(spy.lotSize, 100);
+  const spyParams = getBsmPricingParams(spy.symbol, spy.market);
+  assert.strictEqual(spyParams.riskFreeRate, 0.039);
+  assert.strictEqual(spyParams.dividendYield, 0.0125);
+  assert.strictEqual(spyParams.exerciseStyle, 'AMERICAN');
+
+  const qqq = findFnoInstrument('QQQ');
+  assert.strictEqual(qqq.market, 'USA');
+  assert.strictEqual(getBsmPricingParams(qqq.symbol, qqq.market).dividendYield, 0.006);
 });
 
 console.log(`\nALL ${passed}/${total} F&O AUDIT REGRESSION TESTS PASSED!`);
