@@ -12,17 +12,47 @@ function getConfiguredTwelveDataKeys(): string[] {
 }
 
 let activeKeyIndex = 0;
+const exhaustedKeyUntilUtcMs = new Map<string, number>();
+
+function getNextUtcMidnightMs(nowMs: number): number {
+  const d = new Date(nowMs);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 0, 0, 0, 0);
+}
 
 function getActiveApiKey(): string {
   const keys = getConfiguredTwelveDataKeys();
   if (keys.length === 0) return '';
-  return keys[activeKeyIndex % keys.length];
+  const now = Date.now();
+  for (let offset = 0; offset < keys.length; offset++) {
+    const idx = (activeKeyIndex + offset) % keys.length;
+    const candidate = keys[idx];
+    const blockedUntil = exhaustedKeyUntilUtcMs.get(candidate) || 0;
+    if (blockedUntil <= now) {
+      if (blockedUntil > 0) exhaustedKeyUntilUtcMs.delete(candidate);
+      activeKeyIndex = idx;
+      return candidate;
+    }
+  }
+  return '';
 }
 
-function rotateApiKey() {
+function markKeyExhaustedAndRotate(exhaustedKey: string) {
+  exhaustedKeyUntilUtcMs.set(exhaustedKey, getNextUtcMidnightMs(Date.now()));
   const keys = getConfiguredTwelveDataKeys();
   if (keys.length <= 1) return;
   activeKeyIndex = (activeKeyIndex + 1) % keys.length;
+}
+
+function isDailyRateLimitError(httpStatus: number, payload: any): boolean {
+  if (httpStatus === 429) return true;
+  if (payload && typeof payload === 'object') {
+    if (Number(payload.code) === 429) return true;
+    const msg = typeof payload.message === 'string' ? payload.message.toLowerCase() : '';
+    if (payload.status === 'error' && (msg.includes('run out of api credits') || msg.includes('daily limit'))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // Map cash indices to liquid ETF tickers supported on Twelve Data free plan
@@ -183,27 +213,32 @@ export async function fetchTwelveDataQuote(rawSymbol: string): Promise<{
 
   const { ticker: queryTicker, multiplier } = resolveTwelveDataTicker(symClean);
 
-  try {
-    const apiKey = getActiveApiKey();
-    if (!apiKey) {
-      return getFallbackQuote(rawSymbol, symClean);
-    }
-    const url = `https://api.twelvedata.com/quote?symbol=${encodeURIComponent(queryTicker)}&apikey=${encodeURIComponent(apiKey)}`;
+  const maxAttempts = Math.max(1, getConfiguredTwelveDataKeys().length);
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      const apiKey = getActiveApiKey();
+      if (!apiKey) {
+        return getFallbackQuote(rawSymbol, symClean);
+      }
+      const url = `https://api.twelvedata.com/quote?symbol=${encodeURIComponent(queryTicker)}&apikey=${encodeURIComponent(apiKey)}`;
 
-    const res = await fetch(url, {
-      cache: 'no-store',
-      signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(3500) : undefined,
-    });
+      const res = await fetch(url, {
+        cache: 'no-store',
+        signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(3500) : undefined,
+      });
 
-    if (res.status === 429) {
-      console.warn(`[TwelveDataService] Rate limit hit on key index ${activeKeyIndex}, rotating...`);
-      rotateApiKey();
-      return getFallbackQuote(rawSymbol, symClean);
-    }
+      let data: any = null;
+      try {
+        data = await res.json();
+      } catch (_jsonErr) {}
 
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.close) {
+      if (isDailyRateLimitError(res.status, data)) {
+        console.warn(`[TwelveDataService] Daily limit/429 hit on key index ${activeKeyIndex}, blocking until 00:00 UTC and rotating...`);
+        markKeyExhaustedAndRotate(apiKey);
+        continue;
+      }
+
+      if (res.ok && data && data.close) {
         const rawClose = parseFloat(data.close);
         const rawChange = parseFloat(data.change || '0');
         const rawChangePct = parseFloat(data.percent_change || '0');
@@ -226,9 +261,11 @@ export async function fetchTwelveDataQuote(rawSymbol: string): Promise<{
           return result;
         }
       }
+      break;
+    } catch (err) {
+      console.warn(`[TwelveDataService] fetch error for ${rawSymbol}:`, err);
+      break;
     }
-  } catch (err) {
-    console.warn(`[TwelveDataService] fetch error for ${rawSymbol}:`, err);
   }
 
   return getFallbackQuote(rawSymbol, symClean);
@@ -273,26 +310,31 @@ export async function fetchTwelveDataCandles(
 
   const { ticker: queryTicker, multiplier } = resolveTwelveDataTicker(symClean);
 
-  try {
-    const apiKey = getActiveApiKey();
-    if (!apiKey) {
-      return [];
-    }
-    const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(queryTicker)}&interval=${interval}&outputsize=${outputSize}&apikey=${encodeURIComponent(apiKey)}&timezone=UTC`;
+  const maxAttempts = Math.max(1, getConfiguredTwelveDataKeys().length);
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      const apiKey = getActiveApiKey();
+      if (!apiKey) {
+        return [];
+      }
+      const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(queryTicker)}&interval=${interval}&outputsize=${outputSize}&apikey=${encodeURIComponent(apiKey)}&timezone=UTC`;
 
-    const res = await fetch(url, {
-      cache: 'no-store',
-      signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(4000) : undefined,
-    });
+      const res = await fetch(url, {
+        cache: 'no-store',
+        signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(4000) : undefined,
+      });
 
-    if (res.status === 429) {
-      rotateApiKey();
-      return [];
-    }
+      let data: any = null;
+      try {
+        data = await res.json();
+      } catch (_jsonErr) {}
 
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.status === 'ok' && Array.isArray(data.values)) {
+      if (isDailyRateLimitError(res.status, data)) {
+        markKeyExhaustedAndRotate(apiKey);
+        continue;
+      }
+
+      if (res.ok && data && data.status === 'ok' && Array.isArray(data.values)) {
         const decimals = queryTicker.includes('/') ? 4 : 2;
         const candles: Candle[] = data.values
           .map((v: any) => {
@@ -321,9 +363,11 @@ export async function fetchTwelveDataCandles(
           return candles;
         }
       }
+      break;
+    } catch (err) {
+      console.warn(`[TwelveDataService] candle fetch error for ${rawSymbol}:`, err);
+      break;
     }
-  } catch (err) {
-    console.warn(`[TwelveDataService] candle fetch error for ${rawSymbol}:`, err);
   }
 
   return [];

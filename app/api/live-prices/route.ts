@@ -15,7 +15,50 @@ export interface LivePriceResponse {
 // In-memory cache for fast sub-50ms responses
 let cachedPayload: LivePriceResponse[] | null = null;
 let lastCacheTimestamp = 0;
-const CACHE_TTL_MS = 2500; // 2.5-second cache
+const CACHE_TTL_MS = 2500; // 2.5-second cache (India Zerodha/Yahoo, Crypto, Forex, UAE)
+
+// Dedicated 5-minute Twelve Data cache + per-key 429 circuit-breaker until midnight UTC
+const TWELVE_DATA_US_CACHE_TTL_MS = 5 * 60 * 1000; // 7 credits × 12/hr = 84/hr (~540/US session < 800/day)
+let tdUsStockCache = new Map<string, LivePriceResponse>();
+let tdUsLastFetchTs = 0;
+let tdUsFetchInFlight: Promise<void> | null = null;
+const tdExhaustedUntilUtcMs = new Map<string, number>();
+
+function getNextUtcMidnightMs(nowMs: number): number {
+  const d = new Date(nowMs);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 0, 0, 0, 0);
+}
+
+function getAvailableTwelveDataKeys(nowMs: number): string[] {
+  const seen = new Set<string>();
+  const raw = [
+    (process.env.TWELVE_DATA_API_KEY || '').trim(),
+    (process.env.TWELVE_DATA_BACKUP_KEY || '').trim(),
+  ];
+  const active: string[] = [];
+  for (const key of raw) {
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    const blockedUntil = tdExhaustedUntilUtcMs.get(key) || 0;
+    if (blockedUntil <= nowMs) {
+      if (blockedUntil > 0) tdExhaustedUntilUtcMs.delete(key);
+      active.push(key);
+    }
+  }
+  return active;
+}
+
+function isTwelveDataDailyExhausted(httpStatus: number, data: any): boolean {
+  if (httpStatus === 429) return true;
+  if (data && typeof data === 'object') {
+    if (Number(data.code) === 429) return true;
+    const msg = typeof data.message === 'string' ? data.message.toLowerCase() : '';
+    if (data.status === 'error' && (msg.includes('run out of api credits') || msg.includes('daily limit'))) {
+      return true;
+    }
+  }
+  return false;
+}
 
 // ─── 1. ZERODHA (INDIA) MAPPING ─────────────────────────────────────────────
 const INDIAN_YAHOO_MAP: Record<string, string> = {
@@ -282,45 +325,94 @@ export async function GET() {
   })());
 
   // ══════════════════════════════════════════════════════════════════════════
-  // DOMAIN 4: US STOCKS & INDICES -> TWELVE DATA (With Spot Benchmark Scale)
+  // DOMAIN 4: US STOCKS & INDICES -> TWELVE DATA (5-min cache + 429 circuit-breaker)
   // ══════════════════════════════════════════════════════════════════════════
   fetchPromises.push((async () => {
-    // 1. Twelve Data Batch Query for 7 US Strategic Stocks (only when TWELVE_DATA_API_KEY is configured; otherwise falls back to Yahoo Finance)
+    // 1. Serve 7 US Strategic Stocks from dedicated 5-minute Twelve Data cache when fresh
     const missingStocks = new Set(US_STOCKS);
-    try {
-      const apiKey = (process.env.TWELVE_DATA_API_KEY || '').trim();
-      if (apiKey) {
-        const symbolsBatch = US_STOCKS.join(',');
-        const res = await fetch(`https://api.twelvedata.com/quote?symbol=${encodeURIComponent(symbolsBatch)}&apikey=${encodeURIComponent(apiKey)}`, {
-          cache: 'no-store',
-          signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(3000) : undefined,
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data && typeof data === 'object') {
-            US_STOCKS.forEach((sym, idx) => {
-              const item = data[sym];
-              if (item && item.close) {
-                const price = parseFloat(item.close);
-                const change = parseFloat(item.change || '0');
-                const changePct = parseFloat(item.percent_change || '0');
-                if (!isNaN(price) && price > 0) {
-                  pricesMap.set(sym, {
-                    instrumentToken: 600000 + idx,
-                    symbol: sym,
-                    ltp: +price.toFixed(2),
-                    change: !isNaN(change) ? +change.toFixed(2) : 0,
-                    changePercent: !isNaN(changePct) ? +changePct.toFixed(2) : 0,
-                    timestamp: item.timestamp ? item.timestamp * 1000 : now,
-                  });
-                  missingStocks.delete(sym);
-                }
-              }
-            });
-          }
+    const applyCachedTdStocks = () => {
+      for (const sym of US_STOCKS) {
+        const cachedItem = tdUsStockCache.get(sym);
+        if (cachedItem) {
+          pricesMap.set(sym, cachedItem);
+          missingStocks.delete(sym);
         }
       }
-    } catch (_err) {}
+    };
+
+    if (now - tdUsLastFetchTs < TWELVE_DATA_US_CACHE_TTL_MS && tdUsStockCache.size > 0) {
+      applyCachedTdStocks();
+    } else {
+      // Deduplicate concurrent refreshes when the 5-minute cache window rolls over
+      if (!tdUsFetchInFlight) {
+        tdUsFetchInFlight = (async () => {
+          const fetchNow = Date.now();
+          const candidateKeys = getAvailableTwelveDataKeys(fetchNow);
+          const symbolsBatch = US_STOCKS.join(',');
+          const freshMap = new Map<string, LivePriceResponse>();
+
+          for (const apiKey of candidateKeys) {
+            try {
+              const res = await fetch(
+                `https://api.twelvedata.com/quote?symbol=${encodeURIComponent(symbolsBatch)}&apikey=${encodeURIComponent(apiKey)}`,
+                {
+                  cache: 'no-store',
+                  signal:
+                    typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+                      ? AbortSignal.timeout(3000)
+                      : undefined,
+                }
+              );
+              let data: any = null;
+              try {
+                data = await res.json();
+              } catch (_jsonErr) {}
+
+              // Circuit-breaker: if this key hit 429 / daily credit cap, block it until 00:00 UTC & rotate to backup key
+              if (isTwelveDataDailyExhausted(res.status, data)) {
+                tdExhaustedUntilUtcMs.set(apiKey, getNextUtcMidnightMs(fetchNow));
+                continue;
+              }
+
+              if (res.ok && data && typeof data === 'object') {
+                US_STOCKS.forEach((sym, idx) => {
+                  const item = data[sym];
+                  if (item && item.close) {
+                    const price = parseFloat(item.close);
+                    const change = parseFloat(item.change || '0');
+                    const changePct = parseFloat(item.percent_change || '0');
+                    if (!isNaN(price) && price > 0) {
+                      freshMap.set(sym, {
+                        instrumentToken: 600000 + idx,
+                        symbol: sym,
+                        ltp: +price.toFixed(2),
+                        change: !isNaN(change) ? +change.toFixed(2) : 0,
+                        changePercent: !isNaN(changePct) ? +changePct.toFixed(2) : 0,
+                        timestamp: item.timestamp ? item.timestamp * 1000 : fetchNow,
+                      });
+                    }
+                  }
+                });
+                if (freshMap.size > 0) {
+                  tdUsStockCache = freshMap;
+                  break;
+                }
+              }
+            } catch (_err) {}
+          }
+
+          // Advance cache timestamp even when all keys are exhausted so Yahoo fallback serves cleanly without hammering Twelve Data
+          tdUsLastFetchTs = fetchNow;
+        })().finally(() => {
+          tdUsFetchInFlight = null;
+        });
+      }
+
+      await tdUsFetchInFlight;
+      if (tdUsStockCache.size > 0) {
+        applyCachedTdStocks();
+      }
+    }
 
     // Fallback to Yahoo Finance (1-day daily return) for any US stock missing or rate-limited
     if (missingStocks.size > 0) {
