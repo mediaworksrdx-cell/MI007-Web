@@ -110,11 +110,13 @@ export default function HeroSection() {
             playsInline
             preload="auto"
             poster="/images/cinematic/hero_clash_hd.jpg"
-            className="absolute inset-x-0 w-full object-cover select-none pointer-events-none transition-transform duration-500"
+            className="absolute object-cover select-none pointer-events-none transition-transform duration-500"
             style={{
+              left: '50%',
               top: '50%',
-              height: 'calc(136% - 20px)',
-              transform: 'translateY(-50%)',
+              width: 'calc(100% - 5px)',
+              height: 'calc(136% - 35px)',
+              transform: 'translate(-50%, -50%)',
               objectPosition: 'center center',
               filter: 'contrast(1.06) brightness(0.98) saturate(1.08)',
             }}
