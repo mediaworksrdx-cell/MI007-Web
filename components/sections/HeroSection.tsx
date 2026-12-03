@@ -109,7 +109,6 @@ export default function HeroSection() {
             muted={isMuted}
             playsInline
             preload="auto"
-            poster="/images/cinematic/hero_clash_hd.jpg"
             className="absolute object-cover select-none pointer-events-none transition-transform duration-500"
             style={{
               left: '50%',
@@ -121,8 +120,8 @@ export default function HeroSection() {
               filter: 'contrast(1.06) brightness(0.98) saturate(1.08)',
             }}
           >
-            <source src="/Video/Market%20AI.mp4?v=2" type="video/mp4" />
-            <source src="/Video/Market AI.mp4?v=2" type="video/mp4" />
+            <source src="/Video/Market%20AI.mp4?v=3" type="video/mp4" />
+            <source src="/Video/Market AI.mp4?v=3" type="video/mp4" />
           </video>
 
           {/* Interactive Dual-Spectrum Atmospheric Aura (Emerald Left, Crimson Right) */}
