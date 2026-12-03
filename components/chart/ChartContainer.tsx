@@ -205,7 +205,7 @@ function getSymbolEffectiveMarket(symbol: string, fallbackMarket: MarketType): M
     'AAPL', 'MSFT', 'TSLA', 'AMZN', 'META', 'GOOGL', 'AMD', 'NFLX', 'INTC'
   ].includes(clean) || clean.endsWith('USDT') || clean.endsWith('USD');
   if (isGlobal) return 'USA';
-  const isUae = ['DFMGI', 'ADXGI', 'ADX', 'FTSEADX15', 'EMAAR', 'FAB', 'DEWA', 'ALDAR', 'ENBD', 'ADNOC', 'AIRARABIA', 'SALIK', 'DFM'].includes(clean);
+  const isUae = ['DFMGI', 'ADXGI', 'ADX', 'FTSEADX15', 'EMAAR', 'FAB', 'DEWA', 'ALDAR', 'ENBD', 'DIB', 'ADNOC', 'AIRARABIA', 'SALIK', 'DFM'].includes(clean);
   if (isUae) return 'UAE';
   return fallbackMarket;
 }
@@ -904,7 +904,7 @@ export function ChartContainer({
     if (['EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'USDCAD', 'AUDCAD', 'UADCAD', 'USDCHF', 'NZDUSD', 'EURGBP'].includes(sym)) return '';
     if (['USDINR'].includes(sym)) return '₹';
     if (['USDAED'].includes(sym)) return 'AED ';
-    if (['DFMGI', 'ADXGI', 'ADX', 'FTSEADX15', 'EMAAR', 'FAB', 'DEWA', 'ALDAR', 'ENBD', 'ADNOC', 'AIRARABIA', 'SALIK', 'DFM'].includes(sym)) return 'AED ';
+    if (['DFMGI', 'ADXGI', 'ADX', 'FTSEADX15', 'EMAAR', 'FAB', 'DEWA', 'ALDAR', 'ENBD', 'DIB', 'ADNOC', 'AIRARABIA', 'SALIK', 'DFM'].includes(sym)) return 'AED ';
     if (['SPX', 'NDX', 'NASDAQ', 'DJI', 'VIX', 'VIXY', 'QQQ', 'SPY', 'DIA', 'RUT', 'NVDA', 'AAPL', 'MSFT', 'TSLA', 'AMZN', 'META', 'GOOGL', 'AMD', 'NFLX', 'INTC'].includes(sym)) return '$';
     return instruments[0]?.currency ?? '₹';
   }, [selectedSymbol, instruments]);
@@ -1574,8 +1574,13 @@ export function ChartContainer({
     setActiveTemplateId(tpl.id);
     setTimeframe(tpl.timeframe);
     setChartType(tpl.chartType);
-    setShowSmcOverlay(tpl.showSmcOverlay);
-    if (tpl.smcConfig) setSmcConfig(tpl.smcConfig);
+    if (tpl.smcConfig) {
+      const nextSmc = { ...tpl.smcConfig, enabled: tpl.showSmcOverlay };
+      setSmcConfig(nextSmc);
+      saveStoredSmcConfig(nextSmc);
+    } else {
+      setShowSmcOverlay(tpl.showSmcOverlay);
+    }
     setShowVolumeProfile(tpl.showVolumeProfile);
     setShowVolume(tpl.showVolume);
 
@@ -1768,7 +1773,7 @@ export function ChartContainer({
     ctx.fillStyle = '#10B981';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('MARKET INTELLIGENCE AI', hX + 16 * dpr, hY + 14 * dpr);
+    ctx.fillText('MARKET INTELLIGENCE MI-007', hX + 16 * dpr, hY + 14 * dpr);
 
     // Symbol Name
     ctx.font = `900 ${Math.round(22 * dpr)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
@@ -1801,7 +1806,7 @@ export function ChartContainer({
     ctx.strokeRect(mktX, tfY, mktW, tfH);
     ctx.font = `bold ${Math.round(10 * dpr)}px "JetBrains Mono", monospace`;
     ctx.fillStyle = '#60A5FA';
-    ctx.fillText(market.toUpperCase(), mktX + mktW / 2, tfY + tfH / 2);
+    ctx.fillText(effectiveMarket.toUpperCase(), mktX + mktW / 2, tfY + tfH / 2);
 
     // Header Right: Price + Delta %
     const rightX = totalW - outerPad;
@@ -1810,7 +1815,8 @@ export function ChartContainer({
       ctx.textBaseline = 'middle';
       ctx.font = `900 ${Math.round(22 * dpr)}px "JetBrains Mono", monospace`;
       ctx.fillStyle = '#F8FAFC';
-      const priceStr = `${currency}${displayPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      const snapDec = getInstrumentDecimals(selectedSymbol, displayPrice);
+      const priceStr = `${currency}${displayPrice.toLocaleString(undefined, { minimumFractionDigits: snapDec, maximumFractionDigits: snapDec })}`;
       ctx.fillText(priceStr, rightX, hY + 44 * dpr);
 
       if (displayChangePct !== undefined) {
@@ -1845,7 +1851,10 @@ export function ChartContainer({
     ctx.textBaseline = 'middle';
     ctx.font = `${Math.round(10.5 * dpr)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
     ctx.fillStyle = '#94A3B8';
-    const activeIndNames = indicatorConfigs.map(c => `${INDICATOR_DEFAULTS[c.type]?.label || c.type}(${c.period})`);
+    const activeIndNames = indicatorConfigs
+      .filter(c => c.enabled)
+      .map(c => `${INDICATOR_DEFAULTS[c.type]?.label || c.type}(${c.period})`);
+    if (showMi007) activeIndNames.push('MI-007');
     if (showSmcOverlay) activeIndNames.push('SMC Pro');
     if (showVolumeProfile) activeIndNames.push('VPVR');
     const indString = activeIndNames.length > 0 ? `Active: ${activeIndNames.join(' · ')}` : 'Clean Technical View';
@@ -1892,7 +1901,7 @@ export function ChartContainer({
         }
       }, 'image/png');
     }
-  }, [selectedSymbol, timeframe, market, currency, displayPrice, displayChangePct, indicatorConfigs, showSmcOverlay, showVolumeProfile]);
+  }, [selectedSymbol, timeframe, effectiveMarket, currency, displayPrice, displayChangePct, indicatorConfigs, showMi007, showSmcOverlay, showVolumeProfile]);
 
   return (
     <div

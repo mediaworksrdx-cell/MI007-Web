@@ -135,10 +135,10 @@ const DEFAULT_UAE_INDICES: IndexItem[] = [
 
 const DEFAULT_UAE_WATCHLIST: WatchlistItem[] = [
   { symbol: 'EMAAR', name: 'Emaar Properties', base: 8.48, sector: 'Real Estate', changePct: 0.95 },
-  { symbol: 'FAB', name: 'First Abu Dhabi Bank', base: 13.85, sector: 'Banking', changePct: -0.72 },
+  { symbol: 'DIB', name: 'Dubai Islamic Bank', base: 6.45, sector: 'Banking', changePct: 0.42 },
   { symbol: 'DEWA', name: 'Dubai Electricity', base: 2.94, sector: 'Utilities', changePct: 0.68 },
   { symbol: 'SALIK', name: 'Salik Company', base: 3.65, sector: 'Transport', changePct: 1.15 },
-  { symbol: 'ALDAR', name: 'Aldar Properties', base: 6.82, sector: 'Real Estate', changePct: 0.89 },
+  { symbol: 'AIRARABIA', name: 'Air Arabia', base: 2.65, sector: 'Aviation', changePct: 0.89 },
   { symbol: 'ENBD', name: 'Emirates NBD', base: 18.65, sector: 'Banking', changePct: -0.80 },
 ];
 
@@ -266,6 +266,7 @@ const KNOWN_UAE_STOCKS: Record<string, { name: string; base: number; sector: str
   SALIK: { name: 'Salik Company', base: 3.65, sector: 'Transport' },
   ALDAR: { name: 'Aldar Properties', base: 6.82, sector: 'Real Estate' },
   ENBD: { name: 'Emirates NBD', base: 18.65, sector: 'Banking' },
+  DIB: { name: 'Dubai Islamic Bank', base: 6.45, sector: 'Banking' },
   ADNOC: { name: 'ADNOC Distribution', base: 3.75, sector: 'Energy' },
   AIRARABIA: { name: 'Air Arabia', base: 2.65, sector: 'Aviation' },
 };

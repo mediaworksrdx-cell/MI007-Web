@@ -100,7 +100,7 @@ export function getSymbolMarket(sym: string, fallbackMarket: MarketRegion = 'IND
   }
 
   // UAE
-  const UAE_LIST = ['DFMGI', 'ADX', 'ADXGI', 'FTSE ADX 15', 'EMAAR', 'FAB', 'DEWA', 'SALIK', 'ALDAR', 'ENBD', 'ADNOC', 'AIRARABIA'];
+  const UAE_LIST = ['DFMGI', 'ADX', 'ADXGI', 'FTSE ADX 15', 'EMAAR', 'FAB', 'DEWA', 'SALIK', 'ALDAR', 'ENBD', 'DIB', 'ADNOC', 'AIRARABIA', 'DFM'];
   if (UAE_LIST.includes(clean)) {
     return 'UAE';
   }

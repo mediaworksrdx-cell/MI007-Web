@@ -13,7 +13,7 @@ const USA_SYMBOLS = new Set([
   'SPX', 'NDX', 'NASDAQ', 'DJI', 'VIX', 'QQQ', 'SPY', 'DIA',
   'NVDA', 'AAPL', 'MSFT', 'TSLA', 'AMZN', 'META', 'GOOGL', 'GOOG', 'AMD', 'NFLX', 'INTC', 'JPM', 'V', 'WMT', 'DIS',
 ]);
-const UAE_SYMBOLS = new Set(['DFMGI', 'ADXGI', 'ADX', 'FTSEADX15', 'EMAAR', 'FAB', 'DEWA', 'ALDAR', 'ENBD', 'ADNOC', 'AIRARABIA', 'SALIK', 'DFM']);
+const UAE_SYMBOLS = new Set(['DFMGI', 'ADXGI', 'ADX', 'FTSEADX15', 'EMAAR', 'FAB', 'DEWA', 'ALDAR', 'ENBD', 'DIB', 'ADNOC', 'AIRARABIA', 'SALIK', 'DFM']);
 const COMMODITY_FOREX_SYMBOLS = new Set([
   'GOLD', 'SILVER', 'BRENT', 'CRUDEOIL', 'WTI', 'NATGAS', 'COPPER', 'PLATINUM', 'PALLADIUM', 'ALUMINIUM', 'XAUUSD', 'XAGUSD',
   'EURUSD', 'GBPUSD', 'USDJPY', 'USDINR', 'USDCAD', 'UADCAD', 'AUDCAD', 'USDCHF', 'AUDUSD', 'NZDUSD', 'EURGBP', 'USDAED',
@@ -65,6 +65,7 @@ const YAHOO_GLOBAL_MAP: Record<string, string> = {
   'ALDAR': 'ALDAR.AE',
   'ADNOC': 'ADNOCDIST.AE',
   'DEWA': 'DEWA.AE',
+  'DIB': 'DIB.AE',
   'ENBD': 'EMIRATESNBD.AE',
   'AIRARABIA': 'AIRARABIA.AE',
   'SALIK': 'SALIK.AE',

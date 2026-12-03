@@ -32,7 +32,7 @@ const NON_INDIAN_SET = new Set([
   'EURUSD', 'GBPUSD', 'USDJPY', 'USDINR', 'USDCAD', 'AUDCAD', 'USDCHF', 'AUDUSD', 'NZDUSD', 'EURGBP', 'USDAED',
   'BTC', 'ETH', 'SOL', 'BNB', 'DOGE', 'SHIB', 'XRP', 'ADA', 'AVAX', 'DOT', 'LINK', 'MATIC', 'POL',
   'SPX', 'NDX', 'NASDAQ', 'DJI', 'VIX', 'NVDA', 'AAPL', 'MSFT', 'TSLA', 'AMZN', 'META', 'GOOGL', 'GOOG', 'QQQ', 'SPY', 'DIA',
-  'DFMGI', 'ADX', 'ADXGI', 'FTSE ADX 15', 'EMAAR', 'FAB', 'DEWA', 'SALIK', 'ALDAR', 'ENBD', 'ADNOC', 'AIRARABIA'
+  'DFMGI', 'ADX', 'ADXGI', 'FTSE ADX 15', 'EMAAR', 'FAB', 'DEWA', 'SALIK', 'ALDAR', 'ENBD', 'DIB', 'ADNOC', 'AIRARABIA', 'DFM'
 ]);
 
 // ── Granular Per-Symbol External Store for Zero-Lag High-Frequency Updates ────
