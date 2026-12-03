@@ -138,7 +138,7 @@ export default function HeroSection() {
 
 
           {/* Video Audio & Playback Controls Floating on Video Bottom-Right */}
-          <div className="absolute bottom-3 sm:bottom-7 right-3 sm:right-9 z-20 flex items-center gap-1.5 sm:gap-2.5 pointer-events-auto">
+          <div className="absolute bottom-3 sm:bottom-7 right-8 sm:right-14 z-20 flex items-center gap-1.5 sm:gap-2.5 pointer-events-auto">
             <button
               onClick={toggleSound}
               title={isMuted ? 'Unmute Audio' : 'Mute Audio'}
