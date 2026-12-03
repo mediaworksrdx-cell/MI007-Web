@@ -113,7 +113,7 @@ export default function HeroSection() {
             className="absolute inset-x-0 w-full object-cover select-none pointer-events-none transition-transform duration-500"
             style={{
               top: '50%',
-              height: '136%',
+              height: 'calc(136% - 20px)',
               transform: 'translateY(-50%)',
               objectPosition: 'center center',
               filter: 'contrast(1.06) brightness(0.98) saturate(1.08)',
