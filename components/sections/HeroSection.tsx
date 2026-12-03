@@ -99,7 +99,7 @@ export default function HeroSection() {
       {/* ── 1. CINEMATIC THEATRE VIDEO (EXACT 1.5-INCH MARGIN LEFT & RIGHT) ── */}
       <div className="w-full relative z-20 pointer-events-auto hero-theatre-gutter">
         <div
-          className="relative w-full h-[235px] xs:h-[285px] sm:h-[405px] md:h-[485px] lg:h-[565px] xl:h-[605px] overflow-hidden bg-slate-950 group shadow-[0_25px_70px_-15px_rgba(0,0,0,0.35)] rounded-[24px] xs:rounded-[32px] sm:rounded-[52px] md:rounded-[68px] lg:rounded-[80px] border border-slate-200/90"
+          className="relative w-full h-[250px] xs:h-[300px] sm:h-[420px] md:h-[500px] lg:h-[580px] xl:h-[620px] overflow-hidden bg-slate-950 group shadow-[0_25px_70px_-15px_rgba(0,0,0,0.35)] rounded-[24px] xs:rounded-[32px] sm:rounded-[52px] md:rounded-[68px] lg:rounded-[80px] border border-slate-200/90"
         >
           {/* Looping Cinematic Video in Heavily Rounded Rectangle Frame (De-letterboxed full bleed) */}
           <video
@@ -113,8 +113,8 @@ export default function HeroSection() {
             style={{
               left: '50%',
               top: '50%',
-              width: '100%',
-              height: '134%',
+              width: 'calc(100% + 15px)',
+              height: 'calc(136% - 75px)',
               transform: 'translate(-50%, -50%)',
               objectPosition: 'center center',
               filter: 'contrast(1.06) brightness(0.98) saturate(1.08)',
