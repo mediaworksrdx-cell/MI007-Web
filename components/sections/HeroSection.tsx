@@ -101,7 +101,7 @@ export default function HeroSection() {
         <div
           className="relative w-full h-[250px] xs:h-[300px] sm:h-[420px] md:h-[500px] lg:h-[580px] xl:h-[620px] overflow-hidden bg-slate-950 group shadow-[0_25px_70px_-15px_rgba(0,0,0,0.35)] rounded-[24px] xs:rounded-[32px] sm:rounded-[52px] md:rounded-[68px] lg:rounded-[80px] border border-slate-200/90"
         >
-          {/* 10-Second Looping Video Playing in Heavily Rounded Rectangle Frame (Zero head crop) */}
+          {/* Looping Cinematic Video in Heavily Rounded Rectangle Frame (De-letterboxed full bleed) */}
           <video
             ref={videoRef}
             autoPlay
@@ -110,12 +110,13 @@ export default function HeroSection() {
             playsInline
             preload="auto"
             poster="/images/cinematic/hero_clash_hd.jpg"
-            className="w-full h-full object-cover select-none pointer-events-none transition-transform duration-500"
+            className="absolute inset-x-0 w-full object-cover select-none pointer-events-none transition-transform duration-500"
             style={{
+              top: '50%',
+              height: '136%',
+              transform: 'translateY(-50%)',
+              objectPosition: 'center center',
               filter: 'contrast(1.06) brightness(0.98) saturate(1.08)',
-              objectPosition: 'center 12%',
-              transform: 'scale(1.06) translateY(-16px)',
-              transformOrigin: 'center top',
             }}
           >
             <source src="/Video/Market%20AI.mp4?v=2" type="video/mp4" />
