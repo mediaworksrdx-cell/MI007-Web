@@ -115,7 +115,7 @@ export default function HeroSection() {
               top: '50%',
               width: 'calc(100% + 24px)',
               height: 'calc(136% - 75px)',
-              transform: 'translate(calc(-50% - 10px), calc(-50% - 15px))',
+              transform: 'translate(calc(-50% - 10px), calc(-50% - 7px))',
               objectPosition: 'center center',
               filter: 'contrast(1.06) brightness(0.98) saturate(1.08)',
             }}
