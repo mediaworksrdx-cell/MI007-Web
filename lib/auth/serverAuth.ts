@@ -268,9 +268,71 @@ export function clearSessionCookie(res: NextResponse, req?: NextRequest): void {
   });
 }
 
-export function createSessionToken(user: PublicUserProfile): string {
+export function recordSecurityAudit(userId: string, eventType: string, detail = '', ipAddr = ''): void {
+  try {
+    getAppDb()
+      .prepare(
+        `INSERT INTO security_audit_logs (user_id, event_type, detail, ip_addr, created_at)
+         VALUES (?, ?, ?, ?, ?)`
+      )
+      .run(userId, eventType, detail.slice(0, 300), ipAddr.slice(0, 64), new Date().toISOString());
+  } catch {}
+}
+
+export function listUserSessions(userId: string): Array<{
+  jti: string;
+  userAgent: string;
+  ipAddr: string;
+  createdAt: number;
+  revokedAt: number | null;
+}> {
+  try {
+    const rows = getAppDb()
+      .prepare(
+        `SELECT jti, user_agent, ip_addr, created_at, revoked_at
+         FROM user_sessions
+         WHERE user_id = ?
+         ORDER BY created_at DESC
+         LIMIT 25`
+      )
+      .all(userId);
+    return rows.map((r) => ({
+      jti: String(r.jti),
+      userAgent: String(r.user_agent || ''),
+      ipAddr: String(r.ip_addr || ''),
+      createdAt: Number(r.created_at) || 0,
+      revokedAt: r.revoked_at ? Number(r.revoked_at) : null,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export function revokeAllUserSessions(userId: string, ipAddr = ''): number {
+  try {
+    const now = Date.now();
+    const res = getAppDb()
+      .prepare(`UPDATE user_sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL`)
+      .run(now, userId);
+    recordSecurityAudit(userId, 'REVOKE_ALL_SESSIONS', 'Revoked all active device sessions', ipAddr);
+    return Number(res.changes || 0);
+  } catch {
+    return 0;
+  }
+}
+
+export function createSessionToken(user: PublicUserProfile, meta?: { userAgent?: string; ipAddr?: string }): string {
   const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
   const jti = crypto.randomBytes(12).toString('hex');
+  try {
+    getAppDb()
+      .prepare(
+        `INSERT OR REPLACE INTO user_sessions (jti, user_id, user_agent, ip_addr, created_at, revoked_at)
+         VALUES (?, ?, ?, ?, ?, NULL)`
+      )
+      .run(jti, user.id, (meta?.userAgent || '').slice(0, 200), (meta?.ipAddr || '').slice(0, 64), Date.now());
+    recordSecurityAudit(user.id, 'LOGIN', 'Session created', meta?.ipAddr || '');
+  } catch {}
   const payload = Buffer.from(
     JSON.stringify({
       sub: user.id,
@@ -285,8 +347,10 @@ export function createSessionToken(user: PublicUserProfile): string {
   return `${payload}.${sig}`;
 }
 
-export function attachSessionCookie(res: NextResponse, user: PublicUserProfile): void {
-  const token = createSessionToken(user);
+export function attachSessionCookie(res: NextResponse, user: PublicUserProfile, req?: NextRequest): void {
+  const userAgent = req?.headers.get('user-agent') || '';
+  const ipAddr = req?.headers.get('x-real-ip') || req?.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '';
+  const token = createSessionToken(user, { userAgent, ipAddr });
   res.cookies.set({
     name: SESSION_COOKIE_NAME,
     value: token,
@@ -311,6 +375,14 @@ export function getAuthenticatedUser(req: NextRequest): StoredUserRecord | null 
 
     const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     if (!decoded?.sub || !decoded?.exp || Date.now() / 1000 > decoded.exp) return null;
+
+    // Check per-jti revocation (enforces "Log out all devices")
+    if (decoded.jti) {
+      const sess = getAppDb()
+        .prepare(`SELECT revoked_at FROM user_sessions WHERE jti = ? LIMIT 1`)
+        .get(String(decoded.jti));
+      if (sess && sess.revoked_at) return null;
+    }
 
     return findUserById(String(decoded.sub)) || null;
   } catch {

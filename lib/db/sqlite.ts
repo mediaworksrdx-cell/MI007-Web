@@ -126,6 +126,26 @@ export function getAppDb(): SqliteDatabase {
       PRIMARY KEY (user_id, alert_id)
     );
     CREATE INDEX IF NOT EXISTS idx_alert_dispatch_at ON alert_dispatch_log(dispatched_at);
+
+    CREATE TABLE IF NOT EXISTS user_sessions (
+      jti TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      user_agent TEXT NOT NULL DEFAULT '',
+      ip_addr TEXT NOT NULL DEFAULT '',
+      created_at INTEGER NOT NULL,
+      revoked_at INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS idx_user_sessions_uid ON user_sessions(user_id);
+
+    CREATE TABLE IF NOT EXISTS security_audit_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL,
+      event_type TEXT NOT NULL,
+      detail TEXT NOT NULL DEFAULT '',
+      ip_addr TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_audit_logs_uid_ts ON security_audit_logs(user_id, id DESC);
   `);
 
   dbInstance = db;

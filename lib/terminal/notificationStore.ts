@@ -476,3 +476,13 @@ export function dismissUserNotifications(userId: string, ids?: string[]): void {
     userId
   );
 }
+
+/** Permanently delete all notification rows for a user (DPDP / GDPR right to erasure) */
+export function deleteUserNotificationData(userId: string): void {
+  try {
+    const db = getDb();
+    db.prepare(`DELETE FROM user_notifications WHERE user_id = ?`).run(userId);
+    db.prepare(`DELETE FROM user_event_state WHERE user_id = ?`).run(userId);
+    db.prepare(`DELETE FROM user_notification_prefs WHERE user_id = ?`).run(userId);
+  } catch {}
+}

@@ -138,10 +138,10 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
 
   useEffect(() => {
     loadNotifications(true);
-    // Poll every 60s for authenticated per-user live alerts
+    // Fallback safety poll every 120s in case SSE stream is interrupted
     const interval = setInterval(() => {
       loadNotifications(true);
-    }, 60_000);
+    }, 120_000);
     // Listen for real-time triggered alerts dispatched anywhere in the app
     const onAppNotification = (e: Event) => {
       const detail = (e as CustomEvent<AppNotification>).detail;
@@ -157,6 +157,37 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
       window.removeEventListener('mi007:notification', onAppNotification);
     };
   }, [loadNotifications]);
+
+  // Real-time Server-Sent Events (SSE) push stream for authenticated users
+  useEffect(() => {
+    if (!notifAuthenticated || typeof window === 'undefined' || typeof EventSource === 'undefined') return;
+    const es = new EventSource('/api/terminal/notifications/stream');
+    const onNotifications = (e: MessageEvent) => {
+      try {
+        const data = JSON.parse(e.data);
+        if (data.preferences) setNotifPrefs(data.preferences);
+        if (Array.isArray(data.notifications)) {
+          const active: AppNotification[] = data.notifications;
+          if ('Notification' in window && Notification.permission === 'granted') {
+            for (const n of active) {
+              if (!seenNotificationIdsRef.current.has(n.id) && !n.isRead && n.priority === 'HIGH') {
+                try {
+                  new Notification(n.title, { body: n.desc, icon: '/favicon.ico' });
+                } catch {}
+              }
+            }
+          }
+          seenNotificationIdsRef.current = new Set(active.map((n) => n.id));
+          setNotifications(active);
+        }
+      } catch {}
+    };
+    es.addEventListener('notifications', onNotifications as EventListener);
+    return () => {
+      es.removeEventListener('notifications', onNotifications as EventListener);
+      es.close();
+    };
+  }, [notifAuthenticated]);
 
   // Check desktop browser notification permission
   useEffect(() => {
