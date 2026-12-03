@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { NextRequest, NextResponse } from 'next/server';
+import { getAppDb } from '@/lib/db/sqlite';
 
 export interface StoredUserRecord {
   id: string;
@@ -73,73 +74,184 @@ export function toPublicUser(record: StoredUserRecord): PublicUserProfile {
   };
 }
 
-// ── Lightweight File + Memory User Store ─────────────────────────────────────
-const USERS_FILE_PATH = path.join(process.cwd(), 'data', 'users.json');
-let inMemoryUsers: StoredUserRecord[] | null = null;
+// ── Production SQLite WAL User Store (auto-migrates legacy data/users.json) ──
+const LEGACY_USERS_FILE_PATH = path.join(process.cwd(), 'data', 'users.json');
+let usersMigrated = false;
 
-function loadUsers(): StoredUserRecord[] {
-  if (inMemoryUsers !== null) return inMemoryUsers;
-  try {
-    if (fs.existsSync(USERS_FILE_PATH)) {
-      const raw = fs.readFileSync(USERS_FILE_PATH, 'utf8');
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        inMemoryUsers = parsed;
-        return inMemoryUsers;
-      }
-    }
-  } catch {
-    // Ignore read errors on read-only environments
-  }
-  inMemoryUsers = [];
-  return inMemoryUsers;
+function normalizePhoneDigits(phone: string): string {
+  return (phone || '').replace(/[\s+()\-]/g, '');
 }
 
-function saveUsers(users: StoredUserRecord[]): void {
-  inMemoryUsers = users;
+function rowToUserRecord(row: Record<string, unknown>): StoredUserRecord {
+  return {
+    id: String(row.id),
+    name: String(row.name),
+    email: String(row.email),
+    emailVerified: Number(row.email_verified) === 1,
+    phone: String(row.phone || ''),
+    phoneVerified: Number(row.phone_verified) === 1,
+    role: String(row.role || 'TRADER'),
+    deskId: String(row.desk_id || ''),
+    passwordHash: row.password_hash ? String(row.password_hash) : undefined,
+    createdAt: String(row.created_at),
+  };
+}
+
+function ensureUsersMigrated(): void {
+  if (usersMigrated) return;
+  usersMigrated = true;
   try {
-    const dir = path.dirname(USERS_FILE_PATH);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
+    const db = getAppDb();
+    const countRow = db.prepare(`SELECT COUNT(*) AS cnt FROM users`).get();
+    if (Number(countRow?.cnt || 0) > 0) return;
+
+    if (!fs.existsSync(LEGACY_USERS_FILE_PATH)) return;
+    const raw = fs.readFileSync(LEGACY_USERS_FILE_PATH, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) return;
+
+    const insert = db.prepare(`
+      INSERT OR IGNORE INTO users
+        (id, name, email, email_lower, email_verified, phone, phone_digits, phone_verified, role, desk_id, password_hash, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    const nowIso = new Date().toISOString();
+    for (const u of parsed as StoredUserRecord[]) {
+      if (!u?.id || !u?.email) continue;
+      insert.run(
+        u.id,
+        u.name || 'Trader',
+        u.email,
+        u.email.trim().toLowerCase(),
+        u.emailVerified ? 1 : 0,
+        u.phone || '',
+        normalizePhoneDigits(u.phone || ''),
+        u.phoneVerified ? 1 : 0,
+        u.role || 'TRADER',
+        u.deskId || '',
+        u.passwordHash || null,
+        u.createdAt || nowIso,
+        nowIso
+      );
     }
-    // Atomic write via temp file + rename prevents partial/corrupted JSON under concurrent requests
-    const tmpPath = `${USERS_FILE_PATH}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
-    fs.writeFileSync(tmpPath, JSON.stringify(users, null, 2), { encoding: 'utf8', mode: 0o600 });
-    fs.renameSync(tmpPath, USERS_FILE_PATH);
-  } catch {
-    // Serverless read-only filesystem fallback: stays in memory
+  } catch (err) {
+    console.warn('[serverAuth] Legacy users.json migration warning:', err);
   }
 }
 
 export function findUserByEmail(email: string): StoredUserRecord | undefined {
+  ensureUsersMigrated();
   const normalized = email.trim().toLowerCase();
-  return loadUsers().find((u) => u.email.toLowerCase() === normalized);
+  if (!normalized) return undefined;
+  const row = getAppDb().prepare(`SELECT * FROM users WHERE email_lower = ? LIMIT 1`).get(normalized);
+  return row ? rowToUserRecord(row) : undefined;
 }
 
 export function findUserByPhone(phone: string): StoredUserRecord | undefined {
-  const digits = phone.replace(/[\s+()\-]/g, '');
-  return loadUsers().find((u) => u.phone.replace(/[\s+()\-]/g, '') === digits);
+  ensureUsersMigrated();
+  const digits = normalizePhoneDigits(phone);
+  if (!digits) return undefined;
+  const row = getAppDb().prepare(`SELECT * FROM users WHERE phone_digits = ? LIMIT 1`).get(digits);
+  return row ? rowToUserRecord(row) : undefined;
+}
+
+export function findUserById(id: string): StoredUserRecord | undefined {
+  ensureUsersMigrated();
+  if (!id) return undefined;
+  const row = getAppDb().prepare(`SELECT * FROM users WHERE id = ? LIMIT 1`).get(id);
+  return row ? rowToUserRecord(row) : undefined;
 }
 
 export function upsertUser(record: StoredUserRecord): StoredUserRecord {
-  const users = loadUsers();
-  const idx = users.findIndex((u) => u.id === record.id || u.email.toLowerCase() === record.email.toLowerCase());
-  if (idx !== -1) {
-    users[idx] = record;
-  } else {
-    users.push(record);
+  ensureUsersMigrated();
+  const db = getAppDb();
+  const emailLower = record.email.trim().toLowerCase();
+  const phoneDigits = normalizePhoneDigits(record.phone || '');
+  const nowIso = new Date().toISOString();
+
+  // Account unification: match existing account by id, email, or verified phone so Gmail + Mobile unify cleanly
+  let existing = findUserById(record.id) || findUserByEmail(emailLower);
+  if (!existing && phoneDigits.length >= 7) {
+    existing = findUserByPhone(phoneDigits);
   }
-  saveUsers(users);
-  return record;
+
+  const unifiedId = existing ? existing.id : record.id;
+  const merged: StoredUserRecord = {
+    id: unifiedId,
+    name: record.name || existing?.name || 'Trader',
+    email: record.email || existing?.email || '',
+    emailVerified: Boolean(record.emailVerified ?? existing?.emailVerified),
+    phone: record.phone || existing?.phone || '',
+    phoneVerified: Boolean(record.phoneVerified || existing?.phoneVerified),
+    role: record.role || existing?.role || 'TRADER',
+    deskId: record.deskId || existing?.deskId || '',
+    passwordHash: record.passwordHash ?? existing?.passwordHash,
+    createdAt: existing?.createdAt || record.createdAt || nowIso,
+  };
+
+  db.prepare(`
+    INSERT INTO users
+      (id, name, email, email_lower, email_verified, phone, phone_digits, phone_verified, role, desk_id, password_hash, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      name = excluded.name,
+      email = excluded.email,
+      email_lower = excluded.email_lower,
+      email_verified = excluded.email_verified,
+      phone = excluded.phone,
+      phone_digits = excluded.phone_digits,
+      phone_verified = excluded.phone_verified,
+      role = excluded.role,
+      desk_id = excluded.desk_id,
+      password_hash = excluded.password_hash,
+      updated_at = excluded.updated_at
+  `).run(
+    merged.id,
+    merged.name,
+    merged.email,
+    merged.email.trim().toLowerCase(),
+    merged.emailVerified ? 1 : 0,
+    merged.phone,
+    normalizePhoneDigits(merged.phone),
+    merged.phoneVerified ? 1 : 0,
+    merged.role,
+    merged.deskId,
+    merged.passwordHash || null,
+    merged.createdAt,
+    nowIso
+  );
+
+  return merged;
 }
 
-// ── Signed Session Tokens (HMAC-SHA256) + Revocation List ───────────────────
-const revokedTokens = new Set<string>();
+// ── Signed Session Tokens (HMAC-SHA256) + Persistent SQLite Revocation List ──
+function hashToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
 
 export function revokeSessionToken(token: string | undefined): void {
   if (!token) return;
-  if (revokedTokens.size > 10_000) revokedTokens.clear();
-  revokedTokens.add(token);
+  try {
+    const db = getAppDb();
+    const now = Date.now();
+    db.prepare(`INSERT OR REPLACE INTO revoked_sessions (token_hash, revoked_at) VALUES (?, ?)`).run(
+      hashToken(token),
+      now
+    );
+    // Prune expired revocations older than 8 days
+    db.prepare(`DELETE FROM revoked_sessions WHERE revoked_at < ?`).run(now - 8 * 24 * 60 * 60 * 1000);
+  } catch {}
+}
+
+function isTokenRevoked(token: string): boolean {
+  try {
+    const row = getAppDb()
+      .prepare(`SELECT 1 AS hit FROM revoked_sessions WHERE token_hash = ? LIMIT 1`)
+      .get(hashToken(token));
+    return Boolean(row?.hit);
+  } catch {
+    return false;
+  }
 }
 
 export function clearSessionCookie(res: NextResponse, req?: NextRequest): void {
@@ -189,7 +301,7 @@ export function attachSessionCookie(res: NextResponse, user: PublicUserProfile):
 export function getAuthenticatedUser(req: NextRequest): StoredUserRecord | null {
   try {
     const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-    if (!token || revokedTokens.has(token)) return null;
+    if (!token || isTokenRevoked(token)) return null;
     const parts = token.split('.');
     if (parts.length !== 2) return null;
     const [payload, sig] = parts;
@@ -200,7 +312,7 @@ export function getAuthenticatedUser(req: NextRequest): StoredUserRecord | null 
     const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     if (!decoded?.sub || !decoded?.exp || Date.now() / 1000 > decoded.exp) return null;
 
-    return loadUsers().find((u) => u.id === decoded.sub) || null;
+    return findUserById(String(decoded.sub)) || null;
   } catch {
     return null;
   }

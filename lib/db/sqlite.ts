@@ -1,0 +1,106 @@
+// ─── Unified Production SQLite WAL Database Layer (data/mi007.db) ────────────
+// Uses Node.js built-in `node:sqlite` (DatabaseSync) in WAL mode for ACID
+// persistence of users, revoked sessions, subscriptions, Razorpay orders,
+// idempotent payment/webhook logs, and trial anti-abuse claims.
+
+import fs from 'fs';
+import path from 'path';
+import { createRequire } from 'module';
+
+export interface SqliteStatement {
+  run: (...params: unknown[]) => { changes?: number | bigint };
+  get: (...params: unknown[]) => Record<string, unknown> | undefined;
+  all: (...params: unknown[]) => Array<Record<string, unknown>>;
+}
+
+export interface SqliteDatabase {
+  exec: (sql: string) => void;
+  prepare: (sql: string) => SqliteStatement;
+}
+
+let dbInstance: SqliteDatabase | null = null;
+
+export function getAppDb(): SqliteDatabase {
+  if (dbInstance) return dbInstance;
+
+  const dataDir = path.join(process.cwd(), 'data');
+  if (!fs.existsSync(dataDir)) {
+    fs.mkdirSync(dataDir, { recursive: true });
+  }
+
+  const dbPath = path.join(dataDir, 'mi007.db');
+  const req = createRequire(import.meta.url);
+  const sqlite = req('node:sqlite') as { DatabaseSync: new (filename: string) => SqliteDatabase };
+  const db = new sqlite.DatabaseSync(dbPath);
+
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    PRAGMA synchronous = NORMAL;
+    PRAGMA busy_timeout = 5000;
+    PRAGMA foreign_keys = ON;
+
+    CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      email_lower TEXT NOT NULL UNIQUE,
+      email_verified INTEGER NOT NULL DEFAULT 0,
+      phone TEXT NOT NULL DEFAULT '',
+      phone_digits TEXT NOT NULL DEFAULT '',
+      phone_verified INTEGER NOT NULL DEFAULT 0,
+      role TEXT NOT NULL DEFAULT 'TRADER',
+      desk_id TEXT NOT NULL DEFAULT '',
+      password_hash TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_users_phone_digits ON users(phone_digits);
+
+    CREATE TABLE IF NOT EXISTS revoked_sessions (
+      token_hash TEXT PRIMARY KEY,
+      revoked_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_revoked_sessions_at ON revoked_sessions(revoked_at);
+
+    CREATE TABLE IF NOT EXISTS subscriptions (
+      user_id TEXT PRIMARY KEY,
+      tier TEXT NOT NULL,
+      status TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      data_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS payment_orders (
+      order_id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      status TEXT NOT NULL,
+      data_json TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_payment_orders_uid ON payment_orders(user_id);
+
+    CREATE TABLE IF NOT EXISTS processed_payments (
+      payment_id TEXT PRIMARY KEY,
+      order_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      processed_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS trial_claims (
+      claim_key TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      email TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      claimed_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS processed_webhooks (
+      event_id TEXT PRIMARY KEY,
+      processed_at TEXT NOT NULL
+    );
+  `);
+
+  dbInstance = db;
+  return db;
+}

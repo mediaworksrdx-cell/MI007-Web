@@ -4,6 +4,7 @@ import path from 'path';
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUser, StoredUserRecord, toPublicUser, PublicUserProfile } from './serverAuth';
 import type { ActiveSubscriptionRecord, SubscriptionTier, TierLimits } from './subscriptionAccess';
+import { getAppDb } from '@/lib/db/sqlite';
 
 export type PaidPlanId = 'PULSE' | 'PRO' | 'MASTER_PRO';
 export type BillingCycle = 'MONTHLY' | 'ANNUAL';
@@ -177,8 +178,8 @@ interface SubscriptionStoreData {
   processedWebhooks: Record<string, string>;
 }
 
-const SUBS_FILE_PATH = path.join(process.cwd(), 'data', 'subscriptions.json');
-let inMemoryStore: SubscriptionStoreData | null = null;
+const LEGACY_SUBS_FILE_PATH = path.join(process.cwd(), 'data', 'subscriptions.json');
+let subsMigrated = false;
 
 function emptyStore(): SubscriptionStoreData {
   return {
@@ -190,44 +191,150 @@ function emptyStore(): SubscriptionStoreData {
   };
 }
 
-function loadStore(): SubscriptionStoreData {
-  if (inMemoryStore !== null) return inMemoryStore;
+function persistStoreToSqlite(store: SubscriptionStoreData): void {
+  const db = getAppDb();
+  const nowIso = new Date().toISOString();
+
+  db.exec('BEGIN IMMEDIATE');
   try {
-    if (fs.existsSync(SUBS_FILE_PATH)) {
-      const raw = fs.readFileSync(SUBS_FILE_PATH, 'utf8');
-      const parsed = JSON.parse(raw) as Partial<SubscriptionStoreData>;
-      if (parsed && typeof parsed === 'object') {
-        inMemoryStore = {
-          orders: parsed.orders && typeof parsed.orders === 'object' ? parsed.orders : {},
-          subscriptions: parsed.subscriptions && typeof parsed.subscriptions === 'object' ? parsed.subscriptions : {},
-          processedPayments:
-            parsed.processedPayments && typeof parsed.processedPayments === 'object' ? parsed.processedPayments : {},
-          trialClaims: parsed.trialClaims && typeof parsed.trialClaims === 'object' ? parsed.trialClaims : {},
-          processedWebhooks:
-            parsed.processedWebhooks && typeof parsed.processedWebhooks === 'object' ? parsed.processedWebhooks : {},
-        };
-        return inMemoryStore;
-      }
+    const upsertSub = db.prepare(`
+      INSERT OR REPLACE INTO subscriptions (user_id, tier, status, expires_at, data_json, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `);
+    for (const [userId, sub] of Object.entries(store.subscriptions)) {
+      upsertSub.run(
+        userId,
+        sub.planId || 'TRIAL',
+        sub.status || 'ACTIVE',
+        sub.validUntil || nowIso,
+        JSON.stringify(sub),
+        nowIso
+      );
     }
-  } catch {
-    // Ignore read errors on read-only environments
+
+    const upsertOrder = db.prepare(`
+      INSERT OR REPLACE INTO payment_orders (order_id, user_id, status, data_json, created_at)
+      VALUES (?, ?, ?, ?, ?)
+    `);
+    for (const [orderId, ord] of Object.entries(store.orders)) {
+      upsertOrder.run(
+        orderId,
+        ord.userId || '',
+        ord.status || 'CREATED',
+        JSON.stringify(ord),
+        ord.createdAt || nowIso
+      );
+    }
+
+    const upsertPay = db.prepare(`
+      INSERT OR REPLACE INTO processed_payments (payment_id, order_id, user_id, processed_at)
+      VALUES (?, ?, ?, ?)
+    `);
+    for (const [paymentId, entry] of Object.entries(store.processedPayments)) {
+      upsertPay.run(paymentId, entry.orderId || '', entry.userId || '', entry.processedAt || nowIso);
+    }
+
+    const upsertTrial = db.prepare(`
+      INSERT OR REPLACE INTO trial_claims (claim_key, user_id, email, phone, claimed_at)
+      VALUES (?, ?, ?, ?, ?)
+    `);
+    for (const [claimKey, entry] of Object.entries(store.trialClaims)) {
+      upsertTrial.run(claimKey, entry.userId || '', entry.email || '', entry.phone || '', entry.claimedAt || nowIso);
+    }
+
+    const upsertWebhook = db.prepare(`
+      INSERT OR REPLACE INTO processed_webhooks (event_id, processed_at)
+      VALUES (?, ?)
+    `);
+    for (const [eventId, processedAt] of Object.entries(store.processedWebhooks)) {
+      upsertWebhook.run(eventId, processedAt || nowIso);
+    }
+
+    db.exec('COMMIT');
+  } catch (err) {
+    try {
+      db.exec('ROLLBACK');
+    } catch {}
+    throw err;
   }
-  inMemoryStore = emptyStore();
-  return inMemoryStore;
+}
+
+function ensureSubsMigrated(): void {
+  if (subsMigrated) return;
+  subsMigrated = true;
+  try {
+    const db = getAppDb();
+    const subCount = Number(db.prepare(`SELECT COUNT(*) AS cnt FROM subscriptions`).get()?.cnt || 0);
+    const ordCount = Number(db.prepare(`SELECT COUNT(*) AS cnt FROM payment_orders`).get()?.cnt || 0);
+    const claimCount = Number(db.prepare(`SELECT COUNT(*) AS cnt FROM trial_claims`).get()?.cnt || 0);
+    if (subCount > 0 || ordCount > 0 || claimCount > 0) return;
+
+    if (!fs.existsSync(LEGACY_SUBS_FILE_PATH)) return;
+    const raw = fs.readFileSync(LEGACY_SUBS_FILE_PATH, 'utf8');
+    const parsed = JSON.parse(raw) as Partial<SubscriptionStoreData>;
+    if (!parsed || typeof parsed !== 'object') return;
+
+    persistStoreToSqlite({
+      orders: parsed.orders && typeof parsed.orders === 'object' ? parsed.orders : {},
+      subscriptions: parsed.subscriptions && typeof parsed.subscriptions === 'object' ? parsed.subscriptions : {},
+      processedPayments:
+        parsed.processedPayments && typeof parsed.processedPayments === 'object' ? parsed.processedPayments : {},
+      trialClaims: parsed.trialClaims && typeof parsed.trialClaims === 'object' ? parsed.trialClaims : {},
+      processedWebhooks:
+        parsed.processedWebhooks && typeof parsed.processedWebhooks === 'object' ? parsed.processedWebhooks : {},
+    });
+  } catch (err) {
+    console.warn('[serverSubscriptionStore] Legacy subscriptions.json migration warning:', err);
+  }
+}
+
+function loadStore(): SubscriptionStoreData {
+  ensureSubsMigrated();
+  const store = emptyStore();
+  try {
+    const db = getAppDb();
+
+    for (const row of db.prepare(`SELECT user_id, data_json FROM subscriptions`).all()) {
+      try {
+        store.subscriptions[String(row.user_id)] = JSON.parse(String(row.data_json));
+      } catch {}
+    }
+    for (const row of db.prepare(`SELECT order_id, data_json FROM payment_orders`).all()) {
+      try {
+        store.orders[String(row.order_id)] = JSON.parse(String(row.data_json));
+      } catch {}
+    }
+    for (const row of db.prepare(`SELECT payment_id, order_id, user_id, processed_at FROM processed_payments`).all()) {
+      const pid = String(row.payment_id);
+      store.processedPayments[pid] = {
+        paymentId: pid,
+        orderId: String(row.order_id),
+        userId: String(row.user_id),
+        processedAt: String(row.processed_at),
+      };
+    }
+    for (const row of db.prepare(`SELECT claim_key, user_id, email, phone, claimed_at FROM trial_claims`).all()) {
+      store.trialClaims[String(row.claim_key)] = {
+        userId: String(row.user_id),
+        email: String(row.email),
+        phone: String(row.phone),
+        claimedAt: String(row.claimed_at),
+      };
+    }
+    for (const row of db.prepare(`SELECT event_id, processed_at FROM processed_webhooks`).all()) {
+      store.processedWebhooks[String(row.event_id)] = String(row.processed_at);
+    }
+  } catch (err) {
+    console.warn('[serverSubscriptionStore] SQLite load warning:', err);
+  }
+  return store;
 }
 
 function saveStore(store: SubscriptionStoreData): void {
-  inMemoryStore = store;
   try {
-    const dir = path.dirname(SUBS_FILE_PATH);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    const tmpPath = `${SUBS_FILE_PATH}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
-    fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), { encoding: 'utf8', mode: 0o600 });
-    fs.renameSync(tmpPath, SUBS_FILE_PATH);
-  } catch {
-    // Serverless read-only filesystem fallback: stays in memory
+    persistStoreToSqlite(store);
+  } catch (err) {
+    console.warn('[serverSubscriptionStore] SQLite save error:', err);
   }
 }
 
