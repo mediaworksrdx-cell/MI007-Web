@@ -97,11 +97,11 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const notificationMenuRef = useRef<HTMLDivElement>(null);
 
-  // Load real-time aggregated notifications from API
+  // Load production user-scoped notifications (starts empty; listens for real triggered alerts)
   const loadNotifications = useCallback(async (silent = false) => {
     try {
       if (!silent) setNotifLoading(true);
-      const res = await fetch('/api/terminal/notifications');
+      const res = await fetch('/api/terminal/notifications', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.notifications)) {
@@ -113,7 +113,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
 
           const active: AppNotification[] = data.notifications.filter((n: AppNotification) => !dismissed.has(n.id));
 
-          // AL9: Fire desktop notifications for new high-priority items if granted
+          // Fire desktop notifications for new high-priority triggered alerts if granted
           if (silent && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
             for (const n of active) {
               if (!seenNotificationIdsRef.current.has(n.id) && n.priority === 'HIGH') {
@@ -129,19 +129,25 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
         }
       }
     } catch (err) {
-      console.warn('[Navbar] Failed to load live notifications:', err);
+      console.warn('[Navbar] Failed to sync notifications:', err);
     } finally {
       if (!silent) setNotifLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadNotifications(false);
-    // Poll every 45s for fresh alerts
-    const interval = setInterval(() => {
-      loadNotifications(true);
-    }, 45000);
-    return () => clearInterval(interval);
+    loadNotifications(true);
+    // Listen for real-time triggered alerts dispatched anywhere in the app
+    const onAppNotification = (e: Event) => {
+      const detail = (e as CustomEvent<AppNotification>).detail;
+      if (!detail || !detail.id) return;
+      setNotifications((prev) => {
+        if (prev.some((item) => item.id === detail.id)) return prev;
+        return [detail, ...prev].slice(0, 50);
+      });
+    };
+    window.addEventListener('mi007:notification', onAppNotification);
+    return () => window.removeEventListener('mi007:notification', onAppNotification);
   }, [loadNotifications]);
 
   // Check desktop browser notification permission
@@ -398,13 +404,15 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                 {/* Header with Title, Count, Sync & Clear */}
                 <div className="flex items-center justify-between px-2 py-1 border-b border-current/15 pb-2">
                   <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className={`w-2 h-2 rounded-full ${notifCounts.all > 0 ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400/60'}`} />
                     <span className="text-xs font-mono font-black uppercase tracking-wider">
-                      Signals & Newsfeed
+                      Notification Center
                     </span>
-                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">
-                      {notifCounts.all} LIVE
-                    </span>
+                    {notifCounts.all > 0 && (
+                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">
+                        {notifCounts.all}
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-center gap-2">
                     <button
@@ -412,7 +420,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                       onClick={() => loadNotifications(false)}
                       disabled={notifLoading}
                       className="p-1 rounded text-emerald-400 hover:bg-emerald-500/10 cursor-pointer disabled:opacity-40 transition-colors"
-                      title="Sync live alerts"
+                      title="Refresh notifications"
                     >
                       <span className={`inline-block text-xs ${notifLoading ? 'animate-spin' : ''}`}>🔄</span>
                     </button>
@@ -459,25 +467,26 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                 {/* Notifications List */}
                 <div className="flex flex-col gap-1.5 max-h-80 overflow-y-auto pr-0.5">
                   {filteredNotifications.length === 0 ? (
-                    <div className="py-6 px-4 text-center flex flex-col items-center justify-center gap-2">
+                    <div className="py-7 px-4 text-center flex flex-col items-center justify-center gap-2">
                       <div className="w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M20 6L9 17l-5-5" />
+                          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
                         </svg>
                       </div>
-                      <div className="text-xs font-mono font-bold">All caught up</div>
-                      <p className="text-[11px] opacity-60">
+                      <div className="text-xs font-mono font-bold">No notifications</div>
+                      <p className="text-[11px] opacity-60 leading-relaxed max-w-[240px]">
                         {notifFilter === 'ALL'
-                          ? 'No pending alerts. Monitoring live news wires, RBI/Fed macro releases, and order flow breaks.'
-                          : `No unread ${notifFilter.toLowerCase()} alerts right now.`}
+                          ? "You're all caught up. Triggered SMC alerts and account updates will appear here."
+                          : `No ${notifFilter.toLowerCase()} notifications right now.`}
                       </p>
-                      <button
-                        type="button"
-                        onClick={restoreDismissedAlerts}
-                        className="mt-1 text-[11px] font-mono font-bold text-emerald-400 hover:text-emerald-300 px-2.5 py-1 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 transition-colors cursor-pointer"
+                      <Link
+                        href="/terminal"
+                        onClick={() => setNotificationMenuOpen(false)}
+                        className="mt-1 text-[11px] font-mono font-bold text-emerald-400 hover:text-emerald-300 px-3 py-1 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 transition-colors cursor-pointer"
                       >
-                        Restore Dismissed Alerts
-                      </button>
+                        Manage Alerts →
+                      </Link>
                     </div>
                   ) : (
                     filteredNotifications.map((n) => {
