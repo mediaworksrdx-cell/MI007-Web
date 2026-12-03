@@ -108,6 +108,24 @@ export function getAppDb(): SqliteDatabase {
       event_id TEXT PRIMARY KEY,
       processed_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS user_workspace (
+      user_id TEXT NOT NULL,
+      storage_key TEXT NOT NULL,
+      value_json TEXT NOT NULL,
+      updated_at INTEGER NOT NULL,
+      PRIMARY KEY (user_id, storage_key)
+    );
+    CREATE INDEX IF NOT EXISTS idx_user_workspace_uid ON user_workspace(user_id);
+    CREATE INDEX IF NOT EXISTS idx_user_workspace_key ON user_workspace(storage_key);
+
+    CREATE TABLE IF NOT EXISTS alert_dispatch_log (
+      user_id TEXT NOT NULL,
+      alert_id TEXT NOT NULL,
+      dispatched_at INTEGER NOT NULL,
+      PRIMARY KEY (user_id, alert_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_alert_dispatch_at ON alert_dispatch_log(dispatched_at);
   `);
 
   dbInstance = db;

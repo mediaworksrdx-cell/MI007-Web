@@ -24,6 +24,11 @@ import {
   NotificationPreferences,
   NotificationType,
 } from '@/lib/terminal/notificationTypes';
+import {
+  pullCloudWorkspace,
+  pushCloudWorkspace,
+  resetCloudSyncSnapshot,
+} from '@/lib/user/cloudWorkspaceSync';
 
 interface NavbarProps {
   market?: MarketType;
@@ -251,13 +256,41 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
     setCurrentUser(getUserAccount());
     const unsubscribe = onAuthChange((acc) => {
       setCurrentUser(acc);
-      // Immediately switch SQLite inbox on login / logout / account switch
+      // Immediately switch SQLite inbox & cloud workspace on login / logout / account switch
       setNotifications([]);
       setNotifPrefsOpen(false);
+      resetCloudSyncSnapshot();
       loadNotifications(true);
+      if (acc) {
+        pullCloudWorkspace();
+      }
     });
     return unsubscribe;
-  }, []);
+  }, [loadNotifications]);
+
+  // Automatic cross-device cloud workspace sync (watchlists, templates, drawings, F&O strategies, SMC alerts)
+  useEffect(() => {
+    if (!notifAuthenticated) return;
+    pullCloudWorkspace();
+    const interval = setInterval(() => {
+      pushCloudWorkspace(false);
+    }, 20_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        pushCloudWorkspace(false);
+      }
+    };
+    const onBeforeUnload = () => {
+      pushCloudWorkspace(false);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+    };
+  }, [notifAuthenticated]);
 
   // Click outside & Escape key handler to close Account/Settings, Notification & Charts dropdowns
   useEffect(() => {
