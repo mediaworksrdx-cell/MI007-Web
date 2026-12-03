@@ -8,7 +8,13 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<{ symbol: string }> }
 ) {
-  const { symbol } = await context.params;
+  const { symbol: rawSymbol } = await context.params;
+  let symbol = rawSymbol;
+  try {
+    symbol = decodeURIComponent(rawSymbol);
+  } catch {
+    symbol = rawSymbol;
+  }
   const company = getCompanyBySymbol(symbol);
 
   if (!company) {

@@ -94,8 +94,13 @@ export async function POST(request: NextRequest) {
 
     if (validSortKey) {
       matches.sort((a, b) => {
-        const valA = getMetricValue(a, validSortKey) ?? -Infinity;
-        const valB = getMetricValue(b, validSortKey) ?? -Infinity;
+        const valA = getMetricValue(a, validSortKey);
+        const valB = getMetricValue(b, validSortKey);
+        const nullA = valA === null || valA === undefined || !Number.isFinite(valA);
+        const nullB = valB === null || valB === undefined || !Number.isFinite(valB);
+        if (nullA && nullB) return 0;
+        if (nullA) return 1;
+        if (nullB) return -1;
         if (safeSortDirection === 'asc') {
           return valA > valB ? 1 : valA < valB ? -1 : 0;
         } else {

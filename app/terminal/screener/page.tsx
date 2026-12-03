@@ -7,7 +7,6 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { useMarket } from '@/lib/marketContext';
 import { MarketToggle } from '@/components/market/MarketToggle';
-import { MARKETS } from '@/lib/types';
 import { ScreenerWorkspace } from '@/components/screener/ScreenerWorkspace';
 import { Falcon3DLogo } from '@/components/3d/logos/Falcon3DLogo';
 
@@ -49,11 +48,17 @@ export default function ScreenerTerminalPage() {
                   />
                 </div>
                 <div className="min-w-0">
-                  <h1 className="text-[16px] xs:text-[18px] sm:text-[21px] md:text-[23px] font-caveat font-bold inst-card-text whitespace-nowrap flex items-center gap-1.5 sm:gap-2 truncate">
-                    <span className="brand-title-dark font-caveat">Market Intelligence</span>
-                    <span className="brand-accent-green font-caveat">MI-007</span>
+                  <h1 className="text-[14px] xs:text-[15.5px] sm:text-[17px] md:text-[19px] uppercase whitespace-nowrap flex items-center gap-1.5 sm:gap-2 truncate">
+                    <span className="brand-title-dark font-medium tracking-[0.13em]">Market</span>
+                    <span className="brand-title-dark font-black tracking-[0.06em]">Intelligence</span>
+                    <span className="h-3.5 w-[1.5px] bg-gradient-to-b from-amber-400 via-emerald-500 to-teal-400 rounded-full opacity-90 shrink-0" />
+                    <span className="font-mono font-black text-[12px] sm:text-[13px] px-2 py-0.5 rounded-md border border-emerald-500/40 bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-amber-500/15 tracking-[0.16em] shadow-[0_0_12px_rgba(16,185,129,0.18)] shrink-0">
+                      <span className="bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-500 bg-clip-text text-transparent">
+                        007
+                      </span>
+                    </span>
                   </h1>
-                  <p className="text-[11px] sm:text-[13px] inst-card-text-muted font-medium mt-0.5 truncate">
+                  <p className="text-[10px] sm:text-[11px] tracking-[0.18em] uppercase font-mono font-bold inst-card-text-muted mt-0.5 truncate">
                     Intelligence Beyond the Noise · Equity Screeners
                   </p>
                 </div>

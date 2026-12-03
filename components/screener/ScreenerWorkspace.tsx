@@ -60,7 +60,7 @@ import { StrategyId } from '@/lib/screener/technicalStrategies';
 const DEFAULT_PEER_SYMBOLS: Record<MarketRegion, string[]> = {
   INDIA: ['TCS', 'INFY'],
   USA: ['AAPL', 'MSFT'],
-  UAE: ['EMAAR', 'ALDAR'],
+  UAE: ['EMAAR', 'ENBD'],
 };
 
 export function ScreenerWorkspace() {
@@ -247,7 +247,7 @@ export function ScreenerWorkspace() {
   // Helper to enrich all price-sensitive valuation & technical metrics on every live tick
   const enrichCompanyWithLiveTick = React.useCallback((comp: CompanyFundamental) => {
     const live = getSymbolPrice(comp.symbol);
-    if (!live || !live.price) return comp;
+    if (!live || !live.price || live.isSeeded) return comp;
 
     const currentPrice = live.price;
     const priceChangePct = live.changePct ?? comp.priceChangePct;
@@ -373,18 +373,23 @@ export function ScreenerWorkspace() {
 
     let excludedInfo = { totalExcludedForMissingData: 0, excludedForMissingData: {} as Record<string, number> };
     if (parsedAst) {
+      excludedInfo = computeExcludedForMissingData(parsedAst, comps);
       comps = comps.filter((c) => evaluateNode(parsedAst, c));
-      excludedInfo = computeExcludedForMissingData(parsedAst, marketCompanies);
     }
 
-    // Sort
+    // Sort (always push null/undefined/NaN values to the bottom in both asc & desc)
     const sorted = [...comps].sort((a, b) => {
-      const valA = (a as any)[sortColumn] ?? -Infinity;
-      const valB = (b as any)[sortColumn] ?? -Infinity;
+      const rawA = (a as any)[sortColumn];
+      const rawB = (b as any)[sortColumn];
+      const nullA = rawA === null || rawA === undefined || (typeof rawA === 'number' && !Number.isFinite(rawA));
+      const nullB = rawB === null || rawB === undefined || (typeof rawB === 'number' && !Number.isFinite(rawB));
+      if (nullA && nullB) return 0;
+      if (nullA) return 1;
+      if (nullB) return -1;
       if (sortDirection === 'asc') {
-        return valA > valB ? 1 : valA < valB ? -1 : 0;
+        return rawA > rawB ? 1 : rawA < rawB ? -1 : 0;
       } else {
-        return valA < valB ? 1 : valA > valB ? -1 : 0;
+        return rawA < rawB ? 1 : rawA > rawB ? -1 : 0;
       }
     });
 
@@ -395,7 +400,7 @@ export function ScreenerWorkspace() {
       queryValid: isValid,
       excludedInfo,
     };
-  }, [marketCompanies, sectorFilter, currentQuery, sortColumn, sortDirection]);
+  }, [marketCompanies, sectorFilter, indexFilter, currentQuery, sortColumn, sortDirection]);
 
   // Sort handler
   const handleSort = (colKey: string) => {
