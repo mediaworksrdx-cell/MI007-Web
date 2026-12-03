@@ -1235,8 +1235,8 @@ h1, h2, h3, h4 {
 
 @media (min-width: 1024px) {
   .hero-theatre-gutter {
-    padding-left: 2.5in;
-    padding-right: 2.5in;
+    padding-left: calc(2.5in - 15px);
+    padding-right: calc(2.5in - 15px);
   }
 }
 
