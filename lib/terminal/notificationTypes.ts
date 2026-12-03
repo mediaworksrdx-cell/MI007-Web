@@ -16,6 +16,16 @@ export interface AppNotification {
   href: string;
   isBreaking?: boolean;
   priority?: 'HIGH' | 'MEDIUM' | 'LOW';
+  isRead?: boolean;
+}
+
+export interface NotificationPreferences {
+  newsEnabled: boolean;
+  calendarEnabled: boolean;
+  signalsEnabled: boolean;
+  highImpactOnly: boolean;
+  inboxStartTs: number;
+  clearedBeforeTs: number;
 }
 
 // In live production, no fabricated signals are pushed. Signals originate strictly from real market alerts.

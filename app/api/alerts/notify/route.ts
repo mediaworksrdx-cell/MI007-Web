@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 import { getAuthenticatedUser } from '@/lib/auth/serverAuth';
 import { enforceApiSubscription } from '@/lib/auth/serverSubscriptionStore';
+import { pushUserNotification } from '@/lib/terminal/notificationStore';
 import { checkRateLimit as checkSharedRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 export interface NotifyAlertPayload {
@@ -439,6 +440,35 @@ export async function POST(req: NextRequest) {
     payload.alert.statusLabel = statusLabel || 'ACTIVE';
     payload.alert.timeframe = timeframe || '1H';
     payload.alert.market = market || 'INDIA';
+
+    // Persist triggered SMC alert into this user's isolated SQLite Notification Center inbox
+    if (authUser?.id) {
+      try {
+        const mktUpper = payload.alert.market.toUpperCase();
+        const notifMarket = (['INDIA', 'USA', 'EUROPE', 'GLOBAL', 'UAE'].includes(mktUpper) ? mktUpper : 'GLOBAL') as
+          | 'INDIA'
+          | 'USA'
+          | 'EUROPE'
+          | 'GLOBAL'
+          | 'UAE';
+        pushUserNotification(authUser.id, {
+          id: `smc-${symbol}-${payload.alert.timeframe}-${payload.alert.statusLabel}-${Date.now().toString(36)}`,
+          type: 'SIGNAL',
+          icon: payload.alert.direction === 'BULLISH' ? '🟢' : '🔴',
+          badge: `${payload.alert.direction} SMC · ${payload.alert.statusLabel}`,
+          title: `${symbol} (${payload.alert.timeframe}) — ${payload.alert.setupName}`,
+          desc: `Entry ${payload.alert.entryPrice} · SL ${payload.alert.stopLoss} · TP ${payload.alert.targetPrice} · R:R 1:${payload.alert.riskReward.toFixed(1)} · Score ${payload.alert.qualityScore}/100`,
+          market: notifMarket,
+          symbol,
+          href: `/chart/${encodeURIComponent(symbol)}`,
+          isBreaking: true,
+          priority: 'HIGH',
+          timestamp: Date.now(),
+        });
+      } catch (e) {
+        console.warn('[AlertsNotify] Failed to persist in-app notification:', e);
+      }
+    }
 
     const verifiedUserPhone = authUser?.phoneVerified && authUser.phone
       ? authUser.phone.replace(/[\s\-()]/g, '')

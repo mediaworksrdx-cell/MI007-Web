@@ -21,6 +21,7 @@ import {
 } from '@/lib/auth/userAccount';
 import {
   AppNotification,
+  NotificationPreferences,
   NotificationType,
 } from '@/lib/terminal/notificationTypes';
 
@@ -73,22 +74,16 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [notificationMenuOpen, setNotificationMenuOpen] = useState(false);
 
-  // ── Unified Notification Centre State (Real-Time News, Calendar, Signals) ──
+  // ── Unified Per-User SQLite Notification Centre State (News, Calendar, Signals) ──
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notifFilter, setNotifFilter] = useState<NotificationType>('ALL');
   const [notifLoading, setNotifLoading] = useState(false);
+  const [notifAuthenticated, setNotifAuthenticated] = useState(false);
+  const [notifPrefs, setNotifPrefs] = useState<NotificationPreferences | null>(null);
+  const [notifPrefsOpen, setNotifPrefsOpen] = useState(false);
   const [desktopAlertsEnabled, setDesktopAlertsEnabled] = useState(false);
-  const [readIds, setReadIds] = useState<Set<string>>(() => {
-    if (typeof window === 'undefined') return new Set();
-    try {
-      const raw = localStorage.getItem('mi007_read_notifications');
-      return raw ? new Set(JSON.parse(raw)) : new Set();
-    } catch {
-      return new Set();
-    }
-  });
 
-  const unreadCount = notifications.filter((n) => !readIds.has(n.id)).length;
+  const unreadCount = useMemo(() => notifications.filter((n) => !n.isRead).length, [notifications]);
   const seenNotificationIdsRef = useRef<Set<string>>(new Set());
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
 
@@ -97,26 +92,27 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const notificationMenuRef = useRef<HTMLDivElement>(null);
 
-  // Load production user-scoped notifications (starts empty; listens for real triggered alerts)
-  const loadNotifications = useCallback(async (silent = false) => {
+  // Load strictly per-user SQLite notifications from API
+  const loadNotifications = useCallback(async (silent = false, force = false) => {
     try {
       if (!silent) setNotifLoading(true);
-      const res = await fetch('/api/terminal/notifications', { cache: 'no-store' });
+      const url = force ? '/api/terminal/notifications?refresh=1' : '/api/terminal/notifications';
+      const res = await fetch(url, { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
+        setNotifAuthenticated(Boolean(data.authenticated));
+        if (data.preferences) {
+          setNotifPrefs(data.preferences);
+        } else if (!data.authenticated) {
+          setNotifPrefs(null);
+        }
         if (Array.isArray(data.notifications)) {
-          let dismissed: Set<string> = new Set();
-          try {
-            const raw = localStorage.getItem('mi007_dismissed_notifications');
-            if (raw) dismissed = new Set(JSON.parse(raw));
-          } catch {}
+          const active: AppNotification[] = data.notifications;
 
-          const active: AppNotification[] = data.notifications.filter((n: AppNotification) => !dismissed.has(n.id));
-
-          // Fire desktop notifications for new high-priority triggered alerts if granted
-          if (silent && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+          // Fire desktop notifications for newly arrived high-priority alerts if granted
+          if (silent && data.authenticated && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
             for (const n of active) {
-              if (!seenNotificationIdsRef.current.has(n.id) && n.priority === 'HIGH') {
+              if (!seenNotificationIdsRef.current.has(n.id) && !n.isRead && n.priority === 'HIGH') {
                 try {
                   new Notification(n.title, { body: n.desc, icon: '/favicon.ico' });
                 } catch {}
@@ -137,17 +133,24 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
 
   useEffect(() => {
     loadNotifications(true);
+    // Poll every 60s for authenticated per-user live alerts
+    const interval = setInterval(() => {
+      loadNotifications(true);
+    }, 60_000);
     // Listen for real-time triggered alerts dispatched anywhere in the app
     const onAppNotification = (e: Event) => {
       const detail = (e as CustomEvent<AppNotification>).detail;
       if (!detail || !detail.id) return;
       setNotifications((prev) => {
         if (prev.some((item) => item.id === detail.id)) return prev;
-        return [detail, ...prev].slice(0, 50);
+        return [{ ...detail, isRead: false }, ...prev].slice(0, 50);
       });
     };
     window.addEventListener('mi007:notification', onAppNotification);
-    return () => window.removeEventListener('mi007:notification', onAppNotification);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('mi007:notification', onAppNotification);
+    };
   }, [loadNotifications]);
 
   // Check desktop browser notification permission
@@ -164,7 +167,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
         setDesktopAlertsEnabled(perm === 'granted');
         if (perm === 'granted') {
           new Notification('MI-007 Notifications Activated', {
-            body: 'You will receive real-time alerts for Breaking Market News and High-Impact Economic releases.',
+            body: 'You will receive real-time alerts for Breaking Market News, Macro Calendar releases, and SMC triggers.',
             icon: '/favicon.ico',
           });
         }
@@ -174,42 +177,58 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
     }
   };
 
-  const markAllAsRead = () => {
-    const allIds = new Set(notifications.map((n) => n.id));
-    setReadIds(allIds);
+  const markAllAsRead = async () => {
+    if (!notifAuthenticated || unreadCount === 0) return;
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
     try {
-      localStorage.setItem('mi007_read_notifications', JSON.stringify(Array.from(allIds).slice(-200)));
+      await fetch('/api/terminal/notifications/read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
     } catch {}
   };
 
-  const dismissNotification = (id: string) => {
+  const dismissNotification = async (id: string) => {
     setNotifications((prev) => prev.filter((item) => item.id !== id));
+    if (!notifAuthenticated) return;
     try {
-      const raw = localStorage.getItem('mi007_dismissed_notifications');
-      const currentList: string[] = raw ? JSON.parse(raw) : [];
-      if (!currentList.includes(id)) {
-        currentList.push(id);
-        localStorage.setItem('mi007_dismissed_notifications', JSON.stringify(currentList.slice(-200)));
+      await fetch('/api/terminal/notifications/dismiss', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: [id] }),
+      });
+    } catch {}
+  };
+
+  const clearAllNotifications = async () => {
+    setNotifications([]);
+    if (!notifAuthenticated) return;
+    try {
+      await fetch('/api/terminal/notifications/dismiss', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      });
+    } catch {}
+  };
+
+  const toggleNotifPref = async (key: 'newsEnabled' | 'calendarEnabled' | 'signalsEnabled' | 'highImpactOnly') => {
+    if (!notifAuthenticated || !notifPrefs) return;
+    const nextVal = !notifPrefs[key];
+    setNotifPrefs({ ...notifPrefs, [key]: nextVal });
+    try {
+      const res = await fetch('/api/terminal/notifications/preferences', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [key]: nextVal }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.preferences) setNotifPrefs(data.preferences);
+        loadNotifications(true);
       }
     } catch {}
-  };
-
-  const clearAllNotifications = () => {
-    const allIds = notifications.map((n) => n.id);
-    setNotifications([]);
-    try {
-      const raw = localStorage.getItem('mi007_dismissed_notifications');
-      const currentList: string[] = raw ? JSON.parse(raw) : [];
-      const updated = Array.from(new Set([...currentList, ...allIds])).slice(-200);
-      localStorage.setItem('mi007_dismissed_notifications', JSON.stringify(updated));
-    } catch {}
-  };
-
-  const restoreDismissedAlerts = () => {
-    try {
-      localStorage.removeItem('mi007_dismissed_notifications');
-    } catch {}
-    loadNotifications(false);
   };
 
   // Filtered notifications
@@ -232,6 +251,10 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
     setCurrentUser(getUserAccount());
     const unsubscribe = onAuthChange((acc) => {
       setCurrentUser(acc);
+      // Immediately switch SQLite inbox on login / logout / account switch
+      setNotifications([]);
+      setNotifPrefsOpen(false);
+      loadNotifications(true);
     });
     return unsubscribe;
   }, []);
@@ -414,10 +437,20 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
+                    {notifAuthenticated && (
+                      <button
+                        type="button"
+                        onClick={() => setNotifPrefsOpen((v) => !v)}
+                        className={`p-1 rounded hover:bg-emerald-500/10 cursor-pointer transition-colors ${notifPrefsOpen ? 'text-emerald-400 bg-emerald-500/15' : 'opacity-70 hover:opacity-100'}`}
+                        title="Notification preferences"
+                      >
+                        <span className="inline-block text-xs">⚙️</span>
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => loadNotifications(false)}
+                      onClick={() => loadNotifications(false, true)}
                       disabled={notifLoading}
                       className="p-1 rounded text-emerald-400 hover:bg-emerald-500/10 cursor-pointer disabled:opacity-40 transition-colors"
                       title="Refresh notifications"
@@ -435,6 +468,33 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                     )}
                   </div>
                 </div>
+
+                {/* Per-User SQLite Notification Preferences Drawer */}
+                {notifAuthenticated && notifPrefsOpen && notifPrefs && (
+                  <div className="p-2.5 rounded-xl border border-current/15 bg-black/20 flex flex-col gap-1.5 text-[11px] font-mono">
+                    <div className="text-[10px] uppercase tracking-wider opacity-60 font-bold mb-0.5">
+                      Your Alert Feeds (Saved to Account)
+                    </div>
+                    {(
+                      [
+                        { key: 'newsEnabled', label: '⚡ Breaking Market News' },
+                        { key: 'calendarEnabled', label: '📅 Economic Calendar Releases' },
+                        { key: 'signalsEnabled', label: '🎯 My SMC & Price Alerts' },
+                        { key: 'highImpactOnly', label: '🔴 High Impact Only' },
+                      ] as const
+                    ).map((pref) => (
+                      <label key={pref.key} className="flex items-center justify-between cursor-pointer py-0.5">
+                        <span>{pref.label}</span>
+                        <input
+                          type="checkbox"
+                          checked={notifPrefs[pref.key]}
+                          onChange={() => toggleNotifPref(pref.key)}
+                          className="accent-emerald-500 cursor-pointer"
+                        />
+                      </label>
+                    ))}
+                  </div>
+                )}
 
                 {/* Filter Tabs */}
                 <div className="grid grid-cols-4 gap-1 p-0.5 rounded-lg bg-black/20 text-[11px] font-mono font-bold">
@@ -474,19 +534,36 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
                         </svg>
                       </div>
-                      <div className="text-xs font-mono font-bold">No notifications</div>
+                      <div className="text-xs font-mono font-bold">
+                        {notifAuthenticated ? 'No notifications' : 'Sign in for live alerts'}
+                      </div>
                       <p className="text-[11px] opacity-60 leading-relaxed max-w-[240px]">
-                        {notifFilter === 'ALL'
-                          ? "You're all caught up. Triggered SMC alerts and account updates will appear here."
+                        {!notifAuthenticated
+                          ? 'Sign in to get your own private inbox for live breaking news, macro calendar releases, and SMC alerts.'
+                          : notifFilter === 'ALL'
+                          ? "You're all caught up. New breaking news, upcoming macro releases, and triggered SMC alerts will appear here."
                           : `No ${notifFilter.toLowerCase()} notifications right now.`}
                       </p>
-                      <Link
-                        href="/terminal"
-                        onClick={() => setNotificationMenuOpen(false)}
-                        className="mt-1 text-[11px] font-mono font-bold text-emerald-400 hover:text-emerald-300 px-3 py-1 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 transition-colors cursor-pointer"
-                      >
-                        Manage Alerts →
-                      </Link>
+                      {!notifAuthenticated ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNotificationMenuOpen(false);
+                            setLoginOpen(true);
+                          }}
+                          className="mt-1 text-[11px] font-mono font-bold text-slate-950 bg-emerald-500 hover:bg-emerald-400 px-3 py-1 rounded-md transition-colors cursor-pointer"
+                        >
+                          Sign In →
+                        </button>
+                      ) : (
+                        <Link
+                          href="/terminal"
+                          onClick={() => setNotificationMenuOpen(false)}
+                          className="mt-1 text-[11px] font-mono font-bold text-emerald-400 hover:text-emerald-300 px-3 py-1 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 transition-colors cursor-pointer"
+                        >
+                          Manage Alerts →
+                        </Link>
+                      )}
                     </div>
                   ) : (
                     filteredNotifications.map((n) => {
