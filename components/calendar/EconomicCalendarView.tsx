@@ -48,13 +48,15 @@ function parseEventTitle(rawEvent: string, rawPeriod?: string): { title: string;
 }
 
 export function EconomicCalendarView() {
-  const [events, setEvents] = useState<EconomicEvent[]>(() => getBaselineEconomicEvents());
+  const [events, setEvents] = useState<EconomicEvent[]>([]);
   const [range, setRange] = useState<'today' | 'tomorrow' | 'week' | 'all'>('week');
   const [region, setRegion] = useState<EventRegion>('ALL');
   const [impact, setImpact] = useState<'ALL' | 'HIGH' | 'MEDIUM'>('ALL');
   const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string>('');
+  const [isLiveFeed, setIsLiveFeed] = useState(false);
 
   // Live Next Event Countdown
   const [now, setNow] = useState(Date.now());
@@ -64,31 +66,44 @@ export function EconomicCalendarView() {
   }, []);
 
   // Fetch updated data from API
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (opts?: { force?: boolean; silent?: boolean }) => {
     try {
-      setLoading(true);
+      if (!opts?.silent) setLoading(true);
       const params = new URLSearchParams();
       params.set('range', range);
       params.set('region', region);
       params.set('impact', impact);
       if (search.trim()) params.set('q', search.trim());
+      if (opts?.force) params.set('refresh', '1');
 
-      const res = await fetch(`/api/terminal/economic-calendar?${params.toString()}`);
+      const res = await fetch(`/api/terminal/economic-calendar?${params.toString()}`, { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
-        if (data.events) {
+        if (Array.isArray(data.events)) {
           setEvents(data.events);
+          setIsLiveFeed(Boolean(data.isLive));
+          setLastSyncedAt(
+            new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+          );
         }
       }
     } catch (err) {
-      console.warn('[EconomicCalendar] API load failed, using local baseline:', err);
+      console.warn('[EconomicCalendar] Live API load failed:', err);
     } finally {
-      setLoading(false);
+      if (!opts?.silent) setLoading(false);
     }
   }, [range, region, impact, search]);
 
   useEffect(() => {
     loadData();
+  }, [loadData]);
+
+  // Auto-refresh live economic calendar every 60 seconds in the background
+  useEffect(() => {
+    const interval = setInterval(() => {
+      loadData({ silent: true });
+    }, 60_000);
+    return () => clearInterval(interval);
   }, [loadData]);
 
   // Computed displayed list
@@ -215,9 +230,14 @@ export function EconomicCalendarView() {
 
           {/* Refresh & Search Bar */}
           <div className="flex items-center gap-2 flex-wrap">
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[9.5px] mono font-black border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 shrink-0">
+              <span className={`w-1.5 h-1.5 rounded-full ${isLiveFeed ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
+              <span>{isLiveFeed ? 'LIVE' : 'SYNCING'}</span>
+              {lastSyncedAt && <span className="opacity-70 font-normal">· {lastSyncedAt}</span>}
+            </span>
             <button
               type="button"
-              onClick={() => loadData()}
+              onClick={() => loadData({ force: true })}
               disabled={loading}
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--theme-card-border)] text-[9.5px] mono hover:bg-white/5 cursor-pointer disabled:opacity-40 transition-all shrink-0"
               title="Refresh calendar"

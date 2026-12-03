@@ -98,153 +98,269 @@ function getRelativeTimeAgo(minutesAgo: number): { publishedAt: string; timeAgo:
 // ─── Real-Time Live RSS Wire Ingestion Engine ────────────────────────────────
 let cachedLiveNews: NewsItem[] = [];
 let lastNewsFetchTime = 0;
-const NEWS_CACHE_TTL = 3 * 60 * 1000; // 3 minutes cache
+const NEWS_CACHE_TTL = 90 * 1000; // 90 seconds cache
 
-/** Fetch live financial news from verified financial wires (ET Markets, Moneycontrol, MarketWatch) */
-export async function fetchLiveMarketNews(): Promise<NewsItem[]> {
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => {
+      const code = parseInt(hex, 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const code = parseInt(dec, 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&amp;/gi, '&')
+    .replace(/&apos;/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&mdash;/gi, '—')
+    .replace(/&ndash;/gi, '–')
+    .replace(/&lsquo;/gi, '‘')
+    .replace(/&rsquo;/gi, '’')
+    .replace(/&ldquo;/gi, '“')
+    .replace(/&rdquo;/gi, '”')
+    .replace(/\u00A0/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function formatTimeAgo(publishedMs: number): { minutesAgo: number; timeAgo: string } {
+  const minutesAgo = Math.max(0, Math.floor((Date.now() - publishedMs) / 60000));
+  const timeAgo =
+    minutesAgo < 1
+      ? 'Just now'
+      : minutesAgo < 60
+      ? `${minutesAgo}m ago`
+      : minutesAgo < 1440
+      ? `${Math.floor(minutesAgo / 60)}h ago`
+      : `${Math.floor(minutesAgo / 1440)}d ago`;
+  return { minutesAgo, timeAgo };
+}
+
+/** Fetch live financial news from verified financial wires in parallel */
+export async function fetchLiveMarketNews(forceRefresh = false): Promise<NewsItem[]> {
   const now = Date.now();
-  if (cachedLiveNews.length > 0 && now - lastNewsFetchTime < NEWS_CACHE_TTL) {
-    return cachedLiveNews;
+  if (!forceRefresh && cachedLiveNews.length > 0 && now - lastNewsFetchTime < NEWS_CACHE_TTL) {
+    return cachedLiveNews.map(item => {
+      const ms = new Date(item.publishedAt).getTime();
+      if (!Number.isFinite(ms)) return item;
+      const { timeAgo } = formatTimeAgo(ms);
+      return { ...item, timeAgo };
+    });
   }
 
-  const feeds = [
+  const feeds: Array<{
+    source: string;
+    url: string;
+    defaultMarket: 'INDIA' | 'USA' | 'UAE' | 'GLOBAL';
+    defaultCategory?: NewsCategory;
+    maxItems: number;
+  }> = [
     {
       source: 'Economic Times',
       url: 'https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms',
-      defaultMarket: 'INDIA' as const,
+      defaultMarket: 'INDIA',
+      maxItems: 20,
+    },
+    {
+      source: 'LiveMint',
+      url: 'https://www.livemint.com/rss/markets',
+      defaultMarket: 'INDIA',
+      maxItems: 20,
+    },
+    {
+      source: 'CNBC Markets',
+      url: 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258',
+      defaultMarket: 'USA',
+      maxItems: 18,
+    },
+    {
+      source: 'CNBC',
+      url: 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114',
+      defaultMarket: 'USA',
+      maxItems: 15,
     },
     {
       source: 'MarketWatch',
       url: 'https://feeds.content.dowjones.io/public/rss/mw_topstories',
-      defaultMarket: 'USA' as const,
+      defaultMarket: 'USA',
+      maxItems: 15,
     },
     {
-      source: 'Moneycontrol',
-      url: 'https://www.moneycontrol.com/rss/MCtopnews.xml',
-      defaultMarket: 'INDIA' as const,
+      source: 'Investing.com',
+      url: 'https://www.investing.com/rss/news.rss',
+      defaultMarket: 'GLOBAL',
+      maxItems: 15,
+    },
+    {
+      source: 'CoinDesk',
+      url: 'https://www.coindesk.com/arc/outboundfeeds/rss/',
+      defaultMarket: 'GLOBAL',
+      defaultCategory: 'CRYPTO',
+      maxItems: 12,
+    },
+    {
+      source: 'CoinTelegraph',
+      url: 'https://cointelegraph.com/rss',
+      defaultMarket: 'GLOBAL',
+      defaultCategory: 'CRYPTO',
+      maxItems: 12,
+    },
+    {
+      source: 'UAE Markets',
+      url: 'https://news.google.com/rss/search?q=DFM+OR+ADX+OR+UAE+stock+market+when:3d&hl=en-AE&gl=AE&ceid=AE:en',
+      defaultMarket: 'UAE',
+      maxItems: 10,
     },
   ];
 
-  const parsedItems: NewsItem[] = [];
+  const feedResults = await Promise.allSettled(
+    feeds.map(async (feed) => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4500);
+      try {
+        const res = await fetch(feed.url, {
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+            Accept: 'application/rss+xml, application/xml, text/xml, */*',
+          },
+          signal: controller.signal,
+          cache: 'no-store',
+        });
+        clearTimeout(timeoutId);
+        if (!res.ok) return [];
+        const xml = await res.text();
+        const itemMatches = Array.from(xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi));
+        const items: Array<NewsItem & { _pubMs: number }> = [];
+
+        for (let idx = 0; idx < itemMatches.length && idx < feed.maxItems; idx++) {
+          const block = itemMatches[idx][1];
+          const getTag = (tag: string): string => {
+            const match = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i'));
+            if (!match) return '';
+            let val = match[1];
+            val = val.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/gi, '$1').trim();
+            val = val.replace(/<[^>]+>/g, ' ').trim();
+            return decodeHtmlEntities(val);
+          };
+
+          const rawTitle = getTag('title');
+          if (!rawTitle) continue;
+          const title = rawTitle.replace(/\s+-\s+[^-]+$/, '').trim() || rawTitle;
+          const rawDesc = getTag('description');
+          const description = rawDesc && rawDesc.length > 12 ? rawDesc : title;
+          const link = getTag('link') || '#';
+          const pubDateStr = getTag('pubDate') || getTag('dc:date');
+
+          let publishedDate = new Date();
+          if (pubDateStr) {
+            const parsed = new Date(pubDateStr);
+            if (!isNaN(parsed.getTime())) {
+              publishedDate = parsed;
+            }
+          }
+
+          const pubMs = Math.min(publishedDate.getTime(), Date.now());
+          const { minutesAgo, timeAgo } = formatTimeAgo(pubMs);
+
+          const fullText = `${title} ${description}`;
+          const tickers = extractTickers(fullText);
+          const sentiment = analyzeSentiment(fullText);
+
+          // Classify Category
+          let category: NewsCategory = feed.defaultCategory || 'EQUITIES';
+          const lower = fullText.toLowerCase();
+          if (/\b(bitcoin|crypto|ethereum|btc|eth|solana|binance|blockchain|stablecoin|xrp|defi)\b/.test(lower)) {
+            category = 'CRYPTO';
+          } else if (/\b(crude|oil|brent|wti|gold|silver|copper|natgas|natural gas|commodity|commodities|opec|bullion)\b/.test(lower)) {
+            category = 'COMMODITIES';
+          } else if (/\b(forex|rupee|dollar|dxy|fx|eur\/usd|usd\/jpy|currency|yield|bond|treasury|yen|pound|euro)\b/.test(lower)) {
+            category = 'FOREX';
+          } else if (/\b(gdp|inflation|cpi|wpi|pce|payroll|nfp|deficit|budget|rbi|fed|fomc|ecb|boe|boj|interest rate|central bank|tariff|recession)\b/.test(lower)) {
+            category = 'MACRO';
+          }
+
+          // Classify Market
+          let market: 'INDIA' | 'USA' | 'UAE' | 'GLOBAL' = feed.defaultMarket;
+          if (/\b(india|nifty|sensex|rbi|sebi|dalal street|mumbai|rupee|crore|lakh|nse|bse)\b/.test(lower)) {
+            market = 'INDIA';
+          } else if (/\b(fed|nasdaq|s&p|wall street|dow jones|us stocks|white house|fomc|treasury)\b/.test(lower)) {
+            market = 'USA';
+          } else if (/\b(uae|dubai|abu dhabi|dfm|adx|saudi|aramco|middle east|emaar)\b/.test(lower)) {
+            market = 'UAE';
+          }
+
+          const defaultTicker =
+            category === 'CRYPTO'
+              ? ['BTC']
+              : category === 'COMMODITIES'
+              ? ['GOLD']
+              : category === 'FOREX'
+              ? ['EURUSD']
+              : market === 'INDIA'
+              ? ['NIFTY']
+              : market === 'UAE'
+              ? ['EMAAR']
+              : ['S&P500'];
+
+          items.push({
+            id: `live-${feed.source.toLowerCase().replace(/[^a-z0-9]/g, '')}-${idx}-${pubMs.toString(36)}`,
+            title,
+            summary: description.length > 280 ? description.substring(0, 277) + '...' : description,
+            url: link,
+            source: feed.source,
+            publishedAt: new Date(pubMs).toISOString(),
+            timeAgo,
+            category,
+            market,
+            sentiment,
+            tickers: tickers.length > 0 ? tickers : defaultTicker,
+            isBreaking: minutesAgo < 180,
+            _pubMs: pubMs,
+          });
+        }
+        return items;
+      } catch (e) {
+        clearTimeout(timeoutId);
+        console.warn(`[MarketNews] Error fetching ${feed.source}:`, e);
+        return [];
+      }
+    })
+  );
+
+  const merged: Array<NewsItem & { _pubMs: number }> = [];
   const seenTitles = new Set<string>();
 
-  for (const feed of feeds) {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4000);
-      const res = await fetch(feed.url, {
-        headers: {
-          'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-          Accept: 'text/xml, application/xml, */*',
-        },
-        signal: controller.signal,
-      });
-      clearTimeout(timeoutId);
-
-      if (!res.ok) continue;
-      const xml = await res.text();
-      const itemMatches = Array.from(xml.matchAll(/<item>([\s\S]*?)<\/item>/gi));
-
-      for (let idx = 0; idx < itemMatches.length && idx < 30; idx++) {
-        const block = itemMatches[idx][1];
-        const getTag = (tag: string): string => {
-          const match = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i'));
-          if (!match) return '';
-          let val = match[1];
-          // Strip CDATA
-          val = val.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/gi, '$1').trim();
-          // Strip HTML tags
-          val = val.replace(/<[^>]+>/g, '').trim();
-          // Unescape common HTML entities
-          val = val
-            .replace(/&amp;/g, '&')
-            .replace(/&#39;/g, "'")
-            .replace(/&apos;/g, "'")
-            .replace(/&quot;/g, '"')
-            .replace(/&lt;/g, '<')
-            .replace(/&gt;/g, '>')
-            .replace(/&#8377;/g, '₹');
-          return val;
-        };
-
-        const title = getTag('title');
-        const description = getTag('description') || title;
-        const link = getTag('link') || '#';
-        const pubDateStr = getTag('pubDate');
-
-        if (!title || seenTitles.has(title.toLowerCase())) continue;
-        seenTitles.add(title.toLowerCase());
-
-        let publishedDate: Date;
-        if (pubDateStr) {
-          const parsed = new Date(pubDateStr);
-          publishedDate = isNaN(parsed.getTime()) ? new Date() : parsed;
-        } else {
-          publishedDate = new Date();
-        }
-
-        const minutesAgo = Math.max(0, Math.floor((Date.now() - publishedDate.getTime()) / 60000));
-        const timeAgo =
-          minutesAgo < 1
-            ? 'Just now'
-            : minutesAgo < 60
-            ? `${minutesAgo}m ago`
-            : minutesAgo < 1440
-            ? `${Math.floor(minutesAgo / 60)}h ago`
-            : `${Math.floor(minutesAgo / 1440)}d ago`;
-
-        const fullText = `${title} ${description}`;
-        const tickers = extractTickers(fullText);
-        const sentiment = analyzeSentiment(fullText);
-
-        // Classify Category
-        let category: NewsCategory = 'EQUITIES';
-        const lower = fullText.toLowerCase();
-        if (/\b(bitcoin|crypto|ethereum|btc|eth|solana|binance|blockchain)\b/.test(lower)) {
-          category = 'CRYPTO';
-        } else if (/\b(crude|oil|brent|wti|gold|silver|copper|natgas|gas|commodity|opec)\b/.test(lower)) {
-          category = 'COMMODITIES';
-        } else if (/\b(forex|rupee|dollar|fx|eur\/usd|currency|yield|bond|treasury)\b/.test(lower)) {
-          category = 'FOREX';
-        } else if (/\b(gdp|inflation|cpi|wpi|deficit|budget|rbi policy|fed rate|interest rate|fomc)\b/.test(lower)) {
-          category = 'MACRO';
-        }
-
-        // Classify Market
-        let market: 'INDIA' | 'USA' | 'UAE' | 'GLOBAL' = feed.defaultMarket;
-        if (/\b(india|nifty|sensex|rbi|sebi|dalal street|mumbai|rupee|crore|lakh)\b/.test(lower)) {
-          market = 'INDIA';
-        } else if (/\b(fed|nasdaq|s&p|wall street|dow jones|us stocks|white house)\b/.test(lower)) {
-          market = 'USA';
-        } else if (/\b(uae|dubai|abu dhabi|saudi|aramco|middle east)\b/.test(lower)) {
-          market = 'UAE';
-        }
-
-        parsedItems.push({
-          id: `live-rss-${parsedItems.length + 1}-${Date.now().toString(36)}`,
-          title,
-          summary: description.length > 280 ? description.substring(0, 277) + '...' : description,
-          url: link,
-          source: feed.source,
-          publishedAt: publishedDate.toISOString(),
-          timeAgo,
-          category,
-          market,
-          sentiment,
-          tickers: tickers.length > 0 ? tickers : market === 'INDIA' ? ['NIFTY'] : ['S&P500'],
-          isBreaking: parsedItems.length < 3 && minutesAgo < 180,
-        });
-      }
-    } catch (e) {
-      console.warn(`[MarketNews] Error fetching ${feed.source}:`, e);
+  for (const res of feedResults) {
+    if (res.status !== 'fulfilled') continue;
+    for (const item of res.value) {
+      const key = item.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      if (!key || seenTitles.has(key)) continue;
+      seenTitles.add(key);
+      merged.push(item);
     }
   }
 
-  // Authentic live news caching: Never blend fabricated news or falsely attribute canned headlines to real news agencies
-  cachedLiveNews = parsedItems;
-  lastNewsFetchTime = now;
-  return parsedItems;
+  // Sort strictly newest-first so live breaking stories are always at the top
+  merged.sort((a, b) => b._pubMs - a._pubMs);
+
+  const parsedItems: NewsItem[] = merged.map((item, idx) => {
+    const { _pubMs, ...rest } = item;
+    return {
+      ...rest,
+      isBreaking: idx < 5 && Date.now() - _pubMs < 6 * 60 * 60 * 1000,
+    };
+  });
+
+  if (parsedItems.length > 0) {
+    cachedLiveNews = parsedItems;
+    lastNewsFetchTime = now;
+  }
+  return cachedLiveNews;
 }
 
 // Institutional Seed Newsfeed (24/7 Resilience covering all asset classes)

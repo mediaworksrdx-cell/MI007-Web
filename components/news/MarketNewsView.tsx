@@ -11,38 +11,53 @@ import {
 } from '@/lib/terminal/marketNewsData';
 
 export function MarketNewsView() {
-  const [news, setNews] = useState<NewsItem[]>(() => getBaselineNews());
+  const [news, setNews] = useState<NewsItem[]>([]);
   const [category, setCategory] = useState<NewsCategory>('ALL');
   const [sentimentFilter, setSentimentFilter] = useState<'ALL' | NewsSentiment>('ALL');
   const [search, setSearch] = useState('');
   const [selectedTicker, setSelectedTicker] = useState<string>('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string>('');
+  const [isLiveFeed, setIsLiveFeed] = useState(false);
 
   // Fetch from live API
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (opts?: { force?: boolean; silent?: boolean }) => {
     try {
-      setLoading(true);
+      if (!opts?.silent) setLoading(true);
       const params = new URLSearchParams();
       params.set('category', category);
       if (search.trim()) params.set('q', search.trim());
       if (selectedTicker.trim()) params.set('ticker', selectedTicker.trim());
+      if (opts?.force) params.set('refresh', '1');
 
-      const res = await fetch(`/api/terminal/news?${params.toString()}`);
+      const res = await fetch(`/api/terminal/news?${params.toString()}`, { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
-        if (data.news) {
+        if (Array.isArray(data.news)) {
           setNews(data.news);
+          setIsLiveFeed(Boolean(data.isLive && data.news.length > 0));
+          setLastSyncedAt(
+            new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+          );
         }
       }
     } catch (err) {
-      console.warn('[MarketNews] API load failed, using local baseline:', err);
+      console.warn('[MarketNews] Live API load failed:', err);
     } finally {
-      setLoading(false);
+      if (!opts?.silent) setLoading(false);
     }
   }, [category, search, selectedTicker]);
 
   useEffect(() => {
     loadData();
+  }, [loadData]);
+
+  // Auto-refresh live news every 60 seconds in the background
+  useEffect(() => {
+    const interval = setInterval(() => {
+      loadData({ silent: true });
+    }, 60_000);
+    return () => clearInterval(interval);
   }, [loadData]);
 
   // Compute filtered news
@@ -160,12 +175,17 @@ export function MarketNewsView() {
                 </button>
               </span>
             )}
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] mono font-black border border-emerald-500/40 bg-emerald-500/10 text-emerald-400">
+              <span className={`w-1.5 h-1.5 rounded-full ${isLiveFeed ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
+              <span>{isLiveFeed ? 'LIVE WIRES' : 'SYNCING'}</span>
+              {lastSyncedAt && <span className="opacity-70 font-normal">· {lastSyncedAt}</span>}
+            </span>
             <span className="mono text-[11.5px] opacity-60">
               Showing {filteredNews.length} verified news reports
             </span>
             <button
               type="button"
-              onClick={() => loadData()}
+              onClick={() => loadData({ force: true })}
               disabled={loading}
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--theme-card-border)] text-[10px] mono hover:bg-white/5 cursor-pointer disabled:opacity-40 transition-all"
               title="Refresh news"

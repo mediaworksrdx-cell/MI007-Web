@@ -179,91 +179,116 @@ export function getScheduledIndiaEvents(): EconomicEvent[] {
 }
 
 /** Fetch live global and domestic economic events from verified macroeconomic feeds */
-export async function fetchLiveEconomicCalendar(): Promise<EconomicEvent[]> {
+export async function fetchLiveEconomicCalendar(forceRefresh = false): Promise<EconomicEvent[]> {
   const now = Date.now();
-  if (cachedLiveCalendar.length > 0 && now - lastCalendarFetchTime < CALENDAR_CACHE_TTL) {
+  if (!forceRefresh && cachedLiveCalendar.length > 0 && now - lastCalendarFetchTime < CALENDAR_CACHE_TTL) {
     return cachedLiveCalendar;
   }
 
   const liveEvents: EconomicEvent[] = [];
 
-  // Primary: Live FinanceCalendar week feed (open edge-cached JSON)
+  // Primary: Live ForexFactory / FairEconomy weekly economic calendar JSON (100+ live global macro events)
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 4500);
-    const res = await fetch('https://www.financecalendar.com/wp-json/fc/v1/week', {
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch('https://nfs.faireconomy.media/ff_calendar_thisweek.json', {
       headers: {
         'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
         Accept: 'application/json, text/plain, */*',
       },
       signal: controller.signal,
+      cache: 'no-store',
     });
     clearTimeout(timeoutId);
 
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data.events)) {
-        for (const item of data.events) {
-          const title = item.title || item.name;
+      if (Array.isArray(data)) {
+        for (let idx = 0; idx < data.length; idx++) {
+          const item = data[idx];
+          const title = String(item?.title || '').trim();
           if (!title) continue;
 
-          // Map country and flag
+          const rawCurr = String(item?.country || 'ALL').toUpperCase();
           let country: 'INDIA' | 'USA' | 'EUROPE' | 'UAE' | 'GLOBAL' = 'GLOBAL';
+          let countryCode = rawCurr;
           let flag = '🌐';
-          const rawCountry = String(item.country || '').toUpperCase();
-          if (rawCountry === 'US') {
+
+          if (rawCurr === 'USD' || rawCurr === 'US') {
             country = 'USA';
+            countryCode = 'US';
             flag = '🇺🇸';
-          } else if (rawCountry === 'EU') {
+          } else if (rawCurr === 'EUR' || rawCurr === 'EU') {
             country = 'EUROPE';
+            countryCode = 'EU';
             flag = '🇪🇺';
-          } else if (rawCountry === 'GB') {
+          } else if (rawCurr === 'GBP' || rawCurr === 'GB') {
             country = 'EUROPE';
+            countryCode = 'GB';
             flag = '🇬🇧';
-          } else if (rawCountry === 'IN') {
+          } else if (rawCurr === 'CHF') {
+            country = 'EUROPE';
+            countryCode = 'CH';
+            flag = '🇨🇭';
+          } else if (rawCurr === 'INR' || rawCurr === 'IN') {
             country = 'INDIA';
+            countryCode = 'IN';
             flag = '🇮🇳';
-          } else if (rawCountry === 'JP') {
-            country = 'GLOBAL';
-            flag = '🇯🇵';
-          } else if (rawCountry === 'CN') {
-            country = 'GLOBAL';
-            flag = '🇨🇳';
-          } else if (rawCountry === 'CA') {
-            country = 'GLOBAL';
-            flag = '🇨🇦';
-          } else if (rawCountry === 'AE' || rawCountry === 'SA') {
+          } else if (rawCurr === 'AED' || rawCurr === 'AE' || rawCurr === 'SAR') {
             country = 'UAE';
+            countryCode = 'AE';
             flag = '🇦🇪';
+          } else if (rawCurr === 'JPY') {
+            country = 'GLOBAL';
+            countryCode = 'JP';
+            flag = '🇯🇵';
+          } else if (rawCurr === 'CNY') {
+            country = 'GLOBAL';
+            countryCode = 'CN';
+            flag = '🇨🇳';
+          } else if (rawCurr === 'AUD') {
+            country = 'GLOBAL';
+            countryCode = 'AU';
+            flag = '🇦🇺';
+          } else if (rawCurr === 'CAD') {
+            country = 'GLOBAL';
+            countryCode = 'CA';
+            flag = '🇨🇦';
+          } else if (rawCurr === 'NZD') {
+            country = 'GLOBAL';
+            countryCode = 'NZ';
+            flag = '🇳🇿';
+          } else {
+            country = 'GLOBAL';
+            countryCode = 'GL';
+            flag = '🌐';
           }
 
-          // Date & Time extraction
+          // Parse ISO timestamp with timezone offset (e.g. "2026-12-03T08:30:00-05:00")
           let timestamp = Date.now();
-          let dateStr = item.date || new Date().toISOString().split('T')[0];
-          let timeStr = '14:30';
-          if (item.release_at_utc || item.time_utc) {
-            const d = new Date(item.release_at_utc || item.time_utc);
+          let dateStr = new Date().toISOString().split('T')[0];
+          let timeStr = '00:00';
+          if (item?.date) {
+            const d = new Date(item.date);
             if (!isNaN(d.getTime())) {
               timestamp = d.getTime();
               dateStr = d.toISOString().split('T')[0];
-              timeStr = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+              timeStr = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
             }
           }
 
-          // Impact
-          let impact: EventImpact = 'MEDIUM';
-          const imp = String(item.impact || '').toLowerCase();
+          // Impact level
+          let impact: EventImpact = 'LOW';
+          const imp = String(item?.impact || '').toLowerCase();
           if (imp === 'high') impact = 'HIGH';
-          else if (imp === 'low') impact = 'LOW';
           else if (imp === 'medium') impact = 'MEDIUM';
+          else if (imp === 'holiday') impact = 'LOW';
 
-          // Actual, Forecast, Previous (simplified numbers only)
-          const actual = item.actual ? formatSimpleNumber(item.actual) : null;
-          const forecast = item.consensus || item.forecast ? formatSimpleNumber(item.consensus || item.forecast) : null;
-          const previous = item.prior || item.previous ? formatSimpleNumber(item.prior || item.previous) : null;
+          const actual = item?.actual && String(item.actual).trim() ? formatSimpleNumber(item.actual) : null;
+          const forecast = item?.forecast && String(item.forecast).trim() ? formatSimpleNumber(item.forecast) : null;
+          const previous = item?.previous && String(item.previous).trim() ? formatSimpleNumber(item.previous) : null;
 
-          // Beat / Miss calculation
           let isBeat: boolean | null = null;
           if (actual && forecast) {
             const actNum = parseFloat(actual.replace(/[^0-9.-]/g, ''));
@@ -275,35 +300,35 @@ export async function fetchLiveEconomicCalendar(): Promise<EconomicEvent[]> {
           }
 
           liveEvents.push({
-            id: `fc-${item.id || liveEvents.length}`,
+            id: `ff-${countryCode.toLowerCase()}-${idx}-${timestamp.toString(36)}`,
             timestamp,
             dateStr,
             timeStr,
             country,
-            countryCode: rawCountry || 'GL',
+            countryCode,
             flag,
             event: title,
-            period: item.period || undefined,
             impact,
             actual,
             forecast,
             previous,
-            unit: item.unit || undefined,
             isBeat,
-            description: item.note || `Official macro indicator release from ${item.source_name || 'statistical agency'}.`,
+            description: `Scheduled ${countryCode} macroeconomic release (${impact} impact).`,
           });
         }
       }
     }
   } catch (err) {
-    console.warn('[EconomicCalendar] Primary feed error:', err);
+    console.warn('[EconomicCalendar] FairEconomy live feed error:', err);
   }
 
   // Authentic live calendar caching: Never mix fabricated relative-date events with stale actual numbers
   const combined = [...liveEvents].sort((a, b) => a.timestamp - b.timestamp);
-  cachedLiveCalendar = combined;
-  lastCalendarFetchTime = now;
-  return combined;
+  if (combined.length > 0) {
+    cachedLiveCalendar = combined;
+    lastCalendarFetchTime = now;
+  }
+  return cachedLiveCalendar;
 }
 
 // Institutional Seed Calendar (Comprehensive schedule surrounding current date)
@@ -620,8 +645,8 @@ export function filterEconomicEvents(
     if (range === 'tomorrow' && item.dateStr !== tomorrowStr) return false;
     if (range === 'week') {
       const itemDate = new Date(item.dateStr);
-      const diffDays = Math.ceil((itemDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-      if (diffDays < -1 || diffDays > 7) return false;
+      const diffDays = Math.floor((itemDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+      if (diffDays < -6 || diffDays > 7) return false;
     }
 
     // Region filter
