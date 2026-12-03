@@ -118,8 +118,8 @@ export default function HeroSection() {
               transformOrigin: 'center top',
             }}
           >
-            <source src="/Video/Market%20AI.mp4" type="video/mp4" />
-            <source src="/Video/Market AI.mp4" type="video/mp4" />
+            <source src="/Video/Market%20AI.mp4?v=2" type="video/mp4" />
+            <source src="/Video/Market AI.mp4?v=2" type="video/mp4" />
           </video>
 
           {/* Interactive Dual-Spectrum Atmospheric Aura (Emerald Left, Crimson Right) */}
