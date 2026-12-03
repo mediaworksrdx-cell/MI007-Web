@@ -8,9 +8,10 @@ interface OHLCVHeaderProps {
   currency: string;
   timeframe: string;
   currentPrice?: number;
+  isLive?: boolean;
 }
 
-export function OHLCVHeader({ symbol, candle, currency, timeframe, currentPrice }: OHLCVHeaderProps) {
+export function OHLCVHeader({ symbol, candle, currency, timeframe, currentPrice, isLive = true }: OHLCVHeaderProps) {
   if (!candle) return null;
 
   const price = currentPrice ?? candle.close;
@@ -18,7 +19,7 @@ export function OHLCVHeader({ symbol, candle, currency, timeframe, currentPrice 
   const effectiveLow = Math.min(candle.low, price);
   const isUp = price >= candle.open;
   const change = price - candle.open;
-  const changePct = (change / candle.open) * 100;
+  const changePct = candle.open > 0 ? (change / candle.open) * 100 : 0;
 
   const dec = getInstrumentDecimals(symbol, price);
   const fmt = (v: number) => v.toLocaleString(undefined, {
@@ -40,7 +41,7 @@ export function OHLCVHeader({ symbol, candle, currency, timeframe, currentPrice 
     >
       {symbol && (
         <span className="font-black text-xs sm:text-[14px] text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-1.5 shrink-0">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span className={`w-2 h-2 rounded-full ${isLive ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
           {symbol}
         </span>
       )}

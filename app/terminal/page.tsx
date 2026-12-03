@@ -2,18 +2,17 @@
 
 import { SmcAlertsTabView } from '@/components/alerts/SmcAlertsTabView';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useId } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Falcon3DLogo } from '@/components/3d/logos/Falcon3DLogo';
 import { Navbar } from '@/components/layout/Navbar';
-import { TerminalAccessGate } from '@/components/auth/TerminalAccessGate';
 import { Footer } from '@/components/layout/Footer';
 import { MarketToggle } from '@/components/market/MarketToggle';
 import { MarketType, MARKETS } from '@/lib/types';
 import { useMarket } from '@/lib/marketContext';
-import { useTradeEngine, useLiveSymbol } from '@/lib/tradeEngineContext';
-import { isSymbolMarketOpen } from '@/lib/marketHours';
+import { useLiveSymbol } from '@/lib/tradeEngineContext';
+import { isSymbolMarketOpen, MarketRegion } from '@/lib/marketHours';
 import { searchZerodhaStocks, findZerodhaStockBySymbol } from '@/lib/screener/zerodhaStocks';
 
 const DynamicChartContainer = dynamic(
@@ -324,8 +323,9 @@ function Sparkline({ symbol, up, changePct }: { symbol?: string; up?: boolean; c
   const areaD = `${pathD} L${W},${H} L0,${H} Z`;
   const lastPt = coords[coords.length - 1];
   const strokeColor = isUp ? '#10b981' : '#f43f5e';
+  const uid = useId();
   const cleanSymId = sym.replace(/[^a-zA-Z0-9]/g, '');
-  const gradId = `spark-grad-${cleanSymId}-${isUp ? 'up' : 'dn'}`;
+  const gradId = `spark-grad-${cleanSymId}-${isUp ? 'up' : 'dn'}-${uid.replace(/[^a-zA-Z0-9]/g, '')}`;
 
   return (
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="overflow-visible flex-shrink-0">
@@ -349,46 +349,53 @@ function Sparkline({ symbol, up, changePct }: { symbol?: string; up?: boolean; c
   );
 }
 
-// ─── Live Quote Fallback for Newly Added Zerodha / US / Custom Symbols ───────
-function useFallbackQuote(
-  symbol: string,
-  market: MarketType,
-  hasLiveStream: boolean,
-  isOpen: boolean
-): { price: number; changePct: number } | null {
-  const [quote, setQuote] = useState<{ price: number; changePct: number } | null>(null);
+// ─── Shared 60s Market-Session Clock (1 timer for all dashboard tiles) ────────
+const sessionListeners = new Set<() => void>();
+let sessionTimer: ReturnType<typeof setInterval> | null = null;
 
+function useMarketOpen(symbol: string, fallbackMarket: MarketRegion): boolean {
+  const [, setTick] = useState(0);
   useEffect(() => {
-    if (hasLiveStream || !symbol) return;
-    let cancelled = false;
-
-    const loadQuote = async () => {
-      try {
-        const res = await fetch(
-          `/api/quote?symbol=${encodeURIComponent(symbol)}&market=${encodeURIComponent(market)}`,
-          { cache: 'no-store' }
-        );
-        if (!res.ok || cancelled) return;
-        const data = await res.json();
-        const ltp = typeof data?.ltp === 'number' ? data.ltp : 0;
-        const pct = typeof data?.changePercent === 'number' ? data.changePercent : 0;
-        if (!cancelled && ltp > 0) {
-          setQuote({ price: ltp, changePct: pct });
-        }
-      } catch {
-        // Soft fallback to catalog base price
+    const onTick = () => setTick(t => t + 1);
+    sessionListeners.add(onTick);
+    if (!sessionTimer) {
+      sessionTimer = setInterval(() => {
+        sessionListeners.forEach(fn => fn());
+      }, 60_000);
+    }
+    return () => {
+      sessionListeners.delete(onTick);
+      if (sessionListeners.size === 0 && sessionTimer) {
+        clearInterval(sessionTimer);
+        sessionTimer = null;
       }
     };
+  }, []);
+  return isSymbolMarketOpen(symbol, new Date(), fallbackMarket);
+}
 
-    loadQuote();
-    const timer = isOpen ? setInterval(loadQuote, 20_000) : null;
+function usePriceFlash(price: number, enabled: boolean): 'up' | 'down' | null {
+  const [flash, setFlash] = useState<'up' | 'down' | null>(null);
+  const prevPriceRef = useRef(price);
+  const flashTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    if (prevPriceRef.current !== price) {
+      const dir = price > prevPriceRef.current ? 'up' : 'down';
+      prevPriceRef.current = price;
+      setFlash(dir);
+      if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current);
+      flashTimeoutRef.current = setTimeout(() => {
+        setFlash(null);
+      }, 850);
+    }
     return () => {
-      cancelled = true;
-      if (timer) clearInterval(timer);
+      if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current);
     };
-  }, [symbol, market, hasLiveStream, isOpen]);
+  }, [price, enabled]);
 
-  return hasLiveStream ? null : quote;
+  return flash;
 }
 
 // ─── Index Tile with Delete Support & Dynamic Flash ───────────────────────────
@@ -411,41 +418,22 @@ const IndexTile = React.memo(function IndexTile({
   isEditing?: boolean;
   onDelete?: () => void;
 }) {
-  const { live } = useLiveSymbol(symbol);
+  const { live, engineStatus } = useLiveSymbol(symbol, market);
   const hasLiveStream = Boolean(live && live.price > 0);
-  const isOpen = isSymbolMarketOpen(symbol);
-  const fallbackQuote = useFallbackQuote(symbol, market, hasLiveStream, isOpen);
-  const price = hasLiveStream ? (live!.price) : (fallbackQuote?.price || base);
-  const currentPct = (live && typeof live.changePct === 'number' && (live.changePct !== 0 || live.change !== 0))
-    ? live.changePct
-    : (fallbackQuote ? fallbackQuote.changePct : (typeof changePct === 'number' ? changePct : 0.0));
+  const isOpen = useMarketOpen(symbol, market);
+  const price = hasLiveStream ? live!.price : base;
+  const currentPct = hasLiveStream && typeof live!.changePct === 'number'
+    ? live!.changePct
+    : (typeof changePct === 'number' ? changePct : 0.0);
   const up = currentPct >= 0;
-  const isLiveStreaming = isOpen;
+  const isLiveStreaming = isOpen && engineStatus === 'connected' && hasLiveStream;
 
-  const [flash, setFlash] = useState<'up' | 'down' | null>(null);
-  const prevPriceRef = useRef(price);
-  const flashTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    if (prevPriceRef.current !== price) {
-      const dir = price > prevPriceRef.current ? 'up' : 'down';
-      prevPriceRef.current = price;
-      setFlash(dir);
-      if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current);
-      flashTimeoutRef.current = setTimeout(() => {
-        setFlash(null);
-      }, 850);
-    }
-    return () => {
-      if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current);
-    };
-  }, [price, isOpen]);
+  const flash = usePriceFlash(price, isOpen);
 
   return (
     <div className="relative group">
       <Link
-        href={`/chart/${symbol}?market=${market}`}
+        href={`/chart/${encodeURIComponent(symbol)}?market=${market}`}
         className={`rounded-xl border inst-subcard p-3.5 flex flex-col gap-1.5 hover:border-emerald-500 hover:shadow-md transition-all shadow-sm group block min-h-[96px] ${
           flash === 'up' ? 'mi-tick-up' : flash === 'down' ? 'mi-tick-down' : ''
         }`}
@@ -459,9 +447,11 @@ const IndexTile = React.memo(function IndexTile({
               <span className={`mono text-[9px] px-1.5 py-0.2 rounded font-black tracking-wider uppercase shrink-0 ${
                 isLiveStreaming
                   ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
+                  : isOpen
+                  ? 'bg-amber-500/15 text-amber-500 border border-amber-500/30'
                   : 'bg-slate-500/15 text-slate-400 border border-slate-500/30'
               }`}>
-                {isLiveStreaming ? '● LIVE' : 'CLOSED'}
+                {isLiveStreaming ? '● LIVE' : isOpen ? 'SYNC' : 'CLOSED'}
               </span>
             </div>
             <div className="text-[13px] sm:text-[14px] inst-card-text-muted font-bold truncate">{name}</div>
@@ -491,7 +481,7 @@ const IndexTile = React.memo(function IndexTile({
             e.stopPropagation();
             onDelete();
           }}
-          className="absolute top-2 right-2 w-6 h-6 rounded-full bg-rose-500 text-white hover:bg-rose-600 border border-white/20 flex items-center justify-center text-xs font-black shadow-md z-30 transition-transform active:scale-90 cursor-pointer"
+          className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white hover:bg-rose-600 border border-white/80 flex items-center justify-center text-[10px] leading-none font-black shadow-sm z-30 transition-transform active:scale-90 cursor-pointer"
           title={`Delete ${symbol} from Indices`}
           aria-label={`Delete ${symbol}`}
         >
@@ -524,41 +514,22 @@ const WatchlistRow = React.memo(function WatchlistRow({
   isEditing?: boolean;
   onDelete?: () => void;
 }) {
-  const { live } = useLiveSymbol(symbol);
+  const { live, engineStatus } = useLiveSymbol(symbol, market);
   const hasLiveStream = Boolean(live && live.price > 0);
-  const isOpen = isSymbolMarketOpen(symbol);
-  const fallbackQuote = useFallbackQuote(symbol, market, hasLiveStream, isOpen);
-  const price = hasLiveStream ? (live!.price) : (fallbackQuote?.price || base);
-  const currentPct = (live && typeof live.changePct === 'number' && (live.changePct !== 0 || live.change !== 0))
-    ? live.changePct
-    : (fallbackQuote ? fallbackQuote.changePct : (typeof changePct === 'number' ? changePct : 0.0));
+  const isOpen = useMarketOpen(symbol, market);
+  const price = hasLiveStream ? live!.price : base;
+  const currentPct = hasLiveStream && typeof live!.changePct === 'number'
+    ? live!.changePct
+    : (typeof changePct === 'number' ? changePct : 0.0);
   const up = currentPct >= 0;
-  const isLiveStreaming = isOpen;
+  const isLiveStreaming = isOpen && engineStatus === 'connected' && hasLiveStream;
 
-  const [flash, setFlash] = useState<'up' | 'down' | null>(null);
-  const prevPriceRef = useRef(price);
-  const flashTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    if (prevPriceRef.current !== price) {
-      const dir = price > prevPriceRef.current ? 'up' : 'down';
-      prevPriceRef.current = price;
-      setFlash(dir);
-      if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current);
-      flashTimeoutRef.current = setTimeout(() => {
-        setFlash(null);
-      }, 850);
-    }
-    return () => {
-      if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current);
-    };
-  }, [price, isOpen]);
+  const flash = usePriceFlash(price, isOpen);
 
   return (
     <div className="relative group">
       <Link
-        href={`/chart/${symbol}?market=${market}`}
+        href={`/chart/${encodeURIComponent(symbol)}?market=${market}`}
         className="flex items-center gap-2 sm:gap-3.5 px-2.5 sm:px-4 py-2 sm:py-3 rounded-xl border inst-subcard hover:border-emerald-500 hover:shadow-md transition-all shadow-sm group min-w-0"
       >
         <div className="flex h-8 w-8 sm:h-9 sm:w-9 flex-shrink-0 items-center justify-center rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] shadow-xs">
@@ -571,9 +542,11 @@ const WatchlistRow = React.memo(function WatchlistRow({
             <span className={`mono text-[8.5px] px-1.5 py-0.2 rounded font-black uppercase tracking-wider ${
               isLiveStreaming
                 ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
+                : isOpen
+                ? 'bg-amber-500/15 text-amber-500 border border-amber-500/30'
                 : 'bg-slate-500/15 text-slate-400 border border-slate-500/30'
             }`}>
-              {isLiveStreaming ? 'LIVE' : 'CLOSED'}
+              {isLiveStreaming ? 'LIVE' : isOpen ? 'SYNC' : 'CLOSED'}
             </span>
           </div>
           <div className="text-[12px] sm:text-[14px] inst-card-text-muted font-bold truncate">{name}</div>
@@ -608,12 +581,11 @@ const WatchlistRow = React.memo(function WatchlistRow({
             e.stopPropagation();
             onDelete();
           }}
-          className="absolute right-3 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg bg-rose-500 text-white hover:bg-rose-600 border border-white/20 flex items-center gap-1 text-xs mono font-black shadow-md z-30 transition-transform active:scale-95 cursor-pointer"
+          className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white hover:bg-rose-600 border border-white/80 flex items-center justify-center text-[10px] leading-none font-black shadow-sm z-30 transition-transform active:scale-90 cursor-pointer"
           title={`Delete ${symbol} from Watchlist`}
           aria-label={`Delete ${symbol}`}
         >
-          <span>✕</span>
-          <span className="hidden sm:inline">DELETE</span>
+          ✕
         </button>
       )}
     </div>
@@ -630,36 +602,21 @@ const CryptoTile = React.memo(function CryptoTile({
   isEditing?: boolean;
   onDelete?: () => void;
 }) {
-  const { live } = useLiveSymbol(item.symbol);
-  const price = live && live.price > 0 ? live.price : item.base;
-  const currentPct = (live && typeof live.changePct === 'number' && (live.changePct !== 0 || live.change !== 0))
-    ? live.changePct
+  const { live, engineStatus } = useLiveSymbol(item.symbol);
+  const hasLiveStream = Boolean(live && live.price > 0);
+  const price = hasLiveStream ? live!.price : item.base;
+  const currentPct = hasLiveStream && typeof live!.changePct === 'number'
+    ? live!.changePct
     : (typeof item.changePct === 'number' ? item.changePct : 0.0);
   const up = currentPct >= 0;
+  const isLiveStreaming = engineStatus === 'connected' && hasLiveStream;
 
-  const [flash, setFlash] = useState<'up' | 'down' | null>(null);
-  const prevPriceRef = useRef(price);
-  const flashTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    if (prevPriceRef.current !== price) {
-      const dir = price > prevPriceRef.current ? 'up' : 'down';
-      prevPriceRef.current = price;
-      setFlash(dir);
-      if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current);
-      flashTimeoutRef.current = setTimeout(() => {
-        setFlash(null);
-      }, 850);
-    }
-    return () => {
-      if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current);
-    };
-  }, [price]);
+  const flash = usePriceFlash(price, true);
 
   return (
     <div className="relative group">
       <Link
-        href={`/chart/${item.symbol}`}
+        href={`/chart/${encodeURIComponent(item.symbol)}`}
         className="rounded-xl border inst-subcard p-3 hover:border-emerald-500 transition-all shadow-sm flex flex-col gap-1 group block min-h-[88px]"
       >
         <div className="flex items-start justify-between gap-1">
@@ -668,8 +625,12 @@ const CryptoTile = React.memo(function CryptoTile({
               <span className="mono text-[13px] font-black inst-card-text group-hover:text-emerald-500 transition-colors whitespace-nowrap block">
                 {item.symbol}
               </span>
-              <span className="mono text-[8px] px-1 py-0.2 rounded font-black tracking-wider uppercase shrink-0 bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
-                24/7
+              <span className={`mono text-[8px] px-1 py-0.2 rounded font-black tracking-wider uppercase shrink-0 ${
+                isLiveStreaming
+                  ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
+                  : 'bg-amber-500/15 text-amber-500 border border-amber-500/30'
+              }`}>
+                {isLiveStreaming ? '24/7' : 'SYNC'}
               </span>
             </div>
             <div className="text-[11px] inst-card-text-muted font-bold truncate" title={item.name}>{item.name}</div>
@@ -701,7 +662,7 @@ const CryptoTile = React.memo(function CryptoTile({
             e.stopPropagation();
             onDelete();
           }}
-          className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white hover:bg-rose-600 border border-white/20 flex items-center justify-center text-[10px] font-black shadow-md z-30 transition-transform active:scale-90 cursor-pointer"
+          className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white hover:bg-rose-600 border border-white/80 flex items-center justify-center text-[10px] leading-none font-black shadow-sm z-30 transition-transform active:scale-90 cursor-pointer"
           title={`Delete ${item.symbol} from Crypto`}
           aria-label={`Delete ${item.symbol}`}
         >
@@ -722,39 +683,22 @@ const CommodityTile = React.memo(function CommodityTile({
   isEditing?: boolean;
   onDelete?: () => void;
 }) {
-  const { live } = useLiveSymbol(item.symbol);
-  const price = live && live.price > 0 ? live.price : item.base;
-  const currentPct = (live && typeof live.changePct === 'number' && (live.changePct !== 0 || live.change !== 0))
-    ? live.changePct
+  const { live, engineStatus } = useLiveSymbol(item.symbol);
+  const hasLiveStream = Boolean(live && live.price > 0);
+  const price = hasLiveStream ? live!.price : item.base;
+  const currentPct = hasLiveStream && typeof live!.changePct === 'number'
+    ? live!.changePct
     : (typeof item.changePct === 'number' ? item.changePct : 0.0);
   const up = currentPct >= 0;
-  const isOpen = isSymbolMarketOpen(item.symbol);
-  const isLiveStreaming = isOpen;
+  const isOpen = useMarketOpen(item.symbol, 'COMMODITY');
+  const isLiveStreaming = isOpen && engineStatus === 'connected' && hasLiveStream;
 
-  const [flash, setFlash] = useState<'up' | 'down' | null>(null);
-  const prevPriceRef = useRef(price);
-  const flashTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    if (prevPriceRef.current !== price) {
-      const dir = price > prevPriceRef.current ? 'up' : 'down';
-      prevPriceRef.current = price;
-      setFlash(dir);
-      if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current);
-      flashTimeoutRef.current = setTimeout(() => {
-        setFlash(null);
-      }, 850);
-    }
-    return () => {
-      if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current);
-    };
-  }, [price, isOpen]);
+  const flash = usePriceFlash(price, isOpen);
 
   return (
     <div className="relative group">
       <Link
-        href={`/chart/${item.symbol}?market=USA`}
+        href={`/chart/${encodeURIComponent(item.symbol)}?market=USA`}
         className="rounded-xl border inst-subcard p-3 hover:border-emerald-500 transition-all shadow-sm flex flex-col gap-1 group block min-h-[96px]"
         title={`Open ${item.name} Interactive Chart`}
       >
@@ -767,9 +711,11 @@ const CommodityTile = React.memo(function CommodityTile({
               <span className={`mono text-[8px] px-1 py-0.2 rounded font-black tracking-wider uppercase shrink-0 ${
                 isLiveStreaming
                   ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
+                  : isOpen
+                  ? 'bg-amber-500/15 text-amber-500 border border-amber-500/30'
                   : 'bg-slate-500/15 text-slate-400 border border-slate-500/30'
               }`}>
-                {isLiveStreaming ? 'LIVE' : 'CLOSED'}
+                {isLiveStreaming ? 'LIVE' : isOpen ? 'SYNC' : 'CLOSED'}
               </span>
             </div>
             <div className="text-[11px] inst-card-text-muted font-bold truncate" title={item.name}>
@@ -808,7 +754,7 @@ const CommodityTile = React.memo(function CommodityTile({
             e.stopPropagation();
             onDelete();
           }}
-          className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white hover:bg-rose-600 border border-white/20 flex items-center justify-center text-[10px] font-black shadow-md z-30 transition-transform active:scale-90 cursor-pointer"
+          className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white hover:bg-rose-600 border border-white/80 flex items-center justify-center text-[10px] leading-none font-black shadow-sm z-30 transition-transform active:scale-90 cursor-pointer"
           title={`Delete ${item.symbol} from Commodities`}
           aria-label={`Delete ${item.symbol}`}
         >
@@ -829,39 +775,22 @@ const ForexTile = React.memo(function ForexTile({
   isEditing?: boolean;
   onDelete?: () => void;
 }) {
-  const { live } = useLiveSymbol(item.symbol);
-  const price = live && live.price > 0 ? live.price : item.base;
-  const currentPct = (live && typeof live.changePct === 'number' && (live.changePct !== 0 || live.change !== 0))
-    ? live.changePct
+  const { live, engineStatus } = useLiveSymbol(item.symbol);
+  const hasLiveStream = Boolean(live && live.price > 0);
+  const price = hasLiveStream ? live!.price : item.base;
+  const currentPct = hasLiveStream && typeof live!.changePct === 'number'
+    ? live!.changePct
     : (typeof item.changePct === 'number' ? item.changePct : 0.0);
   const up = currentPct >= 0;
-  const isOpen = isSymbolMarketOpen(item.symbol);
-  const isLiveStreaming = isOpen;
+  const isOpen = useMarketOpen(item.symbol, 'FOREX');
+  const isLiveStreaming = isOpen && engineStatus === 'connected' && hasLiveStream;
 
-  const [flash, setFlash] = useState<'up' | 'down' | null>(null);
-  const prevPriceRef = useRef(price);
-  const flashTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    if (prevPriceRef.current !== price) {
-      const dir = price > prevPriceRef.current ? 'up' : 'down';
-      prevPriceRef.current = price;
-      setFlash(dir);
-      if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current);
-      flashTimeoutRef.current = setTimeout(() => {
-        setFlash(null);
-      }, 850);
-    }
-    return () => {
-      if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current);
-    };
-  }, [price, isOpen]);
+  const flash = usePriceFlash(price, isOpen);
 
   return (
     <div className="relative group">
       <Link
-        href={`/chart/${item.symbol}?market=USA`}
+        href={`/chart/${encodeURIComponent(item.symbol)}?market=USA`}
         className="rounded-xl border inst-subcard p-3 hover:border-emerald-500 transition-all shadow-sm flex flex-col gap-1 group block min-h-[96px]"
         title={`Open ${item.name} Interactive Chart`}
       >
@@ -874,9 +803,11 @@ const ForexTile = React.memo(function ForexTile({
               <span className={`mono text-[8px] px-1 py-0.2 rounded font-black tracking-wider uppercase shrink-0 ${
                 isLiveStreaming
                   ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
+                  : isOpen
+                  ? 'bg-amber-500/15 text-amber-500 border border-amber-500/30'
                   : 'bg-slate-500/15 text-slate-400 border border-slate-500/30'
               }`}>
-                {isLiveStreaming ? 'LIVE' : 'CLOSED'}
+                {isLiveStreaming ? 'LIVE' : isOpen ? 'SYNC' : 'CLOSED'}
               </span>
             </div>
             <div className="text-[11px] inst-card-text-muted font-bold truncate" title={item.name}>
@@ -912,7 +843,7 @@ const ForexTile = React.memo(function ForexTile({
             e.stopPropagation();
             onDelete();
           }}
-          className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white hover:bg-rose-600 border border-white/20 flex items-center justify-center text-[10px] font-black shadow-md z-30 transition-transform active:scale-90 cursor-pointer"
+          className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 text-white hover:bg-rose-600 border border-white/80 flex items-center justify-center text-[10px] leading-none font-black shadow-sm z-30 transition-transform active:scale-90 cursor-pointer"
           title={`Delete ${item.symbol} from Forex`}
           aria-label={`Delete ${item.symbol}`}
         >
@@ -985,7 +916,6 @@ const STORAGE_PREFIX = 'mi007_dashboard_v7_';
 
 export default function TerminalPage() {
   const { market, setMarket, currency } = useMarket();
-  const { getSymbolPrice } = useTradeEngine();
 
   // Active terminal module tab: 'all' (Full Dashboard) | 'commodities' | 'forex' | 'crypto' | 'charts' | 'alerts'
   const [activeTab, setActiveTab] = useState<'all' | 'commodities' | 'forex' | 'crypto' | 'charts' | 'alerts'>('all');
@@ -1029,38 +959,34 @@ export default function TerminalPage() {
       try {
         const savedComm = localStorage.getItem(`${STORAGE_PREFIX}commodities`);
         if (savedComm) {
-          const parsed: CommodityItem[] = JSON.parse(savedComm);
-          const defaultMap = new Map(DEFAULT_COMMODITIES.map(d => [d.symbol, d]));
-          const upgraded = parsed.map(p => {
-            const def = defaultMap.get(p.symbol);
-            if (def && (p.changePct === 0 || !p.changePct || Math.abs(p.base - def.base) / def.base > 0.4)) {
-              return { ...p, base: def.base, changePct: def.changePct };
-            }
-            return p;
-          });
-          const existingSyms = new Set(upgraded.map(p => p.symbol));
-          const missingDefaults = DEFAULT_COMMODITIES.filter(d => !existingSyms.has(d.symbol));
-          const finalComm = missingDefaults.length > 0 ? [...upgraded, ...missingDefaults] : upgraded;
-          setCommodities(finalComm);
-          localStorage.setItem(`${STORAGE_PREFIX}commodities`, JSON.stringify(finalComm));
+          const parsed = JSON.parse(savedComm);
+          if (Array.isArray(parsed)) {
+            const defaultMap = new Map(DEFAULT_COMMODITIES.map(d => [d.symbol, d]));
+            const upgraded = (parsed as CommodityItem[]).map(p => {
+              const def = defaultMap.get(p.symbol);
+              if (def && (p.changePct === 0 || !p.changePct || Math.abs(p.base - def.base) / def.base > 0.4)) {
+                return { ...p, base: def.base, changePct: def.changePct };
+              }
+              return p;
+            });
+            setCommodities(upgraded);
+          }
         }
 
         const savedFx = localStorage.getItem(`${STORAGE_PREFIX}forex`);
         if (savedFx) {
-          const parsed: ForexItem[] = JSON.parse(savedFx);
-          const defaultMap = new Map(DEFAULT_FOREX.map(d => [d.symbol, d]));
-          const upgraded = parsed.map(p => {
-            const def = defaultMap.get(p.symbol);
-            if (def && (p.changePct === 0 || !p.changePct || Math.abs(p.base - def.base) / def.base > 0.4)) {
-              return { ...p, base: def.base, changePct: def.changePct };
-            }
-            return p;
-          });
-          const existingSyms = new Set(upgraded.map(p => p.symbol));
-          const missingDefaults = DEFAULT_FOREX.filter(d => !existingSyms.has(d.symbol));
-          const finalFx = missingDefaults.length > 0 ? [...upgraded, ...missingDefaults] : upgraded;
-          setForex(finalFx);
-          localStorage.setItem(`${STORAGE_PREFIX}forex`, JSON.stringify(finalFx));
+          const parsed = JSON.parse(savedFx);
+          if (Array.isArray(parsed)) {
+            const defaultMap = new Map(DEFAULT_FOREX.map(d => [d.symbol, d]));
+            const upgraded = (parsed as ForexItem[]).map(p => {
+              const def = defaultMap.get(p.symbol);
+              if (def && (p.changePct === 0 || !p.changePct || Math.abs(p.base - def.base) / def.base > 0.4)) {
+                return { ...p, base: def.base, changePct: def.changePct };
+              }
+              return p;
+            });
+            setForex(upgraded);
+          }
         }
       } catch {}
     }
@@ -1077,7 +1003,7 @@ export default function TerminalPage() {
           const defMap = new Map(defIndices.map(d => [d.symbol, d]));
           const upgraded = parsed.map(p => {
             const def = defMap.get(p.symbol);
-            if (def && (p.changePct === 0 || !p.changePct || Math.abs(p.base - def.base) > 50)) {
+            if (def && (p.changePct === 0 || !p.changePct || (def.base > 0 && Math.abs(p.base - def.base) / def.base > 0.4))) {
               return { ...p, base: def.base, changePct: def.changePct };
             }
             return p;
@@ -1098,7 +1024,7 @@ export default function TerminalPage() {
           const defWatMap = new Map(defWatchlist.map(d => [d.symbol, d]));
           const upgradedWat = parsed.map(p => {
             const def = defWatMap.get(p.symbol);
-            if (def && (p.changePct === 0 || !p.changePct || Math.abs(p.base - def.base) > 50)) {
+            if (def && (p.changePct === 0 || !p.changePct || (def.base > 0 && Math.abs(p.base - def.base) / def.base > 0.4))) {
               return { ...p, base: def.base, changePct: def.changePct };
             }
             return p;
@@ -1115,7 +1041,7 @@ export default function TerminalPage() {
       if (savedCrypto) {
         try {
           const parsed = JSON.parse(savedCrypto);
-          if (Array.isArray(parsed) && parsed.length >= 12) {
+          if (Array.isArray(parsed)) {
             const defMap = new Map(DEFAULT_CRYPTO.map(d => [d.symbol, d]));
             const upgraded = parsed.map((p: CryptoItem) => {
               const def = defMap.get(p.symbol);
@@ -1125,7 +1051,6 @@ export default function TerminalPage() {
               return p;
             });
             setCrypto(upgraded);
-            localStorage.setItem(`${STORAGE_PREFIX}crypto`, JSON.stringify(upgraded));
           } else {
             setCrypto(DEFAULT_CRYPTO);
           }
@@ -1211,22 +1136,36 @@ export default function TerminalPage() {
     showToast(`Removed ${symbol} from Forex Intelligence`);
   };
 
-  const handleResetDefaults = () => {
-    const defInd = market === 'INDIA' ? DEFAULT_INDIA_INDICES : market === 'USA' ? DEFAULT_USA_INDICES : DEFAULT_UAE_INDICES;
-    const defWat = market === 'INDIA' ? DEFAULT_INDIA_WATCHLIST : market === 'USA' ? DEFAULT_USA_WATCHLIST : DEFAULT_UAE_WATCHLIST;
-    updateIndices(defInd);
-    updateWatchlist(defWat);
-    updateCrypto(DEFAULT_CRYPTO);
-    updateCommodities(DEFAULT_COMMODITIES);
-    updateForex(DEFAULT_FOREX);
-    try {
-      localStorage.removeItem(`${STORAGE_PREFIX}commodities`);
-      localStorage.removeItem(`${STORAGE_PREFIX}forex`);
-      localStorage.removeItem(`${STORAGE_PREFIX}indices_${market}`);
-      localStorage.removeItem(`${STORAGE_PREFIX}watchlist_${market}`);
-      localStorage.removeItem(`${STORAGE_PREFIX}crypto`);
-    } catch {}
-    showToast(`Reset ${MARKETS[market].label} dashboard to factory defaults`);
+  const handleResetDefaults = (section: 'indices' | 'watchlist' | 'commodities' | 'forex' | 'crypto') => {
+    if (section === 'indices') {
+      const defInd = market === 'INDIA' ? DEFAULT_INDIA_INDICES : market === 'USA' ? DEFAULT_USA_INDICES : DEFAULT_UAE_INDICES;
+      setIndices(defInd);
+      try { localStorage.removeItem(`${STORAGE_PREFIX}indices_${market}`); } catch {}
+      showToast(`Reset ${MARKETS[market].label} Core Indices to defaults`);
+      return;
+    }
+    if (section === 'watchlist') {
+      const defWat = market === 'INDIA' ? DEFAULT_INDIA_WATCHLIST : market === 'USA' ? DEFAULT_USA_WATCHLIST : DEFAULT_UAE_WATCHLIST;
+      setWatchlist(defWat);
+      try { localStorage.removeItem(`${STORAGE_PREFIX}watchlist_${market}`); } catch {}
+      showToast(`Reset ${MARKETS[market].label} Strategic Watchlist to defaults`);
+      return;
+    }
+    if (section === 'commodities') {
+      setCommodities(DEFAULT_COMMODITIES);
+      try { localStorage.removeItem(`${STORAGE_PREFIX}commodities`); } catch {}
+      showToast('Reset Commodities Intelligence to defaults');
+      return;
+    }
+    if (section === 'forex') {
+      setForex(DEFAULT_FOREX);
+      try { localStorage.removeItem(`${STORAGE_PREFIX}forex`); } catch {}
+      showToast('Reset Forex Intelligence to defaults');
+      return;
+    }
+    setCrypto(DEFAULT_CRYPTO);
+    try { localStorage.removeItem(`${STORAGE_PREFIX}crypto`); } catch {}
+    showToast('Reset Crypto Intelligence to defaults');
   };
 
   // ─── Search & Add System ───
@@ -1235,11 +1174,42 @@ export default function TerminalPage() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [feedbackToast, setFeedbackToast] = useState<{ message: string; isError?: boolean } | null>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const selectTab = (tab: 'all' | 'commodities' | 'forex' | 'crypto' | 'charts' | 'alerts') => {
+    setActiveTab(tab);
+    if (tab === 'all') setTargetCategory('AUTO');
+    else if (tab === 'commodities') setTargetCategory('COMMODITY');
+    else if (tab === 'forex') setTargetCategory('FOREX');
+    else if (tab === 'crypto') setTargetCategory('CRYPTO');
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (tab === 'all') {
+        url.searchParams.delete('tab');
+        url.searchParams.delete('view');
+      } else {
+        url.searchParams.set('tab', tab);
+        url.searchParams.delete('view');
+      }
+      url.hash = '';
+      window.history.replaceState(null, '', `${url.pathname}${url.search}`);
+    }
+  };
 
   const showToast = (message: string, isError = false) => {
     setFeedbackToast({ message, isError });
-    setTimeout(() => setFeedbackToast(null), 3000);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setFeedbackToast(null);
+      toastTimerRef.current = null;
+    }, 3000);
   };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   // Click outside to close search dropdown
   useEffect(() => {
@@ -1284,29 +1254,34 @@ export default function TerminalPage() {
       }
     });
 
-    // 4. Check known indices
+    // 4. Check known indices for active market
     Object.entries(KNOWN_INDICES).forEach(([sym, data]) => {
+      if (data.market !== market) return;
       if (sym.includes(q) || data.name.toUpperCase().includes(q)) {
         results.push({ symbol: sym, name: data.name, category: 'INDEX', base: data.base });
       }
     });
 
-    // 5. Check USA stocks
-    Object.entries(KNOWN_US_STOCKS).forEach(([sym, data]) => {
-      if (sym.includes(q) || data.name.toUpperCase().includes(q)) {
-        results.push({ symbol: sym, name: data.name, category: 'STOCK', sector: data.sector, base: data.base });
-      }
-    });
+    // 5. Check USA stocks strictly on USA market
+    if (market === 'USA') {
+      Object.entries(KNOWN_US_STOCKS).forEach(([sym, data]) => {
+        if (sym.includes(q) || data.name.toUpperCase().includes(q)) {
+          results.push({ symbol: sym, name: data.name, category: 'STOCK', sector: data.sector, base: data.base });
+        }
+      });
+    }
 
-    // 6. Check UAE stocks
-    Object.entries(KNOWN_UAE_STOCKS).forEach(([sym, data]) => {
-      if (sym.includes(q) || data.name.toUpperCase().includes(q)) {
-        results.push({ symbol: sym, name: data.name, category: 'STOCK', sector: data.sector, base: data.base });
-      }
-    });
+    // 6. Check UAE stocks strictly on UAE market
+    if (market === 'UAE') {
+      Object.entries(KNOWN_UAE_STOCKS).forEach(([sym, data]) => {
+        if (sym.includes(q) || data.name.toUpperCase().includes(q)) {
+          results.push({ symbol: sym, name: data.name, category: 'STOCK', sector: data.sector, base: data.base });
+        }
+      });
+    }
 
-    // 7. Check 3,820+ Indian Zerodha catalog
-    if (market === 'INDIA' || results.length < 10) {
+    // 7. Check 3,820+ Indian Zerodha catalog strictly on INDIA market
+    if (market === 'INDIA') {
       const zerodhaMatches = searchZerodhaStocks(q, 30);
       zerodhaMatches.forEach((z) => {
         if (!results.some(r => r.symbol === z.symbol)) {
@@ -1362,9 +1337,10 @@ export default function TerminalPage() {
         symbol: rawSym,
         name: cryptData.name,
         base: cryptData.base,
-        changePct: +(Math.random() * 2 - 0.5).toFixed(2),
+        changePct: 0,
       };
       updateCrypto([...crypto, newCryptoItem]);
+      if (activeTab !== 'crypto') selectTab('crypto');
       showToast(`✓ Added ${rawSym} to Crypto Intelligence`);
       setSearchQuery('');
       setIsDropdownOpen(false);
@@ -1384,9 +1360,10 @@ export default function TerminalPage() {
         base: commData.base,
         unit: commData.unit,
         category: commData.category,
-        changePct: +(Math.random() * 2 - 0.7).toFixed(2),
+        changePct: 0,
       };
       updateCommodities([...commodities, newCommItem]);
+      if (activeTab !== 'commodities') selectTab('commodities');
       showToast(`✓ Added ${rawSym} to Commodities Intelligence`);
       setSearchQuery('');
       setIsDropdownOpen(false);
@@ -1407,9 +1384,10 @@ export default function TerminalPage() {
         pair: fxData.pair,
         base: fxData.base,
         pipSpread: fxData.pipSpread,
-        changePct: +(Math.random() * 0.8 - 0.4).toFixed(2),
+        changePct: 0,
       };
       updateForex([...forex, newForexItem]);
+      if (activeTab !== 'forex') selectTab('forex');
       showToast(`✓ Added ${canonicalSym} to Forex Intelligence`);
       setSearchQuery('');
       setIsDropdownOpen(false);
@@ -1427,7 +1405,7 @@ export default function TerminalPage() {
         symbol: rawSym,
         name: indexData.name,
         base: indexData.base,
-        changePct: +(Math.random() * 1.5 - 0.4).toFixed(2),
+        changePct: 0,
       };
       updateIndices([...indices, newIndexItem]);
       showToast(`✓ Added ${rawSym} to Core Indices`);
@@ -1447,16 +1425,16 @@ export default function TerminalPage() {
     let stockSector = item?.sector || 'Equities';
     let stockBase = item?.base || 500.0;
 
-    const zStock = findZerodhaStockBySymbol(rawSym);
+    const zStock = market === 'INDIA' ? findZerodhaStockBySymbol(rawSym) : undefined;
     if (zStock) {
       stockName = zStock.name;
       stockSector = zStock.sector || 'Equities';
       stockBase = zStock.lastPrice && zStock.lastPrice > 0 ? zStock.lastPrice : 500;
-    } else if (KNOWN_US_STOCKS[rawSym]) {
+    } else if (market === 'USA' && KNOWN_US_STOCKS[rawSym]) {
       stockName = KNOWN_US_STOCKS[rawSym].name;
       stockSector = KNOWN_US_STOCKS[rawSym].sector;
       stockBase = KNOWN_US_STOCKS[rawSym].base;
-    } else if (KNOWN_UAE_STOCKS[rawSym]) {
+    } else if (market === 'UAE' && KNOWN_UAE_STOCKS[rawSym]) {
       stockName = KNOWN_UAE_STOCKS[rawSym].name;
       stockSector = KNOWN_UAE_STOCKS[rawSym].sector;
       stockBase = KNOWN_UAE_STOCKS[rawSym].base;
@@ -1467,7 +1445,7 @@ export default function TerminalPage() {
       name: stockName || `${rawSym} Ltd`,
       sector: stockSector,
       base: stockBase,
-      changePct: +(Math.random() * 2 - 0.8).toFixed(2),
+      changePct: 0,
     };
 
     updateWatchlist([newWatchlistItem, ...watchlist]);
@@ -1512,11 +1490,17 @@ export default function TerminalPage() {
                   />
                 </div>
                 <div className="min-w-0">
-                  <h1 className="text-[16px] xs:text-[18px] sm:text-[21px] md:text-[23px] font-caveat font-bold inst-card-text whitespace-nowrap flex items-center gap-1.5 sm:gap-2 truncate">
-                    <span className="brand-title-dark font-caveat">Market Intelligence</span>
-                    <span className="brand-accent-green font-caveat">MI-007</span>
+                  <h1 className="text-[14px] xs:text-[15.5px] sm:text-[17px] md:text-[19px] uppercase whitespace-nowrap flex items-center gap-1.5 sm:gap-2 truncate">
+                    <span className="brand-title-dark font-medium tracking-[0.13em]">Market</span>
+                    <span className="brand-title-dark font-black tracking-[0.06em]">Intelligence</span>
+                    <span className="h-3.5 w-[1.5px] bg-gradient-to-b from-amber-400 via-emerald-500 to-teal-400 rounded-full opacity-90 shrink-0" />
+                    <span className="font-mono font-black text-[12px] sm:text-[13px] px-2 py-0.5 rounded-md border border-emerald-500/40 bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-amber-500/15 tracking-[0.16em] shadow-[0_0_12px_rgba(16,185,129,0.18)] shrink-0">
+                      <span className="bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-500 bg-clip-text text-transparent">
+                        007
+                      </span>
+                    </span>
                   </h1>
-                  <p className="text-[11px] sm:text-[13px] inst-card-text-muted font-medium mt-0.5 truncate">
+                  <p className="text-[10px] sm:text-[11px] tracking-[0.18em] uppercase font-mono font-bold inst-card-text-muted mt-0.5 truncate">
                     Intelligence Beyond the Noise
                   </p>
                 </div>
@@ -1532,10 +1516,7 @@ export default function TerminalPage() {
               <div className="w-full sm:w-fit inline-flex flex-wrap sm:flex-nowrap items-center justify-center gap-1 sm:gap-2 p-1 sm:p-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] shadow-xs">
                 <button
                   type="button"
-                  onClick={() => {
-                    setActiveTab('all');
-                    setTargetCategory('AUTO');
-                  }}
+                  onClick={() => selectTab('all')}
                   className={`px-4 py-2 rounded-lg mono text-[13px] tracking-wide text-center transition-all flex items-center justify-center gap-2 cursor-pointer ${
                     activeTab === 'all'
                       ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
@@ -1547,10 +1528,7 @@ export default function TerminalPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setActiveTab('commodities');
-                    setTargetCategory('COMMODITY');
-                  }}
+                  onClick={() => selectTab('commodities')}
                   className={`px-4 py-2 rounded-lg mono text-[13px] tracking-wide text-center transition-all flex items-center justify-center gap-2 cursor-pointer ${
                     activeTab === 'commodities'
                       ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
@@ -1562,10 +1540,7 @@ export default function TerminalPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setActiveTab('forex');
-                    setTargetCategory('FOREX');
-                  }}
+                  onClick={() => selectTab('forex')}
                   className={`px-4 py-2 rounded-lg mono text-[13px] tracking-wide text-center transition-all flex items-center justify-center gap-2 cursor-pointer ${
                     activeTab === 'forex'
                       ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
@@ -1577,10 +1552,7 @@ export default function TerminalPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setActiveTab('crypto');
-                    setTargetCategory('CRYPTO');
-                  }}
+                  onClick={() => selectTab('crypto')}
                   className={`px-4 py-2 rounded-lg mono text-[13px] tracking-wide text-center transition-all flex items-center justify-center gap-2 cursor-pointer ${
                     activeTab === 'crypto'
                       ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
@@ -1592,7 +1564,7 @@ export default function TerminalPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveTab('charts')}
+                  onClick={() => selectTab('charts')}
                   className={`px-4 py-2 rounded-lg mono text-[13px] tracking-wide text-center transition-all flex items-center justify-center gap-2 cursor-pointer ${
                     activeTab === 'charts'
                       ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
@@ -1618,7 +1590,7 @@ export default function TerminalPage() {
                 </Link>
                 <button
                   type="button"
-                  onClick={() => setActiveTab('alerts')}
+                  onClick={() => selectTab('alerts')}
                   className={`px-4 py-2 rounded-lg mono text-[13px] tracking-wide text-center transition-all flex items-center justify-center gap-2 cursor-pointer ${
                     activeTab === 'alerts'
                       ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
@@ -1681,11 +1653,9 @@ export default function TerminalPage() {
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
                           e.preventDefault();
-                          if (searchSuggestions.length > 0) {
-                            handleAddInstrument(searchSuggestions[0]);
-                          } else {
-                            handleAddInstrument();
-                          }
+                          const qUpper = searchQuery.trim().toUpperCase();
+                          const exact = searchSuggestions.find(s => s.symbol.toUpperCase() === qUpper);
+                          handleAddInstrument(exact);
                         }
                       }}
                       placeholder={
@@ -1717,7 +1687,11 @@ export default function TerminalPage() {
 
                   <button
                     type="button"
-                    onClick={() => handleAddInstrument(searchSuggestions[0])}
+                    onClick={() => {
+                      const qUpper = searchQuery.trim().toUpperCase();
+                      const exact = searchSuggestions.find(s => s.symbol.toUpperCase() === qUpper);
+                      handleAddInstrument(exact);
+                    }}
                     disabled={!searchQuery.trim()}
                     className="px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed mono text-[13px] font-black tracking-wider shadow-md transition-all flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-95"
                   >
@@ -1797,7 +1771,7 @@ export default function TerminalPage() {
                   title="Core Indices"
                   isEditing={isEditing}
                   onToggleEdit={() => setIsEditing(v => !v)}
-                  onResetDefaults={handleResetDefaults}
+                  onResetDefaults={() => handleResetDefaults('indices')}
                 />
                 {indices.length === 0 ? (
                   <div className="p-8 rounded-2xl border-2 border-dashed border-[var(--theme-card-border)] text-center mono text-xs text-[var(--theme-card-text-muted)] mb-6">
@@ -1836,7 +1810,7 @@ export default function TerminalPage() {
                   title={`${MARKETS[market].label} Strategic Watchlist`}
                   isEditing={isEditing}
                   onToggleEdit={() => setIsEditing(v => !v)}
-                  onResetDefaults={handleResetDefaults}
+                  onResetDefaults={() => handleResetDefaults('watchlist')}
                 />
                 {watchlist.length === 0 ? (
                   <div className="p-8 rounded-2xl border-2 border-dashed border-[var(--theme-card-border)] text-center mono text-xs text-[var(--theme-card-text-muted)] mb-6">
@@ -1871,7 +1845,7 @@ export default function TerminalPage() {
                   badge={`${commodities.length} GLOBAL BENCHMARKS`}
                   isEditing={isEditing}
                   onToggleEdit={() => setIsEditing(v => !v)}
-                  onResetDefaults={handleResetDefaults}
+                  onResetDefaults={() => handleResetDefaults('commodities')}
                 />
                 {commodities.length === 0 ? (
                   <div className="p-8 rounded-2xl border-2 border-dashed border-[var(--theme-card-border)] text-center mono text-xs text-[var(--theme-card-text-muted)] mb-6">
@@ -1910,7 +1884,7 @@ export default function TerminalPage() {
                   badge={`${forex.length} MAJOR PAIRS`}
                   isEditing={isEditing}
                   onToggleEdit={() => setIsEditing(v => !v)}
-                  onResetDefaults={handleResetDefaults}
+                  onResetDefaults={() => handleResetDefaults('forex')}
                 />
                 {forex.length === 0 ? (
                   <div className="p-8 rounded-2xl border-2 border-dashed border-[var(--theme-card-border)] text-center mono text-xs text-[var(--theme-card-text-muted)] mb-6">
@@ -1949,7 +1923,7 @@ export default function TerminalPage() {
                   badge={`${crypto.length} GLOBAL`}
                   isEditing={isEditing}
                   onToggleEdit={() => setIsEditing(v => !v)}
-                  onResetDefaults={handleResetDefaults}
+                  onResetDefaults={() => handleResetDefaults('crypto')}
                 />
                 {crypto.length === 0 ? (
                   <div className="p-8 rounded-2xl border-2 border-dashed border-[var(--theme-card-border)] text-center mono text-xs text-[var(--theme-card-text-muted)] mb-6">

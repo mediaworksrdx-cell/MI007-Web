@@ -7,12 +7,13 @@ import {
   TradeEngineMacro,
   TradeEngineTick,
   fetchLivePrices,
+  getLastLivePricesFeedSource,
   fetchCryptoPrices,
   fetchMacroData,
   fetchQuote,
   normalizeSymbolKey,
 } from './tradeEngineClient';
-import { isSymbolMarketOpen } from './marketHours';
+import { isSymbolMarketOpen, MarketRegion } from './marketHours';
 
 export interface LiveSymbolData {
   symbol: string;
@@ -26,10 +27,11 @@ export interface LiveSymbolData {
 }
 
 const NON_INDIAN_SET = new Set([
-  'GOLD', 'SILVER', 'CRUDEOIL', 'BRENT', 'WTI', 'NATGAS', 'COPPER', 'PLATINUM', 'XAU', 'XAG', 'OIL',
-  'EURUSD', 'GBPUSD', 'USDJPY', 'USDINR', 'USDCAD', 'AUDCAD', 'USDCHF', 'AUDUSD', 'USDAED',
+  'GOLD', 'SILVER', 'CRUDEOIL', 'BRENT', 'WTI', 'NATGAS', 'COPPER', 'PLATINUM', 'PALLADIUM', 'ALUMINIUM', 'XAU', 'XAG', 'OIL',
+  'EURUSD', 'GBPUSD', 'USDJPY', 'USDINR', 'USDCAD', 'AUDCAD', 'USDCHF', 'AUDUSD', 'NZDUSD', 'EURGBP', 'USDAED',
   'BTC', 'ETH', 'SOL', 'BNB', 'DOGE', 'SHIB', 'XRP', 'ADA', 'AVAX', 'DOT', 'LINK', 'MATIC', 'POL',
-  'SPX', 'NDX', 'DJI', 'VIX', 'NVDA', 'AAPL', 'MSFT', 'TSLA', 'AMZN', 'META', 'GOOGL', 'GOOG', 'QQQ', 'SPY', 'DIA'
+  'SPX', 'NDX', 'NASDAQ', 'DJI', 'VIX', 'NVDA', 'AAPL', 'MSFT', 'TSLA', 'AMZN', 'META', 'GOOGL', 'GOOG', 'QQQ', 'SPY', 'DIA',
+  'DFMGI', 'ADX', 'ADXGI', 'FTSE ADX 15', 'EMAAR', 'FAB', 'DEWA', 'SALIK', 'ALDAR', 'ENBD', 'ADNOC', 'AIRARABIA'
 ]);
 
 // ── Granular Per-Symbol External Store for Zero-Lag High-Frequency Updates ────
@@ -100,7 +102,8 @@ interface TradeEngineContextValue {
   macroData: TradeEngineMacro[];
   lastTick: TradeEngineTick | null;
   getSymbolPrice: (symbol: string) => LiveSymbolData | undefined;
-  requestQuoteFetch: (symbol: string) => void;
+  requestQuoteFetch: (symbol: string, market?: string, force?: boolean) => void;
+  isFeedSymbol: (symbol: string) => boolean;
   subscribeToTicks: (callback: (tick: TradeEngineTick) => void) => () => void;
   subscribeToSymbol: (symbol: string, callback: () => void) => () => void;
 }
@@ -142,6 +145,7 @@ const TradeEngineContext = createContext<TradeEngineContextValue>({
   lastTick: null,
   getSymbolPrice: () => undefined,
   requestQuoteFetch: () => {},
+  isFeedSymbol: () => false,
   subscribeToTicks: () => () => {},
   subscribeToSymbol: () => () => {},
 });
@@ -168,6 +172,7 @@ export function TradeEngineProvider({ children }: { children: React.ReactNode })
   const lastTickRef = useRef<TradeEngineTick | null>(null);
 
   const listenersRef = useRef<Set<(tick: TradeEngineTick) => void>>(new Set());
+  const liveFeedSymbolsRef = useRef<Set<string>>(new Set());
   const wsRef = useRef<WebSocket | null>(null);
   const wsCryptoLastSeenRef = useRef<Map<string, number>>(new Map());
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -214,6 +219,11 @@ export function TradeEngineProvider({ children }: { children: React.ReactNode })
       if (!prices || prices.length === 0) return;
 
       const now = Date.now();
+      const feedSource = getLastLivePricesFeedSource();
+      if (feedSource === 'seed' || feedSource === 'stale') {
+        setStatus('disconnected');
+        return;
+      }
       setStatus('connected');
 
       let mostRecentTick: TradeEngineTick | null = null;
@@ -224,6 +234,7 @@ export function TradeEngineProvider({ children }: { children: React.ReactNode })
         for (const p of prices) {
           if (!p.symbol || typeof p.ltp !== 'number' || p.ltp <= 0) continue;
           const key = normalizeSymbolKey(p.symbol);
+          liveFeedSymbolsRef.current.add(key);
           const prevEntry = next.get(key) || next.get(p.symbol.toUpperCase());
           if (prevEntry && prevEntry.price === p.ltp && prevEntry.changePct === p.changePercent) {
             continue;
@@ -796,14 +807,19 @@ export function TradeEngineProvider({ children }: { children: React.ReactNode })
     return store?.getSymbol(symbol);
   }, [livePrices]);
 
-  const requestQuoteFetch = useCallback((symbol: string) => {
+  const isFeedSymbol = useCallback((symbol: string): boolean => {
+    if (!symbol) return false;
+    return liveFeedSymbolsRef.current.has(normalizeSymbolKey(symbol));
+  }, []);
+
+  const requestQuoteFetch = useCallback((symbol: string, market?: string, force = false) => {
     if (!symbol) return;
     const cleanKey = normalizeSymbolKey(symbol);
-    if (store?.getSymbol(symbol)) return;
+    if (!force && store?.getSymbol(symbol)) return;
     if (pendingQuoteFetches.current.has(cleanKey)) return;
 
     pendingQuoteFetches.current.add(cleanKey);
-    fetchQuote(cleanKey)
+    fetchQuote(cleanKey, market)
       .then((q) => {
         if (q && q.ltp > 0) {
           const entry: LiveSymbolData = {
@@ -815,6 +831,7 @@ export function TradeEngineProvider({ children }: { children: React.ReactNode })
             tickDirection: 'neutral',
             lastUpdated: Date.now(),
           };
+          const isIndian = market === 'INDIA' || (!market && !NON_INDIAN_SET.has(cleanKey));
           store?.updateBatch((prev) => {
             const next = new Map(prev);
             const changedKeys = new Set<string>();
@@ -822,7 +839,7 @@ export function TradeEngineProvider({ children }: { children: React.ReactNode })
             next.set(cleanKey, entry);
             next.set(q.symbol, entry);
             next.set(q.symbol.toUpperCase(), entry);
-            next.set(`${cleanKey}.NS`, entry);
+            if (isIndian) next.set(`${cleanKey}.NS`, entry);
             return { next, changedKeys };
           });
           scheduleLivePricesUpdate();
@@ -856,6 +873,7 @@ export function TradeEngineProvider({ children }: { children: React.ReactNode })
       lastTick,
       getSymbolPrice,
       requestQuoteFetch,
+      isFeedSymbol,
       subscribeToTicks,
       subscribeToSymbol,
     }),
@@ -868,6 +886,7 @@ export function TradeEngineProvider({ children }: { children: React.ReactNode })
       lastTick,
       getSymbolPrice,
       requestQuoteFetch,
+      isFeedSymbol,
       subscribeToTicks,
       subscribeToSymbol,
     ]
@@ -884,8 +903,8 @@ export function useTradeEngine() {
   return useContext(TradeEngineContext);
 }
 
-export function useLiveSymbol(symbol: string) {
-  const { getSymbolPrice, subscribeToSymbol, requestQuoteFetch, status, latencyMs } = useTradeEngine();
+export function useLiveSymbol(symbol: string, market?: string) {
+  const { getSymbolPrice, subscribeToSymbol, requestQuoteFetch, isFeedSymbol, status, latencyMs } = useTradeEngine();
   const subscribe = useCallback(
     (onStoreChange: () => void) => subscribeToSymbol(symbol, onStoreChange),
     [subscribeToSymbol, symbol]
@@ -895,9 +914,24 @@ export function useLiveSymbol(symbol: string) {
 
   useEffect(() => {
     if (symbol && !live) {
-      requestQuoteFetch(symbol);
+      requestQuoteFetch(symbol, market);
     }
-  }, [symbol, live, requestQuoteFetch]);
+  }, [symbol, market, live, requestQuoteFetch]);
+
+  // Periodically refresh custom-added symbols not streamed by /api/live-prices while backend is connected & market is open
+  useEffect(() => {
+    if (!symbol || status !== 'connected') return;
+    const fallbackMarket = (market as MarketRegion | undefined) ?? 'INDIA';
+    const timer = setInterval(() => {
+      if (isFeedSymbol(symbol)) return;
+      const latest = getSymbolPrice(symbol);
+      if (latest && Date.now() - latest.lastUpdated < 15_000) return;
+      if (isSymbolMarketOpen(symbol, new Date(), fallbackMarket)) {
+        requestQuoteFetch(symbol, market, true);
+      }
+    }, 20_000);
+    return () => clearInterval(timer);
+  }, [symbol, market, status, isFeedSymbol, getSymbolPrice, requestQuoteFetch]);
 
   return {
     live,

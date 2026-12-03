@@ -48,7 +48,7 @@ export function TerminalAccessGate({ children, showStatusBanner = false }: Termi
       const urgent = access.daysRemaining <= 3;
       return (
         <div
-          className={`flex flex-wrap items-center justify-between gap-2 border-b px-4 py-1.5 text-xs ${
+          className={`fixed top-[57px] sm:top-[61px] left-0 right-0 z-40 shadow-sm flex flex-wrap items-center justify-between gap-2 border-b px-4 py-1.5 text-xs ${
             urgent
               ? 'border-amber-200 bg-amber-50 text-amber-900'
               : 'border-emerald-200 bg-emerald-50 text-emerald-900'
@@ -92,7 +92,7 @@ export function TerminalAccessGate({ children, showStatusBanner = false }: Termi
 
     if (access.isTrialExpired) {
       return (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-200 bg-rose-50 px-4 py-1.5 text-xs text-rose-900">
+        <div className="fixed top-[57px] sm:top-[61px] left-0 right-0 z-40 shadow-sm flex flex-wrap items-center justify-between gap-2 border-b border-rose-200 bg-rose-50 px-4 py-1.5 text-xs text-rose-900">
           <span className="font-medium">
             Your 15-day free trial has expired. Upgrade to restore live feeds and full terminal access.
           </span>

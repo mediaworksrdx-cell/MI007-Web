@@ -76,6 +76,9 @@ export const INITIAL_SEED_ITEMS: Array<{ symbol: string; price: number; change: 
   { symbol: 'WTI', price: 86.81, change: 1.09, changePct: 1.27 },
   { symbol: 'NATGAS', price: 3.10, change: -0.02, changePct: -0.67 },
   { symbol: 'COPPER', price: 5.97, change: -0.03, changePct: -0.45 },
+  { symbol: 'PLATINUM', price: 1024.50, change: 4.30, changePct: 0.42 },
+  { symbol: 'PALLADIUM', price: 1085.20, change: 7.00, changePct: 0.65 },
+  { symbol: 'ALUMINIUM', price: 2540.00, change: 7.85, changePct: 0.31 },
 
   // Forex Major Pairs (Yahoo Finance Real Exchange Quotes - 1-Day Intraday Fluctuation)
   { symbol: 'EUR/USD', price: 1.0981, change: -0.0044, changePct: -0.40 },
@@ -94,4 +97,8 @@ export const INITIAL_SEED_ITEMS: Array<{ symbol: string; price: number; change: 
   { symbol: 'USDCHF', price: 0.8410, change: 0.0019, changePct: 0.23 },
   { symbol: 'AUD/USD', price: 0.6729, change: -0.0050, changePct: -0.74 },
   { symbol: 'AUDUSD', price: 0.6729, change: -0.0050, changePct: -0.74 },
+  { symbol: 'NZD/USD', price: 0.5940, change: 0.0011, changePct: 0.18 },
+  { symbol: 'NZDUSD', price: 0.5940, change: 0.0011, changePct: 0.18 },
+  { symbol: 'EUR/GBP', price: 0.8332, change: -0.0009, changePct: -0.11 },
+  { symbol: 'EURGBP', price: 0.8332, change: -0.0009, changePct: -0.11 },
 ];

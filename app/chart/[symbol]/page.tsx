@@ -28,27 +28,33 @@ interface ChartPageProps {
 }
 
 const CRYPTO_SET = new Set(['BTC', 'ETH', 'SOL', 'BNB', 'DOGE', 'SHIB', 'XRP', 'ADA', 'AVAX', 'DOT', 'LINK', 'MATIC', 'POL', 'BTCUSD', 'BTCUSDT', 'ETHUSD', 'ETHUSDT', 'SOLUSD', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT']);
-const COMMODITIES_SET = new Set(['GOLD', 'XAU', 'XAUUSD', 'SILVER', 'XAG', 'XAGUSD', 'CRUDEOIL', 'CRUDE', 'OIL', 'BRENT', 'WTI', 'NATGAS', 'NATURALGAS', 'COPPER', 'PLATINUM']);
-const FOREX_SET = new Set(['EURUSD', 'GBPUSD', 'USDJPY', 'USDINR', 'USDAED', 'AUDUSD', 'USDCAD', 'AUDCAD', 'UADCAD', 'USDCHF', 'NZDUSD']);
+const COMMODITIES_SET = new Set(['GOLD', 'XAU', 'XAUUSD', 'SILVER', 'XAG', 'XAGUSD', 'CRUDEOIL', 'CRUDE', 'OIL', 'BRENT', 'WTI', 'NATGAS', 'NATURALGAS', 'COPPER', 'PLATINUM', 'PALLADIUM', 'ALUMINIUM']);
+const FOREX_SET = new Set(['EURUSD', 'GBPUSD', 'USDJPY', 'USDINR', 'USDAED', 'AUDUSD', 'USDCAD', 'AUDCAD', 'UADCAD', 'USDCHF', 'NZDUSD', 'EURGBP']);
 const USA_SET = new Set([
   'SPX', 'NDX', 'NASDAQ', 'DJI', 'VIX', 'VIXY', 'QQQ', 'RUT', 'SPY', 'DIA',
   'AAPL', 'NVDA', 'MSFT', 'TSLA', 'AMZN', 'META', 'GOOGL', 'GOOG', 'AMD', 'NFLX', 'INTC',
   'S&P 500', 'NASDAQ 100', 'DOW JONES'
 ]);
-const UAE_SET = new Set(['DFMGI', 'ADXGI', 'ADX', 'EMAAR', 'FAB', 'DEWA', 'ALDAR', 'ENBD', 'ADNOC', 'AIRARABIA', 'DFM GENERAL', 'ADX GENERAL', 'FTSE ADX 15', 'SALIK', 'DFM']);
+const UAE_SET = new Set(['DFMGI', 'ADXGI', 'ADX', 'FTSEADX15', 'EMAAR', 'FAB', 'DEWA', 'ALDAR', 'ENBD', 'ADNOC', 'AIRARABIA', 'DFM GENERAL', 'ADX GENERAL', 'FTSE ADX 15', 'SALIK', 'DFM']);
 
 function ChartPageContent({ params, searchParams }: ChartPageProps) {
   const unwrappedParams = use(params);
   const unwrappedSearchParams = use(searchParams);
-  const symbol = unwrappedParams?.symbol || 'NIFTY';
+  const rawSymbol = unwrappedParams?.symbol || 'NIFTY';
+  let symbol = rawSymbol;
+  try {
+    symbol = decodeURIComponent(rawSymbol);
+  } catch {
+    symbol = rawSymbol;
+  }
   const resolvedSearchParams = unwrappedSearchParams || {};
   const { market: marketParam, from } = resolvedSearchParams;
   const isFromScreener = from === 'screener';
 
   const cleanSym = symbol.toUpperCase().replace(/[\s\/-]+/g, '');
-  const isCrypto = CRYPTO_SET.has(cleanSym) || cleanSym.endsWith('USDT') || cleanSym.endsWith('USD');
   const isCommodity = COMMODITIES_SET.has(cleanSym);
   const isForex = FOREX_SET.has(cleanSym) || /^(EUR|GBP|USD|AUD|NZD|CAD|CHF|JPY|INR|AED){2}$/.test(cleanSym);
+  const isCrypto = !isForex && !isCommodity && (CRYPTO_SET.has(cleanSym) || cleanSym.endsWith('USDT') || cleanSym.endsWith('USD'));
 
   const validMarkets: MarketType[] = ['INDIA', 'USA', 'UAE'];
   let defaultMarket: MarketType = 'INDIA';

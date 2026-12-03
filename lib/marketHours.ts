@@ -77,8 +77,8 @@ export function isMarketOpen(market: MarketRegion, date = new Date()): boolean {
 /**
  * Determine the asset class / market region of any symbol
  */
-export function getSymbolMarket(sym: string): MarketRegion {
-  if (!sym) return 'INDIA';
+export function getSymbolMarket(sym: string, fallbackMarket: MarketRegion = 'INDIA'): MarketRegion {
+  if (!sym) return fallbackMarket;
   const clean = sym.toUpperCase().trim();
 
   // Crypto
@@ -88,13 +88,13 @@ export function getSymbolMarket(sym: string): MarketRegion {
   }
 
   // Forex
-  const FOREX_LIST = ['EURUSD', 'GBPUSD', 'USDJPY', 'USDINR', 'USDAED', 'AUDUSD', 'USDCAD', 'AUDCAD', 'UADCAD', 'USDCHF', 'NZDUSD'];
-  if (FOREX_LIST.includes(clean) || clean.includes('/USD') || clean.includes('/INR') || clean.includes('/AED') || clean.includes('/CAD')) {
+  const FOREX_LIST = ['EURUSD', 'GBPUSD', 'USDJPY', 'USDINR', 'USDAED', 'AUDUSD', 'USDCAD', 'AUDCAD', 'UADCAD', 'USDCHF', 'NZDUSD', 'EURGBP'];
+  if (FOREX_LIST.includes(clean) || clean.includes('/USD') || clean.includes('/INR') || clean.includes('/AED') || clean.includes('/CAD') || clean.includes('/GBP')) {
     return 'FOREX';
   }
 
   // Commodities
-  const COMMODITY_LIST = ['GOLD', 'SILVER', 'CRUDEOIL', 'BRENT', 'WTI', 'NATGAS', 'COPPER', 'PLATINUM', 'XAU/USD', 'XAG/USD'];
+  const COMMODITY_LIST = ['GOLD', 'SILVER', 'CRUDEOIL', 'BRENT', 'WTI', 'NATGAS', 'COPPER', 'PLATINUM', 'PALLADIUM', 'ALUMINIUM', 'XAU/USD', 'XAG/USD'];
   if (COMMODITY_LIST.includes(clean)) {
     return 'COMMODITY';
   }
@@ -114,14 +114,14 @@ export function getSymbolMarket(sym: string): MarketRegion {
     return 'USA';
   }
 
-  // Default to INDIA (Zerodha Kite NSE / BSE Equities & Indices)
-  return 'INDIA';
+  // Fallback to caller's market region (defaults to INDIA for Zerodha Kite NSE/BSE symbols)
+  return fallbackMarket;
 }
 
 /**
  * Check if the market for a specific symbol is currently open for live trading
  */
-export function isSymbolMarketOpen(symbol: string, date = new Date()): boolean {
-  const market = getSymbolMarket(symbol);
+export function isSymbolMarketOpen(symbol: string, date = new Date(), fallbackMarket: MarketRegion = 'INDIA'): boolean {
+  const market = getSymbolMarket(symbol, fallbackMarket);
   return isMarketOpen(market, date);
 }

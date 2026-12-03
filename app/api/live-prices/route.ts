@@ -16,11 +16,14 @@ const TRADE_ENGINE_URL = (process.env.TRADE_ENGINE_URL || 'http://127.0.0.1:8080
 let lastGoodPayload: LivePriceResponse[] | null = null;
 let lastFetchTs = 0;
 const PROXY_CACHE_TTL_MS = 2000;
+const STALE_CACHE_MAX_MS = 60_000;
 
 export async function GET() {
   const now = Date.now();
   if (lastGoodPayload && now - lastFetchTs < PROXY_CACHE_TTL_MS) {
-    return NextResponse.json(lastGoodPayload);
+    return NextResponse.json(lastGoodPayload, {
+      headers: { 'X-MI007-Feed-Source': 'cache' },
+    });
   }
 
   try {
@@ -55,7 +58,9 @@ export async function GET() {
         const merged = Array.from(bySymbol.values());
         lastGoodPayload = merged;
         lastFetchTs = now;
-        return NextResponse.json(merged);
+        return NextResponse.json(merged, {
+          headers: { 'X-MI007-Feed-Source': 'live' },
+        });
       }
     }
   } catch (err) {
@@ -63,7 +68,10 @@ export async function GET() {
   }
 
   if (lastGoodPayload) {
-    return NextResponse.json(lastGoodPayload);
+    const isStale = now - lastFetchTs > STALE_CACHE_MAX_MS;
+    return NextResponse.json(lastGoodPayload, {
+      headers: { 'X-MI007-Feed-Source': isStale ? 'stale' : 'cache' },
+    });
   }
 
   return NextResponse.json(
@@ -74,6 +82,9 @@ export async function GET() {
       change: s.change,
       changePercent: s.changePct,
       timestamp: now,
-    }))
+    })),
+    {
+      headers: { 'X-MI007-Feed-Source': 'seed' },
+    }
   );
 }

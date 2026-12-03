@@ -13,10 +13,10 @@ const USA_SYMBOLS = new Set([
   'SPX', 'NDX', 'NASDAQ', 'DJI', 'VIX', 'QQQ', 'SPY', 'DIA',
   'NVDA', 'AAPL', 'MSFT', 'TSLA', 'AMZN', 'META', 'GOOGL', 'GOOG', 'AMD', 'NFLX', 'INTC', 'JPM', 'V', 'WMT', 'DIS',
 ]);
-const UAE_SYMBOLS = new Set(['DFMGI', 'ADXGI', 'ADX', 'EMAAR', 'FAB', 'DEWA', 'ALDAR', 'ENBD', 'ADNOC', 'AIRARABIA', 'SALIK', 'DFM']);
+const UAE_SYMBOLS = new Set(['DFMGI', 'ADXGI', 'ADX', 'FTSEADX15', 'EMAAR', 'FAB', 'DEWA', 'ALDAR', 'ENBD', 'ADNOC', 'AIRARABIA', 'SALIK', 'DFM']);
 const COMMODITY_FOREX_SYMBOLS = new Set([
-  'GOLD', 'SILVER', 'BRENT', 'CRUDEOIL', 'WTI', 'NATGAS', 'COPPER', 'PLATINUM', 'XAUUSD', 'XAGUSD',
-  'EURUSD', 'GBPUSD', 'USDJPY', 'USDINR', 'USDCAD', 'UADCAD', 'AUDCAD', 'USDCHF', 'AUDUSD', 'NZDUSD', 'USDAED',
+  'GOLD', 'SILVER', 'BRENT', 'CRUDEOIL', 'WTI', 'NATGAS', 'COPPER', 'PLATINUM', 'PALLADIUM', 'ALUMINIUM', 'XAUUSD', 'XAGUSD',
+  'EURUSD', 'GBPUSD', 'USDJPY', 'USDINR', 'USDCAD', 'UADCAD', 'AUDCAD', 'USDCHF', 'AUDUSD', 'NZDUSD', 'EURGBP', 'USDAED',
 ]);
 
 const YAHOO_GLOBAL_MAP: Record<string, string> = {
@@ -58,7 +58,12 @@ const YAHOO_GLOBAL_MAP: Record<string, string> = {
   'DFMGI': 'DFMGI.AE',
   'ADXGI': 'FADGI.FGI',
   'ADX': 'FADGI.FGI',
+  'FTSE ADX 15': 'FADX15.FGI',
+  'FTSEADX15': 'FADX15.FGI',
   'EMAAR': 'EMAAR.AE',
+  'FAB': 'FAB.AE',
+  'ALDAR': 'ALDAR.AE',
+  'ADNOC': 'ADNOCDIST.AE',
   'DEWA': 'DEWA.AE',
   'ENBD': 'EMIRATESNBD.AE',
   'AIRARABIA': 'AIRARABIA.AE',
@@ -113,6 +118,8 @@ const YAHOO_GLOBAL_MAP: Record<string, string> = {
   'NATURAL GAS': 'NG=F',
   'COPPER': 'HG=F',
   'PLATINUM': 'PL=F',
+  'PALLADIUM': 'PA=F',
+  'ALUMINIUM': 'ALI=F',
   'EURUSD': 'EURUSD=X',
   'EUR/USD': 'EURUSD=X',
   'GBPUSD': 'GBPUSD=X',
@@ -132,6 +139,8 @@ const YAHOO_GLOBAL_MAP: Record<string, string> = {
   'AUD/USD': 'AUDUSD=X',
   'NZDUSD': 'NZDUSD=X',
   'NZD/USD': 'NZDUSD=X',
+  'EURGBP': 'EURGBP=X',
+  'EUR/GBP': 'EURGBP=X',
   'USDAED': 'AED=X',
   'USD/AED': 'AED=X',
 

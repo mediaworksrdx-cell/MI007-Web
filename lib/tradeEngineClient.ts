@@ -161,6 +161,12 @@ function getFetchSignal(timeoutMs: number = 3500): AbortSignal | undefined {
 }
 
 /** Fetch current live prices for Indian stocks, indices, and active tickers */
+let lastLivePricesFeedSource: 'live' | 'cache' | 'stale' | 'seed' | 'error' = 'error';
+
+export function getLastLivePricesFeedSource(): 'live' | 'cache' | 'stale' | 'seed' | 'error' {
+  return lastLivePricesFeedSource;
+}
+
 export async function fetchLivePrices(): Promise<TradeEngineLivePrice[]> {
   try {
     const res = await fetch(`${getApiBaseUrl()}/live-prices`, { 
@@ -168,20 +174,32 @@ export async function fetchLivePrices(): Promise<TradeEngineLivePrice[]> {
       signal: getFetchSignal(4000)
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const headerSource = res.headers.get('X-MI007-Feed-Source');
+    lastLivePricesFeedSource =
+      headerSource === 'seed'
+        ? 'seed'
+        : headerSource === 'stale'
+        ? 'stale'
+        : headerSource === 'cache'
+        ? 'cache'
+        : 'live';
     const data = await res.json();
     if (Array.isArray(data)) return data;
     return [];
   } catch (err) {
+    lastLivePricesFeedSource = 'error';
     console.warn('[TradeEngineClient] fetchLivePrices error:', err);
     return [];
   }
 }
 
 /** Fetch live quote for any single stock or index on-demand */
-export async function fetchQuote(symbol: string): Promise<TradeEngineLivePrice | null> {
+export async function fetchQuote(symbol: string, market?: string): Promise<TradeEngineLivePrice | null> {
   if (!symbol) return null;
   try {
-    const res = await fetch(`${getApiBaseUrl()}/quote?symbol=${encodeURIComponent(symbol)}`, { 
+    const qs = new URLSearchParams({ symbol });
+    if (market) qs.set('market', market);
+    const res = await fetch(`${getApiBaseUrl()}/quote?${qs.toString()}`, { 
       cache: 'no-store',
       signal: getFetchSignal(3000)
     });

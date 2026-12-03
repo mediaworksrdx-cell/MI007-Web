@@ -45,7 +45,7 @@ import { DrawingsManagerModal } from './DrawingsManagerModal';
 import { ChartHotkeysModal } from './ChartHotkeysModal';
 import { ChartSymbolSearch, type ChartInstrumentItem } from './ChartSymbolSearch';
 import { getStrategyIndicatorSetup } from '@/lib/screener/strategyIndicatorMap';
-import { isSymbolMarketOpen } from '@/lib/marketHours';
+import { isSymbolMarketOpen, getSymbolMarket } from '@/lib/marketHours';
 
 function rescaleCandleArray(candles: Candle[], ratio: number, targetPrice: number, symbol?: string): Candle[] {
   const decimals = getInstrumentDecimals(symbol, targetPrice);
@@ -172,9 +172,17 @@ function validateAndCleanCandles(candles: Candle[], timeframe?: string): Candle[
           prev.high = Math.max(prev.high, c.high);
           prev.low = Math.min(prev.low, c.low);
           prev.close = c.close;
-          prev.volume += c.volume;
           prev.isClosed = c.isClosed;
-          if (c.volumeEstimated) prev.volumeEstimated = true;
+          // Preserve authentic exchange volume when merging an estimated tick bar into a real-volume bar
+          if (!prev.volumeEstimated && c.volumeEstimated) {
+            // keep prev.volume and prev.volumeEstimated = undefined
+          } else if (prev.volumeEstimated && !c.volumeEstimated) {
+            prev.volume = c.volume;
+            delete prev.volumeEstimated;
+          } else {
+            prev.volume += c.volume;
+            if (c.volumeEstimated) prev.volumeEstimated = true;
+          }
           continue;
         }
       }
@@ -191,15 +199,71 @@ function getSymbolEffectiveMarket(symbol: string, fallbackMarket: MarketType): M
   const clean = symbol.toUpperCase().replace(/[\s\/-]+/g, '');
   const isGlobal = [
     'GOLD', 'XAU', 'XAUUSD', 'SILVER', 'XAG', 'XAGUSD', 'CRUDEOIL', 'CRUDE', 'OIL', 'BRENT', 'WTI',
-    'NATGAS', 'COPPER', 'PLATINUM', 'EURUSD', 'GBPUSD', 'USDJPY', 'USDINR', 'USDCAD', 'AUDCAD',
-    'USDCHF', 'USDAED', 'AUDUSD', 'NZDUSD', 'BTC', 'ETH', 'SOL', 'BNB', 'DOGE', 'SHIB', 'XRP',
-    'ADA', 'AVAX', 'DOT', 'LINK', 'MATIC', 'POL', 'SPX', 'NDX', 'NASDAQ', 'DJI', 'VIX', 'QQQ', 'NVDA',
+    'NATGAS', 'COPPER', 'PLATINUM', 'PALLADIUM', 'ALUMINIUM', 'EURUSD', 'GBPUSD', 'USDJPY', 'USDINR', 'USDCAD', 'AUDCAD',
+    'USDCHF', 'USDAED', 'AUDUSD', 'NZDUSD', 'EURGBP', 'BTC', 'ETH', 'SOL', 'BNB', 'DOGE', 'SHIB', 'XRP',
+    'ADA', 'AVAX', 'DOT', 'LINK', 'MATIC', 'POL', 'SPX', 'NDX', 'NASDAQ', 'DJI', 'VIX', 'VIXY', 'QQQ', 'SPY', 'DIA', 'RUT', 'NVDA',
     'AAPL', 'MSFT', 'TSLA', 'AMZN', 'META', 'GOOGL', 'AMD', 'NFLX', 'INTC'
   ].includes(clean) || clean.endsWith('USDT') || clean.endsWith('USD');
   if (isGlobal) return 'USA';
-  const isUae = ['DFMGI', 'ADXGI', 'ADX', 'EMAAR', 'FAB', 'DEWA', 'ALDAR', 'ENBD', 'ADNOC', 'AIRARABIA', 'SALIK', 'DFM'].includes(clean);
+  const isUae = ['DFMGI', 'ADXGI', 'ADX', 'FTSEADX15', 'EMAAR', 'FAB', 'DEWA', 'ALDAR', 'ENBD', 'ADNOC', 'AIRARABIA', 'SALIK', 'DFM'].includes(clean);
   if (isUae) return 'UAE';
   return fallbackMarket;
+}
+
+const DIRECT_URL_INDICATOR_MAP: Record<string, { type: IndicatorType; period?: number; color?: string }> = {
+  sma50: { type: 'SMA', period: 50, color: '#38BDF8' },
+  sma200: { type: 'SMA', period: 200, color: '#F59E0B' },
+  sma20: { type: 'SMA', period: 20, color: '#10B981' },
+  ema9: { type: 'EMA', period: 9, color: '#A855F7' },
+  ema21: { type: 'EMA', period: 21, color: '#EC4899' },
+  rsi: { type: 'RSI', period: 14, color: '#818CF8' },
+  macd: { type: 'MACD', color: '#38BDF8' },
+  bollinger: { type: 'BOLLINGER_BANDS', period: 20, color: '#6366F1' },
+  donchian: { type: 'DONCHIAN', period: 20, color: '#F97316' },
+  adx: { type: 'ADX', period: 14, color: '#EAB308' },
+};
+
+function parseUrlIndicatorConfigs(
+  strategiesParam?: string | null,
+  indicatorsParam?: string | null
+): IndicatorConfig[] {
+  const activeTypes: { type: IndicatorType; period?: number; color?: string }[] = [];
+
+  if (strategiesParam) {
+    const strats = decodeURIComponent(strategiesParam).split(',');
+    strats.forEach((sId) => {
+      const setup = getStrategyIndicatorSetup(sId.trim());
+      if (setup.indicatorConfigs && setup.indicatorConfigs.length > 0) {
+        setup.indicatorConfigs.forEach((cfg) => {
+          if (!activeTypes.some((t) => t.type === cfg.type && t.period === cfg.period)) {
+            activeTypes.push({ type: cfg.type, period: cfg.period, color: cfg.color });
+          }
+        });
+      }
+    });
+  }
+
+  if (indicatorsParam) {
+    const inds = decodeURIComponent(indicatorsParam).split(',');
+    inds.forEach((ind) => {
+      const mapped = DIRECT_URL_INDICATOR_MAP[ind.trim().toLowerCase()];
+      if (mapped && !activeTypes.some((t) => t.type === mapped.type && t.period === mapped.period)) {
+        activeTypes.push(mapped);
+      }
+    });
+  }
+
+  return activeTypes.map((item, idx) => {
+    const def = INDICATOR_DEFAULTS[item.type] || INDICATOR_DEFAULTS.SMA;
+    return {
+      ...def,
+      id: `${item.type.toLowerCase()}-${item.period || 'def'}-${idx}`,
+      type: item.type,
+      period: item.period ?? def.period,
+      color: item.color ?? def.color,
+      enabled: true,
+    };
+  });
 }
 
 export function ChartContainer({
@@ -555,23 +619,10 @@ export function ChartContainer({
         (indicatorsParam && indicatorsParam !== '') || (strategiesParam && strategiesParam !== '')
       );
       if (hasStrategyOrIndParams) {
-        const activeTypes: { type: IndicatorType; period?: number; color?: string }[] = [];
-
-        // Parse strategiesParam using master strategy-to-indicator engine
         if (strategiesParam) {
           const strats = decodeURIComponent(strategiesParam).split(',');
           strats.forEach((sId) => {
-            const cleanId = sId.trim();
-            const setup = getStrategyIndicatorSetup(cleanId);
-
-            if (setup.indicatorConfigs && setup.indicatorConfigs.length > 0) {
-              setup.indicatorConfigs.forEach((cfg) => {
-                if (!activeTypes.some((t) => t.type === cfg.type && t.period === cfg.period)) {
-                  activeTypes.push({ type: cfg.type, period: cfg.period, color: cfg.color });
-                }
-              });
-            }
-
+            const setup = getStrategyIndicatorSetup(sId.trim());
             if (setup.isSmc) {
               setSmcConfig((prev) => {
                 const next = { ...prev, enabled: true };
@@ -582,59 +633,16 @@ export function ChartContainer({
                 setTargetSetupId(setup.smcSetupId);
               }
             }
-
             if (setup.isVolumeProfile) {
               setShowVolumeProfile(true);
             }
-
             if (setup.isOrderFlow) {
               setOrderFlowConfig((prev) => ({ ...prev, enabled: true }));
             }
           });
         }
 
-        // Parse direct indicatorsParam
-        if (indicatorsParam) {
-          const inds = decodeURIComponent(indicatorsParam).split(',');
-          inds.forEach((ind) => {
-            const clean = ind.trim().toLowerCase();
-            if (clean === 'sma50' && !activeTypes.some((t) => t.type === 'SMA' && t.period === 50)) {
-              activeTypes.push({ type: 'SMA', period: 50, color: '#38BDF8' });
-            } else if (clean === 'sma200' && !activeTypes.some((t) => t.type === 'SMA' && t.period === 200)) {
-              activeTypes.push({ type: 'SMA', period: 200, color: '#F59E0B' });
-            } else if (clean === 'sma20' && !activeTypes.some((t) => t.type === 'SMA' && t.period === 20)) {
-              activeTypes.push({ type: 'SMA', period: 20, color: '#10B981' });
-            } else if (clean === 'ema9' && !activeTypes.some((t) => t.type === 'EMA' && t.period === 9)) {
-              activeTypes.push({ type: 'EMA', period: 9, color: '#A855F7' });
-            } else if (clean === 'ema21' && !activeTypes.some((t) => t.type === 'EMA' && t.period === 21)) {
-              activeTypes.push({ type: 'EMA', period: 21, color: '#EC4899' });
-            } else if (clean === 'rsi' && !activeTypes.some((t) => t.type === 'RSI')) {
-              activeTypes.push({ type: 'RSI', period: 14, color: '#818CF8' });
-            } else if (clean === 'macd' && !activeTypes.some((t) => t.type === 'MACD')) {
-              activeTypes.push({ type: 'MACD', color: '#38BDF8' });
-            } else if (clean === 'bollinger' && !activeTypes.some((t) => t.type === 'BOLLINGER_BANDS')) {
-              activeTypes.push({ type: 'BOLLINGER_BANDS', period: 20, color: '#6366F1' });
-            } else if (clean === 'donchian' && !activeTypes.some((t) => t.type === 'DONCHIAN')) {
-              activeTypes.push({ type: 'DONCHIAN', period: 20, color: '#F97316' });
-            } else if (clean === 'adx' && !activeTypes.some((t) => t.type === 'ADX')) {
-              activeTypes.push({ type: 'ADX', period: 14, color: '#EAB308' });
-            }
-          });
-        }
-
-        // Set strictly to the strategy's corresponding indicators (empty if none requested)
-        const generatedConfigs: IndicatorConfig[] = activeTypes.map((item, idx) => {
-          const def = INDICATOR_DEFAULTS[item.type] || INDICATOR_DEFAULTS.SMA;
-          return {
-            ...def,
-            id: `${item.type.toLowerCase()}-${item.period || 'def'}-${idx}`,
-            type: item.type,
-            period: item.period ?? def.period,
-            color: item.color ?? def.color,
-            enabled: true,
-          };
-        });
-
+        const generatedConfigs = parseUrlIndicatorConfigs(strategiesParam, indicatorsParam);
         setIndicatorConfigs(generatedConfigs);
         try {
           localStorage.setItem('mi007_chart_indicators_v2', JSON.stringify(generatedConfigs));
@@ -656,77 +664,7 @@ export function ChartContainer({
         (indParam && indParam !== '') || (stratParam && stratParam !== '')
       );
       if (hasSpecificRequestedInds) {
-        const initialTypes: { type: IndicatorType; period?: number; color?: string }[] = [];
-        if (stratParam) {
-          const strats = decodeURIComponent(stratParam).split(',');
-          if (strats.includes('ma_alignment') || strats.includes('golden_cross') || strats.includes('death_cross')) {
-            initialTypes.push({ type: 'SMA', period: 50, color: '#38BDF8' });
-            initialTypes.push({ type: 'SMA', period: 200, color: '#F59E0B' });
-          }
-          if (strats.includes('ma_20_50_cross')) {
-            initialTypes.push({ type: 'SMA', period: 20, color: '#10B981' });
-            initialTypes.push({ type: 'SMA', period: 50, color: '#38BDF8' });
-          }
-          if (strats.includes('ema_9_21_cross')) {
-            initialTypes.push({ type: 'EMA', period: 9, color: '#A855F7' });
-            initialTypes.push({ type: 'EMA', period: 21, color: '#EC4899' });
-          }
-          if (strats.includes('rsi_momentum')) {
-            initialTypes.push({ type: 'RSI', period: 14, color: '#818CF8' });
-          }
-          if (strats.includes('macd_cross')) {
-            initialTypes.push({ type: 'MACD', color: '#38BDF8' });
-          }
-          if (strats.includes('bb_reversal')) {
-            initialTypes.push({ type: 'BOLLINGER_BANDS', period: 20, color: '#6366F1' });
-          }
-          if (strats.includes('breakout')) {
-            initialTypes.push({ type: 'DONCHIAN', period: 20, color: '#F97316' });
-          }
-          if (strats.includes('adx_trend')) {
-            initialTypes.push({ type: 'ADX', period: 14, color: '#EAB308' });
-            initialTypes.push({ type: 'EMA', period: 9, color: '#A855F7' });
-            initialTypes.push({ type: 'EMA', period: 21, color: '#EC4899' });
-          }
-        }
-        if (indParam) {
-          const inds = decodeURIComponent(indParam).split(',');
-          inds.forEach((ind) => {
-            const clean = ind.trim().toLowerCase();
-            if (clean === 'sma50' && !initialTypes.some((t) => t.type === 'SMA' && t.period === 50)) {
-              initialTypes.push({ type: 'SMA', period: 50, color: '#38BDF8' });
-            } else if (clean === 'sma200' && !initialTypes.some((t) => t.type === 'SMA' && t.period === 200)) {
-              initialTypes.push({ type: 'SMA', period: 200, color: '#F59E0B' });
-            } else if (clean === 'sma20' && !initialTypes.some((t) => t.type === 'SMA' && t.period === 20)) {
-              initialTypes.push({ type: 'SMA', period: 20, color: '#10B981' });
-            } else if (clean === 'ema9' && !initialTypes.some((t) => t.type === 'EMA' && t.period === 9)) {
-              initialTypes.push({ type: 'EMA', period: 9, color: '#A855F7' });
-            } else if (clean === 'ema21' && !initialTypes.some((t) => t.type === 'EMA' && t.period === 21)) {
-              initialTypes.push({ type: 'EMA', period: 21, color: '#EC4899' });
-            } else if (clean === 'rsi' && !initialTypes.some((t) => t.type === 'RSI')) {
-              initialTypes.push({ type: 'RSI', period: 14, color: '#818CF8' });
-            } else if (clean === 'macd' && !initialTypes.some((t) => t.type === 'MACD')) {
-              initialTypes.push({ type: 'MACD', color: '#38BDF8' });
-            } else if (clean === 'bollinger' && !initialTypes.some((t) => t.type === 'BOLLINGER_BANDS')) {
-              initialTypes.push({ type: 'BOLLINGER_BANDS', period: 20, color: '#6366F1' });
-            } else if (clean === 'donchian' && !initialTypes.some((t) => t.type === 'DONCHIAN')) {
-              initialTypes.push({ type: 'DONCHIAN', period: 20, color: '#F97316' });
-            } else if (clean === 'adx' && !initialTypes.some((t) => t.type === 'ADX')) {
-              initialTypes.push({ type: 'ADX', period: 14, color: '#EAB308' });
-            }
-          });
-        }
-        return initialTypes.map((item, idx) => {
-          const def = INDICATOR_DEFAULTS[item.type] || INDICATOR_DEFAULTS.SMA;
-          return {
-            ...def,
-            id: `${item.type.toLowerCase()}-${item.period || 'def'}-${idx}`,
-            type: item.type,
-            period: item.period ?? def.period,
-            color: item.color ?? def.color,
-            enabled: true,
-          };
-        });
+        return parseUrlIndicatorConfigs(stratParam, indParam);
       }
 
       const savedV2 = localStorage.getItem('mi007_chart_indicators_v2');
@@ -799,9 +737,9 @@ export function ChartContainer({
   const ticksPerCandleRef = useRef<Map<number, ExchangeTradeTick[]>>(new Map());
 
   const orderFlowData = useMemo(() => {
-    if (candles.length === 0) return undefined;
+    if ((!orderFlowConfig.enabled && !isOfSignalsOpen) || candles.length === 0) return undefined;
     return analyzeOrderFlow(candles, orderFlowConfig, ticksPerCandleRef.current, selectedSymbol, effectiveMarket);
-  }, [candles, orderFlowConfig, selectedSymbol, effectiveMarket]);
+  }, [candles, orderFlowConfig, isOfSignalsOpen, selectedSymbol, effectiveMarket]);
 
   const [apiHtfCandles, setApiHtfCandles] = useState<{
     symbol: string;
@@ -880,7 +818,7 @@ export function ChartContainer({
       timeframe,
       htfCandles: validHtf,
     });
-  }, [candles, showMi007, apiHtfCandles, selectedSymbol, timeframe, market]);
+  }, [candles, showMi007, apiHtfCandles, selectedSymbol, timeframe, effectiveMarket]);
   const [currentPrice, setCurrentPrice] = useState<number | undefined>();
   const [isLoadingCandles, setIsLoadingCandles] = useState(false);
   const [isLiveFromEngine, setIsLiveFromEngine] = useState(false);
@@ -936,7 +874,7 @@ export function ChartContainer({
   }, [handleToggleFullscreen]);
 
   const { status, getSymbolPrice, subscribeToTicks } = useTradeEngine();
-  const { live: liveSymbolData } = useLiveSymbol(selectedSymbol);
+  const { live: liveSymbolData } = useLiveSymbol(selectedSymbol, effectiveMarket);
 
   // Sync with defaultSymbol whenever URL/prop changes
   useEffect(() => {
@@ -961,13 +899,13 @@ export function ChartContainer({
 
   const currency = useMemo(() => {
     const sym = selectedSymbol.toUpperCase().replace(/[\s\/-]+/g, '');
-    if (['BTC', 'ETH', 'SOL', 'BNB', 'DOGE', 'SHIB', 'XRP', 'ADA', 'AVAX', 'LINK', 'MATIC', 'DOT'].includes(sym)) return '$';
-    if (['GOLD', 'XAU', 'XAUUSD', 'SILVER', 'XAG', 'XAGUSD', 'CRUDEOIL', 'BRENT', 'WTI', 'NATGAS', 'COPPER', 'PLATINUM'].includes(sym)) return '$';
-    if (['EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'USDCAD', 'AUDCAD', 'UADCAD', 'USDCHF', 'NZDUSD'].includes(sym)) return '';
+    if (['BTC', 'ETH', 'SOL', 'BNB', 'DOGE', 'SHIB', 'XRP', 'ADA', 'AVAX', 'LINK', 'MATIC', 'POL', 'DOT'].includes(sym)) return '$';
+    if (['GOLD', 'XAU', 'XAUUSD', 'SILVER', 'XAG', 'XAGUSD', 'CRUDEOIL', 'BRENT', 'WTI', 'NATGAS', 'COPPER', 'PLATINUM', 'PALLADIUM', 'ALUMINIUM'].includes(sym)) return '$';
+    if (['EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'USDCAD', 'AUDCAD', 'UADCAD', 'USDCHF', 'NZDUSD', 'EURGBP'].includes(sym)) return '';
     if (['USDINR'].includes(sym)) return '₹';
     if (['USDAED'].includes(sym)) return 'AED ';
-    if (['DFMGI', 'ADXGI', 'EMAAR', 'FAB', 'DEWA', 'ALDAR', 'ENBD', 'ADNOC', 'AIRARABIA', 'SALIK'].includes(sym)) return 'AED ';
-    if (['SPX', 'NDX', 'NASDAQ', 'DJI', 'VIX', 'QQQ', 'NVDA', 'AAPL', 'MSFT', 'TSLA', 'AMZN', 'META', 'GOOGL', 'AMD', 'NFLX', 'INTC'].includes(sym)) return '$';
+    if (['DFMGI', 'ADXGI', 'ADX', 'FTSEADX15', 'EMAAR', 'FAB', 'DEWA', 'ALDAR', 'ENBD', 'ADNOC', 'AIRARABIA', 'SALIK', 'DFM'].includes(sym)) return 'AED ';
+    if (['SPX', 'NDX', 'NASDAQ', 'DJI', 'VIX', 'VIXY', 'QQQ', 'SPY', 'DIA', 'RUT', 'NVDA', 'AAPL', 'MSFT', 'TSLA', 'AMZN', 'META', 'GOOGL', 'AMD', 'NFLX', 'INTC'].includes(sym)) return '$';
     return instruments[0]?.currency ?? '₹';
   }, [selectedSymbol, instruments]);
 
@@ -1054,11 +992,11 @@ export function ChartContainer({
   const lastTickTsRef = useRef<number>(0);
   const dislocationConsensusRef = useRef<{ anchorPrice: number; count: number }>({ anchorPrice: 0, count: 0 });
 
-  const getDislocationThreshold = (mkt: string): number => {
-    const m = mkt.toUpperCase();
-    if (m === 'CRYPTO') return 0.12;
-    if (m === 'FOREX') return 0.03;
-    if (m === 'COMMODITIES') return 0.06;
+  const getDislocationThreshold = (symbol: string, fallbackMkt: MarketType): number => {
+    const region = getSymbolMarket(symbol, fallbackMkt);
+    if (region === 'CRYPTO') return 0.12;
+    if (region === 'FOREX') return 0.03;
+    if (region === 'COMMODITY') return 0.06;
     return 0.08;
   };
 
@@ -1084,7 +1022,7 @@ export function ChartContainer({
       if (currentCandles.length > 0) {
         const lastC = currentCandles[currentCandles.length - 1];
         if (lastC && lastC.close > 0) {
-          const threshold = getDislocationThreshold(market);
+          const threshold = getDislocationThreshold(selectedSymbol, effectiveMarket);
           const dislocation = Math.abs(live.price - lastC.close) / lastC.close;
           if (dislocation > threshold) {
             const cons = dislocationConsensusRef.current;
@@ -1100,7 +1038,7 @@ export function ChartContainer({
           } else {
             dislocationConsensusRef.current = { anchorPrice: 0, count: 0 };
           }
-          if (isSymbolMarketOpen(selectedSymbol)) {
+          if (isSymbolMarketOpen(selectedSymbol, new Date(), effectiveMarket)) {
             const now = Date.now();
             if (now >= lastC.openTime && live.timestamp && live.timestamp > lastTickTsRef.current) {
               lastTickTsRef.current = live.timestamp;
@@ -1123,13 +1061,13 @@ export function ChartContainer({
       setCurrentPrice(live.price);
       setIsLiveFromEngine(true);
     }
-  }, [selectedSymbol, liveSymbolData, getSymbolPrice, market]);
+  }, [selectedSymbol, liveSymbolData, getSymbolPrice, effectiveMarket]);
 
   // Listen to live WebSocket ticks from the Trade Engine with monotonic timestamp guard
   useEffect(() => {
     const unsub = subscribeToTicks((tick) => {
       // If official exchange market is closed, STOP COMPLETELY: no new candles, no tick mutations
-      if (!isSymbolMarketOpen(selectedSymbol)) {
+      if (!isSymbolMarketOpen(selectedSymbol, new Date(), effectiveMarket)) {
         return;
       }
       if (areSymbolsEqual(tick.symbol, selectedSymbol) && tick.price > 0) {
@@ -1148,7 +1086,7 @@ export function ChartContainer({
           if (!currentLast || currentLast.close <= 0) return prev;
 
           // Reject single rogue outlier ticks beyond per-instrument threshold, but accept real gaps once 4 consecutive ticks agree
-          const threshold = getDislocationThreshold(market);
+          const threshold = getDislocationThreshold(selectedSymbol, effectiveMarket);
           const dislocation = Math.abs(tick.price - currentLast.close) / currentLast.close;
           if (dislocation > threshold) {
             const cons = dislocationConsensusRef.current;
@@ -1214,11 +1152,15 @@ export function ChartContainer({
             const open = (currentLast.open > 0 && !isDislocated) ? currentLast.open : tick.price;
             const prevHigh = (!isDislocated && currentLast.high > 0) ? currentLast.high : tick.price;
             const prevLow = (!isDislocated && currentLast.low > 0) ? currentLast.low : tick.price;
-            // Prevent cumulative exchange day-volume from causing massive outlier spikes
+            // Prevent cumulative exchange day-volume from causing massive outlier spikes,
+            // and never contaminate authentic exchange volume with zero-volume polled ticks.
             const isIncremental = tick.volume > 0 && tick.volume < 2000;
-            const incVol = isIncremental
-              ? tick.volume
-              : Math.max(1, Math.round((currentLast.volume || 1000) * 0.0006));
+            const hasAuthenticPrevVol = !currentLast.volumeEstimated && currentLast.volume > 0;
+            const nextVolume = isIncremental
+              ? (currentLast.volume || 0) + tick.volume
+              : hasAuthenticPrevVol
+              ? currentLast.volume
+              : (currentLast.volume || 1000) + Math.max(1, Math.round((currentLast.volume || 1000) * 0.0006));
 
             const updated: Candle = {
               ...currentLast,
@@ -1226,10 +1168,10 @@ export function ChartContainer({
               close: tick.price,
               high: Math.max(prevHigh, tick.price, open),
               low: Math.min(prevLow, tick.price, open),
-              volume: (currentLast.volume || 1000) + incVol,
+              volume: nextVolume,
               isClosed: false,
             };
-            if (isIncremental) {
+            if (isIncremental || hasAuthenticPrevVol) {
               delete updated.volumeEstimated;
             } else {
               updated.volumeEstimated = true;
@@ -1273,7 +1215,7 @@ export function ChartContainer({
     });
 
     return () => unsub();
-  }, [selectedSymbol, timeframe, market, subscribeToTicks]);
+  }, [selectedSymbol, timeframe, effectiveMarket, subscribeToTicks]);
 
 
   // Currently editing indicator config by unique instance ID
@@ -1331,7 +1273,7 @@ export function ChartContainer({
   const activeCandles = useMemo(() => {
     if (!candles || candles.length === 0) return candles;
     // When market is closed, candles are strictly frozen at the official exchange close
-    if (!isSymbolMarketOpen(selectedSymbol)) {
+    if (!isSymbolMarketOpen(selectedSymbol, new Date(), effectiveMarket)) {
       return candles;
     }
     const targetClose = (displayPrice && displayPrice > 0) ? displayPrice : currentPrice;
@@ -1354,7 +1296,7 @@ export function ChartContainer({
       low: (last.low > 0) ? +Math.min(last.low, targetClose).toFixed(dec) : +targetClose.toFixed(dec),
     };
     return updated;
-  }, [candles, currentPrice, displayPrice, selectedSymbol]);
+  }, [candles, currentPrice, displayPrice, selectedSymbol, effectiveMarket]);
 
   const lastCandle = activeCandles[activeCandles.length - 1] ?? null;
 
@@ -2055,6 +1997,7 @@ export function ChartContainer({
         currency={currency}
         timeframe={timeframe}
         currentPrice={hoveredCandle ? hoveredCandle.close : displayPrice}
+        isLive={!hoveredCandle && isLiveFromEngine && isSymbolMarketOpen(selectedSymbol, new Date(), effectiveMarket)}
       />
 
       {/* ── Main Chart Workspace: Left Institutional Drawing Toolbar + Canvas Area ── */}
