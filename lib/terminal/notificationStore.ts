@@ -5,7 +5,6 @@
 
 import fs from 'fs';
 import path from 'path';
-import { createRequire } from 'module';
 import { fetchLiveMarketNews } from './marketNewsData';
 import { fetchLiveEconomicCalendar } from './economicCalendarData';
 import type { AppNotification, NotificationPreferences } from './notificationTypes';
@@ -34,8 +33,13 @@ function getDb(): SqliteDatabase {
   }
 
   const dbPath = path.join(dataDir, 'notifications.db');
-  const req = createRequire(import.meta.url);
-  const sqlite = req('node:sqlite') as { DatabaseSync: new (filename: string) => SqliteDatabase };
+  const proc = process as unknown as {
+    getBuiltinModule?: (id: string) => { DatabaseSync: new (filename: string) => SqliteDatabase } | undefined;
+  };
+  const sqlite = proc.getBuiltinModule?.('node:sqlite');
+  if (!sqlite?.DatabaseSync) {
+    throw new Error('Node.js built-in node:sqlite module is unavailable (requires Node 22.5+)');
+  }
   const db = new sqlite.DatabaseSync(dbPath);
 
   db.exec(`

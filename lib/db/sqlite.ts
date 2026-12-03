@@ -5,7 +5,6 @@
 
 import fs from 'fs';
 import path from 'path';
-import { createRequire } from 'module';
 
 export interface SqliteStatement {
   run: (...params: unknown[]) => { changes?: number | bigint };
@@ -20,6 +19,17 @@ export interface SqliteDatabase {
 
 let dbInstance: SqliteDatabase | null = null;
 
+function loadSqliteModule(): { DatabaseSync: new (filename: string) => SqliteDatabase } {
+  const proc = process as unknown as {
+    getBuiltinModule?: (id: string) => { DatabaseSync: new (filename: string) => SqliteDatabase } | undefined;
+  };
+  const mod = proc.getBuiltinModule?.('node:sqlite');
+  if (!mod?.DatabaseSync) {
+    throw new Error('Node.js built-in node:sqlite module is unavailable (requires Node 22.5+)');
+  }
+  return mod;
+}
+
 export function getAppDb(): SqliteDatabase {
   if (dbInstance) return dbInstance;
 
@@ -29,9 +39,8 @@ export function getAppDb(): SqliteDatabase {
   }
 
   const dbPath = path.join(dataDir, 'mi007.db');
-  const req = createRequire(import.meta.url);
-  const sqlite = req('node:sqlite') as { DatabaseSync: new (filename: string) => SqliteDatabase };
-  const db = new sqlite.DatabaseSync(dbPath);
+  const { DatabaseSync } = loadSqliteModule();
+  const db = new DatabaseSync(dbPath);
 
   db.exec(`
     PRAGMA journal_mode = WAL;
