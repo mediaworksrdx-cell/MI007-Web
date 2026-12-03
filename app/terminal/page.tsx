@@ -426,7 +426,7 @@ const IndexTile = React.memo(function IndexTile({
     ? live!.changePct
     : (typeof changePct === 'number' ? changePct : 0.0);
   const up = currentPct >= 0;
-  const isLiveStreaming = isOpen && engineStatus === 'connected' && hasLiveStream;
+  const isLiveStreaming = isOpen && engineStatus === 'connected' && hasLiveStream && !live?.isSeeded;
 
   const flash = usePriceFlash(price, isOpen);
 
@@ -522,7 +522,7 @@ const WatchlistRow = React.memo(function WatchlistRow({
     ? live!.changePct
     : (typeof changePct === 'number' ? changePct : 0.0);
   const up = currentPct >= 0;
-  const isLiveStreaming = isOpen && engineStatus === 'connected' && hasLiveStream;
+  const isLiveStreaming = isOpen && engineStatus === 'connected' && hasLiveStream && !live?.isSeeded;
 
   const flash = usePriceFlash(price, isOpen);
 
@@ -609,7 +609,7 @@ const CryptoTile = React.memo(function CryptoTile({
     ? live!.changePct
     : (typeof item.changePct === 'number' ? item.changePct : 0.0);
   const up = currentPct >= 0;
-  const isLiveStreaming = engineStatus === 'connected' && hasLiveStream;
+  const isLiveStreaming = engineStatus === 'connected' && hasLiveStream && !live?.isSeeded;
 
   const flash = usePriceFlash(price, true);
 
@@ -691,7 +691,7 @@ const CommodityTile = React.memo(function CommodityTile({
     : (typeof item.changePct === 'number' ? item.changePct : 0.0);
   const up = currentPct >= 0;
   const isOpen = useMarketOpen(item.symbol, 'COMMODITY');
-  const isLiveStreaming = isOpen && engineStatus === 'connected' && hasLiveStream;
+  const isLiveStreaming = isOpen && engineStatus === 'connected' && hasLiveStream && !live?.isSeeded;
 
   const flash = usePriceFlash(price, isOpen);
 
@@ -783,7 +783,7 @@ const ForexTile = React.memo(function ForexTile({
     : (typeof item.changePct === 'number' ? item.changePct : 0.0);
   const up = currentPct >= 0;
   const isOpen = useMarketOpen(item.symbol, 'FOREX');
-  const isLiveStreaming = isOpen && engineStatus === 'connected' && hasLiveStream;
+  const isLiveStreaming = isOpen && engineStatus === 'connected' && hasLiveStream && !live?.isSeeded;
 
   const flash = usePriceFlash(price, isOpen);
 
@@ -1322,7 +1322,7 @@ export default function TerminalPage() {
       targetCat = 'COMMODITY';
     } else if (KNOWN_FOREX[rawSym]) {
       targetCat = 'FOREX';
-    } else if (KNOWN_INDICES[rawSym]) {
+    } else if (KNOWN_INDICES[rawSym] && KNOWN_INDICES[rawSym].market === market) {
       targetCat = 'INDEX';
     }
 
@@ -1654,7 +1654,9 @@ export default function TerminalPage() {
                         if (e.key === 'Enter') {
                           e.preventDefault();
                           const qUpper = searchQuery.trim().toUpperCase();
-                          const exact = searchSuggestions.find(s => s.symbol.toUpperCase() === qUpper);
+                          const exact =
+                            searchSuggestions.find(s => s.symbol.toUpperCase() === qUpper) ??
+                            (searchSuggestions.length === 1 ? searchSuggestions[0] : undefined);
                           handleAddInstrument(exact);
                         }
                       }}
@@ -1689,7 +1691,9 @@ export default function TerminalPage() {
                     type="button"
                     onClick={() => {
                       const qUpper = searchQuery.trim().toUpperCase();
-                      const exact = searchSuggestions.find(s => s.symbol.toUpperCase() === qUpper);
+                      const exact =
+                        searchSuggestions.find(s => s.symbol.toUpperCase() === qUpper) ??
+                        (searchSuggestions.length === 1 ? searchSuggestions[0] : undefined);
                       handleAddInstrument(exact);
                     }}
                     disabled={!searchQuery.trim()}

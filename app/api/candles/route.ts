@@ -661,7 +661,12 @@ export async function GET(req: NextRequest) {
   const marketParam = searchParams.get('market')?.toUpperCase() as MarketType | undefined;
   const cleanSym = symbol.replace(/[\s\/-]+/g, '');
 
-  const isCrypto = CRYPTO_SYMBOLS.has(cleanSym) || symbol.endsWith('USDT') || symbol.endsWith('-USD');
+  const isCrypto =
+    !COMMODITY_FOREX_SYMBOLS.has(cleanSym) &&
+    (CRYPTO_SYMBOLS.has(cleanSym) ||
+      symbol.endsWith('USDT') ||
+      symbol.endsWith('-USD') ||
+      (cleanSym.endsWith('USD') && !/^(EUR|GBP|USD|AUD|NZD|CAD|CHF|JPY|INR|AED){2}$/.test(cleanSym)));
 
   let market: MarketType = marketParam === 'USA' || marketParam === 'INDIA' || marketParam === 'UAE' ? marketParam : 'INDIA';
   if (isCrypto || USA_SYMBOLS.has(cleanSym) || COMMODITY_FOREX_SYMBOLS.has(cleanSym)) {

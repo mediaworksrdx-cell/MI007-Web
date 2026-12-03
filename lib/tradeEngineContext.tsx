@@ -24,6 +24,7 @@ export interface LiveSymbolData {
   timestamp: number;
   tickDirection: 'up' | 'down' | 'neutral';
   lastUpdated: number;
+  isSeeded?: boolean;
 }
 
 const NON_INDIAN_SET = new Set([
@@ -126,6 +127,7 @@ function buildInitialPriceMap(): Map<string, LiveSymbolData> {
       timestamp: now,
       tickDirection: 'neutral',
       lastUpdated: now,
+      isSeeded: true,
     };
     const key = normalizeSymbolKey(item.symbol);
     map.set(key, entry);
@@ -234,13 +236,21 @@ export function TradeEngineProvider({ children }: { children: React.ReactNode })
         for (const p of prices) {
           if (!p.symbol || typeof p.ltp !== 'number' || p.ltp <= 0) continue;
           const key = normalizeSymbolKey(p.symbol);
-          liveFeedSymbolsRef.current.add(key);
+          if (!p.isSeeded) {
+            liveFeedSymbolsRef.current.add(key);
+          }
           const prevEntry = next.get(key) || next.get(p.symbol.toUpperCase());
-          if (prevEntry && prevEntry.price === p.ltp && prevEntry.changePct === p.changePercent) {
+          const nextSeeded = Boolean(p.isSeeded);
+          if (
+            prevEntry &&
+            prevEntry.price === p.ltp &&
+            prevEntry.changePct === p.changePercent &&
+            Boolean(prevEntry.isSeeded) === nextSeeded
+          ) {
             continue;
           }
           const isOpen = isSymbolMarketOpen(p.symbol);
-          const tickDirection = (isOpen && prevEntry)
+          const tickDirection = (isOpen && prevEntry && !nextSeeded)
             ? p.ltp > prevEntry.price ? 'up' : p.ltp < prevEntry.price ? 'down' : 'neutral'
             : 'neutral';
 
@@ -259,6 +269,7 @@ export function TradeEngineProvider({ children }: { children: React.ReactNode })
             timestamp: p.timestamp || now,
             tickDirection,
             lastUpdated: now,
+            ...(nextSeeded ? { isSeeded: true } : {}),
           };
 
           changedKeys.add(key);
@@ -918,20 +929,23 @@ export function useLiveSymbol(symbol: string, market?: string) {
     }
   }, [symbol, market, live, requestQuoteFetch]);
 
+  const getSymbolPriceRef = useRef(getSymbolPrice);
+  getSymbolPriceRef.current = getSymbolPrice;
+
   // Periodically refresh custom-added symbols not streamed by /api/live-prices while backend is connected & market is open
   useEffect(() => {
     if (!symbol || status !== 'connected') return;
     const fallbackMarket = (market as MarketRegion | undefined) ?? 'INDIA';
     const timer = setInterval(() => {
       if (isFeedSymbol(symbol)) return;
-      const latest = getSymbolPrice(symbol);
-      if (latest && Date.now() - latest.lastUpdated < 15_000) return;
+      const latest = getSymbolPriceRef.current(symbol);
+      if (latest && !latest.isSeeded && Date.now() - latest.lastUpdated < 15_000) return;
       if (isSymbolMarketOpen(symbol, new Date(), fallbackMarket)) {
         requestQuoteFetch(symbol, market, true);
       }
     }, 20_000);
     return () => clearInterval(timer);
-  }, [symbol, market, status, isFeedSymbol, getSymbolPrice, requestQuoteFetch]);
+  }, [symbol, market, status, isFeedSymbol, requestQuoteFetch]);
 
   return {
     live,

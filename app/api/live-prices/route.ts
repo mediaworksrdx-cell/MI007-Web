@@ -10,6 +10,7 @@ export interface LivePriceResponse {
   change: number;
   changePercent: number;
   timestamp: number;
+  isSeeded?: boolean;
 }
 
 const TRADE_ENGINE_URL = (process.env.TRADE_ENGINE_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
@@ -48,6 +49,7 @@ export async function GET() {
             change: seed.change,
             changePercent: seed.changePct,
             timestamp: now,
+            isSeeded: true,
           });
         });
         for (const item of data) {
@@ -82,6 +84,7 @@ export async function GET() {
       change: s.change,
       changePercent: s.changePct,
       timestamp: now,
+      isSeeded: true,
     })),
     {
       headers: { 'X-MI007-Feed-Source': 'seed' },

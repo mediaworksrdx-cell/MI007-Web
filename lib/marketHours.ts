@@ -81,12 +81,6 @@ export function getSymbolMarket(sym: string, fallbackMarket: MarketRegion = 'IND
   if (!sym) return fallbackMarket;
   const clean = sym.toUpperCase().trim();
 
-  // Crypto
-  const CRYPTO_LIST = ['BTC', 'ETH', 'SOL', 'BNB', 'DOGE', 'SHIB', 'XRP', 'ADA', 'AVAX', 'DOT', 'LINK', 'MATIC'];
-  if (CRYPTO_LIST.includes(clean) || clean.endsWith('USDT') || clean.endsWith('-USD')) {
-    return 'CRYPTO';
-  }
-
   // Forex
   const FOREX_LIST = ['EURUSD', 'GBPUSD', 'USDJPY', 'USDINR', 'USDAED', 'AUDUSD', 'USDCAD', 'AUDCAD', 'UADCAD', 'USDCHF', 'NZDUSD', 'EURGBP'];
   if (FOREX_LIST.includes(clean) || clean.includes('/USD') || clean.includes('/INR') || clean.includes('/AED') || clean.includes('/CAD') || clean.includes('/GBP')) {
@@ -94,9 +88,15 @@ export function getSymbolMarket(sym: string, fallbackMarket: MarketRegion = 'IND
   }
 
   // Commodities
-  const COMMODITY_LIST = ['GOLD', 'SILVER', 'CRUDEOIL', 'BRENT', 'WTI', 'NATGAS', 'COPPER', 'PLATINUM', 'PALLADIUM', 'ALUMINIUM', 'XAU/USD', 'XAG/USD'];
+  const COMMODITY_LIST = ['GOLD', 'SILVER', 'CRUDEOIL', 'BRENT', 'WTI', 'NATGAS', 'COPPER', 'PLATINUM', 'PALLADIUM', 'ALUMINIUM', 'XAU/USD', 'XAG/USD', 'XAUUSD', 'XAGUSD'];
   if (COMMODITY_LIST.includes(clean)) {
     return 'COMMODITY';
+  }
+
+  // Crypto (evaluated after Forex & Commodities so *USD FX/metals don't match)
+  const CRYPTO_LIST = ['BTC', 'ETH', 'SOL', 'BNB', 'DOGE', 'SHIB', 'XRP', 'ADA', 'AVAX', 'DOT', 'LINK', 'MATIC', 'POL'];
+  if (CRYPTO_LIST.includes(clean) || clean.endsWith('USDT') || clean.endsWith('-USD') || (clean.endsWith('USD') && !/^(EUR|GBP|USD|AUD|NZD|CAD|CHF|JPY|INR|AED){2}$/.test(clean))) {
+    return 'CRYPTO';
   }
 
   // UAE

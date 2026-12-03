@@ -7,6 +7,7 @@ export interface TradeEngineLivePrice {
   change: number;
   changePercent: number;
   timestamp: number;
+  isSeeded?: boolean;
 }
 
 export interface TradeEngineCrypto {
