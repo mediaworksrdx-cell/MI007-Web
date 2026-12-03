@@ -114,8 +114,8 @@ export default function HeroSection() {
             style={{
               left: '50%',
               top: '50%',
-              width: 'calc(100% - 5px)',
-              height: 'calc(136% - 35px)',
+              width: 'calc(100% - 10px)',
+              height: 'calc(136% - 50px)',
               transform: 'translate(-50%, -50%)',
               objectPosition: 'center center',
               filter: 'contrast(1.06) brightness(0.98) saturate(1.08)',
