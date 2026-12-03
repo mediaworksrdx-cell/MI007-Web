@@ -113,7 +113,7 @@ export default function HeroSection() {
             style={{
               left: '50%',
               top: '50%',
-              width: 'calc(100% - 40px)',
+              width: '100%',
               height: 'calc(136% - 60px)',
               transform: 'translate(-50%, -50%)',
               objectPosition: 'center center',
