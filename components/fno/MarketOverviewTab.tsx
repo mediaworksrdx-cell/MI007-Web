@@ -1,12 +1,13 @@
 // ─── F&O Market Overview & Futures Term Structure Workspace ─────────────────
 'use client';
 
-import React from 'react';
+import React, { useEffect, useMemo } from 'react';
 import {
   FnoInstrument,
   OptionChainData,
   FuturesTermStructure,
 } from '@/lib/fno/fnoTypes';
+import { useTradeEngine } from '@/lib/tradeEngineContext';
 
 interface MarketOverviewTabProps {
   instrument: FnoInstrument;
@@ -30,34 +31,83 @@ export function MarketOverviewTab({
   const oiDivisor = instrument.market === 'INDIA' ? 100000 : 1000;
   const contractsUnit = instrument.market === 'INDIA' ? 'Lakh Contracts' : 'Contracts';
 
-  const SECTOR_HEATMAP = instrument.market === 'USA' ? [
-    { sector: 'INFORMATION TECH', change: 1.85, flow: 'Long Buildup', sentiment: 'bullish' },
-    { sector: 'SEMICONDUCTORS', change: 2.45, flow: 'Long Buildup', sentiment: 'bullish' },
-    { sector: 'COMMUNICATION SERVICES', change: 1.15, flow: 'Short Covering', sentiment: 'bullish' },
-    { sector: 'FINANCIALS & BANKS', change: 0.48, flow: 'Short Covering', sentiment: 'neutral' },
-    { sector: 'CONSUMER DISCRETIONARY', change: -0.32, flow: 'Long Unwinding', sentiment: 'bearish' },
-    { sector: 'HEALTHCARE & BIOTECH', change: -0.85, flow: 'Short Buildup', sentiment: 'bearish' },
-    { sector: 'ENERGY & UTILITIES', change: -1.12, flow: 'Short Buildup', sentiment: 'bearish' },
-    { sector: 'INDUSTRIALS', change: -0.45, flow: 'Long Unwinding', sentiment: 'bearish' },
-  ] : instrument.market === 'UAE' ? [
-    { sector: 'REAL ESTATE & DEV', change: 1.65, flow: 'Long Buildup', sentiment: 'bullish' },
-    { sector: 'BANKING & FINANCIALS', change: 0.95, flow: 'Long Buildup', sentiment: 'bullish' },
-    { sector: 'UTILITIES & ENERGY', change: 0.45, flow: 'Short Covering', sentiment: 'neutral' },
-    { sector: 'TRANSPORT & AVIATION', change: 0.35, flow: 'Short Covering', sentiment: 'neutral' },
-    { sector: 'TELECOMMUNICATION', change: -0.22, flow: 'Long Unwinding', sentiment: 'bearish' },
-    { sector: 'INVESTMENT & HOLDINGS', change: -0.55, flow: 'Short Buildup', sentiment: 'bearish' },
-    { sector: 'INSURANCE', change: -0.40, flow: 'Long Unwinding', sentiment: 'bearish' },
-    { sector: 'CONSUMER STAPLES', change: -0.15, flow: 'Long Unwinding', sentiment: 'bearish' },
-  ] : [
-    { sector: 'INFORMATION TECH', change: 1.85, flow: 'Long Buildup', sentiment: 'bullish' },
-    { sector: 'CAPITAL GOODS & INFRA', change: 1.15, flow: 'Long Buildup', sentiment: 'bullish' },
-    { sector: 'TELECOMMUNICATION', change: 0.95, flow: 'Short Covering', sentiment: 'bullish' },
-    { sector: 'PRIVATE BANKING', change: 0.48, flow: 'Short Covering', sentiment: 'neutral' },
-    { sector: 'PSU BANKING', change: -0.52, flow: 'Long Unwinding', sentiment: 'bearish' },
-    { sector: 'AUTOMOBILES', change: -1.05, flow: 'Short Buildup', sentiment: 'bearish' },
-    { sector: 'OIL & GAS / ENERGY', change: -1.12, flow: 'Short Buildup', sentiment: 'bearish' },
-    { sector: 'FMCG & CONSUMER', change: -0.45, flow: 'Long Unwinding', sentiment: 'bearish' },
-  ];
+  const { getSymbolPrice, requestQuoteFetch } = useTradeEngine();
+
+  const SECTOR_CONSTITUENTS: Record<string, { sector: string; symbols: string[] }[]> = {
+    USA: [
+      { sector: 'INFORMATION TECH', symbols: ['AAPL', 'MSFT'] },
+      { sector: 'SEMICONDUCTORS', symbols: ['NVDA', 'AMD'] },
+      { sector: 'COMMUNICATION SERVICES', symbols: ['GOOGL', 'META'] },
+      { sector: 'FINANCIALS & BANKS', symbols: ['JPM', 'GS'] },
+      { sector: 'CONSUMER DISCRETIONARY', symbols: ['AMZN', 'TSLA'] },
+      { sector: 'HEALTHCARE & BIOTECH', symbols: ['UNH', 'LLY'] },
+      { sector: 'ENERGY & UTILITIES', symbols: ['XOM', 'CVX'] },
+      { sector: 'INDUSTRIALS', symbols: ['CAT', 'BA'] },
+    ],
+    UAE: [
+      { sector: 'REAL ESTATE & DEV', symbols: ['EMAAR', 'ALDAR'] },
+      { sector: 'BANKING & FINANCIALS', symbols: ['FAB', 'ENBD', 'DIB'] },
+      { sector: 'UTILITIES & ENERGY', symbols: ['DEWA', 'ADNOC'] },
+      { sector: 'TRANSPORT & AVIATION', symbols: ['AIRARABIA', 'SALIK'] },
+      { sector: 'TELECOMMUNICATION', symbols: ['ETISALAT', 'DU'] },
+      { sector: 'INVESTMENT & HOLDINGS', symbols: ['DFM', 'TAQA'] },
+      { sector: 'INSURANCE', symbols: ['SALAMA', 'DIC'] },
+      { sector: 'CONSUMER STAPLES', symbols: ['AGTHIA', 'LULU'] },
+    ],
+    INDIA: [
+      { sector: 'INFORMATION TECH', symbols: ['TCS', 'INFY'] },
+      { sector: 'CAPITAL GOODS & INFRA', symbols: ['LT'] },
+      { sector: 'TELECOMMUNICATION', symbols: ['BHARTIARTL'] },
+      { sector: 'PRIVATE BANKING', symbols: ['HDFCBANK', 'ICICIBANK'] },
+      { sector: 'PSU BANKING', symbols: ['SBIN'] },
+      { sector: 'AUTOMOBILES', symbols: ['TATAMOTORS', 'MARUTI'] },
+      { sector: 'OIL & GAS / ENERGY', symbols: ['RELIANCE', 'ONGC'] },
+      { sector: 'FMCG & CONSUMER', symbols: ['ITC', 'HINDUNILVR'] },
+    ],
+  };
+
+  const activeSectors = SECTOR_CONSTITUENTS[instrument.market] ?? SECTOR_CONSTITUENTS.INDIA;
+
+  useEffect(() => {
+    const syms = activeSectors.flatMap((s) => s.symbols);
+    syms.forEach((sym) => {
+      if (!getSymbolPrice(sym)) {
+        requestQuoteFetch(sym, instrument.market);
+      }
+    });
+  }, [instrument.market, activeSectors, getSymbolPrice, requestQuoteFetch]);
+
+  const SECTOR_HEATMAP = useMemo(() => {
+    return activeSectors.map(({ sector, symbols }) => {
+      const quotes = symbols
+        .map((sym) => getSymbolPrice(sym))
+        .filter((q): q is NonNullable<typeof q> => Boolean(q && Number.isFinite(q.changePct)));
+
+      const change =
+        quotes.length > 0
+          ? quotes.reduce((sum, q) => sum + q.changePct, 0) / quotes.length
+          : 0;
+
+      const sentiment: 'bullish' | 'neutral' | 'bearish' =
+        change >= 0.25 ? 'bullish' : change <= -0.25 ? 'bearish' : 'neutral';
+
+      const pcr = chainData.pcr ?? 1.0;
+      const flow =
+        quotes.length === 0
+          ? 'Awaiting Feed'
+          : change >= 0.25
+          ? pcr >= 1.0
+            ? 'Long Buildup'
+            : 'Short Covering'
+          : change <= -0.25
+          ? pcr <= 1.0
+            ? 'Short Buildup'
+            : 'Long Unwinding'
+          : 'Neutral';
+
+      return { sector, change, flow, sentiment };
+    });
+  }, [activeSectors, getSymbolPrice, chainData.pcr]);
 
   return (
     <div className="space-y-5">
@@ -223,11 +273,11 @@ export function MarketOverviewTab({
               🏭 SECTORAL DERIVATIVES POSITIONING HEATMAP
             </h3>
             <p className="text-[11px] text-[var(--theme-card-subtitle)] mt-0.5">
-              Illustrative sector positioning reference snapshot (modelled data, not live exchange order flow).
+              Calculated from live constituent stock price changes combined with modeled PCR positioning flow.
             </p>
           </div>
-          <span className="mono text-[10px] px-2 py-0.5 rounded bg-amber-500/10 text-amber-500 border border-amber-500/20 font-bold">
-            ILLUSTRATIVE · MODELLED
+          <span className="mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">
+            LIVE SPOT · MODELLED FLOW
           </span>
         </div>
 
