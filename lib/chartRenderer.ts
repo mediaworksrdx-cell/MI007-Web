@@ -2447,8 +2447,22 @@ export function renderChart(
             .sort((a, b) => b.startIndex - a.startIndex)[0];
           const anchorIdx = Math.max(startIdx, Math.max(0, lastBarIdx - 12));
           let entryP = latestOb ? (latestOb.topPrice + latestOb.bottomPrice) / 2 : refClose;
+          let obStructBound = latestOb ? (isBullSynth ? latestOb.bottomPrice : latestOb.topPrice) : entryP;
+          if (latestOb) {
+            const winStart = Math.max(0, latestOb.startIndex - 3);
+            const winEnd = Math.min(lastBarIdx, latestOb.startIndex + 3);
+            for (let k = winStart; k <= winEnd; k++) {
+              const c = candles[k];
+              if (!c) continue;
+              if (isBullSynth && c.low < obStructBound && (entryP - c.low) <= avgRange * 4.5) {
+                obStructBound = c.low;
+              } else if (!isBullSynth && c.high > obStructBound && (c.high - entryP) <= avgRange * 4.5) {
+                obStructBound = c.high;
+              }
+            }
+          }
           let slP = latestOb
-            ? (isBullSynth ? latestOb.bottomPrice - avgRange * 0.35 : latestOb.topPrice + avgRange * 0.35)
+            ? (isBullSynth ? obStructBound - avgRange * 0.35 : obStructBound + avgRange * 0.35)
             : (isBullSynth ? entryP - avgRange * 1.5 : entryP + avgRange * 1.5);
           // Never emit a synthesized bracket whose SL is already violated by current price
           if ((isBullSynth && refClose <= slP) || (!isBullSynth && refClose >= slP)) {
