@@ -3524,6 +3524,8 @@ export function detectAll16SmcSetups(
         ? 'MISSED_ENTRY'
         : confirmedOrderFill
         ? 'EXECUTED'
+        : status === 'EXITED' || status === 'TARGET_HIT' || tp2Hit || tp1Hit
+        ? 'CONFIRMED'
         : rejectionConfirmed && holdingAboveBosNow
         ? (score >= 75 && isEntryReadyNow ? 'ENTRY_READY' : 'REJECTION_CONFIRMED')
         : retestTouched

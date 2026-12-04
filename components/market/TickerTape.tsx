@@ -26,7 +26,7 @@ export function TickerTape({ market: propMarket, currency: propCurrency }: Ticke
   const context = useMarket();
   const { livePrices, macroData } = useTradeEngine();
   const activeMarket = propMarket ?? context.market ?? 'USA';
-  const currency = propCurrency ?? context.currency ?? MARKETS[activeMarket]?.currency ?? '$';
+  const currency = propCurrency ?? MARKETS[activeMarket]?.currency ?? context.currency ?? '$';
 
   // Live real-time market data merged from trade engine
   const displayItems = useMemo(() => {

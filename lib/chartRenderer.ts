@@ -1575,8 +1575,20 @@ export function renderChart(
       return kept;
     };
 
+    const passesObCriteria = (ob: SmcOrderBlock) =>
+      isTargetZone(ob) || (ob.hasBosBreak === true && (ob.perfectObRulesPassed ?? 0) >= 4);
+
     const allCandidateDemand = (showDemandBlocks ? smcData.orderBlocks : [])
-      .filter((ob) => ob.isBullish && isNotBreakerOb(ob) && ob.mitigationState !== 'INVALIDATED' && ob.startIndex <= endIdx && (ob.endIndex >= startIdx || !ob.isMitigated) && ob.topPrice >= pMin && ob.bottomPrice <= pMax);
+      .filter((ob) =>
+        ob.isBullish &&
+        isNotBreakerOb(ob) &&
+        ob.mitigationState !== 'INVALIDATED' &&
+        ob.startIndex <= endIdx &&
+        (ob.startIndex >= startIdx || isTargetZone(ob)) &&
+        (ob.isMitigated ? ob.endIndex >= startIdx : passesObCriteria(ob)) &&
+        ob.topPrice >= pMin &&
+        ob.bottomPrice <= pMax
+      );
     const unmitigatedDemand = dedupeVerticalZones(
       sortZonesByProximity(allCandidateDemand.filter(ob => !ob.isMitigated))
     ).slice(0, maxObPerSide);
@@ -1586,7 +1598,16 @@ export function renderChart(
     const demandBlocks = [...unmitigatedDemand, ...mitigatedDemand];
 
     const allCandidateSupply = (showSupplyBlocks ? smcData.orderBlocks : [])
-      .filter((ob) => !ob.isBullish && isNotBreakerOb(ob) && ob.mitigationState !== 'INVALIDATED' && ob.startIndex <= endIdx && (ob.endIndex >= startIdx || !ob.isMitigated) && ob.topPrice >= pMin && ob.bottomPrice <= pMax);
+      .filter((ob) =>
+        !ob.isBullish &&
+        isNotBreakerOb(ob) &&
+        ob.mitigationState !== 'INVALIDATED' &&
+        ob.startIndex <= endIdx &&
+        (ob.startIndex >= startIdx || isTargetZone(ob)) &&
+        (ob.isMitigated ? ob.endIndex >= startIdx : passesObCriteria(ob)) &&
+        ob.topPrice >= pMin &&
+        ob.bottomPrice <= pMax
+      );
     const unmitigatedSupply = dedupeVerticalZones(
       sortZonesByProximity(allCandidateSupply.filter(ob => !ob.isMitigated))
     ).slice(0, maxObPerSide);
@@ -1638,6 +1659,7 @@ export function renderChart(
       const yB = priceToY(ob.bottomPrice);
       const bTop = Math.min(yT, yB);
       const bH = Math.max(Math.abs(yT - yB), 3 * dpr);
+      if (bTop + bH < 0 || bTop > chartH - volReservedH || rx < 0 || lx > chartW) continue;
 
       const isTarget = isTargetZone(ob);
       let obColor = ob.isBullish ? '#0284C7' : '#EF4444';
@@ -1765,9 +1787,11 @@ export function renderChart(
         if ((fvg.isMitigated || fvg.isInvalidated) && !includeHistoricalMitigatedFvg) return false;
       }
       if (fvg.startIndex > endIdx) return false;
+      if (fvg.startIndex < startIdx && !isTargetZone(fvg)) return false;
       if (fvg.topPrice < pMin || fvg.bottomPrice > pMax) return false;
       const isMit = fvg.isMitigated || fvg.isInvalidated;
       if (isMit && fvg.endIndex < startIdx) return false;
+      if (!isMit && !includeHistoricalMitigatedFvg && fvg.state !== 'FRESH' && !isTargetZone(fvg)) return false;
       return true;
     });
 
@@ -1812,6 +1836,7 @@ export function renderChart(
       const yB = priceToY(fvg.bottomPrice);
       const bTop = Math.min(yT, yB);
       const bH = Math.max(Math.abs(yT - yB), 2 * dpr);
+      if (bTop + bH < 0 || bTop > chartH - volReservedH || rx < 0 || lx > chartW) continue;
       const base = fvg.isBullish
         ? (fvg.isInverse ? [6, 182, 212] : [16, 185, 129])
         : (fvg.isInverse ? [168, 85, 247] : [244, 63, 94]);
@@ -2893,11 +2918,19 @@ export function renderChart(
             ? 'CONDITIONAL_SETUP'
             : (st.signalState || 'CONDITIONAL_SETUP');
         const rawStatus =
-          isTradeOver && st.confirmedOrderFill
+          st.status === 'EXITED' || st.tp2Hit
+            ? 'TP2_HIT'
+            : st.status === 'TARGET_HIT' || st.tp1Hit
+            ? 'TP1_HIT'
+            : isTradeOver && st.confirmedOrderFill
             ? tradeOutcome
             : effectiveSignalState;
         const statusLabel =
-          rawStatus === 'RETEST_FAILED'
+          rawStatus === 'TP2_HIT'
+            ? 'TP2 HIT ✓'
+            : rawStatus === 'TP1_HIT'
+            ? 'TP1 HIT ✓'
+            : rawStatus === 'RETEST_FAILED'
             ? 'RETEST FAILED'
             : rawStatus === 'RETEST_BELOW_BOS'
             ? (isBull ? 'BELOW BOS' : 'ABOVE BOS')
