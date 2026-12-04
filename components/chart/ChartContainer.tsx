@@ -2046,11 +2046,8 @@ export function ChartContainer({
         {/* Chart Canvas Area */}
         <div ref={chartWrapperRef} className="flex-1 min-h-0 relative bg-[var(--color-chart-bg)] overflow-hidden">
           {isLoadingCandles && candles.length === 0 && (
-            <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/60 backdrop-blur-xs pointer-events-none">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-[12px] mono font-bold shadow-md">
-                <span className="w-3 h-3 rounded-full border-2 border-emerald-600 border-t-transparent animate-spin" />
-                <span>LOADING MARKET DATA...</span>
-              </div>
+            <div className="absolute inset-0 z-20 flex items-center justify-center bg-transparent pointer-events-none">
+              <span className="w-5 h-5 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin" />
             </div>
           )}
 

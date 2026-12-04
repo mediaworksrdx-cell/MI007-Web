@@ -136,11 +136,8 @@ export default function ChartPage(props: ChartPageProps) {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#060A11] text-slate-200 flex flex-col items-center justify-center p-6 font-mono select-none">
-          <div className="flex items-center gap-3">
-            <div className="w-5 h-5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-            <span className="text-xs text-slate-400">Loading terminal stream...</span>
-          </div>
+        <div className="min-h-screen bg-[#060A11] text-slate-200 flex flex-col items-center justify-center p-6 select-none">
+          <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
         </div>
       }
     >

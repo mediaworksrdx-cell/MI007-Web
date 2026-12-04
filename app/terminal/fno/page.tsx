@@ -24,8 +24,15 @@ export default function FnoTerminalPage() {
       <main className="min-h-screen pt-[86px] sm:pt-[92px] relative z-20 bg-transparent pb-12">
         <Suspense
           fallback={
-            <div className="mx-auto max-w-[1700px] px-4 py-20 text-center mono text-emerald-400">
-              Initializing F&amp;O Derivatives Engine...
+            <div className="mx-auto max-w-[1700px] px-4 py-6 space-y-4">
+              <div className="h-24 rounded-xl mi-shimmer opacity-60" />
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="h-24 rounded-xl mi-shimmer opacity-50" />
+                <div className="h-24 rounded-xl mi-shimmer opacity-50" />
+                <div className="h-24 rounded-xl mi-shimmer opacity-50" />
+                <div className="h-24 rounded-xl mi-shimmer opacity-50" />
+              </div>
+              <div className="h-64 rounded-xl mi-shimmer opacity-40" />
             </div>
           }
         >

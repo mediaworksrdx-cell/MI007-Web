@@ -39,9 +39,6 @@ const DynamicChartContainer = dynamic(
               />
             ))}
           </div>
-          <span className="mono text-sm text-[var(--theme-card-text-muted)]">
-            Loading Interactive Chart Module...
-          </span>
         </div>
         <div className="h-4 w-full rounded-md mi-shimmer opacity-60" />
       </div>
