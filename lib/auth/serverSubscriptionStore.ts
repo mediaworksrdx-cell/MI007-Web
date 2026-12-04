@@ -29,11 +29,11 @@ export const LOCKED_TIER_LIMITS: TierLimits = {
 };
 
 export const TRIAL_TIER_LIMITS: TierLimits = {
-  maxPortfolioTrades: 4,
-  allowUnlimitedBacktest: false,
-  allowOptionsAlgorithm: false,
-  allowFullStrategyBuilder: false,
-  allowLiveHistoricalToi: false,
+  maxPortfolioTrades: 999,
+  allowUnlimitedBacktest: true,
+  allowOptionsAlgorithm: true,
+  allowFullStrategyBuilder: true,
+  allowLiveHistoricalToi: true,
   feedMode: 'LIVE',
 };
 

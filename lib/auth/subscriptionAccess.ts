@@ -291,11 +291,11 @@ export function evaluateSubscriptionAccess(): SubscriptionAccessState {
     user,
     subscription: sub,
     limits: {
-      maxPortfolioTrades: 4,
-      allowUnlimitedBacktest: false,
-      allowOptionsAlgorithm: false,
-      allowFullStrategyBuilder: false,
-      allowLiveHistoricalToi: false,
+      maxPortfolioTrades: 999,
+      allowUnlimitedBacktest: true,
+      allowOptionsAlgorithm: true,
+      allowFullStrategyBuilder: true,
+      allowLiveHistoricalToi: true,
       feedMode: 'LIVE',
     },
   };
