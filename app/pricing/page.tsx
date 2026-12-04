@@ -463,10 +463,12 @@ export default function PricingPage() {
                   type="button"
                   disabled={busyPlan !== null}
                   onClick={() => handleSubscribe(plan)}
-                  className={`mt-8 w-full rounded-xl px-4 py-3 text-sm font-semibold transition disabled:opacity-50 ${
-                    plan.popular
-                      ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm'
-                      : 'bg-slate-900 text-white hover:bg-slate-800'
+                  className={`mt-8 w-full rounded-xl px-4 py-3 text-sm font-bold transition disabled:opacity-50 shadow-sm ${
+                    plan.id === 'PULSE'
+                      ? 'bg-gradient-to-r from-[#9A5B25] via-[#B87333] to-[#7C4418] text-white hover:brightness-110'
+                      : plan.id === 'PRO'
+                      ? 'bg-gradient-to-r from-[#E2E8F0] via-[#CBD5E1] to-[#94A3B8] text-slate-900 border border-slate-300 hover:brightness-105'
+                      : 'bg-gradient-to-r from-[#FBBF24] via-[#F59E0B] to-[#D97706] text-slate-950 hover:brightness-105'
                   }`}
                 >
                   {busyPlan === plan.id
