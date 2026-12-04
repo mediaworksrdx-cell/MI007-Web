@@ -121,45 +121,48 @@ export function SmcAlertsTabView() {
 
   useEffect(() => {
     setWatchlist(loadAlertWatchlist());
-    setSettings(loadAlertSettings());
-    setHistory(loadAlertHistory());
-    sentIdsRef.current = loadSentAlertIds();
-    if (Object.keys(sentIdsRef.current).length > 0) {
-      hasSeededRef.current = true;
-    }
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      setBrowserPermission(Notification.permission);
-    }
+    const loadedSettings = loadAlertSettings();
     const acc = getUserAccount();
     if (acc) {
       setUserAccount(acc);
-      if (acc.phone) {
-        setSettings((s) => ({ ...s, whatsappPhone: acc.phone }));
-      }
-      if (acc.phoneVerified) {
-        setOtpVerified(true);
-      }
+      const hasVerifiedPhone = Boolean(acc.phoneVerified && acc.phone);
+      setOtpVerified(hasVerifiedPhone);
+      setSettings({
+        ...loadedSettings,
+        whatsappPhone: acc.phone || loadedSettings.whatsappPhone || '',
+        whatsappEnabled: hasVerifiedPhone ? loadedSettings.whatsappEnabled : false,
+        gmailTo: acc.email || loadedSettings.gmailTo || '',
+        gmailEnabled: acc.email ? (loadedSettings.gmailTo === acc.email ? loadedSettings.gmailEnabled : true) : loadedSettings.gmailEnabled,
+      });
     } else if (typeof window !== 'undefined') {
-      const isVer = localStorage.getItem('mi007_whatsapp_verified_v1') === 'true';
-      if (isVer) setOtpVerified(true);
-      const savedPhone = localStorage.getItem('mi007_whatsapp_phone_v1');
-      if (savedPhone) {
-        setSettings((s) => ({ ...s, whatsappPhone: savedPhone }));
-      }
+      const savedPhone = localStorage.getItem('mi007_whatsapp_phone_v1') || loadedSettings.whatsappPhone || '';
+      const isVer = localStorage.getItem('mi007_whatsapp_verified_v1') === 'true' && Boolean(savedPhone);
+      setOtpVerified(isVer);
+      setSettings({
+        ...loadedSettings,
+        whatsappPhone: savedPhone,
+        whatsappEnabled: isVer ? loadedSettings.whatsappEnabled : false,
+      });
+    } else {
+      setSettings(loadedSettings);
     }
     setHydrated(true);
 
     const unsubscribe = onAuthChange((newAcc) => {
       setUserAccount(newAcc);
       if (newAcc) {
-        if (newAcc.phone) {
-          setSettings((s) => ({ ...s, whatsappPhone: newAcc.phone, whatsappEnabled: true }));
-        }
-        if (newAcc.phoneVerified) {
-          setOtpVerified(true);
-        }
+        const hasVerifiedPhone = Boolean(newAcc.phoneVerified && newAcc.phone);
+        setOtpVerified(hasVerifiedPhone);
+        setSettings((s) => ({
+          ...s,
+          whatsappPhone: newAcc.phone || '',
+          whatsappEnabled: hasVerifiedPhone,
+          gmailTo: newAcc.email || s.gmailTo,
+          gmailEnabled: newAcc.email ? true : s.gmailEnabled,
+        }));
       } else {
         setOtpVerified(false);
+        setSettings((s) => ({ ...s, whatsappEnabled: false }));
       }
     });
 
@@ -258,18 +261,24 @@ export function SmcAlertsTabView() {
       const data = await res.json().catch(() => ({}));
       if (data?.ok && data.verified) {
         const phone = data.destination || settings.whatsappPhone || '';
-        const accName = regName.trim() || 'MI-007 Trader';
-        const accEmail = regEmail.trim().toLowerCase() || `${phone.replace(/[^0-9]/g, '')}@mi007.terminal`;
-        const newAcc: UserAccount = {
-          id: `ACC-${Date.now().toString(36).toUpperCase()}`,
-          name: accName,
-          email: accEmail,
-          phone,
-          phoneVerified: true,
-          role: 'Pro Trader',
-          deskId: `DESK-${Math.floor(100 + Math.random() * 900)}`,
-          createdAt: new Date().toISOString(),
-        };
+        const accName = userAccount?.name || regName.trim() || 'Market Intelligence - 007 Trader';
+        const accEmail = userAccount?.email || regEmail.trim().toLowerCase() || `${phone.replace(/[^0-9]/g, '')}@mi007.terminal`;
+        const newAcc: UserAccount = userAccount
+          ? {
+              ...userAccount,
+              phone,
+              phoneVerified: true,
+            }
+          : {
+              id: `ACC-${Date.now().toString(36).toUpperCase()}`,
+              name: accName,
+              email: accEmail,
+              phone,
+              phoneVerified: true,
+              role: 'Pro Trader',
+              deskId: `DESK-${Math.floor(100 + Math.random() * 900)}`,
+              createdAt: new Date().toISOString(),
+            };
         saveUserAccount(newAcc);
         setUserAccount(newAcc);
         setOtpVerified(true);
@@ -567,9 +576,9 @@ export function SmcAlertsTabView() {
           channels: { whatsapp: channel === 'whatsapp', gmail: channel === 'gmail' },
           config: {
             whatsappProvider: settings.whatsappProvider,
-            whatsappPhone: settings.whatsappPhone,
+            whatsappPhone: settings.whatsappPhone || userAccount?.phone || '',
             selfhostedUrl: settings.selfhostedUrl,
-            gmailTo: settings.gmailTo,
+            gmailTo: settings.gmailTo || userAccount?.email || regEmail,
             originUrl: typeof window !== 'undefined' ? window.location.origin : undefined,
           },
         }),
@@ -761,8 +770,19 @@ export function SmcAlertsTabView() {
                 <label className="flex items-center gap-1.5 text-xs text-[var(--theme-card-text-muted)] cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={settings.whatsappEnabled}
-                    onChange={(e) => setSettings((s) => ({ ...s, whatsappEnabled: e.target.checked }))}
+                    checked={Boolean(settings.whatsappEnabled && otpVerified && (userAccount?.phone || settings.whatsappPhone))}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      if (next && (!otpVerified || !(userAccount?.phone || settings.whatsappPhone))) {
+                        setTestFeedback({
+                          channel: 'WhatsApp',
+                          ok: false,
+                          msg: 'Please verify your WhatsApp mobile number with OTP before activating WhatsApp alerts.',
+                        });
+                        return;
+                      }
+                      setSettings((s) => ({ ...s, whatsappEnabled: next }));
+                    }}
                     className="accent-emerald-500 rounded"
                   />
                   <span>Active</span>
@@ -817,14 +837,72 @@ export function SmcAlertsTabView() {
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-[var(--theme-card-border)] flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] text-[var(--theme-card-text-muted)] block uppercase font-medium">WhatsApp Mobile</span>
-                      <span className="font-mono font-bold text-[var(--theme-card-text)] text-xs">{userAccount.phone}</span>
+                  <div className="pt-2 border-t border-[var(--theme-card-border)] space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <span className="text-[10px] text-[var(--theme-card-text-muted)] block uppercase font-medium">WhatsApp Mobile</span>
+                        {otpVerified && (userAccount.phone || settings.whatsappPhone) ? (
+                          <span className="font-mono font-bold text-[var(--theme-card-text)] text-xs">
+                            {userAccount.phone || settings.whatsappPhone}
+                          </span>
+                        ) : (
+                          <span className="text-[11px] text-amber-400 font-medium">Not linked / unverified</span>
+                        )}
+                      </div>
+                      {otpVerified && (userAccount.phone || settings.whatsappPhone) ? (
+                        <span className="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded font-medium flex items-center gap-1 shrink-0">
+                          <span>✓</span> Verified &amp; Active
+                        </span>
+                      ) : (
+                        <span className="text-[10px] bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded font-medium shrink-0">
+                          ⚠ Verification Required
+                        </span>
+                      )}
                     </div>
-                    <span className="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded font-medium flex items-center gap-1">
-                      <span>✓</span> Verified &amp; Active
-                    </span>
+
+                    {(!otpVerified || !(userAccount.phone || settings.whatsappPhone)) && (
+                      <div className="space-y-2 pt-1">
+                        <input
+                          type="tel"
+                          placeholder="+91 9876543210"
+                          value={settings.whatsappPhone}
+                          onChange={(e) => {
+                            setSettings((s) => ({ ...s, whatsappPhone: e.target.value }));
+                            setOtpVerified(false);
+                          }}
+                          className="w-full px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] text-xs font-mono focus:outline-none focus:border-emerald-500/60"
+                        />
+                        {otpSent ? (
+                          <div className="flex gap-1.5">
+                            <input
+                              type="text"
+                              maxLength={6}
+                              placeholder="6-digit OTP"
+                              value={otpInput}
+                              onChange={(e) => setOtpInput(e.target.value)}
+                              className="flex-1 px-2.5 py-1.5 rounded-lg border border-emerald-500/40 bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] text-xs font-mono tracking-widest focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleVerifyOtp}
+                              disabled={isOtpLoading}
+                              className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer disabled:opacity-50"
+                            >
+                              {isOtpLoading ? '...' : 'Verify'}
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleSendOtp('whatsapp')}
+                            disabled={isOtpLoading}
+                            className="w-full px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer disabled:opacity-50"
+                          >
+                            {isOtpLoading ? 'Sending OTP...' : 'Send Verification OTP'}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               ) : (
