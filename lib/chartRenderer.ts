@@ -2918,15 +2918,15 @@ export function renderChart(
             ? 'CONDITIONAL_SETUP'
             : (st.signalState || 'CONDITIONAL_SETUP');
         const lastCandle = candles[candles.length - 1];
+        const liveHigh = Math.max(lastCandle?.high ?? 0, curPrice > 0 ? curPrice : 0);
+        const liveLow = Math.min(lastCandle?.low ?? Infinity, curPrice > 0 ? curPrice : Infinity);
         const liveTp2Hit = Boolean(
-          lastCandle &&
           hasTp2 &&
           st.targetPrice2 != null &&
-          (isBull ? lastCandle.high >= st.targetPrice2 : lastCandle.low <= st.targetPrice2)
+          (isBull ? liveHigh >= st.targetPrice2 : liveLow <= st.targetPrice2)
         );
         const liveTp1Hit = Boolean(
-          lastCandle &&
-          (isBull ? lastCandle.high >= st.targetPrice : lastCandle.low <= st.targetPrice)
+          isBull ? liveHigh >= st.targetPrice : liveLow <= st.targetPrice
         );
         const rawStatus =
           st.status === 'EXITED' || st.tp2Hit || (liveTp2Hit && (st.retestTouched || st.rejectionConfirmed || st.isEntryLocked))
