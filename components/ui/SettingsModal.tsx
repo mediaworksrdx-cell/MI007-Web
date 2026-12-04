@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { useAppTheme, THEMES, AppTheme, ThemeConfig } from '@/lib/themeContext';
 import { useLanguage, AppLanguage } from '@/lib/i18n/languageContext';
 import { useMarket } from '@/lib/marketContext';
-import { getUserAccount, logoutUser, UserAccount } from '@/lib/auth/userAccount';
+import { getUserAccount, logoutUser, deleteUserAccount, UserAccount } from '@/lib/auth/userAccount';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -312,6 +312,13 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               >
                 💳 Billing &amp; Invoices
               </Link>
+              <Link
+                href="/pricing"
+                onClick={onClose}
+                className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-emerald-500/50 text-xs font-semibold transition-colors"
+              >
+                ⚡ Plans &amp; Pricing
+              </Link>
               <a
                 href="/api/v1/user/export"
                 className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-emerald-500/50 text-xs font-semibold transition-colors"
@@ -326,6 +333,26 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               >
                 {securityBusy ? 'Revoking...' : '🛡️ Log Out All Devices'}
               </button>
+              {user && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (
+                      typeof window !== 'undefined' &&
+                      window.confirm(
+                        'Are you sure you want to delete your personal account? This will permanently delete your profile, saved alert settings, and phone verification.'
+                      )
+                    ) {
+                      deleteUserAccount();
+                      setUser(null);
+                      onClose();
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  🗑️ {t('account.delete')}
+                </button>
+              )}
             </div>
             {securityMsg && (
               <p className="text-xs font-mono text-emerald-500">{securityMsg}</p>

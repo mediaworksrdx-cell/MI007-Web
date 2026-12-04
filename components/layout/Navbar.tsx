@@ -827,23 +827,8 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                   </div>
                 )}
 
-                {/* 2. Primary Menu List */}
+                {/* 2. Clean Menu: Billing, Settings, Sign Out */}
                 <div className="py-1.5 px-1.5 flex flex-col gap-0.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAccountMenuOpen(false);
-                      setSettingsOpen(true);
-                    }}
-                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-emerald-500/10 transition-colors text-left cursor-pointer group"
-                  >
-                    <span className="flex items-center gap-2.5 text-[13px] font-semibold">
-                      <span className="text-sm opacity-80">⚙️</span>
-                      <span className="group-hover:text-emerald-500 transition-colors">{t('account.settings')}</span>
-                    </span>
-                    <span className="text-[10px] font-mono opacity-50">⌘,</span>
-                  </button>
-
                   {currentUser && (
                     <Link
                       href="/account/billing"
@@ -858,78 +843,25 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                     </Link>
                   )}
 
-                  <Link
-                    href="/pricing"
-                    onClick={() => setAccountMenuOpen(false)}
-                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-emerald-500/10 transition-colors text-[13px] font-semibold group"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccountMenuOpen(false);
+                      setSettingsOpen(true);
+                    }}
+                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-emerald-500/10 transition-colors text-left cursor-pointer group"
                   >
-                    <span className="flex items-center gap-2.5">
-                      <span className="text-sm opacity-80">⚡</span>
-                      <span className="group-hover:text-emerald-500 transition-colors">{t('account.plans')}</span>
+                    <span className="flex items-center gap-2.5 text-[13px] font-semibold">
+                      <span className="text-sm opacity-80">⚙️</span>
+                      <span className="group-hover:text-emerald-500 transition-colors">{t('account.settings')}</span>
                     </span>
-                    <span className="text-xs opacity-40">›</span>
-                  </Link>
+                    <span className="text-[10px] font-mono opacity-50">⌘,</span>
+                  </button>
                 </div>
 
-                {/* 3. Inline 1-Row Theme Dots & Language Picker */}
-                <div className="mx-2 my-1 py-2 px-2.5 rounded-xl bg-black/5 dark:bg-white/5 border border-current/10 space-y-2">
-                  {/* Theme Dots Row */}
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold opacity-75 flex items-center gap-1.5">
-                      <span>🎨</span>
-                      <span>{t('account.theme')}</span>
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      {(Object.values(THEMES) as ThemeConfig[]).map((th) => {
-                        const isActive = theme === th.id;
-                        return (
-                          <button
-                            key={th.id}
-                            type="button"
-                            onClick={() => setTheme(th.id)}
-                            title={`${th.name} (${th.mode})`}
-                            aria-label={th.name}
-                            className={`w-5 h-5 rounded-full border transition-all cursor-pointer flex items-center justify-center ${
-                              isActive
-                                ? 'ring-2 ring-emerald-500 scale-110 border-white'
-                                : 'border-black/30 opacity-80 hover:opacity-100 hover:scale-105'
-                            }`}
-                            style={{ backgroundColor: th.palette.bg }}
-                          >
-                            <span
-                              className="w-2 h-2 rounded-full"
-                              style={{ backgroundColor: th.palette.accent }}
-                            />
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Language Row */}
-                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-current/10">
-                    <span className="text-[11px] font-semibold opacity-75 flex items-center gap-1.5 shrink-0">
-                      <span>🌐</span>
-                      <span>{t('account.language')}</span>
-                    </span>
-                    <select
-                      aria-label="Select interface language"
-                      value={language}
-                      onChange={(e) => setLanguage(e.target.value as AppLanguage)}
-                      className="max-w-[145px] px-2 py-1 rounded-lg border border-current/15 bg-transparent text-[11px] font-mono font-bold focus:outline-none focus:border-emerald-500 cursor-pointer truncate"
-                    >
-                      {languages.map((lang) => (
-                        <option key={lang.code} value={lang.code} className="bg-slate-900 text-white">
-                          {lang.flag} {lang.nativeName}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* 4. Sign Out & Delete Footer */}
+                {/* 3. Sign Out */}
                 {currentUser && (
-                  <div className="pt-1.5 px-1.5 border-t border-current/10 flex flex-col gap-0.5">
+                  <div className="pt-1.5 px-1.5 border-t border-current/10">
                     <button
                       type="button"
                       onClick={() => {
@@ -941,24 +873,6 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                     >
                       <span className="text-sm opacity-75">🚪</span>
                       <span>{t('account.signOut')}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (
-                          typeof window !== 'undefined' &&
-                          window.confirm(
-                            'Are you sure you want to delete your personal account? This will permanently delete your profile, saved alert settings, and phone verification.'
-                          )
-                        ) {
-                          deleteUserAccount();
-                          setCurrentUser(null);
-                          setAccountMenuOpen(false);
-                        }
-                      }}
-                      className="w-full px-2.5 py-1.5 rounded-xl text-[11px] text-rose-500 hover:bg-rose-500/10 text-left cursor-pointer transition-colors"
-                    >
-                      {t('account.delete')}
                     </button>
                   </div>
                 )}
