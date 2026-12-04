@@ -283,6 +283,10 @@ export interface SmcConfirmedSetup {
   setupVersion?: number;
   /** Structural invalidation reference used for stop-loss placement */
   invalidationBasis?: string;
+  /** Explicit reason recorded when status === 'INVALIDATED' */
+  invalidationReason?: string;
+  /** Candle openTime (ms) when the setup was invalidated */
+  invalidationTime?: number;
   /** Score-based system action tier (<60 Reject, 60-69 Watchlist only, 70-79 Conditional, 80-89 High-quality, 90-100 Highest-priority) */
   actionTier?: 'REJECT' | 'WATCHLIST_ONLY' | 'CONDITIONAL_SETUP' | 'HIGH_QUALITY_SETUP' | 'HIGHEST_PRIORITY_SETUP';
   /** Separate trade-quality approval from structural confirmation */
@@ -3025,6 +3029,17 @@ export function detectAll16SmcSetups(
     let tp2Hit = false;
     let tp2HitIndex: number | undefined;
     let resolutionIndeterminate = false;
+    let invalidationReason: string | undefined = statusOverride === 'INVALIDATED' ? 'Confirmation bar structural validation failed' : undefined;
+    let invalidationTime: number | undefined = statusOverride === 'INVALIDATED' ? effectiveConfirmTime : undefined;
+    const markInvalidated = (reason: string, barTime?: number) => {
+      if (status === 'INVALIDATED') return; // Never overwrite or reactivate once invalidated
+      status = 'INVALIDATED';
+      lifecycleState = 'INVALIDATED';
+      retestFailed = true;
+      rejectionConfirmed = false;
+      invalidationReason = reason;
+      invalidationTime = barTime ?? effectiveConfirmTime;
+    };
 
     const isBreakLevelSetup = setupType === 'BOS_CONTINUATION' || setupType === 'CHOCH_REVERSAL';
     const bosRefLevel = isBreakLevelSetup && validatingBreak ? validatingBreak.price : cleanEntry;
@@ -3034,8 +3049,7 @@ export function detectAll16SmcSetups(
     const formBar = candles[effectiveConfirmIdx];
     if (formBar) {
       if (isBull ? formBar.close <= cleanStopLoss : formBar.close >= cleanStopLoss) {
-        status = 'INVALIDATED';
-        lifecycleState = 'INVALIDATED';
+        markInvalidated(`Stop-loss breached on confirmation bar (${roundSmcPrice(cleanStopLoss)})`, formBar.openTime);
       }
     }
 
@@ -3125,8 +3139,7 @@ export function detectAll16SmcSetups(
         // Signal Invalidation / Stop Hit
         if (slTouched) {
           if (!tp1Hit) {
-            status = 'INVALIDATED';
-            lifecycleState = 'INVALIDATED';
+            markInvalidated(`Stop-loss breached at ${roundSmcPrice(cleanStopLoss)}`, bar.openTime);
           } else {
             status = 'EXITED';
             lifecycleState = 'EXITED';
@@ -3149,13 +3162,15 @@ export function detectAll16SmcSetups(
           break;
         }
 
-        // Automatic structural invalidation: expire/invalidate setup if an opposing External/Major BOS/CHoCH occurs
-        const opposingBreakOccurred = (breaks || []).some(
-          b => b.isBullish !== isBull && b.candleIndex === k && (b.structureType === 'EXTERNAL' || b.significance === 'MAJOR')
+        // Automatic structural invalidation: invalidate setup if an opposing CHoCH or External/Major BOS occurs
+        const opposingBreak = (breaks || []).find(
+          b => b.isBullish !== isBull && b.candleIndex === k && (b.breakType === 'CHoCH' || b.structureType === 'EXTERNAL' || b.significance === 'MAJOR')
         );
-        if (opposingBreakOccurred) {
-          status = 'INVALIDATED';
-          lifecycleState = 'INVALIDATED';
+        if (opposingBreak && !tp1Hit) {
+          markInvalidated(
+            `Opposing ${opposingBreak.breakType} (${isBull ? 'Bearish' : 'Bullish'} @ ${roundSmcPrice(opposingBreak.price)})`,
+            bar.openTime
+          );
           break;
         }
 
@@ -3210,8 +3225,7 @@ export function detectAll16SmcSetups(
           retestFailed = true;
           closedBelowBosCount++;
           if (closedBeyondZone || closedBelowBosCount >= 2) {
-            status = 'INVALIDATED';
-            lifecycleState = 'INVALIDATED';
+            markInvalidated(`Closed beyond ${isBull ? 'bullish' : 'bearish'} entry/BOS hold level`, bar.openTime);
             break;
           } else {
             status = 'ENTRY_ZONE_REACHED';
@@ -3261,11 +3275,9 @@ export function detectAll16SmcSetups(
         status = tp1Hit ? 'EXITED' : 'EXPIRED';
         lifecycleState = tp1Hit ? 'EXITED' : 'EXPIRED';
       } else if (isBull && (lastBar.low <= cleanStopLoss || lastBar.close <= cleanStopLoss)) {
-        status = 'INVALIDATED';
-        lifecycleState = 'INVALIDATED';
+        markInvalidated(`Stop-loss breached on latest bar (${roundSmcPrice(cleanStopLoss)})`, lastBar.openTime);
       } else if (!isBull && (lastBar.high >= cleanStopLoss || lastBar.close >= cleanStopLoss)) {
-        status = 'INVALIDATED';
-        lifecycleState = 'INVALIDATED';
+        markInvalidated(`Stop-loss breached on latest bar (${roundSmcPrice(cleanStopLoss)})`, lastBar.openTime);
       } else if (!retestTouched && retestCount === 0 && candles.length - 1 - effectiveConfirmIdx >= maxRetestWaitBars) {
         status = 'EXPIRED';
         lifecycleState = 'EXPIRED';
@@ -3394,9 +3406,34 @@ export function detectAll16SmcSetups(
     }
 
     // If a confirmed candle closed beyond BOS/entry and price never reclaimed it with a rejection candle, mark retest as FAILED / INVALIDATED
-    if (retestFailed && !rejectionConfirmed) {
-      status = 'INVALIDATED';
-      lifecycleState = 'INVALIDATED';
+    if (retestFailed && !rejectionConfirmed && status !== 'INVALIDATED') {
+      markInvalidated('Retest failed without rejection confirmation', lastBar?.openTime);
+    }
+
+    // Revalidate originating FVG / Order Block / Breaker Block: if the supporting zone itself was invalidated before TP1, invalidate setup
+    if (status !== 'INVALIDATED' && status !== 'EXPIRED' && status !== 'TARGET_HIT' && status !== 'EXITED' && !tp1Hit) {
+      if (setupType === 'FVG_TAP' || setupType === 'BOS_FVG_RETEST' || setupType === 'INVERSE_FVG') {
+        const srcFvg = fvgs.find(
+          (f) => f.isBullish === isBull && f.startIndex <= effectiveConfirmIdx && Math.abs((f.topPrice + f.bottomPrice) / 2 - cleanEntry) <= Math.max(atrVal * 1.5, riskDistance)
+        );
+        if (srcFvg && (srcFvg.isInvalidated || srcFvg.state === 'INVALIDATED')) {
+          markInvalidated('Originating FVG zone invalidated', lastBar?.openTime);
+        }
+      } else if (setupType === 'OB_RETEST' || setupType === 'OB_FVG_CONFLUENCE') {
+        const srcOb = orderBlocks.find(
+          (ob) => ob.isBullish === isBull && !ob.isBreaker && ob.startIndex <= effectiveConfirmIdx && cleanEntry >= ob.bottomPrice - atrVal && cleanEntry <= ob.topPrice + atrVal
+        );
+        if (srcOb && srcOb.mitigationState === 'INVALIDATED') {
+          markInvalidated('Originating Order Block invalidated', lastBar?.openTime);
+        }
+      } else if (setupType === 'BREAKER_RETEST') {
+        const srcBrk = breakers.find(
+          (brk) => brk.isBullish === isBull && brk.startIndex <= effectiveConfirmIdx && cleanEntry >= brk.bottomPrice - atrVal && cleanEntry <= brk.topPrice + atrVal
+        );
+        if (srcBrk && srcBrk.mitigationState === 'INVALIDATED') {
+          markInvalidated('Originating Breaker Block invalidated', lastBar?.openTime);
+        }
+      }
     }
 
     // Requirement 5: Recalculate entry, stop-loss and targets after confirmation from the actual confirmed rejection candle
@@ -3539,6 +3576,8 @@ export function detectAll16SmcSetups(
       isEntryLocked,
       setupVersion,
       invalidationBasis,
+      invalidationReason,
+      invalidationTime,
       description,
       invalidationLevel: finalSl,
       formationTime: effectiveConfirmTime,
@@ -4561,6 +4600,8 @@ function calculateSMCInner(
       s.signalState !== 'REJECTED' &&
       s.signalState !== 'RETEST_FAILED' &&
       s.signalState !== 'INVALIDATED' &&
+      s.signalState !== 'MISSED_ENTRY' &&
+      s.signalState !== 'EXPIRED' &&
       s.actionTier !== 'REJECT'
   );
 

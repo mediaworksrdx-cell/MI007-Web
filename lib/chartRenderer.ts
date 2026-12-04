@@ -2356,10 +2356,11 @@ export function renderChart(
           setupsToRender = [activeBearish];
         }
 
-        // Fallback 1: check allSetups / setupHistory for the most recent non-violated setup
+        // Fallback 1: only show a very recent completed TARGET_HIT setup (<= 15 bars) if no opposing break occurred since
+        // Never resurrect EXPIRED, MISSED_ENTRY, PENDING, or INVALIDATED setups from setupHistory
         if (setupsToRender.length === 0) {
           const candidatePool = [
-            ...(smcData.allSetups || []),
+            ...(smcData.confirmedSetups || []),
             ...(smcData.setupHistory || []),
           ];
           const recentCompleted = candidatePool
@@ -2368,10 +2369,14 @@ export function renderChart(
               (s.qualityScore ?? 0) >= 60 &&
               !s.isRejectedPermanently &&
               !s.retestFailed &&
+              s.status === 'TARGET_HIT' &&
               s.signalState !== 'INVALIDATED' &&
               s.signalState !== 'RETEST_FAILED' &&
+              s.signalState !== 'MISSED_ENTRY' &&
+              s.signalState !== 'EXPIRED' &&
               s.actionTier !== 'REJECT' &&
-              (lastBarIdx - s.candleIndex <= 180) &&
+              (lastBarIdx - s.candleIndex <= 15) &&
+              !(smcData.structureBreaks || []).some((sb) => sb.candleIndex > s.candleIndex && sb.isBullish !== (s.direction === 'BULLISH') && (sb.breakType === 'CHoCH' || sb.structureType === 'EXTERNAL')) &&
               ((s.direction === 'BULLISH' && Boolean(smcCfg.showBullishConfluence) && isBullishMaster) ||
                (s.direction === 'BEARISH' && Boolean(smcCfg.showBearishConfluence) && isBearishMaster))
             )
@@ -2381,7 +2386,7 @@ export function renderChart(
           }
         }
 
-        // Fallback 2: if SMC Trade Brackets is explicitly ON and no pre-packaged setup matched, synthesize a live structural Trade Bracket anchored cleanly in the visible viewport so the toggle always renders a valid active Entry/SL/TP bracket
+        // Fallback 2: if SMC Trade Brackets is explicitly ON and no pre-packaged setup matched, synthesize a live structural Trade Bracket aligned with the LATEST confirmed structure break
         if (setupsToRender.length === 0 && candles.length >= 10) {
           const lastC = candles[lastBarIdx];
           const refClose = lastC.close;
@@ -2390,27 +2395,31 @@ export function renderChart(
             Math.min(14, candles.length);
           const allowBull = smcCfg.showBullishConfluence === true && isBullishMaster;
           const allowBear = smcCfg.showBearishConfluence === true && isBearishMaster;
+          const latestAnyBrk = [...(smcData.structureBreaks || [])]
+            .sort((a, b) => b.candleIndex - a.candleIndex)[0];
+          const latestAllowedBrk = [...(smcData.structureBreaks || [])]
+            .filter((sb) => (sb.isBullish && allowBull) || (!sb.isBullish && allowBear))
+            .sort((a, b) => b.candleIndex - a.candleIndex)[0];
+          // Strictly respect the latest market structure direction (e.g. if latest CHoCH is bearish, never synthesize a stale bullish setup)
+          const isBullSynth = !allowBear
+            ? true
+            : !allowBull
+            ? false
+            : latestAnyBrk
+            ? latestAnyBrk.isBullish
+            : latestAllowedBrk
+            ? latestAllowedBrk.isBullish
+            : smcData.htfBias !== 'BEARISH';
           const latestOb = [...(smcData.orderBlocks || [])]
             .filter((ob) =>
               !ob.isMitigated &&
               !ob.isBreaker &&
               ob.mitigationState !== 'INVALIDATED' &&
-              ((ob.isBullish && allowBull) || (!ob.isBullish && allowBear)) &&
-              Math.abs((ob.topPrice + ob.bottomPrice) / 2 - refClose) <= refClose * 0.08
+              ob.isBullish === isBullSynth &&
+              (lastBarIdx - ob.startIndex <= 35) &&
+              Math.abs((ob.topPrice + ob.bottomPrice) / 2 - refClose) <= refClose * 0.05
             )
             .sort((a, b) => b.startIndex - a.startIndex)[0];
-          const latestBrk = [...(smcData.structureBreaks || [])]
-            .filter((sb) => (sb.isBullish && allowBull) || (!sb.isBullish && allowBear))
-            .sort((a, b) => b.candleIndex - a.candleIndex)[0];
-          const isBullSynth = !allowBear
-            ? true
-            : !allowBull
-            ? false
-            : latestOb
-            ? latestOb.isBullish
-            : latestBrk
-            ? latestBrk.isBullish
-            : smcData.htfBias !== 'BEARISH';
           const anchorIdx = Math.max(startIdx, Math.max(0, lastBarIdx - 12));
           let entryP = latestOb ? (latestOb.topPrice + latestOb.bottomPrice) / 2 : refClose;
           let slP = latestOb
