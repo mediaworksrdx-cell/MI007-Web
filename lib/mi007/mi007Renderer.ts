@@ -594,10 +594,10 @@ export function renderMi007Overlay({
     }
 
     // Non-overlapping right-edge badges (SL, Entry, TP1, TP2, TP3)
-    const minY = 16 * dpr;
-    const maxY = chartH - 26 * dpr;
+    const minY = 22 * dpr;
+    const maxY = chartH - 28 * dpr;
     const badgeH = 14 * dpr;
-    const minGap = 16 * dpr;
+    const minGap = 18 * dpr;
     const clamp = (v: number) => Math.max(minY, Math.min(maxY, v));
 
     const badges = [
