@@ -65,7 +65,7 @@ const PLAN_CARDS: PlanCardConfig[] = [
       'Everything in Market Pro',
       'Unlimited backtesting engine',
       'Options Algorithm & live/historical TOI analytics',
-      'Unlimited portfolio trades (999)',
+      'Unlimited portfolio trades',
       'Priority support & early institutional modules',
     ],
   },

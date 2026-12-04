@@ -163,11 +163,19 @@ export default function AccountBillingPage() {
                 <ul className="mt-3 space-y-2 text-xs">
                   <li className="flex justify-between">
                     <span>Data Feed</span>
-                    <span className="font-semibold">{access.limits.feedMode}</span>
+                    <span className="font-semibold">
+                      {access.limits.feedMode === 'LIVE' ? 'Live' : 'Delayed (15m)'}
+                    </span>
                   </li>
                   <li className="flex justify-between">
                     <span>Portfolio Trades</span>
-                    <span className="font-semibold">{access.limits.maxPortfolioTrades}</span>
+                    <span className="font-semibold">
+                      {access.limits.maxPortfolioTrades >= 999
+                        ? 'Unlimited'
+                        : access.limits.maxPortfolioTrades > 0
+                        ? `Limited (${access.limits.maxPortfolioTrades})`
+                        : 'Locked'}
+                    </span>
                   </li>
                   <li className="flex justify-between">
                     <span>Strategy Builder</span>
@@ -176,9 +184,9 @@ export default function AccountBillingPage() {
                     </span>
                   </li>
                   <li className="flex justify-between">
-                    <span>Unlimited Backtest</span>
+                    <span>Backtesting</span>
                     <span className="font-semibold">
-                      {access.limits.allowUnlimitedBacktest ? 'Included' : 'Locked'}
+                      {access.limits.allowUnlimitedBacktest ? 'Unlimited' : 'Limited'}
                     </span>
                   </li>
                   <li className="flex justify-between">
