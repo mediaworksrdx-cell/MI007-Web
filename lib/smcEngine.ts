@@ -2828,12 +2828,12 @@ export function detectAll16SmcSetups(
 
         let legStructuralHigh = -Infinity;
         for (let k = Math.max(0, effectiveConfirmIdx - 10); k <= effectiveConfirmIdx; k++) {
-          if (candles[k] && candles[k].high > legStructuralHigh && candles[k].high > cleanEntry && (candles[k].high - cleanEntry) <= atrVal * 3.0) {
+          if (candles[k] && candles[k].high > legStructuralHigh && candles[k].high > cleanEntry && (candles[k].high - cleanEntry) <= atrVal * 4.5) {
             legStructuralHigh = candles[k].high;
           }
         }
 
-        const zoneHighValid = Number.isFinite(cleanStopLoss) && cleanStopLoss > cleanEntry && (cleanStopLoss - cleanEntry) <= atrVal * 3.0;
+        const zoneHighValid = Number.isFinite(cleanStopLoss) && cleanStopLoss > cleanEntry && (cleanStopLoss - cleanEntry) <= atrVal * 4.5;
         const trueInvalidationHigh = Math.max(
           confSwingHigh ? confSwingHigh.price : -Infinity,
           Number.isFinite(legStructuralHigh) ? legStructuralHigh : -Infinity,
@@ -2860,18 +2860,18 @@ export function detectAll16SmcSetups(
               (s.confirmationIndex ?? s.index) <= effectiveConfirmIdx &&
               s.index >= localLookbackStart &&
               s.price < cleanEntry &&
-              (cleanEntry - s.price) <= atrVal * 3.0
+              (cleanEntry - s.price) <= atrVal * 4.5
           )
           .sort((a, b) => a.price - b.price)[0];
 
         let legStructuralLow = Infinity;
         for (let k = Math.max(0, effectiveConfirmIdx - 10); k <= effectiveConfirmIdx; k++) {
-          if (candles[k] && candles[k].low < legStructuralLow && candles[k].low < cleanEntry && (cleanEntry - candles[k].low) <= atrVal * 3.0) {
+          if (candles[k] && candles[k].low < legStructuralLow && candles[k].low < cleanEntry && (cleanEntry - candles[k].low) <= atrVal * 4.5) {
             legStructuralLow = candles[k].low;
           }
         }
 
-        const zoneLowValid = Number.isFinite(cleanStopLoss) && cleanStopLoss < cleanEntry && (cleanEntry - cleanStopLoss) <= atrVal * 3.0;
+        const zoneLowValid = Number.isFinite(cleanStopLoss) && cleanStopLoss < cleanEntry && (cleanEntry - cleanStopLoss) <= atrVal * 4.5;
         const trueInvalidationLow = Math.min(
           confSwingLow ? confSwingLow.price : Infinity,
           Number.isFinite(legStructuralLow) ? legStructuralLow : Infinity,
