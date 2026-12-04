@@ -93,7 +93,7 @@ export async function dispatchMetaCloudOtp(
           type: 'text',
           text: {
             preview_url: false,
-            body: `MI-007 Verification\n\nYour verification code is:\n*${otp}*\n\nValid for 5 minutes.\nDo not share this code with anyone.\n\nMARKET INTELLIGENCE AI — MI-007\nSynthetix Analytics`,
+            body: `Market Intelligence - 007 Verification\n\nYour verification code is:\n*${otp}*\n\nValid for 5 minutes.\nDo not share this code with anyone.\n\nMARKET INTELLIGENCE - 007\nSynthetix Analytics`,
           },
         };
 

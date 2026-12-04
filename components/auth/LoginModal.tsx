@@ -398,7 +398,7 @@ export function LoginModal({
           <div className="relative mb-2 flex items-center justify-center h-12 w-12">
             <Falcon3DLogo
               src="/images/logo-falcon-transparent.png"
-              alt="MI-007 Falcon"
+              alt="Market Intelligence - 007 Falcon"
               width={46}
               height={46}
               priority
@@ -407,7 +407,7 @@ export function LoginModal({
             />
           </div>
           <h2 className="text-xl font-bold tracking-tight text-gray-900 font-sans">
-            Market Intelligence MI-007
+            Market Intelligence - 007
           </h2>
           <p className="text-xs text-gray-500 mt-0.5">
             Institutional Smart Money Concepts &amp; Real-Time Trade Alerts

@@ -32,7 +32,7 @@ export function Footer() {
               >
                 <Falcon3DLogo
                   src="/images/logo-falcon-transparent.png"
-                  alt="MARKET INTELLIGENCE MI-007"
+                  alt="MARKET INTELLIGENCE - 007"
                   width={87}
                   height={87}
                   priority

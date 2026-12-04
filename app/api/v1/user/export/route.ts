@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
 
   const payload = {
     exportedAt: new Date().toISOString(),
-    platform: 'Market Intelligence MI-007 (Synthetix Analytics)',
+    platform: 'Market Intelligence - 007 (Synthetix Analytics)',
     profile: toPublicUser(user),
     subscription: subRow ? JSON.parse(String(subRow.data_json)) : null,
     orders: orderRows.map((r) => JSON.parse(String(r.data_json))),

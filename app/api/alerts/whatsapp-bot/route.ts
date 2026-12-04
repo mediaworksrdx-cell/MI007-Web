@@ -122,7 +122,7 @@ export async function POST(req: NextRequest) {
         const gwRes = await fetch(`${externalGateway.replace(/\/$/, '')}/send-otp`, {
           method: 'POST',
           headers: gwHeaders,
-          body: JSON.stringify({ phone, otp, text: `Your MI-007 Verification OTP is: ${otp}` }),
+          body: JSON.stringify({ phone, otp, text: `Your Market Intelligence - 007 Verification OTP is: ${otp}` }),
           signal: AbortSignal.timeout(8000),
         });
         const gwData = await gwRes.json().catch(() => ({}));

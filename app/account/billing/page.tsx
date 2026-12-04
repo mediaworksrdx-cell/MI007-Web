@@ -78,7 +78,7 @@ export default function AccountBillingPage() {
           <div>
             <h1 className="text-2xl font-bold sm:text-3xl">Billing &amp; Subscription</h1>
             <p className="mt-1 text-sm opacity-70">
-              Manage your MI-007 plan, view entitlements, and download GST tax receipts.
+              Manage your Market Intelligence - 007 plan, view entitlements, and download GST tax receipts.
             </p>
           </div>
           <Link
@@ -97,7 +97,7 @@ export default function AccountBillingPage() {
           <div className="mt-8 rounded-2xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] p-8 text-center shadow-sm">
             <h2 className="text-lg font-semibold">Sign in to view your billing</h2>
             <p className="mt-1 text-sm opacity-70">
-              Your subscription and invoices are tied securely to your MI-007 account.
+              Your subscription and invoices are tied securely to your Market Intelligence - 007 account.
             </p>
             <button
               type="button"
@@ -275,7 +275,7 @@ export default function AccountBillingPage() {
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <div className="text-sm font-bold text-slate-900">MI-007 Tax Invoice / Receipt</div>
+                <div className="text-sm font-bold text-slate-900">Market Intelligence - 007 Tax Invoice / Receipt</div>
                 <div className="text-[11px] text-slate-500">SAC 998314 · SaaS Analytics Subscription</div>
               </div>
               <button

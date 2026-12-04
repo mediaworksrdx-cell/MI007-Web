@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { Navbar } from '@/components/layout/Navbar';
 
 export const metadata = {
-  title: 'Privacy Policy | MI-007 Market Intelligence',
-  description: 'Privacy policy, data handling, and alert consent terms for MI-007 Market Intelligence.',
+  title: 'Privacy Policy | Market Intelligence - 007',
+  description: 'Privacy policy, data handling, and alert consent terms for Market Intelligence - 007.',
 };
 
 export default function PrivacyPage() {
@@ -19,7 +19,7 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-base font-bold text-slate-900">1. Information We Collect</h2>
             <p className="mt-1">
-              When you register or subscribe to MI-007 Market Intelligence, we collect your name, email address, phone number (if you enable WhatsApp OTP or alerts), and billing/order identifiers issued by Razorpay. We do not store raw credit/debit card numbers or UPI PINs on our servers.
+              When you register or subscribe to Market Intelligence - 007, we collect your name, email address, phone number (if you enable WhatsApp OTP or alerts), and billing/order identifiers issued by Razorpay. We do not store raw credit/debit card numbers or UPI PINs on our servers.
             </p>
           </section>
 

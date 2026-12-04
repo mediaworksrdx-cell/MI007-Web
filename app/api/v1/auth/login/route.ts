@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
       if (!record) {
         record = upsertUser({
           id: `USR-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
-          name: String(body.name || 'MI-007 Trader').trim().slice(0, 80),
+          name: String(body.name || 'Market Intelligence - 007 Trader').trim().slice(0, 80),
           email: email || `${cleanPhone.replace(/[^0-9]/g, '')}@mi007.terminal`,
           phone: cleanPhone,
           phoneVerified: true,

@@ -66,7 +66,7 @@ function buildPlainText(payload: NotifyAlertPayload): string {
   const chartUrl = getSafeChartUrl(alert.symbol, alert.market);
 
   return [
-    isTest ? '🧪 [TEST ALERT] Market Intelligence MI-007' : '🔔 Market Intelligence MI-007 SMC Alert',
+    isTest ? '🧪 [TEST ALERT] Market Intelligence - 007' : '🔔 Market Intelligence - 007 SMC Alert',
     `${dirIcon} • ${alert.symbol} (${alert.timeframe})`,
     `Setup: ${alert.setupName}`,
     `Status: ${alert.statusLabel} | Quality: ${Math.round(alert.qualityScore)}/100`,
@@ -93,7 +93,7 @@ function buildHtmlEmail(payload: NotifyAlertPayload): string {
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, monospace; max-width: 560px; margin: 0 auto; background: #0f172a; color: #f8fafc; border-radius: 14px; overflow: hidden; border: 1px solid #1e293b;">
       <div style="background: ${accent}; padding: 14px 20px; color: #ffffff;">
         <div style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.9;">
-          ${isTest ? 'TEST NOTIFICATION • ' : ''}MI-007 SMART MONEY CONCEPTS ALERT
+          ${isTest ? 'TEST NOTIFICATION • ' : ''}MARKET INTELLIGENCE - 007 SMART MONEY CONCEPTS ALERT
         </div>
         <div style="font-size: 20px; font-weight: 800; margin-top: 4px;">
           ${dirText} &bull; ${safeSymbol} (${safeTf})
@@ -281,7 +281,7 @@ async function sendGmail(
   const safeSymbol = esc(payload.alert.symbol);
   const safeTf = esc(payload.alert.timeframe);
   const safeStatus = esc(payload.alert.statusLabel);
-  const subject = `${payload.isTest ? '[TEST] ' : ''}MI-007 SMC ${dirTag}: ${safeSymbol} (${safeTf}) — ${safeStatus}`;
+  const subject = `${payload.isTest ? '[TEST] ' : ''}Market Intelligence - 007 SMC ${dirTag}: ${safeSymbol} (${safeTf}) — ${safeStatus}`;
 
   // 1. Resend HTTP API (Primary zero-friction server-side delivery — never act as an arbitrary client SMTP relay)
   if (resendKey) {
@@ -296,7 +296,7 @@ async function sendGmail(
 
     const fromHeader =
       (process.env.RESEND_FROM || '').trim() ||
-      'MI-007 SMC Alerts <onboarding@resend.dev>';
+      'Market Intelligence - 007 SMC Alerts <onboarding@resend.dev>';
 
     try {
       const res = await fetch('https://api.resend.com/emails', {
@@ -356,7 +356,7 @@ async function sendGmail(
     });
 
     await transporter.sendMail({
-      from: `"MI-007 SMC Alerts" <${user}>`,
+      from: `"Market Intelligence - 007 SMC Alerts" <${user}>`,
       to,
       subject,
       text: plainText,

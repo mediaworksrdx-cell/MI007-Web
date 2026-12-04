@@ -8,8 +8,8 @@ import { GlobalCommandPalette } from '@/components/ui/GlobalCommandPalette';
 
 export const metadata: Metadata = {
   title: {
-    default: 'MI-007 Market Intelligence | Intelligence Beyond the Noise',
-    template: '%s | MI-007 Market Intelligence',
+    default: 'Market Intelligence - 007 | Intelligence Beyond the Noise',
+    template: '%s | Market Intelligence - 007',
   },
   description: 'Intelligence Beyond the Noise. Quantitative charting, SMC analytics, and multi-market telemetry across India, USA & UAE financial markets.',
   icons: { icon: '/favicon.png', apple: '/logo-falcon.png' },

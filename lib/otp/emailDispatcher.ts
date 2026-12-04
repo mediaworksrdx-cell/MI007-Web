@@ -28,8 +28,8 @@ export function formatOtpEmailHtml(otp: string): string {
   return `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 520px; margin: 0 auto; background: #0b0f19; color: #f8fafc; border-radius: 16px; border: 1px solid #1e293b; overflow: hidden; padding: 32px 24px;">
       <div style="margin-bottom: 24px; text-align: center;">
-        <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: #10b981; text-transform: uppercase;">MARKET INTELLIGENCE AI — MI-007</div>
-        <h1 style="font-size: 22px; font-weight: 900; margin: 8px 0 0; color: #ffffff;">MI-007 Security</h1>
+        <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: #10b981; text-transform: uppercase;">MARKET INTELLIGENCE - 007</div>
+        <h1 style="font-size: 22px; font-weight: 900; margin: 8px 0 0; color: #ffffff;">Market Intelligence - 007 Security</h1>
       </div>
 
       <div style="background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 24px; text-align: center; margin-bottom: 24px;">
@@ -53,14 +53,14 @@ export function formatOtpEmailHtml(otp: string): string {
 
 export function formatOtpEmailText(otp: string): string {
   return [
-    'MI-007 Security',
+    'Market Intelligence - 007 Security',
     '',
     'Your verification code:',
     otp,
     '',
     'This code expires in five minutes.',
     '',
-    'MARKET INTELLIGENCE AI — MI-007',
+    'MARKET INTELLIGENCE - 007',
     'Synthetix Analytics',
   ].join('\n');
 }
@@ -76,7 +76,7 @@ export async function dispatchEmailOtp(
   if (resendKey) {
     const fromHeader =
       (process.env.RESEND_FROM || '').trim() ||
-      'MI-007 Security <onboarding@resend.dev>';
+      'Market Intelligence - 007 Security <onboarding@resend.dev>';
     try {
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -87,7 +87,7 @@ export async function dispatchEmailOtp(
         body: JSON.stringify({
           from: fromHeader,
           to: [cleanEmail],
-          subject: 'Your MI-007 verification code',
+          subject: 'Your Market Intelligence - 007 verification code',
           text: formatOtpEmailText(otp),
           html: formatOtpEmailHtml(otp),
         }),
@@ -127,9 +127,9 @@ export async function dispatchEmailOtp(
 
   try {
     const info = await transporter.sendMail({
-      from: `"MI-007 Security" <${fromAddress}>`,
+      from: `"Market Intelligence - 007 Security" <${fromAddress}>`,
       to: cleanEmail,
-      subject: 'Your MI-007 verification code',
+      subject: 'Your Market Intelligence - 007 verification code',
       text: formatOtpEmailText(otp),
       html: formatOtpEmailHtml(otp),
     });

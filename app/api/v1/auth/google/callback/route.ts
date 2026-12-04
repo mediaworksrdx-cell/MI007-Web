@@ -99,7 +99,7 @@ export async function GET(req: NextRequest) {
     if (!record) {
       record = upsertUser({
         id: `USR-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
-        name: (profile.name || email.split('@')[0] || 'MI-007 Trader').trim().slice(0, 80),
+        name: (profile.name || email.split('@')[0] || 'Market Intelligence - 007 Trader').trim().slice(0, 80),
         email,
         emailVerified: true,
         phone: '',

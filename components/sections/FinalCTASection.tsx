@@ -29,7 +29,7 @@ export default function FinalCTASection() {
         <div className="mb-4 sm:mb-5 relative h-[83px] w-[83px] sm:h-[99px] sm:w-[99px] flex-shrink-0 flex items-center justify-center">
           <Falcon3DLogo
             src="/images/logo-falcon-transparent.png"
-            alt="MARKET INTELLIGENCE MI-007"
+            alt="MARKET INTELLIGENCE - 007"
             width={99}
             height={99}
             className="w-full h-full object-contain"
@@ -41,7 +41,7 @@ export default function FinalCTASection() {
           <span>Step Into</span>
           <span className="whitespace-nowrap font-caveat font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2 text-[18px] xs:text-[21px] sm:text-2xl md:text-3xl">
             <span className="brand-title-dark font-caveat">Market Intelligence</span>
-            <span className="brand-accent-green font-caveat">MI-007</span>
+            <span className="brand-accent-green font-caveat">- 007</span>
           </span>
         </h2>
 

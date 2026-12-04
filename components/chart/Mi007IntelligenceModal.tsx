@@ -134,7 +134,7 @@ export function Mi007IntelligenceModal({
             <>
               {!report ? (
                 <div className={`p-6 rounded-lg border text-center text-sm ${card} ${muted}`}>
-                  At least 30 closed OHLCV candles are required to generate MI-007 Market Intelligence.
+                  At least 30 closed OHLCV candles are required to generate Market Intelligence - 007 analysis.
                 </div>
               ) : (
                 <>

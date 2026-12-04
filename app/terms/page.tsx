@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { Navbar } from '@/components/layout/Navbar';
 
 export const metadata = {
-  title: 'Terms of Service & Risk Disclaimer | MI-007 Market Intelligence',
-  description: 'Terms of service, SEBI non-advisory disclosure, and derivatives risk disclaimer for MI-007.',
+  title: 'Terms of Service & Risk Disclaimer | Market Intelligence - 007',
+  description: 'Terms of service, SEBI non-advisory disclosure, and derivatives risk disclaimer for Market Intelligence - 007.',
 };
 
 export default function TermsPage() {
@@ -18,7 +18,7 @@ export default function TermsPage() {
         <p className="mt-2 text-xs text-slate-500">Last updated: December 1, 2026</p>
 
         <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-950">
-          <strong>SEBI &amp; Derivatives Risk Disclosure:</strong> MI-007 Market Intelligence is an educational and quantitative charting software platform. We are <strong>not</strong> a SEBI-registered Investment Adviser (IA) or Research Analyst (RA). Nothing displayed on this platform — including SMC overlays, MI-007 setups, F&amp;O analytics, option chains, Strategy Builder outputs, Probability of Profit (POP), Monte Carlo simulations, or Dealer Exposure estimates — constitutes investment advice, a buy/sell recommendation, or a solicitation to trade. Futures &amp; Options trading carries substantial risk of capital loss; per SEBI studies, the majority of individual F&amp;O traders incur net losses. Consult a SEBI-registered advisor before making financial decisions.
+          <strong>SEBI &amp; Derivatives Risk Disclosure:</strong> Market Intelligence - 007 is an educational and quantitative charting software platform. We are <strong>not</strong> a SEBI-registered Investment Adviser (IA) or Research Analyst (RA). Nothing displayed on this platform — including SMC overlays, MI-007 setups, F&amp;O analytics, option chains, Strategy Builder outputs, Probability of Profit (POP), Monte Carlo simulations, or Dealer Exposure estimates — constitutes investment advice, a buy/sell recommendation, or a solicitation to trade. Futures &amp; Options trading carries substantial risk of capital loss; per SEBI studies, the majority of individual F&amp;O traders incur net losses. Consult a SEBI-registered advisor before making financial decisions.
         </div>
 
         <div className="mt-8 space-y-6 text-sm leading-relaxed text-slate-700">

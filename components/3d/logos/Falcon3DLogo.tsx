@@ -28,7 +28,7 @@ export interface Falcon3DLogoProps {
 
 export function Falcon3DLogo({
   src = '/images/logo-falcon-transparent.png',
-  alt = 'MARKET INTELLIGENCE MI-007 Falcon',
+  alt = 'MARKET INTELLIGENCE - 007 Falcon',
   width = 67,
   height = 67,
   priority = false,

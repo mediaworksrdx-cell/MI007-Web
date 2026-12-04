@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Tax Invoice ${esc(invoiceNo)} — Market Intelligence MI-007</title>
+  <title>Tax Invoice ${esc(invoiceNo)} — Market Intelligence - 007</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; background: #f8fafc; margin: 0; padding: 32px; }
     .sheet { max-width: 760px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 36px; box-shadow: 0 10px 30px rgba(15,23,42,0.06); }
@@ -85,7 +85,7 @@ export async function GET(request: NextRequest) {
   <div class="sheet">
     <div class="top">
       <div>
-        <div class="brand">MARKET INTELLIGENCE <span>007</span></div>
+        <div class="brand">MARKET INTELLIGENCE <span>- 007</span></div>
         <div style="font-size:12px;color:#475569;margin-top:4px;">Synthetix Analytics · Institutional SaaS Platform</div>
       </div>
       <div class="meta">

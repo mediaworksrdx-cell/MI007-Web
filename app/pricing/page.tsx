@@ -212,7 +212,7 @@ export default function PricingPage() {
         key: orderData.keyId,
         amount: orderData.amountPaise,
         currency: orderData.currency || 'INR',
-        name: 'MI-007 Market Intelligence',
+        name: 'Market Intelligence - 007',
         description: `${orderData.planName || plan.name} (${billingCycle === 'ANNUAL' ? 'Annual' : 'Monthly'})`,
         order_id: orderData.orderId,
         prefill: {

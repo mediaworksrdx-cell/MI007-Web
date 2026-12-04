@@ -97,7 +97,7 @@ export function cleanDestination(destination: string, channel: OtpChannel): stri
 
 export function formatOtpMessage(otp: string): string {
   return [
-    'MI-007 Verification',
+    'Market Intelligence - 007 Verification',
     '',
     'Your verification code is:',
     `*${otp}*`,
@@ -105,7 +105,7 @@ export function formatOtpMessage(otp: string): string {
     'Valid for 5 minutes.',
     'Do not share this code with anyone.',
     '',
-    'MARKET INTELLIGENCE AI — MI-007',
+    'MARKET INTELLIGENCE - 007',
     'Synthetix Analytics',
   ].join('\n');
 }

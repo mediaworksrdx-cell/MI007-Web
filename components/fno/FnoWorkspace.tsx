@@ -309,7 +309,7 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
             <div className="flex h-[42px] w-[42px] sm:h-[55px] sm:w-[55px] items-center justify-center flex-shrink-0 overflow-visible">
               <Falcon3DLogo
                 src="/images/logo-falcon-transparent.png"
-                alt="MARKET INTELLIGENCE MI-007"
+                alt="MARKET INTELLIGENCE - 007"
                 width={50}
                 height={50}
                 className="w-full h-full object-contain"

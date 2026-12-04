@@ -293,7 +293,7 @@ export default function HeroSection() {
           <div className="relative h-[99px] w-[99px] sm:h-[115px] sm:w-[115px] flex items-center justify-center overflow-visible">
             <Falcon3DLogo
               src="/images/logo-falcon-transparent.png"
-              alt="MARKET INTELLIGENCE MI-007"
+              alt="MARKET INTELLIGENCE - 007"
               width={115}
               height={115}
               priority
@@ -303,7 +303,7 @@ export default function HeroSection() {
           </div>
         </motion.div>
 
-        {/* MARKET INTELLIGENCE MI-007 */}
+        {/* MARKET INTELLIGENCE - 007 */}
         <motion.h1
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
@@ -312,7 +312,7 @@ export default function HeroSection() {
         >
           <span className="whitespace-nowrap inline-flex items-center justify-center gap-2 sm:gap-3.5 font-caveat font-bold">
             <span className="brand-title-dark font-caveat">Market Intelligence</span>
-            <span className="brand-accent-green font-caveat">MI-007</span>
+            <span className="brand-accent-green font-caveat">- 007</span>
           </span>
         </motion.h1>
 

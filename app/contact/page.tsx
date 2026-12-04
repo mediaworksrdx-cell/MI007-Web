@@ -30,7 +30,7 @@ export default function ContactPage() {
 
       <main className="min-h-screen pt-[88px] relative z-10 bg-transparent pb-16">
         {/* ── Hero ── */}
-        <section className="py-16 sm:py-20">
+        <section className="pt-10 pb-6 sm:pt-14 sm:pb-8">
           <div className="mx-auto max-w-4xl px-6 text-center">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border page-section-pill mb-3 shadow-xs">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -42,15 +42,15 @@ export default function ContactPage() {
               Contact <span className="font-extrabold text-emerald-600">Synthetix Analytics</span>
             </h1>
             <p className="text-[17px] sm:text-[19px] max-w-2xl mx-auto leading-relaxed font-medium page-subtitle">
-              MARKET INTELLIGENCE MI-007 institutional licensing, API integration, quantitative research partnerships, and enterprise deployments.
+              MARKET INTELLIGENCE - 007 institutional licensing, API integration, quantitative research partnerships, and enterprise deployments.
             </p>
           </div>
         </section>
 
-        <div className="mx-auto max-w-6xl px-6 py-6 grid grid-cols-1 lg:grid-cols-5 gap-8">
-          {/* ── Form Outer Chassis ── */}
-          <div className="lg:col-span-3">
-            <div className="relative rounded-2xl border-2 inst-card shadow-xl p-6 sm:p-8">
+        <div className="mx-auto max-w-6xl px-6 py-4 grid grid-cols-1 lg:grid-cols-5 gap-6 lg:gap-8 items-stretch">
+          {/* ── Left Column: Form + Enterprise SLA ── */}
+          <div className="lg:col-span-3 flex flex-col gap-6">
+            <div className="relative rounded-2xl border-2 inst-card shadow-xl p-6 sm:p-8 flex-1 flex flex-col justify-between">
               <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent pointer-events-none" />
 
               <h2 className="text-xl sm:text-2xl font-black inst-card-text mb-6">Send an Institutional Inquiry</h2>
@@ -164,10 +164,26 @@ export default function ContactPage() {
                 </form>
               )}
             </div>
+
+            {/* Support SLA */}
+            <div className="rounded-xl border border-amber-500/40 inst-subcard p-5 sm:p-6 shadow-xs">
+              <h3 className="mono text-[12px] font-bold text-amber-500 mb-3 tracking-widest uppercase flex items-center gap-1.5">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                </svg>
+                <span>Enterprise SLA</span>
+              </h3>
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px] inst-card-text-muted">
+                <li>• Standard inquiries: 1–2 business days</li>
+                <li>• Enterprise / API integration: within 24 hours</li>
+                <li>• Critical technical support: within 4 hours</li>
+                <li>• Research partnerships: scheduled within 48 hours</li>
+              </ul>
+            </div>
           </div>
 
           {/* ── Regional Desks & Direct Contact ── */}
-          <div className="lg:col-span-2 flex flex-col gap-5">
+          <div className="lg:col-span-2 flex flex-col gap-6">
             {/* ── HQ & Direct Contact Card ── */}
             <div className="rounded-2xl border-2 inst-card p-6 sm:p-7 flex flex-col gap-6 shadow-xl relative overflow-hidden">
               <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent pointer-events-none" />
@@ -218,7 +234,7 @@ export default function ContactPage() {
             </div>
 
             {/* UAE Desk */}
-            <div className="rounded-xl border-2 inst-card p-5 flex flex-col gap-3 shadow-lg">
+            <div className="rounded-xl border-2 inst-card p-5 sm:p-6 flex flex-col gap-3 shadow-lg flex-1 justify-between">
               <div className="flex items-center gap-3">
                 <span className="text-2xl">🇦🇪</span>
                 <div>
@@ -244,22 +260,6 @@ export default function ContactPage() {
               <div className="rounded-md border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-3 py-2 text-[11px] inst-card-text mono font-medium">
                 DFM · ADX · MENA Equities · Gulf Markets
               </div>
-            </div>
-
-            {/* Support SLA */}
-            <div className="rounded-xl border border-amber-500/40 inst-subcard p-5 shadow-xs">
-              <h3 className="mono text-[12px] font-bold text-amber-500 mb-3 tracking-widest uppercase flex items-center gap-1.5">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
-                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-                </svg>
-                <span>Enterprise SLA</span>
-              </h3>
-              <ul className="flex flex-col gap-2 text-[11px] inst-card-text-muted">
-                <li>• Standard inquiries: 1–2 business days</li>
-                <li>• Enterprise / API integration: within 24 hours</li>
-                <li>• Critical technical support: within 4 hours</li>
-                <li>• Research partnerships: scheduled within 48 hours</li>
-              </ul>
             </div>
           </div>
         </div>

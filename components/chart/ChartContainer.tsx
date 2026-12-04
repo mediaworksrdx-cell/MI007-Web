@@ -1773,7 +1773,7 @@ export function ChartContainer({
     ctx.fillStyle = '#10B981';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('MARKET INTELLIGENCE MI-007', hX + 16 * dpr, hY + 14 * dpr);
+    ctx.fillText('MARKET INTELLIGENCE - 007', hX + 16 * dpr, hY + 14 * dpr);
 
     // Symbol Name
     ctx.font = `900 ${Math.round(22 * dpr)}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;

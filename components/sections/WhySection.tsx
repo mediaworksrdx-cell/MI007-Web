@@ -598,7 +598,7 @@ export default function WhySection() {
         <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1 rounded-full border page-section-pill mb-3 shadow-xs max-w-full">
           <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse shrink-0" />
           <span className="mono text-[10.5px] xs:text-[12px] sm:text-[13px] tracking-[0.14em] xs:tracking-[0.18em] sm:tracking-[0.25em] uppercase font-black page-section-pill-text truncate">
-            06 // MARKET INTELLIGENCE MI-007
+            06 // MARKET INTELLIGENCE - 007
           </span>
         </div>
 

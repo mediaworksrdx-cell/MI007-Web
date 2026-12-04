@@ -173,7 +173,7 @@ export default function AboutPage() {
               <span>Welcome to</span>
               <span className="whitespace-nowrap font-caveat font-bold flex items-center justify-center gap-2 text-[18px] xs:text-[21px] sm:text-2xl md:text-3xl">
                 <span className="brand-title-dark font-caveat">Market Intelligence</span>
-                <span className="brand-accent-green font-caveat">MI-007</span>
+                <span className="brand-accent-green font-caveat">- 007</span>
               </span>
             </h1>
 
@@ -182,14 +182,14 @@ export default function AboutPage() {
             </p>
 
             <p className="text-[15px] sm:text-[16px] max-w-2xl mx-auto leading-relaxed font-normal page-subtitle mb-8 opacity-90">
-              MARKET INTELLIGENCE MI-007 delivers institutional-grade market intelligence directly to retail investors, day traders, and portfolio managers worldwide.
+              MARKET INTELLIGENCE - 007 delivers institutional-grade market intelligence directly to retail investors, day traders, and portfolio managers worldwide.
             </p>
 
             {/* Informational & Risk Disclaimer Banner */}
             <div className="mx-auto max-w-2xl rounded-2xl border inst-card p-4 shadow-md text-left flex items-start gap-3.5">
               <Icon3D name="info" size="sm" glowColor="rgba(2, 132, 199, 0.4)" />
               <p className="text-xs sm:text-[13px] inst-card-text leading-relaxed font-medium">
-                <strong className="font-bold text-emerald-500">Important Notice:</strong> MARKET INTELLIGENCE MI-007 is a technology platform built purely for the purpose of study and information, empowering users to make their own decisions at their own risks.
+                <strong className="font-bold text-emerald-500">Important Notice:</strong> MARKET INTELLIGENCE - 007 is a technology platform built purely for the purpose of study and information, empowering users to make their own decisions at their own risks.
               </p>
             </div>
           </div>
@@ -401,7 +401,7 @@ export default function AboutPage() {
                 <div className="h-[67px] w-[67px] sm:h-[83px] sm:w-[83px] flex items-center justify-center">
                   <Falcon3DLogo
                     src="/images/logo-falcon-transparent.png"
-                    alt="MARKET INTELLIGENCE MI-007"
+                    alt="MARKET INTELLIGENCE - 007"
                     width={83}
                     height={83}
                     className="w-full h-full object-contain"
@@ -412,7 +412,7 @@ export default function AboutPage() {
                 &ldquo;The best trading decisions are made not on emotion, but on the precise mathematical
                 analysis of price, volume, and order flow — across every market on earth.&rdquo;
               </blockquote>
-              <p className="mt-4 inst-card-text-muted text-sm font-medium">— MARKET INTELLIGENCE MI-007 Leadership Team</p>
+              <p className="mt-4 inst-card-text-muted text-sm font-medium">— MARKET INTELLIGENCE - 007 Leadership Team</p>
             </div>
           </div>
         </section>
