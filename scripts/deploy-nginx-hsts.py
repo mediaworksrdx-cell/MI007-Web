@@ -69,8 +69,8 @@ server {
         proxy_connect_timeout 60s;
     }
 
-    # Trade Engine Public Read-Only API Routes (subscribe & instruments removed from public exposure)
-    location ~ ^/(candles|live-prices|crypto-prices|macro-data|search|historical|crypto|coingecko-historical-data|us|news|economic-calendar|notifications|quote|quotes|smc|fno) {
+    # Trade Engine Public Read-Only API Routes (subscribe & instruments removed from public exposure; /news served by Next.js)
+    location ~ ^/(candles|live-prices|crypto-prices|macro-data|search|historical|crypto|coingecko-historical-data|us|economic-calendar|notifications|quote|quotes|smc|fno) {
         limit_except GET HEAD OPTIONS {
             deny all;
         }
