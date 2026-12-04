@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Falcon3DLogo } from '@/components/3d/logos/Falcon3DLogo';
 import { saveUserAccount, UserAccount } from '@/lib/auth/userAccount';
+import { GLOBAL_COUNTRY_CODES } from '@/lib/countryCodes';
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -12,16 +13,7 @@ interface LoginModalProps {
   initialMode?: 'signin' | 'signup';
 }
 
-const COUNTRY_CODES = [
-  { code: '+91', label: '🇮🇳 India (+91)' },
-  { code: '+1',  label: '🇺🇸 USA / Canada (+1)' },
-  { code: '+44', label: '🇬🇧 UK (+44)' },
-  { code: '+971', label: '🇦🇪 UAE (+971)' },
-  { code: '+65', label: '🇸🇬 Singapore (+65)' },
-  { code: '+49', label: '🇩🇪 Germany (+49)' },
-  { code: '+81', label: '🇯🇵 Japan (+81)' },
-  { code: '+61', label: '🇦🇺 Australia (+61)' },
-];
+const COUNTRY_CODES = GLOBAL_COUNTRY_CODES;
 
 export function LoginModal({
   isOpen,
@@ -64,7 +56,9 @@ export function LoginModal({
       if (typeof window !== 'undefined') {
         const savedPhone = localStorage.getItem('mi007_whatsapp_phone_v1');
         if (savedPhone) {
-          const matchedCountry = COUNTRY_CODES.find((c) => savedPhone.startsWith(c.code));
+          const matchedCountry = [...COUNTRY_CODES]
+            .sort((a, b) => b.code.length - a.code.length)
+            .find((c) => savedPhone.startsWith(c.code));
           if (matchedCountry) {
             setCountryCode(matchedCountry.code);
             setPhoneDigits(savedPhone.slice(matchedCountry.code.length));
