@@ -788,206 +788,180 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
               />
             </button>
 
-            {/* ── Unified Account, Settings & Themes Dropdown Menu ── */}
+            {/* ── TradingView / Koyfin Style Account & Settings Menu ── */}
             {accountMenuOpen && (
-              <div className="account-settings-dropdown absolute right-0 mt-2.5 w-72 sm:w-80 rounded-2xl p-3 flex flex-col gap-2.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-                {/* 1. Account / Session Section */}
+              <div className="account-settings-dropdown absolute right-0 mt-2.5 w-72 rounded-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150 shadow-2xl border border-[var(--theme-card-border)]">
+                {/* 1. Profile Header or Sign In */}
                 {currentUser ? (
-                  <div className="account-dropdown-user-card p-3 rounded-xl border bg-white/5 space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-mono font-bold tracking-wider uppercase text-emerald-500 flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                        DESK CONNECTED
-                      </span>
-                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border border-emerald-500/40 bg-emerald-500/10 text-emerald-500">
-                        {currentUser.deskId || 'DESK-007'}
-                      </span>
+                  <div className="px-3.5 py-2.5 border-b border-current/10 flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-500 flex items-center justify-center font-mono font-black text-sm shrink-0">
+                      {(currentUser.name || 'T').charAt(0).toUpperCase()}
                     </div>
-
-                    <div>
-                      <div className="font-extrabold text-[15px] truncate text-gray-900 dark:text-white">
-                        {currentUser.name}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="font-bold text-[13.5px] truncate">
+                          {currentUser.name}
+                        </span>
+                        <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 shrink-0">
+                          {currentUser.deskId || 'DESK-007'}
+                        </span>
                       </div>
-                      <div className="text-[11px] font-mono opacity-70 truncate">
+                      <div className="text-[11px] font-mono opacity-65 truncate">
                         {currentUser.email}
                       </div>
-                      {currentUser.phone && (
-                        <div className="mt-1 flex items-center gap-1.5 text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
-                          <span>💬 {currentUser.phone}</span>
-                          <span className="text-[9px] bg-emerald-100 dark:bg-emerald-950/80 px-1 py-0.2 rounded font-sans font-semibold">
-                            {currentUser.phoneVerified ? 'Verified' : 'Active'}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="pt-2 border-t border-current/10 flex flex-col gap-1.5">
-                      <div className="grid grid-cols-2 gap-1.5">
-                        <Link
-                          href="/account/billing"
-                          onClick={() => setAccountMenuOpen(false)}
-                          className="py-1.5 px-2.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-mono font-bold transition-all text-center"
-                        >
-                          {t('account.billing')}
-                        </Link>
-                        <Link
-                          href="/pricing"
-                          onClick={() => setAccountMenuOpen(false)}
-                          className="py-1.5 px-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-mono font-bold transition-all text-center"
-                        >
-                          {t('account.plans')}
-                        </Link>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          logoutUser();
-                          setCurrentUser(null);
-                          setAccountMenuOpen(false);
-                        }}
-                        className="w-full py-1.5 px-3 rounded-lg border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-white/10 text-xs font-mono font-bold transition-all text-center cursor-pointer"
-                      >
-                        {t('account.signOut')}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (
-                            typeof window !== 'undefined' &&
-                            window.confirm(
-                              'Are you sure you want to delete your personal account? This will permanently delete your profile, saved alert settings, and phone verification.'
-                            )
-                          ) {
-                            deleteUserAccount();
-                            setCurrentUser(null);
-                            setAccountMenuOpen(false);
-                          }
-                        }}
-                        className="w-full py-1 text-[11px] text-red-500 hover:text-red-700 hover:underline text-center cursor-pointer transition-colors font-sans"
-                      >
-                        {t('account.delete')}
-                      </button>
                     </div>
                   </div>
                 ) : (
+                  <div className="px-2.5 pb-2 border-b border-current/10">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        setLoginOpen(true);
+                      }}
+                      className="w-full px-3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center justify-between transition-colors cursor-pointer shadow-xs"
+                    >
+                      <span>{t('account.signIn')}</span>
+                      <span>→</span>
+                    </button>
+                  </div>
+                )}
+
+                {/* 2. Primary Menu List */}
+                <div className="py-1.5 px-1.5 flex flex-col gap-0.5">
                   <button
                     type="button"
                     onClick={() => {
                       setAccountMenuOpen(false);
-                      setLoginOpen(true);
+                      setSettingsOpen(true);
                     }}
-                    className="account-dropdown-login-btn w-full p-2.5 rounded-xl border flex items-center gap-3 transition-all cursor-pointer text-left group"
+                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-emerald-500/10 transition-colors text-left cursor-pointer group"
                   >
-                    <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600 flex items-center justify-center text-slate-950 shrink-0 shadow-xs">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-                        <circle cx="12" cy="7" r="4" />
-                      </svg>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between">
-                        <span className="font-extrabold text-[13px] tracking-tight group-hover:text-emerald-500 transition-colors">
-                          Create Account / Sign In
-                        </span>
-                        <span className="text-xs font-mono opacity-60">→</span>
-                      </div>
-                      <p className="text-[11px] opacity-70 leading-tight mt-0.5">
-                        Register with name, mobile &amp; email
-                      </p>
-                    </div>
+                    <span className="flex items-center gap-2.5 text-[13px] font-semibold">
+                      <span className="text-sm opacity-80">⚙️</span>
+                      <span className="group-hover:text-emerald-500 transition-colors">{t('account.settings')}</span>
+                    </span>
+                    <span className="text-[10px] font-mono opacity-50">⌘,</span>
                   </button>
-                )}
 
-                {/* Divider */}
-                <div className="w-full h-px opacity-20 bg-current my-0.5" />
+                  {currentUser && (
+                    <Link
+                      href="/account/billing"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-emerald-500/10 transition-colors text-[13px] font-semibold group"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <span className="text-sm opacity-80">💳</span>
+                        <span className="group-hover:text-emerald-500 transition-colors">{t('account.billing')}</span>
+                      </span>
+                      <span className="text-xs opacity-40">›</span>
+                    </Link>
+                  )}
 
-                {/* 2. Platform Settings Button (Opens Pro Settings Studio) */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAccountMenuOpen(false);
-                    setSettingsOpen(true);
-                  }}
-                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 transition-all cursor-pointer text-left group"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="text-base leading-none">⚙️</span>
-                    <div className="min-w-0">
-                      <div className="text-xs font-extrabold tracking-tight group-hover:text-emerald-500 transition-colors">
-                        {t('account.settings')}
-                      </div>
-                      <div className="text-[10px] font-mono opacity-70 truncate">
-                        {currentThemeConfig.mode.toUpperCase()} · {currentLanguageConfig.flag} {currentLanguageConfig.nativeName}
-                      </div>
+                  <Link
+                    href="/pricing"
+                    onClick={() => setAccountMenuOpen(false)}
+                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-emerald-500/10 transition-colors text-[13px] font-semibold group"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <span className="text-sm opacity-80">⚡</span>
+                      <span className="group-hover:text-emerald-500 transition-colors">{t('account.plans')}</span>
+                    </span>
+                    <span className="text-xs opacity-40">›</span>
+                  </Link>
+                </div>
+
+                {/* 3. Inline 1-Row Theme Dots & Language Picker */}
+                <div className="mx-2 my-1 py-2 px-2.5 rounded-xl bg-black/5 dark:bg-white/5 border border-current/10 space-y-2">
+                  {/* Theme Dots Row */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold opacity-75 flex items-center gap-1.5">
+                      <span>🎨</span>
+                      <span>{t('account.theme')}</span>
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {(Object.values(THEMES) as ThemeConfig[]).map((th) => {
+                        const isActive = theme === th.id;
+                        return (
+                          <button
+                            key={th.id}
+                            type="button"
+                            onClick={() => setTheme(th.id)}
+                            title={`${th.name} (${th.mode})`}
+                            aria-label={th.name}
+                            className={`w-5 h-5 rounded-full border transition-all cursor-pointer flex items-center justify-center ${
+                              isActive
+                                ? 'ring-2 ring-emerald-500 scale-110 border-white'
+                                : 'border-black/30 opacity-80 hover:opacity-100 hover:scale-105'
+                            }`}
+                            style={{ backgroundColor: th.palette.bg }}
+                          >
+                            <span
+                              className="w-2 h-2 rounded-full"
+                              style={{ backgroundColor: th.palette.accent }}
+                            />
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
-                  <span className="text-xs font-mono opacity-70 group-hover:translate-x-0.5 transition-transform">→</span>
-                </button>
 
-                {/* 3. Theme & Appearance (4-Theme Palette Selector: 2 Dark & 2 Light) */}
-                <div>
-                  <div className="flex items-center justify-between px-1 mb-1.5">
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider opacity-60">
-                      THEME & APPEARANCE
+                  {/* Language Row */}
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-current/10">
+                    <span className="text-[11px] font-semibold opacity-75 flex items-center gap-1.5 shrink-0">
+                      <span>🌐</span>
+                      <span>{t('account.language')}</span>
                     </span>
-                    <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border border-current opacity-70">
-                      {currentThemeConfig.mode.toUpperCase()}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {(Object.values(THEMES) as ThemeConfig[]).map((t) => {
-                      const isActive = theme === t.id;
-                      return (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => setTheme(t.id)}
-                          className={`flex items-center gap-2 p-2 rounded-lg border text-left transition-all cursor-pointer ${
-                            isActive
-                              ? 'account-theme-active font-extrabold border-emerald-500 ring-1 ring-emerald-500'
-                              : 'account-theme-inactive border-transparent hover:border-current opacity-80 hover:opacity-100'
-                          }`}
-                        >
-                          <span
-                            className="w-3.5 h-3.5 rounded-full shrink-0 border border-black/30 shadow-2xs"
-                            style={{ backgroundColor: t.palette.bg }}
-                          />
-                          <div className="flex-1 min-w-0">
-                            <div className="text-[11.5px] leading-tight truncate">{t.name}</div>
-                            <div className="text-[9.5px] font-mono opacity-60">{t.mode}</div>
-                          </div>
-                          {isActive && <span className="text-emerald-500 text-xs font-bold">✓</span>}
-                        </button>
-                      );
-                    })}
+                    <select
+                      aria-label="Select interface language"
+                      value={language}
+                      onChange={(e) => setLanguage(e.target.value as AppLanguage)}
+                      className="max-w-[145px] px-2 py-1 rounded-lg border border-current/15 bg-transparent text-[11px] font-mono font-bold focus:outline-none focus:border-emerald-500 cursor-pointer truncate"
+                    >
+                      {languages.map((lang) => (
+                        <option key={lang.code} value={lang.code} className="bg-slate-900 text-white">
+                          {lang.flag} {lang.nativeName}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
 
-                {/* 3. Language Selector (12 Languages) */}
-                <div className="pt-2 border-t border-current/15">
-                  <div className="flex items-center justify-between px-1 mb-1.5">
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider opacity-60">
-                      🌐 {t('account.language')} ({languages.length})
-                    </span>
-                    <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border border-current opacity-70">
-                      {currentLanguageConfig.flag} {currentLanguageConfig.code.toUpperCase()}
-                    </span>
+                {/* 4. Sign Out & Delete Footer */}
+                {currentUser && (
+                  <div className="pt-1.5 px-1.5 border-t border-current/10 flex flex-col gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        logoutUser();
+                        setCurrentUser(null);
+                        setAccountMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-[13px] font-semibold transition-colors cursor-pointer text-left"
+                    >
+                      <span className="text-sm opacity-75">🚪</span>
+                      <span>{t('account.signOut')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          typeof window !== 'undefined' &&
+                          window.confirm(
+                            'Are you sure you want to delete your personal account? This will permanently delete your profile, saved alert settings, and phone verification.'
+                          )
+                        ) {
+                          deleteUserAccount();
+                          setCurrentUser(null);
+                          setAccountMenuOpen(false);
+                        }
+                      }}
+                      className="w-full px-2.5 py-1.5 rounded-xl text-[11px] text-rose-500 hover:bg-rose-500/10 text-left cursor-pointer transition-colors"
+                    >
+                      {t('account.delete')}
+                    </button>
                   </div>
-                  <select
-                    aria-label="Select interface language"
-                    value={language}
-                    onChange={(e) => setLanguage(e.target.value as AppLanguage)}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-current/20 bg-black/15 text-xs font-mono font-bold focus:outline-none focus:border-emerald-500 cursor-pointer"
-                  >
-                    {languages.map((lang) => (
-                      <option key={lang.code} value={lang.code} className="bg-slate-900 text-white">
-                        {lang.flag} {lang.nativeName} ({lang.name})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                )}
               </div>
             )}
           </div>
