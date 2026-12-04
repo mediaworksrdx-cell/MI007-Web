@@ -91,7 +91,7 @@ export function SavedStrategiesTab({
               </span>
             </h3>
             <p className="text-[11px] text-[var(--theme-card-subtitle)] mt-0.5">
-              Live tracking of custom-built multi-leg option strategies with real-time simulated P&L, delta risk, and expiry countdown.
+              Live tracking of custom-built multi-leg option strategies with real-time modelled P&L, delta risk, and expiry countdown.
             </p>
           </div>
           {strategies.length > 0 && (

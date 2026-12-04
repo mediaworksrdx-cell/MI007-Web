@@ -173,7 +173,7 @@ export function ScreeningAlertsView({
               <div className="mt-4 pt-3 border-t border-[var(--theme-card-border)]/60">
                 <div className="flex items-center justify-between mb-2">
                   <span className="mono text-[10.5px] font-bold text-[var(--theme-card-text-muted)] uppercase tracking-wider">
-                    In-App Snapshot Evaluation (Push Delivery: Coming Soon)
+                    In-App Snapshot Evaluation
                   </span>
                 </div>
                 {(() => {

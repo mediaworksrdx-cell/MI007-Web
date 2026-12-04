@@ -306,7 +306,7 @@ export function ResultsTable({
               <span className="opacity-40">|</span>
               <span className="flex items-center gap-1.5 text-emerald-400 font-bold">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span>Live Streaming</span>
+                <span>Market Feed Active</span>
               </span>
             </div>
           </div>
@@ -443,7 +443,7 @@ export function ResultsTable({
                                   ? 'bg-rose-400'
                                   : 'bg-emerald-400/70'
                               } animate-pulse`}
-                              title="Live Streaming"
+                              title="Market Feed Active"
                             />
                           )}
                         </button>

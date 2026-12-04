@@ -433,7 +433,7 @@ export default function PricingPage() {
                       <span className="text-3xl font-extrabold text-slate-900">
                         ₹{price.effectiveMonthly.toLocaleString('en-IN')}
                       </span>
-                      <span className="text-xs font-medium text-slate-500">/ month</span>
+                      <span className="text-xs font-medium text-slate-500">/ month + GST</span>
                       <span className="text-xs text-slate-400 line-through">
                         ₹{plan.monthlyInr.toLocaleString('en-IN')}
                       </span>
@@ -482,7 +482,7 @@ export default function PricingPage() {
 
         {/* Footer Note */}
         <p className="mt-10 text-center text-xs text-slate-500">
-          Payments are securely processed by Razorpay (UPI, Cards, NetBanking) with server-verified signatures and automatic webhook reconciliation. All prices include 18% GST breakdown on invoices.
+          Payments are securely processed by Razorpay (UPI, Cards, NetBanking) with server-verified signatures and automatic webhook reconciliation. All listed prices are exclusive of 18% GST (18% GST is added at checkout and shown on invoices).
         </p>
       </main>
 

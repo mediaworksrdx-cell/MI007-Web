@@ -516,7 +516,7 @@ export function WatchlistsView({
                                     ? 'bg-rose-400'
                                     : 'bg-emerald-400/70'
                                 } animate-pulse`}
-                                title="Live Streaming"
+                                title="Market Feed Active"
                               />
                             )}
                           </button>

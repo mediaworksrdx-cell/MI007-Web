@@ -345,7 +345,7 @@ export function CompanyAnalysisView({
                     ? 'bg-rose-400'
                     : 'bg-emerald-400/60'
                 } animate-pulse`}
-                title="Live Streaming"
+                title="Market Feed Active"
               />
             </div>
             <div className={`mono text-[13px] font-bold ${priceChangePct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>

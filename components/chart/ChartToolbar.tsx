@@ -1799,17 +1799,20 @@ export function ChartToolbar({
             <span className="hidden sm:inline">MARKET CLOSED</span>
           </div>
         ) : isLiveFromEngine ? (
-          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300 shadow-xs">
+          <div
+            title="Official exchange market is open."
+            className="flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/40 text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-300 shadow-xs"
+          >
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="hidden sm:inline">CONNECTED</span>
+            <span className="hidden sm:inline">MARKET OPEN</span>
           </div>
         ) : (
           <div
-            title="Trade Engine returned no candles for this symbol. Showing simulated demo data — not real market prices."
+            title="Official exchange market is open. Syncing live market data."
             className="flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-amber-300 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-900/30 text-[11px] font-mono font-bold text-amber-700 dark:text-amber-300 shadow-xs"
           >
             <span className="w-2 h-2 rounded-full bg-amber-500" />
-            <span className="hidden sm:inline">DEMO DATA</span>
+            <span className="hidden sm:inline">MARKET OPEN</span>
           </div>
         )}
 

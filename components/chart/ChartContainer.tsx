@@ -2049,7 +2049,7 @@ export function ChartContainer({
             <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/60 backdrop-blur-xs pointer-events-none">
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-[12px] mono font-bold shadow-md">
                 <span className="w-3 h-3 rounded-full border-2 border-emerald-600 border-t-transparent animate-spin" />
-                <span>STREAMING FROM TRADE ENGINE...</span>
+                <span>LOADING MARKET DATA...</span>
               </div>
             </div>
           )}
