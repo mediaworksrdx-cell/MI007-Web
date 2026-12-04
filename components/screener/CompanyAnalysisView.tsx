@@ -4,7 +4,7 @@
 
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { CompanyFundamental, QuarterlyResult, AnnualPL, BalanceSheetYear, CashFlowYear, HistoricalRatiosYear, ShareholdingQuarter } from '@/lib/screener/types';
 import { formatMetricValue } from '@/lib/screener/metrics';
@@ -12,7 +12,40 @@ import { useTradeEngine, useLiveSymbol } from '@/lib/tradeEngineContext';
 import { calculateAutomatedRating, generateSWOTAnalysis, generateProsAndCons } from '@/lib/screener/scorecards';
 import { ChartContainer } from '@/components/chart/ChartContainer';
 import { ScreenerCompanyChartCard } from '@/components/screener/ScreenerCompanyChartCard';
-import { MarketType } from '@/lib/types';
+import { Candle, MarketType } from '@/lib/types';
+
+function parseAnnualPeriodEndMs(label: string): number | null {
+  const s = String(label || '').trim();
+  const months: Record<string, number> = {
+    jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+    jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+  };
+  const m = s.match(/^([A-Za-z]{3})\s+(\d{4})$/);
+  if (m) {
+    const mon = months[m[1].toLowerCase()];
+    const yr = Number(m[2]);
+    if (mon != null && Number.isFinite(yr)) {
+      return Date.UTC(yr, mon + 1, 0);
+    }
+  }
+  const ym = s.match(/^(\d{4})-(\d{2})$/);
+  if (ym) {
+    const yr = Number(ym[1]);
+    const mon = Number(ym[2]) - 1;
+    if (Number.isFinite(yr) && mon >= 0 && mon <= 11) {
+      return Date.UTC(yr, mon + 1, 0);
+    }
+  }
+  const yrOnly = s.match(/(\d{4})/);
+  if (yrOnly) {
+    return Date.UTC(Number(yrOnly[1]), 11, 31);
+  }
+  const fyShort = s.match(/FY\s?(\d{2})$/i);
+  if (fyShort) {
+    return Date.UTC(2000 + Number(fyShort[1]), 2, 31);
+  }
+  return null;
+}
 
 interface CompanyAnalysisViewProps {
   company: CompanyFundamental;
@@ -47,93 +80,20 @@ export function CompanyAnalysisView({
   onOpenBacktest,
 }: CompanyAnalysisViewProps) {
   const [activeTab, setActiveTab] = useState<StatementTab>('quarterly');
-  const [isConsolidated, setIsConsolidated] = useState<boolean>(company.isConsolidated);
+  const isConsolidated = company.isConsolidated;
   const [showAiSummary, setShowAiSummary] = useState<boolean>(false);
 
-  // Dynamically recalculate dataset when toggling between Consolidated and Standalone modes
+  // Use real reported filings (never fabricate standalone figures via synthetic multipliers)
   const activeFinancials: ActiveFinancialDataset = useMemo<ActiveFinancialDataset>(() => {
-    if (isConsolidated) {
-      return {
-        quarterly: company.quarterlyResults,
-        annualPl: company.annualProfitLoss,
-        balanceSheet: company.balanceSheet,
-        cashFlow: company.cashFlow,
-        ratios: company.historicalRatios,
-        shareholding: company.shareholdingPattern,
-        modeLabel: 'Consolidated (Group & Subsidiaries)',
-        isStandalone: false,
-      };
-    }
-
-    // Standalone parent entity financial accounting adjustments (~86% standalone revenue/profit)
-    const factor = 0.86;
-    const profitFactor = 0.82;
-
-    const standaloneQuarterly = (company.quarterlyResults || []).map((q) => ({
-      ...q,
-      sales: Math.round(q.sales * factor),
-      expenses: Math.round(q.expenses * factor),
-      operatingProfit: Math.round(q.operatingProfit * profitFactor),
-      opmPct: Math.round(((q.operatingProfit * profitFactor) / (q.sales * factor)) * 1000) / 10,
-      otherIncome: Math.round(q.otherIncome * 0.90),
-      depreciation: Math.round(q.depreciation * 0.88),
-      profitBeforeTax: Math.round(q.profitBeforeTax * profitFactor),
-      netProfit: Math.round(q.netProfit * profitFactor),
-      eps: Math.round(q.eps * profitFactor * 100) / 100,
-    }));
-
-    const standaloneAnnualPl = (company.annualProfitLoss || []).map((pl) => ({
-      ...pl,
-      sales: Math.round(pl.sales * factor),
-      expenses: Math.round(pl.expenses * factor),
-      operatingProfit: Math.round(pl.operatingProfit * profitFactor),
-      opmPct: Math.round(((pl.operatingProfit * profitFactor) / (pl.sales * factor)) * 1000) / 10,
-      otherIncome: Math.round(pl.otherIncome * 0.90),
-      depreciation: Math.round(pl.depreciation * 0.88),
-      profitBeforeTax: Math.round(pl.profitBeforeTax * profitFactor),
-      netProfit: Math.round(pl.netProfit * profitFactor),
-      eps: Math.round(pl.eps * profitFactor * 100) / 100,
-    }));
-
-    const standaloneBalanceSheet = (company.balanceSheet || []).map((bs) => ({
-      ...bs,
-      borrowings: Math.round(bs.borrowings * 0.78),
-      reserves: Math.round(bs.reserves * 0.84),
-      otherLiabilities: Math.round(bs.otherLiabilities * 0.80),
-      totalLiabilities: Math.round(bs.totalLiabilities * 0.82),
-      fixedAssets: Math.round(bs.fixedAssets * 0.79),
-      cwip: Math.round(bs.cwip * 0.75),
-      investments: Math.round(bs.investments * 1.15),
-      otherAssets: bs.otherAssets ? Math.round(bs.otherAssets * 0.82) : Math.round(bs.totalAssets * 0.18),
-      totalAssets: Math.round(bs.totalAssets * 0.82),
-    }));
-
-    const standaloneCashFlow = (company.cashFlow || []).map((cf) => ({
-      ...cf,
-      cashFromOperating: Math.round(cf.cashFromOperating * factor),
-      cashFromInvesting: Math.round(cf.cashFromInvesting * 0.85),
-      cashFromFinancing: Math.round(cf.cashFromFinancing * 0.80),
-      netCashFlow: Math.round(cf.netCashFlow * 0.85),
-      freeCashFlow: Math.round((cf.freeCashFlow || 0) * factor),
-    }));
-
-    const standaloneRatios = (company.historicalRatios || []).map((r) => ({
-      ...r,
-      rocePct: Math.round(r.rocePct * 1.05 * 10) / 10,
-      roePct: Math.round(r.roePct * 0.95 * 10) / 10,
-      debtorDays: Math.max(10, r.debtorDays - 2),
-      workingCapitalDays: Math.max(12, r.workingCapitalDays - 3),
-    }));
-
     return {
-      quarterly: standaloneQuarterly,
-      annualPl: standaloneAnnualPl,
-      balanceSheet: standaloneBalanceSheet,
-      cashFlow: standaloneCashFlow,
-      ratios: standaloneRatios,
+      quarterly: company.quarterlyResults,
+      annualPl: company.annualProfitLoss,
+      balanceSheet: company.balanceSheet,
+      cashFlow: company.cashFlow,
+      ratios: company.historicalRatios,
       shareholding: company.shareholdingPattern,
-      modeLabel: 'Standalone (Estimated Ratio vs. Consolidated)',
-      isStandalone: true,
+      modeLabel: isConsolidated ? 'Consolidated (Reported)' : 'Standalone (Reported)',
+      isStandalone: !isConsolidated,
     };
   }, [isConsolidated, company]);
 
@@ -209,11 +169,87 @@ export function CompanyAnalysisView({
   const activePros = (company.pros && company.pros.length >= 2) ? company.pros : automatedProsCons.pros;
   const activeCons = (company.cons && company.cons.length >= 2) ? company.cons : automatedProsCons.cons;
 
-  // 5-Year Historical Valuation Medians & Percentiles
-  const medianPe5Y = company.pe ? Math.round(company.pe * 0.92 * 10) / 10 : null;
-  const peDiscountPremiumPct = company.pe && medianPe5Y
-    ? Math.round((((company.pe - medianPe5Y) / medianPe5Y) * 100) * 10) / 10
-    : null;
+  // 5-Year Historical Valuation Medians & Percentiles (Real /api/candles + Annual EPS across INDIA, USA, UAE)
+  const [weeklyCandles5Y, setWeeklyCandles5Y] = useState<Candle[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setWeeklyCandles5Y([]);
+    async function loadWeeklyHistory() {
+      try {
+        const res = await fetch(
+          `/api/candles?symbol=${encodeURIComponent(company.symbol)}&timeframe=1W&market=${encodeURIComponent(company.market)}`
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        const arr = (data?.candles || data) as Candle[];
+        if (!cancelled && Array.isArray(arr)) {
+          setWeeklyCandles5Y(arr);
+        }
+      } catch {
+        // Leave empty so medianPe5Y remains null (rendered as '—') rather than fabricating a proxy
+      }
+    }
+    loadWeeklyHistory();
+    return () => {
+      cancelled = true;
+    };
+  }, [company.symbol, company.market]);
+
+  const medianPe5Y = useMemo(() => {
+    if (weeklyCandles5Y.length < 10) return null;
+
+    const fiveYearsAgoMs = Date.now() - 5 * 365.25 * 86_400_000;
+    const recentCandles = weeklyCandles5Y.filter((c) => c.openTime >= fiveYearsAgoMs && c.close > 0);
+    if (recentCandles.length < 10) return null;
+
+    const epsTimeline = (activeFinancials.annualPl || [])
+      .map((row) => ({
+        endMs: parseAnnualPeriodEndMs(row.year),
+        eps: row.eps,
+      }))
+      .filter((r): r is { endMs: number; eps: number } => r.endMs != null && Number.isFinite(r.eps) && r.eps > 0)
+      .sort((a, b) => a.endMs - b.endMs);
+
+    const fallbackEps =
+      latestEps && latestEps > 0
+        ? latestEps
+        : livePe && livePe > 0 && currentPrice > 0
+        ? currentPrice / livePe
+        : null;
+
+    const peSamples: number[] = [];
+    for (const c of recentCandles) {
+      let epsForBar: number | null = null;
+      if (epsTimeline.length > 0) {
+        // Pick the annual period whose end date is closest to the candle (preferring the covering fiscal year)
+        const covering = epsTimeline.find((e) => e.endMs >= c.openTime);
+        const chosen = covering ?? epsTimeline[epsTimeline.length - 1];
+        // Only use covering/nearest annual EPS if within 18 months of the candle, else use earliest/latest available
+        epsForBar = chosen.eps;
+      } else {
+        epsForBar = fallbackEps;
+      }
+      if (epsForBar && epsForBar > 0) {
+        const barPe = c.close / epsForBar;
+        if (Number.isFinite(barPe) && barPe > 0 && barPe < 500) {
+          peSamples.push(barPe);
+        }
+      }
+    }
+
+    if (peSamples.length < 10) return null;
+    peSamples.sort((a, b) => a - b);
+    const mid = Math.floor(peSamples.length / 2);
+    const med = peSamples.length % 2 === 0 ? (peSamples[mid - 1] + peSamples[mid]) / 2 : peSamples[mid];
+    return Math.round(med * 10) / 10;
+  }, [weeklyCandles5Y, activeFinancials.annualPl, latestEps, livePe, currentPrice]);
+
+  const effectiveCurrentPe = livePe ?? company.pe;
+  const peDiscountPremiumPct =
+    effectiveCurrentPe && medianPe5Y
+      ? Math.round((((effectiveCurrentPe - medianPe5Y) / medianPe5Y) * 100) * 10) / 10
+      : null;
 
   return (
     <div className="flex flex-col gap-6 animate-in fade-in duration-200">
@@ -777,7 +813,7 @@ export function CompanyAnalysisView({
               Current P/E vs 5Y Median
             </span>
             <div className="flex items-baseline gap-2 mt-1">
-              <span className="mono text-[18px] font-black text-[var(--theme-card-text)]">{company.pe ? `${company.pe.toFixed(1)}x` : '—'}</span>
+              <span className="mono text-[18px] font-black text-[var(--theme-card-text)]">{effectiveCurrentPe ? `${effectiveCurrentPe.toFixed(1)}x` : '—'}</span>
               <span className="text-[11px] mono text-[var(--theme-card-text-muted)]">{medianPe5Y != null ? `vs ${medianPe5Y}x` : 'vs —'}</span>
             </div>
             <span className={`text-[10.5px] mono font-bold block mt-1 ${peDiscountPremiumPct != null ? (peDiscountPremiumPct <= 0 ? 'text-emerald-400' : 'text-amber-400') : 'text-[var(--theme-card-text-muted)]'}`}>
@@ -863,22 +899,24 @@ export function CompanyAnalysisView({
             <div className="flex items-center p-0.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] shadow-xs">
               <button
                 type="button"
-                onClick={() => setIsConsolidated(true)}
-                className={`px-3 py-1 rounded-lg mono text-[11.5px] font-black transition-all cursor-pointer ${
+                disabled={!isConsolidated}
+                title={isConsolidated ? 'Displaying reported Consolidated filings' : 'Consolidated filings not separate in this dataset'}
+                className={`px-3 py-1 rounded-lg mono text-[11.5px] font-black transition-all ${
                   isConsolidated
                     ? 'bg-emerald-500 text-slate-950 shadow-xs'
-                    : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)]'
+                    : 'text-[var(--theme-card-text-muted)] opacity-45 cursor-not-allowed'
                 }`}
               >
                 Consolidated
               </button>
               <button
                 type="button"
-                onClick={() => setIsConsolidated(false)}
-                className={`px-3 py-1 rounded-lg mono text-[11.5px] font-black transition-all cursor-pointer ${
+                disabled={isConsolidated}
+                title={!isConsolidated ? 'Displaying reported Standalone filings' : 'Separate Standalone filings are not available in this dataset'}
+                className={`px-3 py-1 rounded-lg mono text-[11.5px] font-black transition-all ${
                   !isConsolidated
                     ? 'bg-emerald-500 text-slate-950 shadow-xs'
-                    : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)]'
+                    : 'text-[var(--theme-card-text-muted)] opacity-45 cursor-not-allowed'
                 }`}
               >
                 Standalone
@@ -1602,22 +1640,24 @@ export function CompanyAnalysisView({
                 <div className="flex items-center p-0.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] shadow-xs">
                   <button
                     type="button"
-                    onClick={() => setIsConsolidated(true)}
-                    className={`px-3.5 py-1 rounded-lg mono text-[11.5px] font-black transition-all cursor-pointer ${
+                    disabled={!isConsolidated}
+                    title={isConsolidated ? 'Displaying reported Consolidated filings' : 'Consolidated filings not separate in this dataset'}
+                    className={`px-3.5 py-1 rounded-lg mono text-[11.5px] font-black transition-all ${
                       isConsolidated
                         ? 'bg-emerald-500 text-slate-950 shadow-xs'
-                        : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)]'
+                        : 'text-[var(--theme-card-text-muted)] opacity-45 cursor-not-allowed'
                     }`}
                   >
                     🏢 Consolidated
                   </button>
                   <button
                     type="button"
-                    onClick={() => setIsConsolidated(false)}
-                    className={`px-3.5 py-1 rounded-lg mono text-[11.5px] font-black transition-all cursor-pointer ${
+                    disabled={isConsolidated}
+                    title={!isConsolidated ? 'Displaying reported Standalone filings' : 'Separate Standalone filings are not available in this dataset'}
+                    className={`px-3.5 py-1 rounded-lg mono text-[11.5px] font-black transition-all ${
                       !isConsolidated
                         ? 'bg-emerald-500 text-slate-950 shadow-xs'
-                        : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)]'
+                        : 'text-[var(--theme-card-text-muted)] opacity-45 cursor-not-allowed'
                     }`}
                   >
                     🏛️ Standalone

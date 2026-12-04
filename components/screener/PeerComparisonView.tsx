@@ -85,7 +85,6 @@ export function PeerComparisonView({
   const [selectedIndustry, setSelectedIndustry] = useState<string>(initialIndustry);
   const [sortField, setSortField] = useState<SortField>('marketCap');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
-  const [isConsolidated, setIsConsolidated] = useState<boolean>(true);
   const [activeFinancialTab, setActiveFinancialTab] = useState<FinancialSectionTab>('quarterly');
 
   // ── Collect all available industries from dataset combined with standard list
@@ -222,90 +221,19 @@ export function PeerComparisonView({
   }, [sortedPeers]);
 
   // ── Active Financial Dataset for the Inspected Company (Consolidated vs Standalone)
+  const isConsolidated = activeCompany?.isConsolidated ?? true;
+
   const activeFinancials = useMemo(() => {
     if (!activeCompany) return null;
 
-    if (isConsolidated) {
-      return {
-        quarterly: activeCompany.quarterlyResults || [],
-        annualPl: activeCompany.annualProfitLoss || [],
-        balanceSheet: activeCompany.balanceSheet || [],
-        cashFlow: activeCompany.cashFlow || [],
-        ratios: activeCompany.historicalRatios || [],
-        shareholding: activeCompany.shareholdingPattern || [],
-        isStandalone: false,
-      };
-    }
-
-    const factor = 0.86;
-    const profitFactor = 0.82;
-
-    const standaloneQuarterly: QuarterlyResult[] = (activeCompany.quarterlyResults || []).map((q) => ({
-      ...q,
-      sales: Math.round(q.sales * factor),
-      expenses: Math.round(q.expenses * factor),
-      operatingProfit: Math.round(q.operatingProfit * profitFactor),
-      opmPct: Math.round(((q.operatingProfit * profitFactor) / (q.sales * factor)) * 1000) / 10,
-      otherIncome: Math.round(q.otherIncome * 0.9),
-      depreciation: Math.round(q.depreciation * 0.88),
-      profitBeforeTax: Math.round(q.profitBeforeTax * profitFactor),
-      taxPct: q.taxPct,
-      netProfit: Math.round(q.netProfit * profitFactor),
-      eps: Math.round(q.eps * profitFactor * 100) / 100,
-    }));
-
-    const standaloneAnnualPl: AnnualPL[] = (activeCompany.annualProfitLoss || []).map((p) => ({
-      ...p,
-      sales: Math.round(p.sales * factor),
-      expenses: Math.round(p.expenses * factor),
-      operatingProfit: Math.round(p.operatingProfit * profitFactor),
-      opmPct: Math.round(((p.operatingProfit * profitFactor) / (p.sales * factor)) * 1000) / 10,
-      otherIncome: Math.round(p.otherIncome * 0.9),
-      depreciation: Math.round(p.depreciation * 0.88),
-      profitBeforeTax: Math.round(p.profitBeforeTax * profitFactor),
-      taxPct: p.taxPct,
-      netProfit: Math.round(p.netProfit * profitFactor),
-      eps: Math.round(p.eps * profitFactor * 100) / 100,
-    }));
-
-    const standaloneBalanceSheet: BalanceSheetYear[] = (activeCompany.balanceSheet || []).map((bs) => ({
-      ...bs,
-      reserves: Math.round(bs.reserves * 0.85),
-      borrowings: Math.round(bs.borrowings * 0.7),
-      otherLiabilities: Math.round(bs.otherLiabilities * 0.8),
-      totalLiabilities: Math.round(bs.totalLiabilities * 0.82),
-      fixedAssets: Math.round(bs.fixedAssets * 0.79),
-      cwip: Math.round(bs.cwip * 0.75),
-      investments: Math.round(bs.investments * 1.15),
-      otherAssets: bs.otherAssets ? Math.round(bs.otherAssets * 0.82) : Math.round(bs.totalAssets * 0.18),
-      totalAssets: Math.round(bs.totalAssets * 0.82),
-    }));
-
-    const standaloneCashFlow: CashFlowYear[] = (activeCompany.cashFlow || []).map((cf) => ({
-      ...cf,
-      cashFromOperating: Math.round(cf.cashFromOperating * factor),
-      cashFromInvesting: Math.round(cf.cashFromInvesting * 0.85),
-      cashFromFinancing: Math.round(cf.cashFromFinancing * 0.8),
-      netCashFlow: Math.round(cf.netCashFlow * 0.85),
-      freeCashFlow: Math.round((cf.freeCashFlow || 0) * factor),
-    }));
-
-    const standaloneRatios: HistoricalRatiosYear[] = (activeCompany.historicalRatios || []).map((r) => ({
-      ...r,
-      rocePct: Math.round(r.rocePct * 1.05 * 10) / 10,
-      roePct: Math.round(r.roePct * 0.95 * 10) / 10,
-      debtorDays: Math.max(10, r.debtorDays - 2),
-      workingCapitalDays: Math.max(12, r.workingCapitalDays - 3),
-    }));
-
     return {
-      quarterly: standaloneQuarterly,
-      annualPl: standaloneAnnualPl,
-      balanceSheet: standaloneBalanceSheet,
-      cashFlow: standaloneCashFlow,
-      ratios: standaloneRatios,
+      quarterly: activeCompany.quarterlyResults || [],
+      annualPl: activeCompany.annualProfitLoss || [],
+      balanceSheet: activeCompany.balanceSheet || [],
+      cashFlow: activeCompany.cashFlow || [],
+      ratios: activeCompany.historicalRatios || [],
       shareholding: activeCompany.shareholdingPattern || [],
-      isStandalone: true,
+      isStandalone: !isConsolidated,
     };
   }, [activeCompany, isConsolidated]);
 
@@ -666,7 +594,7 @@ export function PeerComparisonView({
                   </span>
                 </div>
                 <p className="text-[12px] text-[var(--theme-card-text-muted)] mt-0.5">
-                  Detailed Financial Statements &amp; Historical Ratio Series ({activeCompany.currencySymbol} in Crores)
+                  Detailed Financial Statements &amp; Historical Ratio Series ({activeCompany.currencySymbol} in {activeCompany.market === 'INDIA' ? 'Crores' : 'Billions'})
                 </p>
               </div>
             </div>
@@ -676,22 +604,24 @@ export function PeerComparisonView({
               <div className="inline-flex rounded-xl p-0.5 border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] shadow-xs">
                 <button
                   type="button"
-                  onClick={() => setIsConsolidated(true)}
-                  className={`px-3 py-1.5 rounded-lg mono text-[11px] font-black transition-all cursor-pointer ${
+                  disabled={!isConsolidated}
+                  title={isConsolidated ? 'Displaying reported Consolidated filings' : 'Consolidated filings not separate in this dataset'}
+                  className={`px-3 py-1.5 rounded-lg mono text-[11px] font-black transition-all ${
                     isConsolidated
                       ? 'bg-emerald-500 text-slate-950 shadow-xs'
-                      : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)]'
+                      : 'text-[var(--theme-card-text-muted)] opacity-45 cursor-not-allowed'
                   }`}
                 >
                   Consolidated
                 </button>
                 <button
                   type="button"
-                  onClick={() => setIsConsolidated(false)}
-                  className={`px-3 py-1.5 rounded-lg mono text-[11px] font-black transition-all cursor-pointer ${
+                  disabled={isConsolidated}
+                  title={!isConsolidated ? 'Displaying reported Standalone filings' : 'Separate Standalone filings are not available in this dataset'}
+                  className={`px-3 py-1.5 rounded-lg mono text-[11px] font-black transition-all ${
                     !isConsolidated
                       ? 'bg-emerald-500 text-slate-950 shadow-xs'
-                      : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)]'
+                      : 'text-[var(--theme-card-text-muted)] opacity-45 cursor-not-allowed'
                   }`}
                 >
                   Standalone
@@ -1284,11 +1214,11 @@ export function PeerComparisonView({
                     <td className="py-2.5 px-3 text-[var(--theme-card-text-muted)]">CFO/EBITDA</td>
                     {activeFinancials.cashFlow.map((cf, idx) => {
                       const pl = activeFinancials.annualPl[idx];
-                      const ebitda = pl ? pl.operatingProfit + pl.depreciation : cf.cashFromOperating * 1.15;
-                      const ratio = ebitda > 0 ? (cf.cashFromOperating / ebitda).toFixed(2) : '0.85';
+                      const ebitda = pl ? pl.operatingProfit + pl.depreciation : null;
+                      const ratio = ebitda && ebitda > 0 ? `${(cf.cashFromOperating / ebitda).toFixed(2)}x` : '—';
                       return (
                         <td key={cf.year} className="py-2.5 px-3 text-right font-medium text-[var(--theme-card-text)]">
-                          {ratio}x
+                          {ratio}
                         </td>
                       );
                     })}
