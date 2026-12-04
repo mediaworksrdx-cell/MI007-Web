@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { calculateSMC } from '@/lib/smcEngine';
 import {
@@ -8,6 +9,20 @@ import {
 import { GET as getCandlesRoute } from '../../candles/route';
 import { Candle } from '@/lib/types';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { enforceApiSubscription } from '@/lib/auth/serverSubscriptionStore';
+
+function isInternalCronAuthorized(req: NextRequest): boolean {
+  const provided = (req.headers.get('x-mi007-admin-secret') || '').trim();
+  if (!provided) return false;
+  for (const secret of [process.env.ADMIN_SECRET, process.env.CRON_SECRET]) {
+    const expected = (secret || '').trim();
+    if (!expected) continue;
+    const a = Buffer.from(provided, 'utf8');
+    const b = Buffer.from(expected, 'utf8');
+    if (a.length === b.length && crypto.timingSafeEqual(a, b)) return true;
+  }
+  return false;
+}
 
 const ALLOWED_TIMEFRAMES = new Set([
   '1m', '3m', '5m', '15m', '30m', '1h', '1H', '4h', '4H', '1d', '1D', '1w', '1W',
@@ -28,6 +43,14 @@ async function loadRealCandles(symbol: string, timeframe: string, market: string
 
 export async function POST(req: NextRequest) {
   try {
+    if (!isInternalCronAuthorized(req)) {
+      const denied = enforceApiSubscription(req, {
+        minTier: 'TRIAL',
+        featureLabel: 'SMC Alerts Evaluator',
+      });
+      if (denied) return denied;
+    }
+
     const ip = getClientIp(req);
     const rate = checkRateLimit('alerts-evaluate', ip, 30, 60_000);
     if (!rate.allowed) {

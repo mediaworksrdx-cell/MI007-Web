@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import { MarketType, Candle, getInstrumentDecimals } from '@/lib/types';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -653,6 +654,13 @@ function getCandleTtlMs(timeframe: string): number {
 }
 
 export async function GET(req: NextRequest) {
+  const rate = checkRateLimit('candles', getClientIp(req), 180, 60_000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: `Rate limit exceeded. Retry in ${rate.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
+  }
   const { searchParams } = new URL(req.url);
   const rawSymbol = searchParams.get('symbol') || 'NIFTY';
   const symbol = rawSymbol.toUpperCase().trim();

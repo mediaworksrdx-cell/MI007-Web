@@ -12,13 +12,6 @@ export async function GET() {
   return NextResponse.json({
     ok: true,
     service: 'mi007-email-bot',
-    provider: resendConfigured ? 'resend' : smtpConfigured ? 'smtp' : 'unconfigured',
     configured: resendConfigured || smtpConfigured,
-    smtp: {
-      host,
-      port,
-      configured: smtpConfigured,
-      sender: user ? user.replace(/(.{3})(.*)(@.*)/, '$1***$3') : 'unconfigured',
-    },
   });
 }

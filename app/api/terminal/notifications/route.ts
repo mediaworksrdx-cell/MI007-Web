@@ -103,6 +103,9 @@ export async function POST(request: NextRequest) {
         ? body.id.trim().slice(0, 100)
         : `u-${user.id.slice(0, 8)}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
+    const rawHref = typeof body.href === 'string' ? body.href.trim() : '';
+    const safeHref = rawHref.startsWith('/') && !rawHref.startsWith('//') ? rawHref.slice(0, 240) : '/terminal';
+
     pushUserNotification(user.id, {
       id,
       type,
@@ -112,7 +115,7 @@ export async function POST(request: NextRequest) {
       desc,
       market,
       symbol: typeof body.symbol === 'string' ? body.symbol.slice(0, 24) : undefined,
-      href: typeof body.href === 'string' ? body.href : '/terminal',
+      href: safeHref,
       isBreaking: Boolean(body.isBreaking),
       priority: body.priority === 'LOW' || body.priority === 'MEDIUM' ? body.priority : 'HIGH',
       timestamp: typeof body.timestamp === 'number' && Number.isFinite(body.timestamp) ? body.timestamp : Date.now(),

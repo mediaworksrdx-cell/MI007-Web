@@ -7,12 +7,20 @@ import { getCompaniesByMarket } from '@/lib/screener/data';
 import { CompanyFundamental, MarketRegion } from '@/lib/screener/types';
 import { getMetricValue, resolveMetricKey, computeMetricCoverage } from '@/lib/screener/metrics';
 import { enforceApiSubscription } from '@/lib/auth/serverSubscriptionStore';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
   const startTime = Date.now();
   try {
+    const rate = checkRateLimit('screener-query', getClientIp(request), 60, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: `Rate limit exceeded. Retry in ${rate.retryAfterSeconds}s.` },
+        { status: 429 }
+      );
+    }
     const body = await request.json();
     const hasCustomQuery = typeof body?.query === 'string' && body.query.trim().length > 0;
     const denied = enforceApiSubscription(

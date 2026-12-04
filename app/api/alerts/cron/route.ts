@@ -108,9 +108,12 @@ export async function POST(req: NextRequest) {
     usersEvaluated++;
 
     try {
+      const internalSecret = adminSecret || (process.env.CRON_SECRET || '').trim();
+      const evalHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (internalSecret) evalHeaders['x-mi007-admin-secret'] = internalSecret;
       const evalReq = new NextRequest(`${origin}/api/alerts/evaluate`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: evalHeaders,
         body: JSON.stringify({
           items: enabledItems,
           alreadySentIds,

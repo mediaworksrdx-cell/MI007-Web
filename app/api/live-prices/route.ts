@@ -1,5 +1,6 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { INITIAL_SEED_ITEMS } from '@/lib/seedData';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +20,14 @@ let lastFetchTs = 0;
 const PROXY_CACHE_TTL_MS = 2000;
 const STALE_CACHE_MAX_MS = 60_000;
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const rate = checkRateLimit('live-prices', getClientIp(req), 180, 60_000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: `Rate limit exceeded. Retry in ${rate.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
+  }
   const now = Date.now();
   if (lastGoodPayload && now - lastFetchTs < PROXY_CACHE_TTL_MS) {
     return NextResponse.json(lastGoodPayload, {

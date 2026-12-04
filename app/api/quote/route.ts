@@ -1,10 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 const TRADE_ENGINE_URL = (process.env.TRADE_ENGINE_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
 
 export async function GET(request: NextRequest) {
+  const rate = checkRateLimit('quote', getClientIp(request), 180, 60_000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: `Rate limit exceeded. Retry in ${rate.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
+  }
   const { searchParams } = new URL(request.url);
   const symbol = (searchParams.get('symbol') || '').trim();
   const market = (searchParams.get('market') || '').trim().toUpperCase();
