@@ -67,7 +67,7 @@ export default function FinalCTASection() {
         </Link>
 
         <p className="mt-6 sm:mt-8 text-[12px] sm:text-[13px] font-mono font-bold uppercase tracking-widest final-cta-badge-note">
-          Sub-millisecond execution · Institutional Grade · Live Tri-Market Execution
+          Real-Time Analysis · Institutional Grade · Live Global Markets
         </p>
       </motion.div>
     </section>
