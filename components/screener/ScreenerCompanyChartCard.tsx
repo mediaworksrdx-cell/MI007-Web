@@ -49,23 +49,32 @@ export function ScreenerCompanyChartCard({
   const [showDma200, setShowDma200] = useState(true);
   const [showVolume, setShowVolume] = useState(true);
   const [rawCandles, setRawCandles] = useState<Candle[]>([]);
+  const [chartStatus, setChartStatus] = useState<'loading' | 'live' | 'unavailable'>('loading');
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    setChartStatus('loading');
+    setRawCandles([]);
     async function load() {
       try {
         const res = await fetch(
           `/api/candles?symbol=${encodeURIComponent(symbol)}&timeframe=1D&market=${encodeURIComponent(market)}`
         );
-        if (!res.ok) return;
+        if (!res.ok) {
+          if (!cancelled) setChartStatus('unavailable');
+          return;
+        }
         const data = await res.json();
         const arr = (data?.candles || data) as Candle[];
         if (!cancelled && Array.isArray(arr) && arr.length > 10) {
           setRawCandles(arr);
+          setChartStatus('live');
+        } else if (!cancelled) {
+          setChartStatus('unavailable');
         }
       } catch {
-        // fallback handled in useMemo
+        if (!cancelled) setChartStatus('unavailable');
       }
     }
     load();
@@ -309,7 +318,17 @@ export function ScreenerCompanyChartCard({
             <span className="text-sky-600">Vol: {hovered.vol.toLocaleString()}</span>
           </div>
         ) : (
-          <span>{name} ({symbol}) · {range} Historical {rightAxisLabel}</span>
+          <div className="flex items-center justify-between w-full gap-2">
+            <span>{name} ({symbol}) · {range} Historical {rightAxisLabel}</span>
+            {chartStatus === 'loading' && (
+              <span className="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-500">Loading chart...</span>
+            )}
+            {chartStatus === 'unavailable' && (
+              <span className="text-[10px] px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
+                Historical feed unavailable · 52W reference curve
+              </span>
+            )}
+          </div>
         )}
       </div>
 

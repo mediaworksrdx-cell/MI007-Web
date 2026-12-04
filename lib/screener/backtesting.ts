@@ -520,6 +520,8 @@ export function runBacktest(config: BacktestConfig): BacktestResult {
             ob.isBullish &&
             !ob.isBreaker &&
             ob.startIndex < i &&
+            ob.endIndex >= i &&
+            (!ob.formationTime || ob.formationTime < c.openTime) &&
             i - ob.startIndex <= 25 &&
             c.low <= ob.topPrice &&
             currentPrice >= ob.bottomPrice &&
@@ -529,7 +531,7 @@ export function runBacktest(config: BacktestConfig): BacktestResult {
           isEntrySignal = true;
         }
         const obBroken = smcAnalysis?.orderBlocks.some(
-          (ob) => ob.isBullish && ob.startIndex < i && currentPrice < ob.bottomPrice * 0.99
+          (ob) => ob.isBullish && ob.startIndex < i && (!ob.formationTime || ob.formationTime < c.openTime) && currentPrice < ob.bottomPrice * 0.99
         );
         if (obBroken) {
           isExitSignal = true;
@@ -543,6 +545,8 @@ export function runBacktest(config: BacktestConfig): BacktestResult {
           (ob) =>
             ob.isBreaker &&
             ob.isBullish &&
+            ob.endIndex >= i &&
+            (!ob.formationTime || ob.formationTime <= c.openTime) &&
             (ob.startIndex === i ||
               (ob.startIndex < i && c.low <= ob.topPrice && currentPrice >= ob.bottomPrice))
         );
@@ -798,7 +802,7 @@ export function runBacktest(config: BacktestConfig): BacktestResult {
   const grossLoss = Math.abs(trades.filter(t => t.pnl < 0).reduce((sum, t) => sum + t.pnl, 0));
   const profitFactor = grossLoss > 0
     ? Math.round((grossProfit / grossLoss) * 100) / 100
-    : grossProfit > 0 ? 99.9 : 0.0;
+    : grossProfit > 0 ? Infinity : 0.0;
 
   const finalEquity = equityCurve.length > 0 ? equityCurve[equityCurve.length - 1].portfolioValue : initialCapital;
   const totalReturnPct = Math.round((((finalEquity - initialCapital) / initialCapital) * 100) * 100) / 100;
@@ -811,7 +815,7 @@ export function runBacktest(config: BacktestConfig): BacktestResult {
   const lossReturns = trades.filter(t => t.returnPct <= 0).map(t => Math.abs(t.returnPct));
   const avgWinPct = winReturns.length > 0 ? Math.round((winReturns.reduce((a, b) => a + b, 0) / winReturns.length) * 10) / 10 : 0;
   const avgLossPct = lossReturns.length > 0 ? Math.round((lossReturns.reduce((a, b) => a + b, 0) / lossReturns.length) * 10) / 10 : 0;
-  const riskRewardRatio = avgLossPct > 0 ? Math.round((avgWinPct / avgLossPct) * 100) / 100 : avgWinPct > 0 ? 2.5 : 0.0;
+  const riskRewardRatio = avgLossPct > 0 ? Math.round((avgWinPct / avgLossPct) * 100) / 100 : avgWinPct > 0 ? Infinity : 0.0;
 
   // Total costs paid across all closed trades
   const totalCostsPaid = Number(

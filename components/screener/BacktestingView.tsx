@@ -224,18 +224,74 @@ export function BacktestingView({
     return buildChartUrlForStrategy(activeCompany.symbol, activeCompany.market, strategyId);
   }, [activeCompany.symbol, activeCompany.market, strategyId]);
 
-  // Adjusted trades with any manual user exits applied
+  // Adjusted trades with any manual user exits applied (recalculating exitPrice, PnL, and returnPct at current market price)
   const displayedTrades = useMemo<BacktestTrade[]>(() => {
+    if (manuallyExitedTradeIds.length === 0) return backtestResult.trades;
+    const latestPrice =
+      realCandles.length > 0
+        ? realCandles[realCandles.length - 1].close
+        : activeCompany.currentPrice;
+    const perSideCostRate = 0.0015; // 0.10% commission + 0.05% slippage
     return backtestResult.trades.map((t) => {
       if (manuallyExitedTradeIds.includes(t.tradeId)) {
+        const effEntry = t.entryPrice * (1 + perSideCostRate);
+        const effExit = latestPrice * (1 - perSideCostRate);
+        const returnPct = effEntry > 0 ? Math.round((((effExit - effEntry) / effEntry) * 100) * 100) / 100 : 0;
+        const pnl = Math.round(t.shares * (effExit - effEntry) * 100) / 100;
         return {
           ...t,
+          exitPrice: Number(latestPrice.toFixed(2)),
+          returnPct,
+          pnl,
           exitReason: 'Manual Exit (User Closed)' as const,
         };
       }
       return t;
     });
-  }, [backtestResult.trades, manuallyExitedTradeIds]);
+  }, [backtestResult.trades, manuallyExitedTradeIds, realCandles, activeCompany.currentPrice]);
+
+  const adjustedStats = useMemo(() => {
+    if (manuallyExitedTradeIds.length === 0) {
+      return {
+        finalEquity: backtestResult.finalEquity,
+        totalReturnPct: backtestResult.totalReturnPct,
+        alphaPct: backtestResult.alphaPct,
+        winningTrades: backtestResult.winningTrades,
+        losingTrades: backtestResult.losingTrades,
+        winRate: backtestResult.winRate,
+        profitFactor: backtestResult.profitFactor,
+        riskRewardRatio: backtestResult.riskRewardRatio,
+        avgWinPct: backtestResult.avgWinPct,
+        avgLossPct: backtestResult.avgLossPct,
+      };
+    }
+    const totalPnl = displayedTrades.reduce((s, t) => s + t.pnl, 0);
+    const finalEquity = Math.round(initialCapital + totalPnl);
+    const totalReturnPct = Math.round((((finalEquity - initialCapital) / initialCapital) * 100) * 100) / 100;
+    const alphaPct = Math.round((totalReturnPct - backtestResult.benchmarkReturnPct) * 100) / 100;
+    const wins = displayedTrades.filter((t) => t.pnl > 0);
+    const losses = displayedTrades.filter((t) => t.pnl <= 0);
+    const total = displayedTrades.length;
+    const winRate = total > 0 ? Math.round((wins.length / total) * 1000) / 10 : 0;
+    const gp = wins.reduce((s, t) => s + t.pnl, 0);
+    const gl = Math.abs(losses.reduce((s, t) => s + t.pnl, 0));
+    const profitFactor = gl > 0 ? Math.round((gp / gl) * 100) / 100 : gp > 0 ? Infinity : 0;
+    const avgWinPct = wins.length > 0 ? Math.round((wins.reduce((s, t) => s + t.returnPct, 0) / wins.length) * 10) / 10 : 0;
+    const avgLossPct = losses.length > 0 ? Math.round((losses.reduce((s, t) => s + Math.abs(t.returnPct), 0) / losses.length) * 10) / 10 : 0;
+    const riskRewardRatio = avgLossPct > 0 ? Math.round((avgWinPct / avgLossPct) * 100) / 100 : avgWinPct > 0 ? Infinity : 0;
+    return {
+      finalEquity,
+      totalReturnPct,
+      alphaPct,
+      winningTrades: wins.length,
+      losingTrades: losses.length,
+      winRate,
+      profitFactor,
+      riskRewardRatio,
+      avgWinPct,
+      avgLossPct,
+    };
+  }, [manuallyExitedTradeIds.length, backtestResult, displayedTrades, initialCapital]);
 
   // Add current simulated stock & strategy to portfolio
   const handleAddToPortfolio = () => {
@@ -671,10 +727,10 @@ export function BacktestingView({
             Strategy Return
           </span>
           <div className="mono text-[20px] font-black text-emerald-400 mt-1">
-            {backtestResult.totalReturnPct >= 0 ? '+' : ''}{backtestResult.totalReturnPct}%
+            {adjustedStats.totalReturnPct >= 0 ? '+' : ''}{adjustedStats.totalReturnPct}%
           </div>
           <span className="text-[10px] mono text-[var(--theme-card-text-muted)] block mt-0.5">
-            Final Equity: {activeCompany.currencySymbol}{backtestResult.finalEquity.toLocaleString()}
+            Final Equity: {activeCompany.currencySymbol}{adjustedStats.finalEquity.toLocaleString()}
           </span>
         </div>
 
@@ -686,7 +742,7 @@ export function BacktestingView({
             {backtestResult.benchmarkReturnPct >= 0 ? '+' : ''}{backtestResult.benchmarkReturnPct}%
           </div>
           <span className="text-[10px] mono text-emerald-400 font-bold block mt-0.5">
-            Alpha: {backtestResult.alphaPct >= 0 ? '+' : ''}{backtestResult.alphaPct}%
+            Alpha: {adjustedStats.alphaPct >= 0 ? '+' : ''}{adjustedStats.alphaPct}%
           </span>
         </div>
 
@@ -695,10 +751,10 @@ export function BacktestingView({
             Win Rate
           </span>
           <div className="mono text-[20px] font-black text-emerald-400 mt-1">
-            {backtestResult.winRate}%
+            {adjustedStats.winRate}%
           </div>
           <span className="text-[10px] mono text-[var(--theme-card-text-muted)] block mt-0.5">
-            {backtestResult.winningTrades} Wins / {backtestResult.losingTrades} Losses
+            {adjustedStats.winningTrades} Wins / {adjustedStats.losingTrades} Losses
           </span>
         </div>
 
@@ -707,7 +763,7 @@ export function BacktestingView({
             Profit Factor
           </span>
           <div className="mono text-[20px] font-black text-[var(--theme-card-text)] mt-1">
-            {backtestResult.profitFactor.toFixed(2)}
+            {Number.isFinite(adjustedStats.profitFactor) ? adjustedStats.profitFactor.toFixed(2) : '∞'}
           </div>
           <span className="text-[10px] mono text-[var(--theme-card-text-muted)] block mt-0.5">
             Gross Profit / Gross Loss
@@ -731,10 +787,10 @@ export function BacktestingView({
             Risk / Reward
           </span>
           <div className="mono text-[20px] font-black text-[var(--theme-card-text)] mt-1">
-            {backtestResult.riskRewardRatio.toFixed(2)}
+            {Number.isFinite(adjustedStats.riskRewardRatio) ? adjustedStats.riskRewardRatio.toFixed(2) : '∞'}
           </div>
           <span className="text-[10px] mono text-[var(--theme-card-text-muted)] block mt-0.5">
-            Avg Win +{backtestResult.avgWinPct}% / Loss -{backtestResult.avgLossPct}%
+            Avg Win +{adjustedStats.avgWinPct}% / Loss -{adjustedStats.avgLossPct}%
           </span>
         </div>
       </div>

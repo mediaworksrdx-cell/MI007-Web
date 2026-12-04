@@ -132,7 +132,7 @@ export function CompanyAnalysisView({
       cashFlow: standaloneCashFlow,
       ratios: standaloneRatios,
       shareholding: company.shareholdingPattern,
-      modeLabel: 'Standalone (Parent Entity Only)',
+      modeLabel: 'Standalone (Estimated Ratio vs. Consolidated)',
       isStandalone: true,
     };
   }, [isConsolidated, company]);
@@ -159,7 +159,14 @@ export function CompanyAnalysisView({
       ['Net Profit', ...activeFinancials.annualPl.map((p) => String(p.netProfit))],
       ['EPS', ...activeFinancials.annualPl.map((p) => String(p.eps))],
     ];
-    const csvContent = 'data:text/csv;charset=utf-8,' + rows.map((r) => r.join(',')).join('\n');
+    const escapeCsvCell = (raw: string): string => {
+      const s = String(raw ?? '');
+      const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
+    const csvContent =
+      'data:text/csv;charset=utf-8,' +
+      rows.map((r) => r.map(escapeCsvCell).join(',')).join('\n');
     const link = document.createElement('a');
     link.setAttribute('href', encodeURI(csvContent));
     link.setAttribute('download', `MI007_TearSheet_${company.symbol}.csv`);
