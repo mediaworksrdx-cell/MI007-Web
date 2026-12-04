@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { MarketProvider } from '@/lib/marketContext';
 import { ThemeProvider } from '@/lib/themeContext';
+import { LanguageProvider } from '@/lib/i18n/languageContext';
 import { TradeEngineProvider } from '@/lib/tradeEngineContext';
 import { GlobalCommandPalette } from '@/components/ui/GlobalCommandPalette';
 
@@ -62,14 +63,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="antialiased min-h-screen flex flex-col relative transition-colors duration-200">
-        <ThemeProvider>
-          <MarketProvider>
-            <TradeEngineProvider>
-              {children}
-              <GlobalCommandPalette />
-            </TradeEngineProvider>
-          </MarketProvider>
-        </ThemeProvider>
+        <LanguageProvider>
+          <ThemeProvider>
+            <MarketProvider>
+              <TradeEngineProvider>
+                {children}
+                <GlobalCommandPalette />
+              </TradeEngineProvider>
+            </MarketProvider>
+          </ThemeProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

@@ -21,6 +21,8 @@ const SYNC_PREFIXES = [
   'mi007_portfolio_',
   'mi007_screener_',
   'mi007_theme',
+  'mi007_active_theme',
+  'mi007_active_language',
 ];
 
 const BLOCKED = new Set(['mi007_blog_session', 'mi007_user_account', 'mi007_session']);
@@ -68,6 +70,11 @@ export async function pullCloudWorkspace(): Promise<boolean> {
         try {
           if (localStorage.getItem(k) !== v) {
             localStorage.setItem(k, v);
+            if (k === 'mi007_active_theme') {
+              window.dispatchEvent(new CustomEvent('mi007_theme_hydrated', { detail: { theme: v } }));
+            } else if (k === 'mi007_active_language') {
+              window.dispatchEvent(new CustomEvent('mi007_language_hydrated', { detail: { language: v } }));
+            }
           }
         } catch {}
       }

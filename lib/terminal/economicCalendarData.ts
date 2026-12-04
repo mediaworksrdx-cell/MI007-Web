@@ -293,9 +293,9 @@ export async function fetchLiveEconomicCalendar(forceRefresh = false): Promise<E
           if (actual && forecast) {
             const actNum = parseFloat(actual.replace(/[^0-9.-]/g, ''));
             const fctNum = parseFloat(forecast.replace(/[^0-9.-]/g, ''));
-            if (!isNaN(actNum) && !isNaN(fctNum)) {
-              if (actNum > fctNum) isBeat = true;
-              else if (actNum < fctNum) isBeat = false;
+            if (!isNaN(actNum) && !isNaN(fctNum) && actNum !== fctNum) {
+              const lowerIsBetter = /\b(unemployment|jobless|claims|cpi|ppi|pce|inflation)\b/i.test(title);
+              isBeat = lowerIsBetter ? actNum < fctNum : actNum > fctNum;
             }
           }
 

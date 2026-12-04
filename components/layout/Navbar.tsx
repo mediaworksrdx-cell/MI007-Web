@@ -9,6 +9,7 @@ import { TickerTape } from '@/components/market/TickerTape';
 import { MarketType } from '@/lib/types';
 import { useMarket } from '@/lib/marketContext';
 import { useAppTheme, THEMES, ThemeConfig } from '@/lib/themeContext';
+import { useLanguage, AppLanguage } from '@/lib/i18n/languageContext';
 import { SettingsModal } from '@/components/ui/SettingsModal';
 import { LoginModal } from '@/components/auth/LoginModal';
 import { Falcon3DLogo } from '@/components/3d/logos/Falcon3DLogo';
@@ -58,6 +59,7 @@ const TERMINAL_NAV_LINKS = [
 export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange }: NavbarProps) {
   const pathname = usePathname();
   const context = useMarket();
+  const { language, setLanguage, languages, currentLanguageConfig, t } = useLanguage();
   const { theme, setTheme, currentThemeConfig } = useAppTheme();
   const market = propMarket ?? context.market ?? 'USA';
   const isTerminalOrDashboard =
@@ -493,7 +495,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                   <div className="flex items-center gap-2">
                     <span className={`w-2 h-2 rounded-full ${notifCounts.all > 0 ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400/60'}`} />
                     <span className="text-xs font-mono font-black uppercase tracking-wider">
-                      Notification Center
+                      {t('notif.title')}
                     </span>
                     {notifCounts.all > 0 && (
                       <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">
@@ -826,14 +828,14 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                           onClick={() => setAccountMenuOpen(false)}
                           className="py-1.5 px-2.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-mono font-bold transition-all text-center"
                         >
-                          Billing
+                          {t('account.billing')}
                         </Link>
                         <Link
                           href="/pricing"
                           onClick={() => setAccountMenuOpen(false)}
                           className="py-1.5 px-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-mono font-bold transition-all text-center"
                         >
-                          Plans
+                          {t('account.plans')}
                         </Link>
                       </div>
 
@@ -842,10 +844,11 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                         onClick={() => {
                           logoutUser();
                           setCurrentUser(null);
+                          setAccountMenuOpen(false);
                         }}
                         className="w-full py-1.5 px-3 rounded-lg border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-white/10 text-xs font-mono font-bold transition-all text-center cursor-pointer"
                       >
-                        Sign Out
+                        {t('account.signOut')}
                       </button>
 
                       <button
@@ -864,7 +867,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                         }}
                         className="w-full py-1 text-[11px] text-red-500 hover:text-red-700 hover:underline text-center cursor-pointer transition-colors font-sans"
                       >
-                        Delete Personal Account
+                        {t('account.delete')}
                       </button>
                     </div>
                   </div>
@@ -900,7 +903,30 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                 {/* Divider */}
                 <div className="w-full h-px opacity-20 bg-current my-0.5" />
 
-                {/* 2. Theme & Appearance (4-Theme Palette Selector: 2 Dark & 2 Light) */}
+                {/* 2. Platform Settings Button (Opens Pro Settings Studio) */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountMenuOpen(false);
+                    setSettingsOpen(true);
+                  }}
+                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 transition-all cursor-pointer text-left group"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="text-base leading-none">⚙️</span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold tracking-tight group-hover:text-emerald-500 transition-colors">
+                        {t('account.settings')}
+                      </div>
+                      <div className="text-[10px] font-mono opacity-70 truncate">
+                        {currentThemeConfig.mode.toUpperCase()} · {currentLanguageConfig.flag} {currentLanguageConfig.nativeName}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="text-xs font-mono opacity-70 group-hover:translate-x-0.5 transition-transform">→</span>
+                </button>
+
+                {/* 3. Theme & Appearance (4-Theme Palette Selector: 2 Dark & 2 Light) */}
                 <div>
                   <div className="flex items-center justify-between px-1 mb-1.5">
                     <span className="text-[10px] font-mono font-bold uppercase tracking-wider opacity-60">
@@ -937,6 +963,30 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                       );
                     })}
                   </div>
+                </div>
+
+                {/* 3. Language Selector (12 Languages) */}
+                <div className="pt-2 border-t border-current/15">
+                  <div className="flex items-center justify-between px-1 mb-1.5">
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider opacity-60">
+                      🌐 {t('account.language')} ({languages.length})
+                    </span>
+                    <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded border border-current opacity-70">
+                      {currentLanguageConfig.flag} {currentLanguageConfig.code.toUpperCase()}
+                    </span>
+                  </div>
+                  <select
+                    aria-label="Select interface language"
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value as AppLanguage)}
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-current/20 bg-black/15 text-xs font-mono font-bold focus:outline-none focus:border-emerald-500 cursor-pointer"
+                  >
+                    {languages.map((lang) => (
+                      <option key={lang.code} value={lang.code} className="bg-slate-900 text-white">
+                        {lang.flag} {lang.nativeName} ({lang.name})
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
             )}

@@ -4,8 +4,6 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   EconomicEvent,
   EventRegion,
-  EventImpact,
-  getBaselineEconomicEvents,
   filterEconomicEvents,
   formatSimpleNumber,
 } from '@/lib/terminal/economicCalendarData';
@@ -347,10 +345,18 @@ export function EconomicCalendarView() {
                           isExpanded ? 'bg-emerald-500/[0.06]' : ''
                         }`}
                       >
-                        {/* Time */}
+                        {/* Time (Local) */}
                         <td className="py-2 px-3 whitespace-nowrap mono align-middle">
-                          <div className="font-bold text-[12px] leading-tight">{item.timeStr}</div>
-                          <div className="text-[9.5px] opacity-60 font-normal">{item.dateStr}</div>
+                          <div className="font-bold text-[12px] leading-tight">
+                            {Number.isFinite(item.timestamp)
+                              ? new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                              : item.timeStr}
+                          </div>
+                          <div className="text-[9.5px] opacity-60 font-normal">
+                            {Number.isFinite(item.timestamp)
+                              ? new Date(item.timestamp).toLocaleDateString([], { month: 'short', day: '2-digit' })
+                              : item.dateStr}
+                          </div>
                         </td>
 
                         {/* Region */}

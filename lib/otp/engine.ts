@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { getAppDb } from '@/lib/db/sqlite';
 
 export type OtpChannel = 'whatsapp' | 'email';
 export type OtpPurpose = 'login' | 'registration' | 'alerts' | 'verification';
@@ -23,9 +24,53 @@ export interface OtpChallenge {
   }>;
 }
 
-// In-memory challenge store (can be backed by Redis / PostgreSQL)
-const challengeStore = new Map<string, OtpChallenge>();
-const destinationIndex = new Map<string, string>(); // destination -> active challengeId
+// SQLite WAL-backed OTP store (survives server restarts & multi-worker reloads)
+function rowToChallenge(row: Record<string, unknown>): OtpChallenge {
+  let logs: OtpChallenge['deliveryLogs'] = [];
+  try {
+    const parsed = JSON.parse(String(row.delivery_logs_json || '[]'));
+    if (Array.isArray(parsed)) logs = parsed;
+  } catch {}
+  return {
+    challengeId: String(row.challenge_id),
+    destination: String(row.destination),
+    channel: String(row.channel) as OtpChannel,
+    purpose: String(row.purpose) as OtpPurpose,
+    hmac: String(row.hmac),
+    attempts: Number(row.attempts) || 0,
+    maxAttempts: Number(row.max_attempts) || MAX_ATTEMPTS,
+    createdAt: Number(row.created_at) || 0,
+    expiresAt: Number(row.expires_at) || 0,
+    resendAvailableAt: Number(row.resend_available_at) || 0,
+    verified: Number(row.verified) === 1,
+    deliveryLogs: logs,
+  };
+}
+
+function getChallengeById(challengeId: string): OtpChallenge | null {
+  if (!challengeId) return null;
+  const row = getAppDb()
+    .prepare(`SELECT * FROM otp_challenges WHERE challenge_id = ? LIMIT 1`)
+    .get(challengeId);
+  return row ? rowToChallenge(row) : null;
+}
+
+function getLatestChallengeByDestination(destination: string): OtpChallenge | null {
+  if (!destination) return null;
+  const row = getAppDb()
+    .prepare(
+      `SELECT * FROM otp_challenges
+       WHERE destination = ? AND verified = 0
+       ORDER BY created_at DESC LIMIT 1`
+    )
+    .get(destination);
+  return row ? rowToChallenge(row) : null;
+}
+
+function deleteChallenge(challengeId: string): void {
+  if (!challengeId) return;
+  getAppDb().prepare(`DELETE FROM otp_challenges WHERE challenge_id = ?`).run(challengeId);
+}
 
 // Ephemeral per-process random secret if OTP_SECRET is unset (never a predictable hardcoded string)
 const EPHEMERAL_OTP_SECRET = crypto.randomBytes(32).toString('hex');
@@ -91,34 +136,42 @@ export function createOtpChallenge(options: CreateChallengeOptions): CreateChall
   const purpose = options.purpose || 'verification';
   const now = Date.now();
 
+  // Prune expired OTP challenges older than 1 hour
+  try {
+    getAppDb().prepare(`DELETE FROM otp_challenges WHERE expires_at < ?`).run(now - 60 * 60_000);
+  } catch {}
+
   // Check if active challenge exists for this destination
-  const existingId = destinationIndex.get(destination);
-  if (existingId) {
-    const existing = challengeStore.get(existingId);
-    if (existing && !existing.verified && now < existing.expiresAt && existing.attempts < existing.maxAttempts) {
-      // Cooldown enforcement for resend
-      if (now < existing.resendAvailableAt) {
-        const remainingCooldown = Math.ceil((existing.resendAvailableAt - now) / 1000);
-        throw new Error(`Please wait ${remainingCooldown} seconds before requesting another code.`);
-      }
-
-      // We need a fresh OTP if switching channels or resending
-      const freshOtp = generateNumericOtp();
-      existing.hmac = hashOtp(freshOtp, existing.challengeId);
-      existing.channel = channel;
-      existing.resendAvailableAt = now + RESEND_COOLDOWN_MS;
-      existing.expiresAt = now + OTP_EXPIRY_MS;
-
-      return {
-        challengeId: existing.challengeId,
-        destination,
-        channel,
-        expiresInSeconds: Math.ceil(OTP_EXPIRY_MS / 1000),
-        cooldownSeconds: Math.ceil(RESEND_COOLDOWN_MS / 1000),
-        rawOtp: freshOtp,
-        isReuse: true,
-      };
+  const existing = getLatestChallengeByDestination(destination);
+  if (existing && !existing.verified && now < existing.expiresAt && existing.attempts < existing.maxAttempts) {
+    // Cooldown enforcement for resend
+    if (now < existing.resendAvailableAt) {
+      const remainingCooldown = Math.ceil((existing.resendAvailableAt - now) / 1000);
+      throw new Error(`Please wait ${remainingCooldown} seconds before requesting another code.`);
     }
+
+    const freshOtp = generateNumericOtp();
+    const nextHmac = hashOtp(freshOtp, existing.challengeId);
+    const nextResend = now + RESEND_COOLDOWN_MS;
+    const nextExpires = now + OTP_EXPIRY_MS;
+
+    getAppDb()
+      .prepare(
+        `UPDATE otp_challenges
+         SET hmac = ?, channel = ?, resend_available_at = ?, expires_at = ?
+         WHERE challenge_id = ?`
+      )
+      .run(nextHmac, channel, nextResend, nextExpires, existing.challengeId);
+
+    return {
+      challengeId: existing.challengeId,
+      destination,
+      channel,
+      expiresInSeconds: Math.ceil(OTP_EXPIRY_MS / 1000),
+      cooldownSeconds: Math.ceil(RESEND_COOLDOWN_MS / 1000),
+      rawOtp: freshOtp,
+      isReuse: true,
+    };
   }
 
   // Create new challenge with opaque high-entropy ID (never embed OTP HMAC in client token)
@@ -128,23 +181,13 @@ export function createOtpChallenge(options: CreateChallengeOptions): CreateChall
   const expiresAt = now + OTP_EXPIRY_MS;
   const resendAvailableAt = now + RESEND_COOLDOWN_MS;
 
-  const challenge: OtpChallenge = {
-    challengeId,
-    destination,
-    channel,
-    purpose,
-    hmac,
-    attempts: 0,
-    maxAttempts: MAX_ATTEMPTS,
-    createdAt: now,
-    expiresAt,
-    resendAvailableAt,
-    verified: false,
-    deliveryLogs: [],
-  };
-
-  challengeStore.set(challengeId, challenge);
-  destinationIndex.set(destination, challengeId);
+  getAppDb()
+    .prepare(
+      `INSERT INTO otp_challenges
+        (challenge_id, destination, channel, purpose, hmac, attempts, max_attempts, created_at, expires_at, resend_available_at, verified, delivery_logs_json)
+       VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, 0, '[]')`
+    )
+    .run(challengeId, destination, channel, purpose, hmac, MAX_ATTEMPTS, now, expiresAt, resendAvailableAt);
 
   return {
     challengeId,
@@ -163,7 +206,7 @@ export function recordDeliveryLog(
   status: 'SENT' | 'FAILED' | 'QUEUED',
   detail?: string
 ): void {
-  const challenge = challengeStore.get(challengeId);
+  const challenge = getChallengeById(challengeId);
   if (challenge) {
     challenge.deliveryLogs.push({
       channel,
@@ -171,6 +214,9 @@ export function recordDeliveryLog(
       status,
       detail,
     });
+    getAppDb()
+      .prepare(`UPDATE otp_challenges SET delivery_logs_json = ? WHERE challenge_id = ?`)
+      .run(JSON.stringify(challenge.deliveryLogs), challengeId);
   }
 }
 
@@ -190,13 +236,10 @@ export function verifyOtpChallenge(
   const cleanInput = String(inputOtp || '').trim().replace(/[^0-9]/g, '');
   const cleanDest = destinationFallback ? cleanDestination(destinationFallback, 'whatsapp') : '';
 
-  // 1. Resolve challenge strictly from server-side store (prevents replay & attempt-cap bypass)
-  let challenge = challengeStore.get(challengeId);
+  // 1. Resolve challenge strictly from SQLite store (prevents replay & attempt-cap bypass)
+  let challenge = getChallengeById(challengeId);
   if (!challenge && cleanDest) {
-    const existingId = destinationIndex.get(cleanDest);
-    if (existingId) {
-      challenge = challengeStore.get(existingId);
-    }
+    challenge = getLatestChallengeByDestination(cleanDest);
   }
 
   const now = Date.now();
@@ -218,9 +261,7 @@ export function verifyOtpChallenge(
   }
 
   if (now > challenge.expiresAt) {
-    challengeStore.delete(challengeId);
-    challengeStore.delete(challenge.challengeId);
-    destinationIndex.delete(challenge.destination);
+    deleteChallenge(challenge.challengeId);
     return {
       ok: false,
       verified: false,
@@ -229,9 +270,7 @@ export function verifyOtpChallenge(
   }
 
   if (challenge.attempts >= challenge.maxAttempts) {
-    challengeStore.delete(challengeId);
-    challengeStore.delete(challenge.challengeId);
-    destinationIndex.delete(challenge.destination);
+    deleteChallenge(challenge.challengeId);
     return {
       ok: false,
       verified: false,
@@ -240,6 +279,10 @@ export function verifyOtpChallenge(
   }
 
   challenge.attempts += 1;
+  getAppDb()
+    .prepare(`UPDATE otp_challenges SET attempts = ? WHERE challenge_id = ?`)
+    .run(challenge.attempts, challenge.challengeId);
+
   const candidateHmac = hashOtp(cleanInput, challenge.challengeId);
 
   // Constant-time comparison to prevent timing attacks
@@ -258,8 +301,9 @@ export function verifyOtpChallenge(
   }
 
   // Successfully verified — mark verified and consume
-  challenge.verified = true;
-  destinationIndex.delete(challenge.destination);
+  getAppDb()
+    .prepare(`UPDATE otp_challenges SET verified = 1 WHERE challenge_id = ?`)
+    .run(challenge.challengeId);
 
   return {
     ok: true,
@@ -271,7 +315,7 @@ export function verifyOtpChallenge(
 }
 
 export function getChallengeStatus(challengeId: string) {
-  const challenge = challengeStore.get(challengeId);
+  const challenge = getChallengeById(challengeId);
   if (!challenge) return null;
 
   return {

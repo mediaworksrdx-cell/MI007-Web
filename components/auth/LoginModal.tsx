@@ -164,8 +164,37 @@ export function LoginModal({
 
     setOtpLoading(true);
     try {
+      // If signing in via Mobile OTP, authenticate directly via /api/v1/auth/login
+      // so the server verifies the OTP, creates/loads the SQLite user, and sets the HttpOnly session cookie.
+      if (mode === 'signin' && signInMethod === 'otp') {
+        const res = await fetch('/api/v1/auth/login', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'phone_otp',
+            phone: fullPhone,
+            otp: code,
+            challenge_id: otpChallengeId || '',
+            name: name.trim() || undefined,
+            email: email.trim().toLowerCase() || undefined,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok && data.user) {
+          setOtpVerified(true);
+          setOtpSent(false);
+          setOtpInput('');
+          handleFinishLogin(data.user);
+        } else {
+          setErrorMessage(data.error || 'Invalid or expired OTP code.');
+        }
+        return;
+      }
+
       const res = await fetch('/api/v1/otp/verify', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           challenge_id: otpChallengeId || '',
@@ -179,20 +208,6 @@ export function LoginModal({
         setOtpVerified(true);
         setOtpSent(false);
         setOtpInput('');
-
-        // If signing in via OTP, finish login immediately!
-        if (mode === 'signin' && signInMethod === 'otp') {
-          handleFinishLogin({
-            id: `ACC-${Date.now().toString(36).toUpperCase()}`,
-            name: name || 'MI-007 Trader',
-            email: email || `${fullPhone.replace(/[^0-9]/g, '')}@mi007.terminal`,
-            phone: fullPhone,
-            phoneVerified: true,
-            role: 'Pro Trader',
-            deskId: `DESK-${Math.floor(100 + Math.random() * 900)}`,
-            createdAt: new Date().toISOString(),
-          });
-        }
       } else {
         setErrorMessage(data.error || 'Invalid OTP code. Please try again.');
       }
@@ -221,12 +236,14 @@ export function LoginModal({
     try {
       const res = await fetch('/api/v1/auth/register', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: name.trim(),
           phone: fullPhone,
           email: email.trim().toLowerCase(),
           password,
+          challenge_id: otpChallengeId || '',
           phoneVerified: otpVerified,
         }),
       });

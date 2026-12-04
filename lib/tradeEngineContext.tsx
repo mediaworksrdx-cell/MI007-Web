@@ -930,7 +930,9 @@ export function useLiveSymbol(symbol: string, market?: string) {
   }, [symbol, market, live, requestQuoteFetch]);
 
   const getSymbolPriceRef = useRef(getSymbolPrice);
-  getSymbolPriceRef.current = getSymbolPrice;
+  useEffect(() => {
+    getSymbolPriceRef.current = getSymbolPrice;
+  }, [getSymbolPrice]);
 
   // Periodically refresh custom-added symbols not streamed by /api/live-prices while backend is connected & market is open
   useEffect(() => {

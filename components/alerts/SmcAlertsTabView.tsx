@@ -38,6 +38,7 @@ let sharedAlertAudioCtx: AudioContext | null = null;
 function playAlertChime() {
   try {
     if (typeof window === 'undefined') return;
+    if (localStorage.getItem('mi007_config_audio_fx') === 'false') return;
     const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioCtx) return;
     if (!sharedAlertAudioCtx || sharedAlertAudioCtx.state === 'closed') {
@@ -112,7 +113,9 @@ export function SmcAlertsTabView() {
   const [isSignInMode, setIsSignInMode] = useState<boolean>(false);
 
   const historyRef = useRef<SmcTriggeredAlert[]>([]);
-  historyRef.current = history;
+  useEffect(() => {
+    historyRef.current = history;
+  }, [history]);
   const sentIdsRef = useRef<Record<string, number>>({});
   const hasSeededRef = useRef<boolean>(false);
 
@@ -353,13 +356,14 @@ export function SmcAlertsTabView() {
         }
       }
 
-      // 2. Server-side WhatsApp & Gmail dispatch
+      // 2. Server-side WhatsApp & Gmail dispatch (or record in Notification Center for browser-only alerts)
       const wantWa = Boolean(itemChannels.whatsapp && settings.whatsappEnabled);
       const wantGmail = Boolean(itemChannels.gmail && settings.gmailEnabled);
       if (wantWa || wantGmail) {
         try {
           const res = await fetch('/api/alerts/notify', {
             method: 'POST',
+            credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               alert,
@@ -392,6 +396,26 @@ export function SmcAlertsTabView() {
             delivery.gmailMsg = err?.message || 'Network error';
           }
         }
+      } else if (itemChannels.browser && settings.browserEnabled) {
+        // Persist browser-only SMC alert into authenticated user's Notification Center inbox
+        fetch('/api/terminal/notifications', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: `smc-${alert.symbol}-${alert.timeframe}-${alert.statusLabel}-${Date.now().toString(36)}`,
+            type: 'SIGNAL',
+            icon: alert.direction === 'BULLISH' ? '🟢' : '🔴',
+            badge: `${alert.direction} SMC · ${alert.statusLabel}`,
+            title: `${alert.symbol} (${alert.timeframe}) — ${alert.setupName}`,
+            desc: `Entry ${formatPriceVal(alert.entryPrice)} · SL ${formatPriceVal(alert.stopLoss)} · TP ${formatPriceVal(alert.targetPrice)} · R:R 1:${alert.riskReward.toFixed(1)} · Score ${alert.qualityScore}/100`,
+            market: alert.market,
+            symbol: alert.symbol,
+            href: `/chart/${encodeURIComponent(alert.symbol)}`,
+            isBreaking: true,
+            priority: 'HIGH',
+          }),
+        }).catch(() => {});
       }
 
       return { ...alert, delivery };

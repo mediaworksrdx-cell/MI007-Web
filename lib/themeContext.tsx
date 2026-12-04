@@ -165,9 +165,20 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     };
     window.addEventListener('storage', handleStorage);
 
+    const handleHydrated = (e: Event) => {
+      const nextTheme = (e as CustomEvent<{ theme?: string }>).detail?.theme;
+      if (nextTheme && (THEMES as Record<string, ThemeConfig>)[nextTheme]) {
+        const synced = nextTheme as AppTheme;
+        setThemeState(synced);
+        applyThemeToDOM(synced);
+      }
+    };
+    window.addEventListener('mi007_theme_hydrated', handleHydrated);
+
     return () => {
       unsub();
       window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('mi007_theme_hydrated', handleHydrated);
     };
   }, []);
 

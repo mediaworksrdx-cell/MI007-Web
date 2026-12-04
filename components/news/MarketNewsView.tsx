@@ -6,13 +6,15 @@ import {
   NewsItem,
   NewsCategory,
   NewsSentiment,
-  getBaselineNews,
   filterMarketNews,
 } from '@/lib/terminal/marketNewsData';
+
+type NewsMarket = 'ALL' | 'INDIA' | 'USA' | 'UAE' | 'GLOBAL';
 
 export function MarketNewsView() {
   const [news, setNews] = useState<NewsItem[]>([]);
   const [category, setCategory] = useState<NewsCategory>('ALL');
+  const [market, setMarket] = useState<NewsMarket>('ALL');
   const [sentimentFilter, setSentimentFilter] = useState<'ALL' | NewsSentiment>('ALL');
   const [search, setSearch] = useState('');
   const [selectedTicker, setSelectedTicker] = useState<string>('');
@@ -26,6 +28,7 @@ export function MarketNewsView() {
       if (!opts?.silent) setLoading(true);
       const params = new URLSearchParams();
       params.set('category', category);
+      params.set('market', market);
       if (search.trim()) params.set('q', search.trim());
       if (selectedTicker.trim()) params.set('ticker', selectedTicker.trim());
       if (opts?.force) params.set('refresh', '1');
@@ -46,7 +49,7 @@ export function MarketNewsView() {
     } finally {
       if (!opts?.silent) setLoading(false);
     }
-  }, [category, search, selectedTicker]);
+  }, [category, market, search, selectedTicker]);
 
   useEffect(() => {
     loadData();
@@ -64,6 +67,7 @@ export function MarketNewsView() {
   const filteredNews = useMemo(() => {
     let list = filterMarketNews(news, {
       category,
+      market,
       search,
       ticker: selectedTicker,
     });
@@ -71,7 +75,7 @@ export function MarketNewsView() {
       list = list.filter((n) => n.sentiment === sentimentFilter);
     }
     return list;
-  }, [news, category, search, selectedTicker, sentimentFilter]);
+  }, [news, category, market, search, selectedTicker, sentimentFilter]);
 
   // Breaking news items
   const breakingNews = useMemo(() => news.filter((n) => n.isBreaking), [news]);
@@ -158,6 +162,38 @@ export function MarketNewsView() {
               );
             })}
           </div>
+        </div>
+
+        {/* Market Region Filter */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[var(--theme-card-border)]/40">
+          <span className="mono text-[11px] font-bold uppercase tracking-wider opacity-60 mr-1">
+            Market:
+          </span>
+          {(
+            [
+              { id: 'ALL', label: '🌐 All Markets' },
+              { id: 'INDIA', label: '🇮🇳 India' },
+              { id: 'USA', label: '🇺🇸 USA' },
+              { id: 'UAE', label: '🇦🇪 UAE' },
+              { id: 'GLOBAL', label: '🌍 Global' },
+            ] as const
+          ).map((mkt) => {
+            const active = market === mkt.id;
+            return (
+              <button
+                key={mkt.id}
+                type="button"
+                onClick={() => setMarket(mkt.id)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] mono font-bold border transition-all cursor-pointer ${
+                  active
+                    ? 'border-emerald-500 bg-emerald-500/15 text-emerald-400 font-black'
+                    : 'border-transparent text-[var(--theme-card-text-muted)] hover:border-[var(--theme-card-border)]'
+                }`}
+              >
+                {mkt.label}
+              </button>
+            );
+          })}
         </div>
 
         {/* Search & Active Filter Chips */}

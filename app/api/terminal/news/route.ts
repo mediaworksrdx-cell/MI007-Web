@@ -19,7 +19,8 @@ export async function GET(request: NextRequest) {
     const market = (searchParams.get('market') || 'ALL') as 'ALL' | 'INDIA' | 'USA' | 'UAE' | 'GLOBAL';
     const search = searchParams.get('q') || '';
     const ticker = searchParams.get('ticker') || '';
-    const limit = parseInt(searchParams.get('limit') || '60', 10);
+    const rawLimit = parseInt(searchParams.get('limit') || '60', 10);
+    const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(120, rawLimit) : 60;
     const forceRefresh = searchParams.get('refresh') === '1' || searchParams.get('force') === '1';
 
     // 1. Primary: Multi-Wire Live Financial RSS Aggregator (ET, LiveMint, CNBC, MarketWatch, Investing, CoinDesk, CoinTelegraph, UAE)

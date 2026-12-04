@@ -25,6 +25,8 @@ const ALLOWED_KEY_PREFIXES = [
   'mi007_portfolio_',
   'mi007_screener_',
   'mi007_theme',
+  'mi007_active_theme',
+  'mi007_active_language',
 ];
 
 const BLOCKED_KEYS = new Set([

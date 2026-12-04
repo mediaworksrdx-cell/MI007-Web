@@ -77,7 +77,14 @@ export function saveUserAccount(account: UserAccount): void {
 export function logoutUser(): void {
   if (typeof window === 'undefined') return;
   try {
+    localStorage.removeItem(STORAGE_KEY_ACCOUNT);
     localStorage.removeItem(STORAGE_KEY_SESSION);
+    localStorage.removeItem('mi007_active_subscription_v1');
+    fetch('/api/v1/auth/logout', {
+      method: 'POST',
+      credentials: 'include',
+      keepalive: true,
+    }).catch(() => {});
     broadcastAuthChange(null);
   } catch (err) {
     console.warn('[UserAccount] Failed to logout:', err);
@@ -87,10 +94,16 @@ export function logoutUser(): void {
 export function deleteUserAccount(): void {
   if (typeof window === 'undefined') return;
   try {
+    fetch('/api/v1/user/account', {
+      method: 'DELETE',
+      credentials: 'include',
+      keepalive: true,
+    }).catch(() => {});
     localStorage.removeItem(STORAGE_KEY_ACCOUNT);
     localStorage.removeItem(STORAGE_KEY_SESSION);
     localStorage.removeItem('mi007_whatsapp_verified_v1');
     localStorage.removeItem('mi007_whatsapp_phone_v1');
+    localStorage.removeItem('mi007_active_subscription_v1');
     broadcastAuthChange(null);
   } catch (err) {
     console.warn('[UserAccount] Failed to delete personal account:', err);

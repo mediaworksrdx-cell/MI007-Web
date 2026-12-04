@@ -146,6 +146,23 @@ export function getAppDb(): SqliteDatabase {
       created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_audit_logs_uid_ts ON security_audit_logs(user_id, id DESC);
+
+    CREATE TABLE IF NOT EXISTS otp_challenges (
+      challenge_id TEXT PRIMARY KEY,
+      destination TEXT NOT NULL,
+      channel TEXT NOT NULL,
+      purpose TEXT NOT NULL,
+      hmac TEXT NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      max_attempts INTEGER NOT NULL DEFAULT 5,
+      created_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL,
+      resend_available_at INTEGER NOT NULL,
+      verified INTEGER NOT NULL DEFAULT 0,
+      delivery_logs_json TEXT NOT NULL DEFAULT '[]'
+    );
+    CREATE INDEX IF NOT EXISTS idx_otp_dest ON otp_challenges(destination, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_otp_exp ON otp_challenges(expires_at);
   `);
 
   dbInstance = db;
