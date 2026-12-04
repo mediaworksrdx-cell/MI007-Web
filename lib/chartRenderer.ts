@@ -1182,6 +1182,11 @@ export function renderChart(
     }
   }
 
+  // Reserve bottom volume-bar band and left VOL PRO / VPVR margin so SMC HUD/labels never hide behind them
+  const volReservedH = (options.showVolume && !options.showVolumePanel) ? chartH * 0.10 : 0;
+  const leftProfileMargin = (mi007OwnsVolPro || options.showVolumeProfile) ? Math.min(132 * dpr, chartW * 0.18) : 0;
+  const foregroundSmcCallbacks: Array<() => void> = [];
+
   // ── LAYER 3: Smart Money Concepts (SMC) Overlays (enabled by SMC button OR MI-007 SMC sub-toggle) ──
   const mi007WantsSmc = Boolean(options.showMi007 && options.mi007Config?.showSmc !== false);
   const standaloneSmcEnabled = options.smcConfig !== undefined
@@ -1475,29 +1480,38 @@ export function renderChart(
           yBox = placement.y;
         }
 
-        // Clamp yBox within chart viewport
-        yBox = Math.max(2 * dpr, Math.min(chartH - th - 2 * dpr, yBox));
+        // Clamp yBox within chart viewport (above bottom volume bars)
+        yBox = Math.max(2 * dpr, Math.min(chartH - volReservedH - th - 2 * dpr, yBox));
 
         // Age-dependent historical fading
         const alpha = enableHistoricalFading
           ? sam.computeHistoricalAlpha(sw.index, lastBarIdx, visMode)
           : 1.0;
 
-        ctx.save();
-        ctx.globalAlpha = alpha;
+        const swX = x;
+        const swY = yBox;
+        const swW = tw;
+        const swH = th;
+        const swText = text;
+        const swIsH = isH;
+        const swAlpha = alpha;
+        const swFont = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
+        foregroundSmcCallbacks.push(() => {
+          ctx.save();
+          ctx.globalAlpha = swAlpha;
+          ctx.font = swFont;
+          ctx.fillStyle = swIsH ? 'rgba(244, 63, 94, 0.16)' : 'rgba(16, 185, 129, 0.16)';
+          ctx.fillRect(swX - swW / 2, swY, swW, swH);
+          ctx.strokeStyle = swIsH ? 'rgba(244, 63, 94, 0.55)' : 'rgba(16, 185, 129, 0.55)';
+          ctx.lineWidth = 0.8 * dpr;
+          ctx.strokeRect(swX - swW / 2, swY, swW, swH);
 
-        // Badge pill behind swing label for clean readability
-        ctx.fillStyle = isH ? 'rgba(244, 63, 94, 0.12)' : 'rgba(16, 185, 129, 0.12)';
-        ctx.fillRect(x - tw / 2, yBox, tw, th);
-        ctx.strokeStyle = isH ? 'rgba(244, 63, 94, 0.45)' : 'rgba(16, 185, 129, 0.45)';
-        ctx.lineWidth = 0.8 * dpr;
-        ctx.strokeRect(x - tw / 2, yBox, tw, th);
-
-        ctx.fillStyle = isH ? '#E11D48' : '#059669';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(text, x, yBox + th / 2);
-        ctx.restore();
+          ctx.fillStyle = swIsH ? '#E11D48' : '#059669';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(swText, swX, swY + swH / 2);
+          ctx.restore();
+        });
 
         renderedPills.push({ x, yBox, w: tw, h: th, isHigh: isH, index: sw.index });
       }
@@ -1692,19 +1706,26 @@ export function renderChart(
       const tw = tm.width + 6 * dpr;
       const th = 12 * dpr;
 
-      const badgeX = Math.max(4 * dpr, Math.min(chartW - tw - 4 * dpr, lx + 2 * dpr));
-      const badgeY = Math.max(4 * dpr, Math.min(chartH - th - 4 * dpr, bTop + 2 * dpr));
+      const badgeX = Math.max(4 * dpr, leftProfileMargin, Math.min(chartW - tw - 4 * dpr, lx + 2 * dpr));
+      const badgeY = Math.max(4 * dpr, Math.min(chartH - volReservedH - th - 4 * dpr, bTop + 2 * dpr));
+      const obFont = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
+      const obAlpha = ctx.globalAlpha;
+      foregroundSmcCallbacks.push(() => {
+        ctx.save();
+        ctx.globalAlpha = obAlpha;
+        ctx.font = obFont;
+        ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.90)' : 'rgba(255, 255, 255, 0.92)';
+        ctx.fillRect(badgeX, badgeY, tw, th);
+        ctx.strokeStyle = obBorder;
+        ctx.lineWidth = 0.8 * dpr;
+        ctx.strokeRect(badgeX, badgeY, tw, th);
 
-      ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.85)' : 'rgba(255, 255, 255, 0.85)';
-      ctx.fillRect(badgeX, badgeY, tw, th);
-      ctx.strokeStyle = obBorder;
-      ctx.lineWidth = 0.8 * dpr;
-      ctx.strokeRect(badgeX, badgeY, tw, th);
-
-      ctx.fillStyle = obColor;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(text, badgeX + 3 * dpr, badgeY + th / 2);
+        ctx.fillStyle = obColor;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, badgeX + 3 * dpr, badgeY + th / 2);
+        ctx.restore();
+      });
 
       // Register into Smart Annotation Manager for hover telemetry
       sam.registerInteractiveZone({
@@ -1838,21 +1859,30 @@ export function renderChart(
       const tw = tm.width + 6 * dpr;
       const th = 12 * dpr;
 
-      const badgeX = Math.max(4 * dpr, Math.min(chartW - tw - 4 * dpr, lx + 2 * dpr));
-      const badgeY = Math.max(4 * dpr, Math.min(chartH - th - 4 * dpr, bTop + 2 * dpr));
-
-      ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.85)' : 'rgba(255, 255, 255, 0.85)';
-      ctx.fillRect(badgeX, badgeY, tw, th);
-      ctx.strokeStyle = `rgba(${base},${isMit ? 0.35 : 0.50})`;
-      ctx.lineWidth = 0.8 * dpr;
-      ctx.strokeRect(badgeX, badgeY, tw, th);
-
-      ctx.fillStyle = fvg.isInverse
+      const badgeX = Math.max(4 * dpr, leftProfileMargin, Math.min(chartW - tw - 4 * dpr, lx + 2 * dpr));
+      const badgeY = Math.max(4 * dpr, Math.min(chartH - volReservedH - th - 4 * dpr, bTop + 2 * dpr));
+      const fvgFont = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
+      const fvgAlpha = ctx.globalAlpha;
+      const fvgStroke = `rgba(${base},${isMit ? 0.35 : 0.50})`;
+      const fvgTextColor = fvg.isInverse
         ? (fvg.isBullish ? '#0891B2' : '#9333EA')
         : (fvg.isBullish ? '#059669' : '#DC2626');
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(tag, badgeX + 3 * dpr, badgeY + th / 2);
+      foregroundSmcCallbacks.push(() => {
+        ctx.save();
+        ctx.globalAlpha = fvgAlpha;
+        ctx.font = fvgFont;
+        ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.90)' : 'rgba(255, 255, 255, 0.92)';
+        ctx.fillRect(badgeX, badgeY, tw, th);
+        ctx.strokeStyle = fvgStroke;
+        ctx.lineWidth = 0.8 * dpr;
+        ctx.strokeRect(badgeX, badgeY, tw, th);
+
+        ctx.fillStyle = fvgTextColor;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tag, badgeX + 3 * dpr, badgeY + th / 2);
+        ctx.restore();
+      });
 
       // Register interactive hover zone
       sam.registerInteractiveZone({
@@ -1982,18 +2012,32 @@ export function renderChart(
         }
       }
 
-      ctx.fillStyle = isChoch
+      const sbMidX = midX;
+      const sbBadgeY = Math.max(4 * dpr, Math.min(chartH - volReservedH - th - 4 * dpr, badgeY));
+      const sbW = tw;
+      const sbH = th;
+      const sbText = text;
+      const sbFont = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
+      const sbAlpha = ctx.globalAlpha;
+      const sbBg = isChoch
         ? (sb.isBullish ? 'rgba(5, 150, 105, 0.95)' : 'rgba(220, 38, 38, 0.95)')
         : (sb.isBullish ? 'rgba(5, 150, 105, 0.88)' : 'rgba(220, 38, 38, 0.88)');
-      ctx.fillRect(midX - tw / 2, badgeY, tw, th);
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 0.8 * dpr;
-      ctx.strokeRect(midX - tw / 2, badgeY, tw, th);
+      foregroundSmcCallbacks.push(() => {
+        ctx.save();
+        ctx.globalAlpha = sbAlpha;
+        ctx.font = sbFont;
+        ctx.fillStyle = sbBg;
+        ctx.fillRect(sbMidX - sbW / 2, sbBadgeY, sbW, sbH);
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 0.8 * dpr;
+        ctx.strokeRect(sbMidX - sbW / 2, sbBadgeY, sbW, sbH);
 
-      ctx.fillStyle = '#FFFFFF';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(text, midX, badgeY + th / 2);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(sbText, sbMidX, sbBadgeY + sbH / 2);
+        ctx.restore();
+      });
 
       ctx.restore();
     }
@@ -2086,18 +2130,31 @@ export function renderChart(
           }
           badgeY = placement.y;
         }
-        badgeY = Math.max(20 * dpr, Math.min(chartH - th - 6 * dpr, badgeY));
+        badgeY = Math.max(20 * dpr, Math.min(chartH - volReservedH - th - 6 * dpr, badgeY));
+        const swX = xSweep;
+        const swY = badgeY;
+        const swW = tw;
+        const swH = th;
+        const swLabel = label;
+        const swBg = isHigh ? 'rgba(220, 38, 38, 0.92)' : 'rgba(5, 150, 105, 0.92)';
+        const swFont = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
+        const swAlpha = ctx.globalAlpha;
+        foregroundSmcCallbacks.push(() => {
+          ctx.save();
+          ctx.globalAlpha = swAlpha;
+          ctx.font = swFont;
+          ctx.fillStyle = swBg;
+          ctx.fillRect(swX - swW / 2, swY, swW, swH);
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 0.8 * dpr;
+          ctx.strokeRect(swX - swW / 2, swY, swW, swH);
 
-        ctx.fillStyle = isHigh ? 'rgba(220, 38, 38, 0.90)' : 'rgba(5, 150, 105, 0.90)';
-        ctx.fillRect(xSweep - tw / 2, badgeY, tw, th);
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 0.8 * dpr;
-        ctx.strokeRect(xSweep - tw / 2, badgeY, tw, th);
-
-        ctx.fillStyle = '#FFFFFF';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(label, xSweep, badgeY + th / 2);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(swLabel, swX, swY + swH / 2);
+          ctx.restore();
+        });
         ctx.restore();
       }
     }
@@ -2610,26 +2667,34 @@ export function renderChart(
             ctx.setLineDash([]);
 
             const vbLabel = `${vb.breakType} ${isBull ? '↑' : '↓'} (${isBull ? 'Swing High' : 'Swing Low'}: ${formatPrice(vb.price, options.symbol)})`;
-            ctx.font = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
+            const vbFont = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
+            ctx.font = vbFont;
             const vbTm = ctx.measureText(vbLabel);
             const vbW = vbTm.width + 8 * dpr;
             const vbH = 12 * dpr;
-            const vbMidX = Math.max(8 * dpr, Math.min(maxRightX - vbW, (xSw + xBrk) / 2 - vbW / 2));
-            const vbBoxY = isBull ? yVb - vbH - 3 * dpr : yVb + 3 * dpr;
-            ctx.fillStyle = isBull ? 'rgba(5, 150, 105, 0.90)' : 'rgba(220, 38, 38, 0.90)';
-            ctx.fillRect(vbMidX, vbBoxY, vbW, vbH);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(vbLabel, vbMidX + 4 * dpr, vbBoxY + vbH / 2);
+            const vbMidX = Math.max(8 * dpr, leftProfileMargin, Math.min(maxRightX - vbW, (xSw + xBrk) / 2 - vbW / 2));
+            const vbBoxY = Math.max(4 * dpr, Math.min(chartH - volReservedH - vbH - 4 * dpr, isBull ? yVb - vbH - 3 * dpr : yVb + 3 * dpr));
+            const vbBg = isBull ? 'rgba(5, 150, 105, 0.92)' : 'rgba(220, 38, 38, 0.92)';
+            foregroundSmcCallbacks.push(() => {
+              ctx.save();
+              ctx.font = vbFont;
+              ctx.fillStyle = vbBg;
+              ctx.fillRect(vbMidX, vbBoxY, vbW, vbH);
+              ctx.fillStyle = '#FFFFFF';
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(vbLabel, vbMidX + 4 * dpr, vbBoxY + vbH / 2);
+              ctx.restore();
+            });
             ctx.restore();
           }
         }
 
-        // 4. TP1 & TP2 Extension Lines & Clamped Badges (Always visible inside [20*dpr, chartH - 20*dpr])
-        let finalTpY = Math.max(22 * dpr, Math.min(chartH - 22 * dpr, yTP));
+        // 4. TP1 & TP2 Extension Lines & Clamped Badges (Always visible inside [20*dpr, chartH - volReservedH - 20*dpr])
+        const maxBracketY = chartH - volReservedH;
+        let finalTpY = Math.max(22 * dpr, Math.min(maxBracketY - 22 * dpr, yTP));
         let finalTp2Y = (st.targetPrice2 && st.targetPrice2 > 0)
-          ? Math.max(8 * dpr, Math.min(chartH - 8 * dpr, priceToY(st.targetPrice2)))
+          ? Math.max(8 * dpr, Math.min(maxBracketY - 8 * dpr, priceToY(st.targetPrice2)))
           : -999;
         const hasTp2 = st.targetPrice2 !== undefined && st.targetPrice2 > 0 && Math.abs(st.targetPrice2 - st.targetPrice) > 1e-6;
 
@@ -2639,10 +2704,10 @@ export function renderChart(
             if (isBull) {
               finalTp2Y = Math.max(8 * dpr, finalTpY - 16 * dpr);
               if (Math.abs(finalTp2Y - finalTpY) < 14 * dpr) {
-                finalTpY = Math.min(chartH - 22 * dpr, finalTp2Y + 16 * dpr);
+                finalTpY = Math.min(maxBracketY - 22 * dpr, finalTp2Y + 16 * dpr);
               }
             } else {
-              finalTp2Y = Math.min(chartH - 8 * dpr, finalTpY + 16 * dpr);
+              finalTp2Y = Math.min(maxBracketY - 8 * dpr, finalTpY + 16 * dpr);
               if (Math.abs(finalTp2Y - finalTpY) < 14 * dpr) {
                 finalTpY = Math.max(22 * dpr, finalTp2Y - 16 * dpr);
               }
@@ -2650,7 +2715,7 @@ export function renderChart(
           }
 
           const trueTp2Y = priceToY(st.targetPrice2!);
-          if (trueTp2Y >= 0 && trueTp2Y <= chartH) {
+          if (trueTp2Y >= 0 && trueTp2Y <= maxBracketY) {
             ctx.setLineDash([3 * dpr, 3 * dpr]);
             ctx.strokeStyle = 'rgba(5, 150, 105, 0.75)';
             ctx.lineWidth = 1 * dpr;
@@ -2669,19 +2734,29 @@ export function renderChart(
           const actualRiskDist2 = Math.max(1e-9, Math.abs(st.entryPrice - st.stopLoss));
           const tp2Rr = (Math.abs(st.targetPrice2! - st.entryPrice) / actualRiskDist2).toFixed(1);
           const tp2Src = st.tp2Source ? ` • ${st.tp2Source}` : '';
-          ctx.font = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
+          const tp2Font = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
+          ctx.font = tp2Font;
           const tp2Text = `TP2 (1:${tp2Rr}${tp2Src}): ${formatPrice(st.targetPrice2!, options.symbol)}`;
           const tp2Tm = ctx.measureText(tp2Text);
-          ctx.fillStyle = 'rgba(5, 150, 105, 0.92)';
-          ctx.fillRect(x + boxW - tp2Tm.width - 6 * dpr, finalTp2Y - 6 * dpr, tp2Tm.width + 6 * dpr, 12 * dpr);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.textAlign = 'right';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(tp2Text, x + boxW - 3 * dpr, finalTp2Y);
+          const tp2Rx = x + boxW;
+          const tp2Y = finalTp2Y;
+          const tp2W = tp2Tm.width;
+          foregroundSmcCallbacks.push(() => {
+            ctx.save();
+            ctx.font = tp2Font;
+            ctx.fillStyle = 'rgba(5, 150, 105, 0.94)';
+            ctx.fillRect(tp2Rx - tp2W - 6 * dpr, tp2Y - 6 * dpr, tp2W + 6 * dpr, 12 * dpr);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(tp2Text, tp2Rx - 3 * dpr, tp2Y);
+            ctx.restore();
+          });
         }
 
         // 5. Distinct Non-Overlapping Price Badges (Entry + Basis, SL + Risk %, TP1, TP2, Signal Status)
-        ctx.font = `bold ${8 * dpr}px "JetBrains Mono",monospace`;
+        const bracketBadgeFont = `bold ${8 * dpr}px "JetBrains Mono",monospace`;
+        ctx.font = bracketBadgeFont;
 
         // TP1 Badge (Target 1 – structural liquidity target & exact R:R from Entry/SL)
         const actualRiskDist1 = Math.max(1e-9, Math.abs(st.entryPrice - st.stopLoss));
@@ -2689,12 +2764,20 @@ export function renderChart(
         const tp1Src = st.tp1Source ? ` • ${st.tp1Source}` : '';
         const tpText = `TP1 (1:${tp1Rr}${tp1Src}): ${formatPrice(st.targetPrice, options.symbol)}`;
         const tpTm = ctx.measureText(tpText);
-        ctx.fillStyle = 'rgba(16, 185, 129, 0.92)';
-        ctx.fillRect(x + boxW - tpTm.width - 8 * dpr, finalTpY - 7 * dpr, tpTm.width + 8 * dpr, 14 * dpr);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(tpText, x + boxW - 4 * dpr, finalTpY);
+        const tp1Rx = x + boxW;
+        const tp1Y = finalTpY;
+        const tp1W = tpTm.width;
+        foregroundSmcCallbacks.push(() => {
+          ctx.save();
+          ctx.font = bracketBadgeFont;
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.94)';
+          ctx.fillRect(tp1Rx - tp1W - 8 * dpr, tp1Y - 7 * dpr, tp1W + 8 * dpr, 14 * dpr);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(tpText, tp1Rx - 4 * dpr, tp1Y);
+          ctx.restore();
+        });
 
         // SL Badge (Right edge of bracket, displaying exact SL price, structural invalidation basis, risk/u, risk %, and 1%-risk position size)
         const riskPerUnit = Math.abs(st.entryPrice - st.stopLoss);
@@ -2710,13 +2793,20 @@ export function renderChart(
         if (yCur > 0 && Math.abs((ySL + slOffset) - yCur) < 14 * dpr) {
           slOffset += isBull ? 12 * dpr : -12 * dpr;
         }
-        const finalSlY = Math.max(8 * dpr, Math.min(chartH - 8 * dpr, ySL + slOffset));
-        ctx.fillStyle = 'rgba(244, 63, 94, 0.92)';
-        ctx.fillRect(x + boxW - slTm.width - 8 * dpr, finalSlY - 7 * dpr, slTm.width + 8 * dpr, 14 * dpr);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(slText, x + boxW - 4 * dpr, finalSlY);
+        const finalSlY = Math.max(8 * dpr, Math.min(maxBracketY - 8 * dpr, ySL + slOffset));
+        const slRx = x + boxW;
+        const slW = slTm.width;
+        foregroundSmcCallbacks.push(() => {
+          ctx.save();
+          ctx.font = bracketBadgeFont;
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.94)';
+          ctx.fillRect(slRx - slW - 8 * dpr, finalSlY - 7 * dpr, slW + 8 * dpr, 14 * dpr);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(slText, slRx - 4 * dpr, finalSlY);
+          ctx.restore();
+        });
 
         // Entry Badge: Distinguishes Provisional Entry (before confirmation) vs Locked Entry (once ENTRY_READY / REJECTION_CONFIRMED)
         const verTag = st.setupVersion && st.setupVersion > 1 ? ` • v${st.setupVersion}` : '';
@@ -2730,20 +2820,25 @@ export function renderChart(
         if (yCur > 0 && Math.abs(yEntry - yCur) < 14 * dpr) {
           entryBadgeY += isBull ? -10 * dpr : 10 * dpr;
         }
-        entryBadgeY = Math.max(4 * dpr, Math.min(chartH - entryBadgeH - 4 * dpr, entryBadgeY));
+        entryBadgeY = Math.max(4 * dpr, Math.min(maxBracketY - entryBadgeH - 4 * dpr, entryBadgeY));
         const entryBadgeX = boxW < 170 * dpr
-          ? Math.max(4 * dpr, x - entryBadgeW - 4 * dpr)
-          : x + 4 * dpr;
+          ? Math.max(4 * dpr, leftProfileMargin, x - entryBadgeW - 4 * dpr)
+          : Math.max(leftProfileMargin, x + 4 * dpr);
 
-        ctx.fillStyle = isDark ? 'rgba(30, 41, 59, 0.94)' : 'rgba(241, 245, 249, 0.94)';
-        ctx.fillRect(entryBadgeX, entryBadgeY, entryBadgeW, entryBadgeH);
-        ctx.strokeStyle = isDark ? '#64748B' : '#94A3B8';
-        ctx.lineWidth = 1 * dpr;
-        ctx.strokeRect(entryBadgeX, entryBadgeY, entryBadgeW, entryBadgeH);
-        ctx.fillStyle = isDark ? '#E2E8F0' : '#334155';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(entryText, entryBadgeX + 4 * dpr, entryBadgeY + entryBadgeH / 2);
+        foregroundSmcCallbacks.push(() => {
+          ctx.save();
+          ctx.font = bracketBadgeFont;
+          ctx.fillStyle = isDark ? 'rgba(30, 41, 59, 0.96)' : 'rgba(241, 245, 249, 0.96)';
+          ctx.fillRect(entryBadgeX, entryBadgeY, entryBadgeW, entryBadgeH);
+          ctx.strokeStyle = isDark ? '#64748B' : '#94A3B8';
+          ctx.lineWidth = 1 * dpr;
+          ctx.strokeRect(entryBadgeX, entryBadgeY, entryBadgeW, entryBadgeH);
+          ctx.fillStyle = isDark ? '#E2E8F0' : '#334155';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(entryText, entryBadgeX + 4 * dpr, entryBadgeY + entryBadgeH / 2);
+          ctx.restore();
+        });
 
         // 6. Advanced SMC Header Signal Pill (Direction + Setup + Actual R:R + Setup Quality Score)
         const shortName = st.name
@@ -2810,48 +2905,59 @@ export function renderChart(
 
         const topMostBadgeY = Math.min(finalTpY, hasTp2 ? finalTp2Y : finalTpY, finalSlY);
         const botMostBadgeY = Math.max(finalTpY, hasTp2 ? finalTp2Y : finalTpY, finalSlY);
+        const maxPillY = chartH - volReservedH - th - 6 * dpr;
         const badgeY = topMostBadgeY > th + 20 * dpr
-          ? topMostBadgeY - th - 6 * dpr
-          : Math.min(chartH - th - 4 * dpr, botMostBadgeY + 12 * dpr);
-        const badgeX = Math.max(8 * dpr, Math.min(chartW - tw - 70 * dpr, x + boxW - tw));
+          ? Math.min(maxPillY, topMostBadgeY - th - 6 * dpr)
+          : Math.min(maxPillY, botMostBadgeY + 12 * dpr);
+        const badgeX = Math.max(8 * dpr, leftProfileMargin, Math.min(chartW - tw - 70 * dpr, x + boxW - tw));
+        const hdrBg = isBull ? 'rgba(5, 150, 105, 0.96)' : 'rgba(220, 38, 38, 0.96)';
+        const hdrFont = `bold ${8 * dpr}px "JetBrains Mono",monospace`;
+        foregroundSmcCallbacks.push(() => {
+          ctx.save();
+          ctx.font = hdrFont;
+          ctx.fillStyle = hdrBg;
+          ctx.fillRect(badgeX, badgeY, tw, th);
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 1 * dpr;
+          ctx.strokeRect(badgeX, badgeY, tw, th);
 
-        ctx.fillStyle = isBull ? 'rgba(5, 150, 105, 0.95)' : 'rgba(220, 38, 38, 0.95)';
-        ctx.fillRect(badgeX, badgeY, tw, th);
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 1 * dpr;
-        ctx.strokeRect(badgeX, badgeY, tw, th);
-
-        ctx.fillStyle = '#FFFFFF';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(headerTag, badgeX + 5 * dpr, badgeY + th / 2);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(headerTag, badgeX + 5 * dpr, badgeY + th / 2);
+          ctx.restore();
+        });
         ctx.restore();
       }
     }
 
     // 11. Right Price-Axis Non-Overlapping Label Management (Smart Annotation Engine)
     if (enableCollisionControl) {
-      const axisBadges = sam.layoutPriceBadges(14 * dpr, chartH - 18 * dpr, 13 * dpr, curPriceY, isCleanMode ? 3 : 5);
-      for (const badge of axisBadges) {
-        ctx.save();
-        ctx.font = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
-        const tm = ctx.measureText(badge.text);
-        const bw = tm.width + 8 * dpr;
-        const bh = 13 * dpr;
-        const bx = chartW - bw - 3 * dpr;
-        const by = badge.y;
+      const axisBadges = sam.layoutPriceBadges(14 * dpr, chartH - volReservedH - 18 * dpr, 13 * dpr, curPriceY, isCleanMode ? 3 : 5);
+      if (axisBadges.length > 0) {
+        foregroundSmcCallbacks.push(() => {
+          for (const badge of axisBadges) {
+            ctx.save();
+            ctx.font = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
+            const tm = ctx.measureText(badge.text);
+            const bw = tm.width + 8 * dpr;
+            const bh = 13 * dpr;
+            const bx = chartW - bw - 3 * dpr;
+            const by = badge.y;
 
-        ctx.fillStyle = badge.bg;
-        ctx.fillRect(bx, by, bw, bh);
-        ctx.strokeStyle = badge.border;
-        ctx.lineWidth = 0.8 * dpr;
-        ctx.strokeRect(bx, by, bw, bh);
+            ctx.fillStyle = badge.bg;
+            ctx.fillRect(bx, by, bw, bh);
+            ctx.strokeStyle = badge.border;
+            ctx.lineWidth = 0.8 * dpr;
+            ctx.strokeRect(bx, by, bw, bh);
 
-        ctx.fillStyle = badge.color;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(badge.text, bx + bw / 2, by + bh / 2);
-        ctx.restore();
+            ctx.fillStyle = badge.color;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(badge.text, bx + bw / 2, by + bh / 2);
+            ctx.restore();
+          }
+        });
       }
     }
   }
@@ -4901,6 +5007,13 @@ export function renderChart(
     });
   }
 
+
+  // ── LAYER 7.8: Foreground SMC Labels & HUD Pills (always crisp above Volume, Candles & Fibo) ──
+  if (foregroundSmcCallbacks.length > 0) {
+    for (let i = 0; i < foregroundSmcCallbacks.length; i++) {
+      foregroundSmcCallbacks[i]();
+    }
+  }
 
   // ── LAYER 8 & 9: Sub-panels ───────────────────────────────────────────
   let panelOffset = chartH + BM;
