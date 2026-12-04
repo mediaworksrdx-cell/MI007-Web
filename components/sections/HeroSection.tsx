@@ -310,9 +310,8 @@ export default function HeroSection() {
           transition={{ duration: 0.7, delay: 0.35 }}
           className="text-xl xs:text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-[48px] font-bold tracking-tight leading-tight page-heading"
         >
-          <span className="whitespace-nowrap inline-flex items-center justify-center gap-2 sm:gap-3.5 font-caveat font-bold">
-            <span className="brand-title-dark font-caveat">Market Intelligence</span>
-            <span className="brand-accent-green font-caveat">- 007</span>
+          <span className="whitespace-nowrap font-black tracking-[0.06em] uppercase brand-title-dark">
+            MARKET INTELLIGENCE 007
           </span>
         </motion.h1>
 
