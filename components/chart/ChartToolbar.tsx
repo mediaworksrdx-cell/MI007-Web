@@ -1183,7 +1183,7 @@ export function ChartToolbar({
                     />
                     <SmcToggleRow
                       label="SMC Trade Brackets"
-                      sublabel="Auto Entry, SL & TP boxes (hidden when MI007 is ON)"
+                      sublabel="Auto Entry, SL & TP boxes (hidden when MI - 007 is ON)"
                       checked={Boolean(activeSmcConfig.showBullishConfluence || activeSmcConfig.showBearishConfluence)}
                       onChange={(v) => handleUpdateSmc({ showBullishConfluence: v, showBearishConfluence: v })}
                     />

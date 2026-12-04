@@ -126,7 +126,7 @@ const DISCLAIMER_TERMS = [
   {
     number: '01',
     title: 'For Informational & Study Purposes Only',
-    text: 'MI007 (a brand of Synthetix Analytics) is a technology platform provided strictly for general informational and study purposes. The information, reports, and AI-generated insights provided do not constitute investment, legal, tax, or accounting advice. MI007 is not a licensed securities dealer, broker, investment adviser, or financial service provider. We strongly urge you to consult with a licensed financial professional before making any investment decisions.',
+    text: 'MI - 007 (a brand of Synthetix Analytics) is a technology platform provided strictly for general informational and study purposes. The information, reports, and AI-generated insights provided do not constitute investment, legal, tax, or accounting advice. MI - 007 is not a licensed securities dealer, broker, investment adviser, or financial service provider. We strongly urge you to consult with a licensed financial professional before making any investment decisions.',
   },
   {
     number: '02',
@@ -211,13 +211,13 @@ export default function AboutPage() {
                 Intelligence Beyond the Noise
               </div>
               <p className="text-[17px] sm:text-[19px] leading-relaxed font-medium inst-card-text mb-4 opacity-95">
-                MI007 was founded by a team of Quantitative Analysts, Data Scientists, Veteran Investors and Traders who shared a common problem which is the sheer volume of market noise.
+                MI - 007 was founded by a team of Quantitative Analysts, Data Scientists, Veteran Investors and Traders who shared a common problem which is the sheer volume of market noise.
               </p>
               <p className="text-[15px] sm:text-[16px] leading-relaxed font-normal inst-card-text-muted mb-4">
                 Crucial insights are often buried under oceans of raw data, accessible only to Institutions of scale.
               </p>
               <p className="text-[16px] sm:text-[17px] text-emerald-500 font-bold leading-relaxed">
-                We built MI007 to level the playing field, providing intelligence across global markets to the common investors as well.
+                We built MI - 007 to level the playing field, providing intelligence across global markets to the common investors as well.
               </p>
             </div>
 
@@ -249,7 +249,7 @@ export default function AboutPage() {
             </div>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-3 page-heading">What We Do</h2>
             <p className="text-[17px] sm:text-[19px] max-w-2xl mx-auto leading-relaxed font-medium page-subtitle">
-              We track, analyse, and decode market movements around the clock. Whether you are looking for momentum shifts in Wall Street tech giants or breakout trends in Dalal Street blue-chips, MI007 is your eyes and ears on the ground.
+              We track, analyse, and decode market movements around the clock. Whether you are looking for momentum shifts in Wall Street tech giants or breakout trends in Dalal Street blue-chips, MI - 007 is your eyes and ears on the ground.
             </p>
           </div>
 
@@ -311,12 +311,12 @@ export default function AboutPage() {
               We believe that every investor deserves access to sharp, timely, and unbiased data.
             </p>
             <p className="text-[15px] sm:text-[16px] inst-card-text-muted font-normal leading-relaxed max-w-3xl mx-auto">
-              Our Team and MI007 are committed to empower you with the tools, clarity, and confidence to build long-term wealth.
+              Our Team and MI - 007 are committed to empower you with the tools, clarity, and confidence to build long-term wealth.
             </p>
           </div>
         </section>
 
-        {/* ── The MI007 Edge ── */}
+        {/* ── The MI - 007 Edge ── */}
         <section className="mx-auto max-w-6xl px-6 py-20">
           <div className="mb-12 text-center max-w-3xl mx-auto">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border page-section-pill mb-3 shadow-xs">
@@ -325,7 +325,7 @@ export default function AboutPage() {
                 INSTITUTIONAL CAPABILITIES
               </span>
             </div>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-3 page-heading">The MI007 Edge</h2>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-3 page-heading">The MI - 007 Edge</h2>
             <p className="text-[17px] sm:text-[19px] max-w-2xl mx-auto leading-relaxed font-medium page-subtitle">
               Eight tactical pillars designed to strip away noise and reveal actionable alpha.
             </p>
@@ -459,7 +459,7 @@ export default function AboutPage() {
 
             <div className="mt-8 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] p-4 text-center">
               <p className="text-xs mono inst-card-text-muted font-semibold">
-                By accessing MI007, you acknowledge that you have read, understood, and agreed to these terms.
+                By accessing MI - 007, you acknowledge that you have read, understood, and agreed to these terms.
               </p>
             </div>
           </div>
