@@ -1133,9 +1133,17 @@ export function ChartContainer({
           }
 
           let next: Candle[];
+          const mondayWeekStart = (ts: number) => {
+            const monOffset = 4 * 86_400_000; // 1970-01-05 was Monday 00:00 UTC
+            return Math.floor((ts - monOffset) / tfMs) * tfMs + monOffset;
+          };
           const targetOpenTime = isSameBucket
             ? currentLast.openTime
-            : (timeframe === '1D' ? currentLast.openTime + tfMs : Math.floor(now / tfMs) * tfMs);
+            : (timeframe === '1D'
+                ? currentLast.openTime + tfMs
+                : timeframe === '1W'
+                ? mondayWeekStart(now)
+                : Math.floor(now / tfMs) * tfMs);
 
           // Buffer incoming exchange trade tick for order flow footprint aggregation
           const tickList = ticksPerCandleRef.current.get(targetOpenTime) || [];
@@ -1147,11 +1155,11 @@ export function ChartContainer({
           ticksPerCandleRef.current.set(targetOpenTime, tickList);
 
           if (isSameBucket) {
-            // Case 1: Update active candle in place with wick sanity enforcement
-            const isDislocated = Math.abs(currentLast.open - tick.price) / Math.max(1, tick.price) > 0.15;
-            const open = (currentLast.open > 0 && !isDislocated) ? currentLast.open : tick.price;
-            const prevHigh = (!isDislocated && currentLast.high > 0) ? currentLast.high : tick.price;
-            const prevLow = (!isDislocated && currentLast.low > 0) ? currentLast.low : tick.price;
+            // Case 1: Update active candle in place while preserving authentic OHLC
+            // (Never wipe out open/high/low on legitimate >15% weekly/monthly/crypto moves)
+            const open = currentLast.open > 0 ? currentLast.open : tick.price;
+            const prevHigh = currentLast.high > 0 ? currentLast.high : tick.price;
+            const prevLow = currentLast.low > 0 ? currentLast.low : tick.price;
             // Prevent cumulative exchange day-volume from causing massive outlier spikes,
             // and never contaminate authentic exchange volume with zero-volume polled ticks.
             const isIncremental = tick.volume > 0 && tick.volume < 2000;
@@ -1183,6 +1191,8 @@ export function ChartContainer({
             // CH-005: use the actual current UTC day, not previous + 24h (skips weekends/holidays)
             const newBarOpenTime = timeframe === '1D'
               ? Math.floor(now / 86_400_000) * 86_400_000
+              : timeframe === '1W'
+              ? mondayWeekStart(now)
               : Math.floor(now / tfMs) * tfMs;
             const baseStartVol = Math.max(10, Math.round((currentLast.volume || 1000) * 0.03));
             const tickVolReal = tick.volume > 0 && tick.volume < 2000;
