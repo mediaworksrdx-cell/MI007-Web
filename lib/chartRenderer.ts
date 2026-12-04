@@ -2917,11 +2917,24 @@ export function renderChart(
             : (st.signalState === 'RETEST_CONFIRMED' || st.signalState === 'REJECTION_CONFIRMED' || st.signalState === 'ENTRY_READY')
             ? 'CONDITIONAL_SETUP'
             : (st.signalState || 'CONDITIONAL_SETUP');
+        const lastCandle = candles[candles.length - 1];
+        const liveTp2Hit = Boolean(
+          lastCandle &&
+          hasTp2 &&
+          st.targetPrice2 != null &&
+          (isBull ? lastCandle.high >= st.targetPrice2 : lastCandle.low <= st.targetPrice2)
+        );
+        const liveTp1Hit = Boolean(
+          lastCandle &&
+          (isBull ? lastCandle.high >= st.targetPrice : lastCandle.low <= st.targetPrice)
+        );
         const rawStatus =
-          st.status === 'EXITED' || st.tp2Hit
+          st.status === 'EXITED' || st.tp2Hit || (liveTp2Hit && (st.retestTouched || st.rejectionConfirmed || st.isEntryLocked))
             ? 'TP2_HIT'
-            : st.status === 'TARGET_HIT' || st.tp1Hit
+            : st.status === 'TARGET_HIT' || st.tp1Hit || (liveTp1Hit && (st.retestTouched || st.rejectionConfirmed || st.isEntryLocked))
             ? 'TP1_HIT'
+            : (liveTp1Hit || liveTp2Hit) && !st.retestTouched && !st.rejectionConfirmed
+            ? 'MISSED_ENTRY'
             : isTradeOver && st.confirmedOrderFill
             ? tradeOutcome
             : effectiveSignalState;
