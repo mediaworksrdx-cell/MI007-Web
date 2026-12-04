@@ -22,8 +22,6 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const [highSpeedDOM, setHighSpeedDOM] = useState(true);
   const [cloudSyncEnabled, setCloudSyncEnabled] = useState(true);
   const [confirmReset, setConfirmReset] = useState(true);
-  const [uiDensity, setUiDensity] = useState<'comfortable' | 'compact'>('comfortable');
-  const [timezonePref, setTimezonePref] = useState<'local' | 'utc' | 'ist' | 'est'>('local');
   const [user, setUser] = useState<UserAccount | null>(null);
   const [securityMsg, setSecurityMsg] = useState<string | null>(null);
   const [securityBusy, setSecurityBusy] = useState(false);
@@ -40,12 +38,6 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     if (savedSync !== null) setCloudSyncEnabled(savedSync !== 'false');
     const savedConfirm = localStorage.getItem('mi007_config_confirm_reset');
     if (savedConfirm !== null) setConfirmReset(savedConfirm !== 'false');
-    const savedDensity = localStorage.getItem('mi007_config_density');
-    if (savedDensity === 'compact' || savedDensity === 'comfortable') setUiDensity(savedDensity);
-    const savedTz = localStorage.getItem('mi007_config_timezone');
-    if (savedTz === 'local' || savedTz === 'utc' || savedTz === 'ist' || savedTz === 'est') {
-      setTimezonePref(savedTz);
-    }
   }, [isOpen]);
 
   useEffect(() => {
@@ -200,50 +192,6 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 <option value="INDIA" className="bg-slate-900 text-white">🇮🇳 India (NSE / BSE)</option>
                 <option value="USA" className="bg-slate-900 text-white">🇺🇸 USA (NYSE / NASDAQ)</option>
                 <option value="UAE" className="bg-slate-900 text-white">🇦🇪 UAE (DFM / ADX)</option>
-              </select>
-            </div>
-
-            {/* Timezone Dropdown */}
-            <div className="flex items-center justify-between gap-3 py-1 border-t border-[var(--theme-card-border)]/50 pt-3">
-              <div className="min-w-0">
-                <div className="text-[13px] font-semibold">Timezone</div>
-                <div className="text-[11px] opacity-60">Clock format for charts &amp; calendar</div>
-              </div>
-              <select
-                aria-label="Select timezone"
-                value={timezonePref}
-                onChange={(e) => {
-                  const v = e.target.value as 'local' | 'utc' | 'ist' | 'est';
-                  setTimezonePref(v);
-                  localStorage.setItem('mi007_config_timezone', v);
-                }}
-                className={selectClass}
-              >
-                <option value="local" className="bg-slate-900 text-white">Browser Local Time</option>
-                <option value="ist" className="bg-slate-900 text-white">IST (UTC+5:30)</option>
-                <option value="est" className="bg-slate-900 text-white">EST (UTC-5:00)</option>
-                <option value="utc" className="bg-slate-900 text-white">UTC</option>
-              </select>
-            </div>
-
-            {/* Density Dropdown */}
-            <div className="flex items-center justify-between gap-3 py-1 border-t border-[var(--theme-card-border)]/50 pt-3">
-              <div className="min-w-0">
-                <div className="text-[13px] font-semibold">Interface Density</div>
-                <div className="text-[11px] opacity-60">Layout spacing</div>
-              </div>
-              <select
-                aria-label="Select interface density"
-                value={uiDensity}
-                onChange={(e) => {
-                  const d = e.target.value as 'comfortable' | 'compact';
-                  setUiDensity(d);
-                  localStorage.setItem('mi007_config_density', d);
-                }}
-                className={selectClass}
-              >
-                <option value="comfortable" className="bg-slate-900 text-white">Comfortable</option>
-                <option value="compact" className="bg-slate-900 text-white">Compact</option>
               </select>
             </div>
           </div>
