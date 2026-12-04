@@ -291,15 +291,15 @@ export default function PricingPage() {
 
       <main className="mx-auto max-w-6xl px-4 pb-20 pt-28 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="text-center">
+        <div className="mx-auto max-w-3xl text-center">
           <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3.5 py-1 text-xs font-semibold tracking-wide text-emerald-700 ring-1 ring-emerald-200">
             LAUNCH OFFER · 10% OFF ALL PLANS
           </span>
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl">
-            Institutional Market Intelligence Plans
+            Simple Plans for Every Trader
           </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-base text-slate-600">
-            Zero-repaint SMC structure, MI-007 confluence engine, Volume Profile, F&amp;O analytics, and real-time multi-channel alerts.
+          <p className="mx-auto mt-3 max-w-2xl text-base text-slate-600 leading-relaxed">
+            Smart charts, F&amp;O tools, stock screeners, and instant alerts — all in one place.
           </p>
 
           {/* Billing Cycle Switch */}
