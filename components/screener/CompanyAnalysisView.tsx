@@ -8,7 +8,7 @@ import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { CompanyFundamental, QuarterlyResult, AnnualPL, BalanceSheetYear, CashFlowYear, HistoricalRatiosYear, ShareholdingQuarter } from '@/lib/screener/types';
 import { formatMetricValue } from '@/lib/screener/metrics';
-import { useTradeEngine } from '@/lib/tradeEngineContext';
+import { useTradeEngine, useLiveSymbol } from '@/lib/tradeEngineContext';
 import { calculateAutomatedRating, generateSWOTAnalysis, generateProsAndCons } from '@/lib/screener/scorecards';
 import { ChartContainer } from '@/components/chart/ChartContainer';
 import { ScreenerCompanyChartCard } from '@/components/screener/ScreenerCompanyChartCard';
@@ -168,9 +168,16 @@ export function CompanyAnalysisView({
     document.body.removeChild(link);
   };
 
-  const { getSymbolPrice, status: tradeEngineStatus } = useTradeEngine();
-  const live = getSymbolPrice(company.symbol);
-  const currentPrice = live ? live.price : company.currentPrice;
+  const { requestQuoteFetch } = useTradeEngine();
+  const { live, engineStatus: tradeEngineStatus } = useLiveSymbol(company.symbol, company.market);
+
+  React.useEffect(() => {
+    if (company.symbol && (!live || live.isSeeded)) {
+      requestQuoteFetch(company.symbol, company.market, true);
+    }
+  }, [company.symbol, company.market, live, requestQuoteFetch]);
+
+  const currentPrice = live && live.price > 0 ? live.price : company.currentPrice;
   const priceChangePct = live ? live.changePct : company.priceChangePct;
   const tickDirection = live ? live.tickDirection : 'neutral';
 
@@ -182,10 +189,8 @@ export function CompanyAnalysisView({
     ? Math.round((currentPrice / latestEps) * 10) / 10
     : company.pe;
 
-
-  const priceRatio = (company.currentPrice && Math.abs(currentPrice - company.currentPrice) / company.currentPrice < 0.25)
-    ? (currentPrice / company.currentPrice)
-    : 1;
+  const rawRatio = company.currentPrice > 0 ? currentPrice / company.currentPrice : 1;
+  const priceRatio = rawRatio > 0.1 && rawRatio < 10 ? rawRatio : 1;
   const liveMarketCap = company.market === 'INDIA'
     ? Math.round(company.marketCap * priceRatio)
     : +(company.marketCap * priceRatio).toFixed(2);
