@@ -1593,7 +1593,11 @@ export function CandlestickCanvas({
   // Mouse dragging and endpoint adjustment refs
   const isDraggingRef = useRef(false);
   const dragStartXRef = useRef<number>(0);
+  const dragStartYRef = useRef<number>(0);
   const dragStartScrollRef = useRef<number>(0);
+  const dragStartPriceOffsetRef = useRef<number>(0);
+  const dragStartPRangeRef = useRef<number>(100);
+  const pendingPriceOffsetRef = useRef<number | null>(null);
   const adjustingRef = useRef<{ drawingId: string; pointIdx: number } | null>(null);
   const movingDrawingRef = useRef<{
     drawingId: string;
@@ -1873,22 +1877,33 @@ export function CandlestickCanvas({
       return;
     }
 
-    // 2. If currently dragging mouse to pan chart (Coalesced via rAF for 120 FPS fluid pan)
+    // 2. If currently dragging mouse to pan chart (2D: left/right + up/down, coalesced via rAF for 120 FPS fluid pan)
     if (isDraggingRef.current && (!activeDrawingTool || activeDrawingTool === 'NONE')) {
       const dx = e.clientX - dragStartXRef.current;
+      const dy = e.clientY - dragStartYRef.current;
       const visCnt = visibleCount;
       const candlePixels = Math.max(1, (size.w - CHART_RIGHT_MARGIN) / visCnt);
       const deltaCandleCount = dx / candlePixels;
       const maxScroll = Math.max(0, cleanCandles.length - 8);
       const minScroll = -RIGHT_BUFFER_BARS * 2;
       const newScroll = Math.max(minScroll, Math.min(maxScroll, dragStartScrollRef.current + deltaCandleCount));
+
+      const mainChartH = Math.max(100, size.h - CHART_BOTTOM_MARGIN);
+      const deltaPrice = (dy / mainChartH) * dragStartPRangeRef.current;
+      const newPriceOffset = dragStartPriceOffsetRef.current + deltaPrice;
+
       pendingScrollRef.current = newScroll;
+      pendingPriceOffsetRef.current = newPriceOffset;
       if (panRafIdRef.current === null) {
         panRafIdRef.current = requestAnimationFrame(() => {
           panRafIdRef.current = null;
           if (pendingScrollRef.current !== null) {
             setScrollOffset(pendingScrollRef.current);
             pendingScrollRef.current = null;
+          }
+          if (pendingPriceOffsetRef.current !== null) {
+            setPriceOffset(pendingPriceOffsetRef.current);
+            pendingPriceOffsetRef.current = null;
           }
         });
       }
@@ -2464,7 +2479,10 @@ export function CandlestickCanvas({
         isDraggingRef.current = true;
         setIsDragging(true);
         dragStartXRef.current = e.clientX;
+        dragStartYRef.current = e.clientY;
         dragStartScrollRef.current = scrollOffset;
+        dragStartPriceOffsetRef.current = priceOffset;
+        dragStartPRangeRef.current = computeChartPriceBounds(cleanCandles, startIdx, endIdx, currentPriceOverride, priceOffset, priceScaleRatio).pRange;
         try { (e.target as HTMLElement).setPointerCapture(e.pointerId); } catch {}
         return;
       }
@@ -2565,7 +2583,10 @@ export function CandlestickCanvas({
       isDraggingRef.current = true;
       setIsDragging(true);
       dragStartXRef.current = e.clientX;
+      dragStartYRef.current = e.clientY;
       dragStartScrollRef.current = scrollOffset;
+      dragStartPriceOffsetRef.current = priceOffset;
+      dragStartPRangeRef.current = computeChartPriceBounds(cleanCandles, startIdx, endIdx, currentPriceOverride, priceOffset, priceScaleRatio).pRange;
       try { (e.target as HTMLElement).setPointerCapture(e.pointerId); } catch {}
       return;
     }

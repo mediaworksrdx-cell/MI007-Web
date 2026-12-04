@@ -2912,12 +2912,16 @@ export function renderChart(
         const tw = tm.width + 10 * dpr;
         const th = 14 * dpr;
 
-        const topMostBadgeY = Math.min(finalTpY, hasTp2 ? finalTp2Y : finalTpY, finalSlY);
-        const botMostBadgeY = Math.max(finalTpY, hasTp2 ? finalTp2Y : finalTpY, finalSlY);
+        const topBadgeTop = Math.min(finalTpY - 7 * dpr, hasTp2 ? finalTp2Y - 6 * dpr : finalTpY - 7 * dpr, finalSlY - 7 * dpr);
+        const botBadgeBottom = Math.max(finalTpY + 7 * dpr, hasTp2 ? finalTp2Y + 6 * dpr : finalTpY + 7 * dpr, finalSlY + 7 * dpr);
         const maxPillY = chartH - volReservedH - th - 6 * dpr;
-        const badgeY = topMostBadgeY > th + 20 * dpr
-          ? Math.min(maxPillY, topMostBadgeY - th - 6 * dpr)
-          : Math.min(maxPillY, botMostBadgeY + 12 * dpr);
+        let badgeY = topBadgeTop > th + 10 * dpr
+          ? Math.min(maxPillY, topBadgeTop - th - 6 * dpr)
+          : Math.min(maxPillY, botBadgeBottom + 6 * dpr);
+        // Ensure at least 6*dpr gap from SL/TP1/TP2 centers even if clamped at maxPillY
+        if (badgeY + th > topBadgeTop - 4 * dpr && badgeY < botBadgeBottom + 4 * dpr) {
+          badgeY = Math.max(4 * dpr, topBadgeTop - th - 6 * dpr);
+        }
         const badgeX = Math.max(8 * dpr, leftProfileMargin, Math.min(chartW - tw - 70 * dpr, x + boxW - tw));
         const hdrBg = isBull ? 'rgba(5, 150, 105, 0.96)' : 'rgba(220, 38, 38, 0.96)';
         const hdrFont = `bold ${8 * dpr}px "JetBrains Mono",monospace`;
@@ -5805,9 +5809,9 @@ export function renderOverlay(
       const lensRadius = isOrderFlowHover ? Math.round(78 * dpr) : Math.round(65 * dpr);
       const zoom = isOrderFlowHover ? 2.5 : 2.25;
 
-      // Position lens centered at cursor (clamped within chart canvas)
-      const lensX = Math.max(lensRadius + 4 * dpr, Math.min(chartW - lensRadius - 4 * dpr, cx));
-      const lensY = Math.max(lensRadius + 4 * dpr, Math.min(chartH - lensRadius - 4 * dpr, cy));
+      // Position lens centered on cursor so it moves freely all the way to every edge (up/down/left/right)
+      const lensX = Math.max(2 * dpr, Math.min(chartW - 2 * dpr, cx));
+      const lensY = Math.max(2 * dpr, Math.min(chartH - 2 * dpr, cy));
 
       ctx.save();
 
@@ -5829,16 +5833,28 @@ export function renderOverlay(
       ctx.clip();
 
       if (options.mainCanvas) {
+        ctx.fillStyle = getChartThemeColors().isDark ? '#0F172A' : '#FFFFFF';
+        ctx.fillRect(lensX - lensRadius, lensY - lensRadius, lensRadius * 2, lensRadius * 2);
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
         const sDim = (lensRadius * 2) / zoom;
-        const sx = Math.max(0, Math.min(options.mainCanvas.width - sDim, cx - sDim / 2));
-        const sy = Math.max(0, Math.min(options.mainCanvas.height - sDim, cy - sDim / 2));
-        ctx.drawImage(
-          options.mainCanvas,
-          sx, sy, sDim, sDim,
-          lensX - lensRadius, lensY - lensRadius, lensRadius * 2, lensRadius * 2
-        );
+        const rawSx = cx - sDim / 2;
+        const rawSy = cy - sDim / 2;
+        const srcX = Math.max(0, rawSx);
+        const srcY = Math.max(0, rawSy);
+        const srcR = Math.min(options.mainCanvas.width, rawSx + sDim);
+        const srcB = Math.min(options.mainCanvas.height, rawSy + sDim);
+        const srcW = srcR - srcX;
+        const srcH = srcB - srcY;
+        if (srcW > 0 && srcH > 0) {
+          const dstX = (lensX - lensRadius) + (srcX - rawSx) * zoom;
+          const dstY = (lensY - lensRadius) + (srcY - rawSy) * zoom;
+          ctx.drawImage(
+            options.mainCanvas,
+            srcX, srcY, srcW, srcH,
+            dstX, dstY, srcW * zoom, srcH * zoom
+          );
+        }
       } else {
         const bgGrad = ctx.createRadialGradient(lensX, lensY, 0, lensX, lensY, lensRadius);
         bgGrad.addColorStop(0, '#1E293B');
