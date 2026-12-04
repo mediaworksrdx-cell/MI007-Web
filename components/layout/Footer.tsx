@@ -48,7 +48,7 @@ export function Footer() {
                     className="text-[14px] sm:text-[15.5px] md:text-[17px] font-black tracking-[0.06em] uppercase footer-brand-title text-white whitespace-nowrap transition-colors"
                     style={{ color: '#FFFFFF' }}
                   >
-                    MARKET INTELLIGENCE 007
+                    MARKET INTELLIGENCE - 007
                   </span>
                 </div>
 

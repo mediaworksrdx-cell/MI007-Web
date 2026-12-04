@@ -401,7 +401,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
           </div>
           <div className="flex flex-col leading-none min-w-0 justify-center">
             <span className="navbar-brand-title brand-title-dark text-[13px] xs:text-[14.5px] sm:text-[16px] md:text-[17px] font-black tracking-[0.06em] uppercase whitespace-nowrap shrink-0">
-              MARKET INTELLIGENCE 007
+              MARKET INTELLIGENCE - 007
             </span>
             {/* Tagline Always Visible on screens >= xs */}
             <span className="navbar-brand-subtitle text-[6.5px] xs:text-[7px] sm:text-[8px] tracking-[0.22em] sm:tracking-[0.24em] font-bold uppercase font-mono mt-1 opacity-80 truncate hidden xs:block">

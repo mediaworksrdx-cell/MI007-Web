@@ -311,7 +311,7 @@ export default function HeroSection() {
           className="text-xl xs:text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-[48px] font-bold tracking-tight leading-tight page-heading"
         >
           <span className="whitespace-nowrap font-black tracking-[0.06em] uppercase brand-title-dark">
-            MARKET INTELLIGENCE 007
+            MARKET INTELLIGENCE - 007
           </span>
         </motion.h1>
 
