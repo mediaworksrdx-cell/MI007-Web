@@ -2,7 +2,7 @@
 // Full-text search across screened companies AND complete Zerodha Kite NSE catalog (3,800+ stocks)
 'use client';
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useDeferredValue } from 'react';
 import { CompanyFundamental } from '@/lib/screener/types';
 import { MASTER_COMPANIES } from '@/lib/screener/data';
 import {
@@ -11,6 +11,8 @@ import {
   getZerodhaStocksCount,
   getZerodhaCatalog,
 } from '@/lib/screener/zerodhaStocks';
+
+const MAX_RENDERED_RESULTS = 50;
 
 interface CompanySearchModalProps {
   isOpen: boolean;
@@ -26,6 +28,7 @@ export function CompanySearchModal({
   companies = MASTER_COMPANIES,
 }: CompanySearchModalProps) {
   const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
   const [activeTab, setActiveTab] = useState<'all' | 'screener' | 'zerodha'>('all');
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
@@ -102,30 +105,71 @@ export function CompanySearchModal({
     }
   };
 
-  // Primary matches from screened universe
-  const screenedMatches = useMemo(() => {
-    if (!query.trim()) return companies.slice(0, 15);
-    const q = query.toLowerCase();
-    return companies.filter(
-      (c) =>
-        c.symbol.toLowerCase().includes(q) ||
-        c.name.toLowerCase().includes(q) ||
-        c.sector.toLowerCase().includes(q) ||
-        c.industry.toLowerCase().includes(q)
-    );
-  }, [companies, query]);
+  // Deduplicate companies by symbol once so duplicate catalog entries never appear twice
+  const uniqueCompanies = useMemo(() => {
+    const seen = new Set<string>();
+    const deduped: CompanyFundamental[] = [];
+    for (const c of companies) {
+      const sym = c.symbol.toUpperCase();
+      if (!seen.has(sym)) {
+        seen.add(sym);
+        deduped.push(c);
+      }
+    }
+    return deduped;
+  }, [companies]);
+
+  // Primary matches from screened universe (ranked & capped for instant typing)
+  const { items: screenedMatches, totalCount: screenedTotalCount } = useMemo(() => {
+    if (!isOpen) return { items: [] as CompanyFundamental[], totalCount: 0 };
+    const trimmed = deferredQuery.trim();
+    if (!trimmed) {
+      return {
+        items: uniqueCompanies.slice(0, 15),
+        totalCount: uniqueCompanies.length,
+      };
+    }
+
+    const q = trimmed.toLowerCase();
+    const exact: CompanyFundamental[] = [];
+    const prefix: CompanyFundamental[] = [];
+    const nameOrSym: CompanyFundamental[] = [];
+    const sectorMatch: CompanyFundamental[] = [];
+
+    for (const c of uniqueCompanies) {
+      const sym = c.symbol.toLowerCase();
+      const nm = c.name.toLowerCase();
+      if (sym === q) {
+        exact.push(c);
+      } else if (sym.startsWith(q)) {
+        prefix.push(c);
+      } else if (sym.includes(q) || nm.includes(q)) {
+        nameOrSym.push(c);
+      } else if (c.sector.toLowerCase().includes(q) || c.industry.toLowerCase().includes(q)) {
+        sectorMatch.push(c);
+      }
+    }
+
+    const ranked = [...exact, ...prefix, ...nameOrSym, ...sectorMatch];
+    return {
+      items: ranked.slice(0, MAX_RENDERED_RESULTS),
+      totalCount: ranked.length,
+    };
+  }, [isOpen, uniqueCompanies, deferredQuery]);
 
   // Matches from complete 3,820+ Zerodha Kite catalog
   const zerodhaMatches = useMemo<ZerodhaStockItem[]>(() => {
+    if (!isOpen) return [];
     const screenedSyms = new Set(screenedMatches.map((c) => c.symbol.toUpperCase()));
-    if (!query.trim()) {
+    const trimmed = deferredQuery.trim();
+    if (!trimmed) {
       if (activeTab === 'zerodha') {
-        return getZerodhaCatalog().slice(0, 50).filter((z) => !screenedSyms.has(z.symbol.toUpperCase()));
+        return getZerodhaCatalog().slice(0, MAX_RENDERED_RESULTS).filter((z) => !screenedSyms.has(z.symbol.toUpperCase()));
       }
       return [];
     }
-    return searchZerodhaStocks(query, 50).filter((z) => !screenedSyms.has(z.symbol.toUpperCase()));
-  }, [query, screenedMatches, activeTab]);
+    return searchZerodhaStocks(trimmed, MAX_RENDERED_RESULTS).filter((z) => !screenedSyms.has(z.symbol.toUpperCase()));
+  }, [isOpen, deferredQuery, screenedMatches, activeTab]);
 
   if (!isOpen) return null;
 
@@ -188,7 +232,7 @@ export function CompanySearchModal({
                   : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)]'
               }`}
             >
-              Screened ({screenedMatches.length})
+              Screened ({screenedTotalCount})
             </button>
             <button
               onClick={() => setActiveTab('zerodha')}
@@ -198,7 +242,7 @@ export function CompanySearchModal({
                   : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)]'
               }`}
             >
-              ⚡ All NSE Stocks ({query ? zerodhaMatches.length : totalZerodha})
+              ⚡ All NSE Stocks ({deferredQuery.trim() ? zerodhaMatches.length : totalZerodha})
             </button>
           </div>
 
