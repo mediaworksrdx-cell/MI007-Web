@@ -345,11 +345,15 @@ export function EconomicCalendarView() {
                           isExpanded ? 'bg-emerald-500/[0.06]' : ''
                         }`}
                       >
-                        {/* Time (Local) */}
+                        {/* Time (Local / Configured Timezone) */}
                         <td className="py-2 px-3 whitespace-nowrap mono align-middle">
                           <div className="font-bold text-[12px] leading-tight">
                             {Number.isFinite(item.timestamp)
-                              ? new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                              ? (() => {
+                                  const tzPref = typeof window !== 'undefined' ? localStorage.getItem('mi007_config_timezone') : null;
+                                  const tz = tzPref === 'utc' ? 'UTC' : tzPref === 'ist' ? 'Asia/Kolkata' : tzPref === 'est' ? 'America/New_York' : undefined;
+                                  return new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', ...(tz ? { timeZone: tz } : {}) });
+                                })()
                               : item.timeStr}
                           </div>
                           <div className="text-[9.5px] opacity-60 font-normal">

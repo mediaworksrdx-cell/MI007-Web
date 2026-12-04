@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { Navbar } from '@/components/layout/Navbar';
 import { LoginModal } from '@/components/auth/LoginModal';
+import { onAuthChange } from '@/lib/auth/userAccount';
 import type { SubscriptionAccessState } from '@/lib/auth/subscriptionAccess';
 
 interface OrderHistoryItem {
@@ -62,42 +63,46 @@ export default function AccountBillingPage() {
 
   useEffect(() => {
     loadBilling();
+    const unsub = onAuthChange(() => {
+      loadBilling();
+    });
+    return unsub;
   }, [loadBilling]);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-[var(--theme-page-bg)] text-[var(--theme-page-text)] transition-colors duration-200">
       <Navbar />
 
       <main className="mx-auto max-w-5xl px-4 pb-20 pt-28 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Billing &amp; Subscription</h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <h1 className="text-2xl font-bold sm:text-3xl">Billing &amp; Subscription</h1>
+            <p className="mt-1 text-sm opacity-70">
               Manage your MI-007 plan, view entitlements, and download GST tax receipts.
             </p>
           </div>
           <Link
             href="/pricing"
-            className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+            className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-500 transition-colors"
           >
             View Plans / Upgrade
           </Link>
         </div>
 
         {loading ? (
-          <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+          <div className="mt-8 rounded-2xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] p-8 text-center text-sm opacity-70">
             Loading subscription details...
           </div>
         ) : !access?.isSignedIn ? (
-          <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-            <h2 className="text-lg font-semibold text-slate-900">Sign in to view your billing</h2>
-            <p className="mt-1 text-sm text-slate-500">
+          <div className="mt-8 rounded-2xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] p-8 text-center shadow-sm">
+            <h2 className="text-lg font-semibold">Sign in to view your billing</h2>
+            <p className="mt-1 text-sm opacity-70">
               Your subscription and invoices are tied securely to your MI-007 account.
             </p>
             <button
               type="button"
               onClick={() => setLoginOpen(true)}
-              className="mt-5 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
+              className="mt-5 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 cursor-pointer"
             >
               Sign In
             </button>
@@ -106,44 +111,44 @@ export default function AccountBillingPage() {
           <>
             {/* Active Plan Summary */}
             <section className="mt-8 grid gap-6 md:grid-cols-3">
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:col-span-2">
+              <div className="rounded-2xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] p-6 shadow-sm md:col-span-2">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    <div className="text-xs font-semibold uppercase tracking-wider opacity-60">
                       Current Plan
                     </div>
-                    <div className="mt-1 text-xl font-bold text-slate-900">{access.tierLabel}</div>
-                    <div className="mt-1 text-xs text-slate-500">
+                    <div className="mt-1 text-xl font-bold">{access.tierLabel}</div>
+                    <div className="mt-1 text-xs opacity-70">
                       Account: {access.user?.name} ({access.user?.email})
                     </div>
                   </div>
                   <span
                     className={`rounded-full px-3 py-1 text-xs font-bold ${
                       access.isLockedOut
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-emerald-100 text-emerald-800'
+                        ? 'bg-amber-500/15 text-amber-500 border border-amber-500/30'
+                        : 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
                     }`}
                   >
                     {access.isLockedOut ? 'INACTIVE' : 'ACTIVE'}
                   </span>
                 </div>
 
-                <div className="mt-6 grid grid-cols-2 gap-4 border-t border-slate-100 pt-4 text-sm sm:grid-cols-3">
+                <div className="mt-6 grid grid-cols-2 gap-4 border-t border-[var(--theme-card-border)] pt-4 text-sm sm:grid-cols-3">
                   <div>
-                    <div className="text-xs text-slate-500">Billing Cycle</div>
-                    <div className="mt-0.5 font-semibold text-slate-900">
+                    <div className="text-xs opacity-60">Billing Cycle</div>
+                    <div className="mt-0.5 font-semibold">
                       {access.subscription?.billingCycle || '—'}
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-slate-500">Valid Until</div>
-                    <div className="mt-0.5 font-semibold text-slate-900">
+                    <div className="text-xs opacity-60">Valid Until</div>
+                    <div className="mt-0.5 font-semibold">
                       {formatDate(access.subscription?.validUntil)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-slate-500">Days Remaining</div>
-                    <div className="mt-0.5 font-semibold text-slate-900">
+                    <div className="text-xs opacity-60">Days Remaining</div>
+                    <div className="mt-0.5 font-semibold">
                       {access.daysRemaining > 0 ? `${access.daysRemaining} days` : '0 days'}
                     </div>
                   </div>
@@ -151,11 +156,11 @@ export default function AccountBillingPage() {
               </div>
 
               {/* Active Limits */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <div className="rounded-2xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] p-6 shadow-sm">
+                <div className="text-xs font-semibold uppercase tracking-wider opacity-60">
                   Plan Entitlements
                 </div>
-                <ul className="mt-3 space-y-2 text-xs text-slate-700">
+                <ul className="mt-3 space-y-2 text-xs">
                   <li className="flex justify-between">
                     <span>Data Feed</span>
                     <span className="font-semibold">{access.limits.feedMode}</span>
@@ -187,12 +192,12 @@ export default function AccountBillingPage() {
             </section>
 
             {/* Payment & Order History */}
-            <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-base font-bold text-slate-900">Payment &amp; Order History</h2>
+            <section className="mt-8 rounded-2xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] p-6 shadow-sm">
+              <h2 className="text-base font-bold">Payment &amp; Order History</h2>
               {orders.length === 0 ? (
-                <p className="mt-3 text-sm text-slate-500">
+                <p className="mt-3 text-sm opacity-70">
                   No paid orders yet. Visit the{' '}
-                  <Link href="/pricing" className="font-semibold text-emerald-600 underline">
+                  <Link href="/pricing" className="font-semibold text-emerald-500 underline">
                     Pricing page
                   </Link>{' '}
                   to subscribe.
@@ -201,7 +206,7 @@ export default function AccountBillingPage() {
                 <div className="mt-4 overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-slate-200 text-slate-500">
+                      <tr className="border-b border-[var(--theme-card-border)] opacity-60">
                         <th className="pb-2.5 pr-4 font-semibold">Date</th>
                         <th className="pb-2.5 pr-4 font-semibold">Plan</th>
                         <th className="pb-2.5 pr-4 font-semibold">Cycle</th>
@@ -210,9 +215,9 @@ export default function AccountBillingPage() {
                         <th className="pb-2.5 font-semibold text-right">Receipt</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-[var(--theme-card-border)]/50">
                       {orders.map((order) => (
-                        <tr key={order.orderId} className="text-slate-700">
+                        <tr key={order.orderId}>
                           <td className="py-3 pr-4">{formatDate(order.paidAt || order.createdAt)}</td>
                           <td className="py-3 pr-4 font-semibold">{order.planId}</td>
                           <td className="py-3 pr-4">{order.billingCycle}</td>
@@ -315,6 +320,14 @@ export default function AccountBillingPage() {
             })()}
 
             <div className="mt-6 flex justify-end gap-2">
+              <a
+                href={`/api/v1/billing/invoice?orderId=${encodeURIComponent(selectedInvoice.orderId)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                Full GST Invoice ↗
+              </a>
               <button
                 type="button"
                 onClick={() => window.print()}

@@ -304,17 +304,24 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
   // Automatic cross-device cloud workspace sync (watchlists, templates, drawings, F&O strategies, SMC alerts)
   useEffect(() => {
     if (!notifAuthenticated) return;
+    if (typeof window !== 'undefined' && localStorage.getItem('mi007_config_cloud_sync') === 'false') {
+      return;
+    }
     pullCloudWorkspace();
     const interval = setInterval(() => {
-      pushCloudWorkspace(false);
+      if (localStorage.getItem('mi007_config_cloud_sync') !== 'false') {
+        pushCloudWorkspace(false);
+      }
     }, 20_000);
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') {
+      if (document.visibilityState === 'hidden' && localStorage.getItem('mi007_config_cloud_sync') !== 'false') {
         pushCloudWorkspace(false);
       }
     };
     const onBeforeUnload = () => {
-      pushCloudWorkspace(false);
+      if (localStorage.getItem('mi007_config_cloud_sync') !== 'false') {
+        pushCloudWorkspace(false);
+      }
     };
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('beforeunload', onBeforeUnload);
