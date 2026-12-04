@@ -319,10 +319,20 @@ export function ScreenerCompanyChartCard({
           viewBox={`0 0 ${W} ${H}`}
           className="w-full h-[290px] sm:h-[340px] overflow-visible"
           onMouseMove={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            const relX = ((e.clientX - rect.left) / rect.width) * W;
+            const svg = e.currentTarget;
+            const ctm = svg.getScreenCTM();
+            let relX: number;
+            if (ctm) {
+              const pt = svg.createSVGPoint();
+              pt.x = e.clientX;
+              pt.y = e.clientY;
+              relX = pt.matrixTransform(ctm.inverse()).x;
+            } else {
+              const rect = svg.getBoundingClientRect();
+              relX = ((e.clientX - rect.left) / rect.width) * W;
+            }
             const clamped = Math.max(PAD_L, Math.min(W - PAD_R, relX));
-            const idx = Math.round(((clamped - PAD_L) / plotW) * (n - 1));
+            const idx = n <= 1 ? 0 : Math.round(((clamped - PAD_L) / plotW) * (n - 1));
             setHoverIdx(Math.max(0, Math.min(n - 1, idx)));
           }}
           onMouseLeave={() => setHoverIdx(null)}
