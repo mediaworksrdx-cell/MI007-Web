@@ -275,7 +275,7 @@ export function Footer() {
           style={{ color: '#CBD5E1' }}
         >
           <span>© 2026 Synthetix Analytics. All Rights Reserved.</span>
-          <span className="text-[11px] font-mono opacity-80">MI-007 Platform v2.4</span>
+
         </div>
       </div>
     </footer>
