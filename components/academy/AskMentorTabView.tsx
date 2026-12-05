@@ -2,10 +2,6 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { ChatMessage, SUGGESTED_MENTOR_QUESTIONS } from '@/lib/academy/academyData';
-import {
-  generateMentorResponse,
-  completeOrRepairTruncatedAnswer,
-} from '@/lib/academy/financialDomainFilter';
 
 interface AskMentorTabProps {
   initialQuery?: string;
@@ -525,11 +521,8 @@ export function AskMentorTabView({ initialQuery, niftySpot = 22687.65 }: AskMent
           }
         }
 
-        // Validate completeness and repair any truncated answers (e.g. cut off at ## Overview)
-        const repaired = completeOrRepairTruncatedAnswer(accumulatedText, query, { spot: niftySpot });
-        if (repaired && repaired !== accumulatedText) {
-          accumulatedText = repaired;
-          updateBotMessage(accumulatedText);
+        if (!accumulatedText.trim()) {
+          throw new Error('Empty stream response, trying prompt endpoint');
         }
       } else {
         throw new Error('Streaming failed, trying prompt endpoint');
@@ -539,8 +532,8 @@ export function AskMentorTabView({ initialQuery, niftySpot = 22687.65 }: AskMent
         return;
       }
 
-      // If streaming encountered an issue or response is truncated (<200 chars), try prompt endpoint
-      if (!accumulatedText.trim() || accumulatedText.length < 200) {
+      // If streaming encountered an issue or returned empty, try the Aarka AI prompt endpoint
+      if (!accumulatedText.trim()) {
         try {
           const promptRes = await fetch('/api/aarkaai/prompt', {
             method: 'POST',
@@ -552,20 +545,21 @@ export function AskMentorTabView({ initialQuery, niftySpot = 22687.65 }: AskMent
           if (promptRes.ok) {
             const data = await promptRes.json();
             if (data.response) {
-              const repaired = completeOrRepairTruncatedAnswer(data.response, query, { spot: niftySpot });
-              accumulatedText = repaired;
+              accumulatedText = data.response;
               updateBotMessage(accumulatedText);
             } else {
               throw new Error('No response in data payload');
             }
           } else {
-            throw new Error('Aarka AI prompt failed');
+            const errData = await promptRes.json().catch(() => ({}));
+            throw new Error(errData?.error || `Aarka AI error (${promptRes.status})`);
           }
-        } catch {
-          // Fallback to local dynamic knowledge generator
-          const fallbackAnswer = generateMentorResponse(query, { spot: niftySpot });
-          accumulatedText = fallbackAnswer;
-          updateBotMessage(fallbackAnswer);
+        } catch (promptErr: unknown) {
+          const msg =
+            promptErr instanceof Error && promptErr.message
+              ? promptErr.message
+              : 'Aarka AI is currently unavailable. Please sign in and try again.';
+          updateBotMessage(`Unable to get a response from Aarka AI: ${msg}`);
         }
       }
     } finally {
