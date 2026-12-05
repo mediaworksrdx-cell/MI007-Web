@@ -81,8 +81,11 @@ export function clearActiveSubscription(): void {
 export function syncSubscriptionCacheFromServer(sub: ActiveSubscriptionRecord | null): void {
   if (typeof window === 'undefined') return;
   try {
-    if (sub) {
-      localStorage.setItem(SUB_STORAGE_KEY, JSON.stringify(sub));
+    const prev = localStorage.getItem(SUB_STORAGE_KEY);
+    const next = sub ? JSON.stringify(sub) : null;
+    if (prev === next) return;
+    if (next) {
+      localStorage.setItem(SUB_STORAGE_KEY, next);
     } else {
       localStorage.removeItem(SUB_STORAGE_KEY);
     }

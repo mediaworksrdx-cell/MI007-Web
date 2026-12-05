@@ -18,10 +18,30 @@ export default function ContactPage() {
     message: '',
   });
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setSubmitError(data.error || 'Failed to submit inquiry. Please try again.');
+        return;
+      }
+      setSubmitted(true);
+    } catch {
+      setSubmitError('Network error while submitting inquiry. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -148,14 +168,21 @@ export default function ContactPage() {
                     />
                   </div>
 
+                  {submitError && (
+                    <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-[12px] font-semibold text-rose-400">
+                      {submitError}
+                    </div>
+                  )}
+
                   <button
                     type="submit"
-                    className="flex items-center justify-center gap-2 rounded-lg border border-emerald-600 bg-emerald-600 px-6 py-3 text-[13px] font-bold text-white hover:bg-emerald-500 hover:shadow-md transition-all mono tracking-wide cursor-pointer"
+                    disabled={submitting}
+                    className="flex items-center justify-center gap-2 rounded-lg border border-emerald-600 bg-emerald-600 px-6 py-3 text-[13px] font-bold text-white hover:bg-emerald-500 hover:shadow-md transition-all mono tracking-wide cursor-pointer disabled:opacity-60"
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
                       <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
                     </svg>
-                    <span>SUBMIT INQUIRY</span>
+                    <span>{submitting ? 'SUBMITTING...' : 'SUBMIT INQUIRY'}</span>
                   </button>
 
                   <p className="text-[11px] inst-card-text-muted text-center mt-1">

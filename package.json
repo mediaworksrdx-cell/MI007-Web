@@ -12,6 +12,7 @@
     "test:fno": "node -r ./scripts/ts-loader.cjs scripts/test-fno-regressions.cjs",
     "test:unit": "npx tsx scripts/test-screener.mjs",
     "test:strategies": "npx tsx scripts/test-all-screener-strategies.ts",
+    "test:e2e": "playwright test",
     "whatsapp:bot": "node scripts/whatsapp-gateway.cjs"
   },
   "dependencies": {
@@ -32,6 +33,7 @@
     "three": "^0.186.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/nodemailer": "^8.0.2",

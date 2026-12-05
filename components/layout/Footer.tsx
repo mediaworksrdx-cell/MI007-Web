@@ -275,7 +275,20 @@ export function Footer() {
           style={{ color: '#CBD5E1' }}
         >
           <span>© 2026 Synthetix Analytics. All Rights Reserved.</span>
-
+          <div className="flex items-center gap-4">
+            <Link
+              href="/terms"
+              className="footer-link text-slate-300 hover:text-white transition-colors"
+            >
+              Terms of Service
+            </Link>
+            <Link
+              href="/privacy"
+              className="footer-link text-slate-300 hover:text-white transition-colors"
+            >
+              Privacy Policy
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

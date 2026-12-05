@@ -12,7 +12,6 @@ const MAX_BACKTEST_CANDLES = 10_000;
 
 export async function POST(req: NextRequest) {
   const denied = enforceApiSubscription(req, {
-    minTier: 'MASTER_PRO',
     feature: 'allowUnlimitedBacktest',
     featureLabel: 'MI-007 Unlimited Backtesting (Market Master Pro)',
   });

@@ -158,7 +158,7 @@ export default function HeroSection() {
                   </svg>
                 )}
               </span>
-              <span className="text-white tracking-wider font-black hidden xs:inline">{isMuted ? 'SOUND OFF' : 'SOUND ON'}</span>
+              <span className="text-white tracking-wider font-black hidden sm:inline">{isMuted ? 'SOUND OFF' : 'SOUND ON'}</span>
             </button>
 
             <button
@@ -178,7 +178,7 @@ export default function HeroSection() {
                   </svg>
                 )}
               </span>
-              <span className="text-white tracking-wider font-black hidden xs:inline">{isPlaying ? 'PAUSE' : 'PLAY'}</span>
+              <span className="text-white tracking-wider font-black hidden sm:inline">{isPlaying ? 'PAUSE' : 'PLAY'}</span>
             </button>
           </div>
         </div>

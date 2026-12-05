@@ -15,7 +15,7 @@ interface TerminalAccessGateProps {
   showStatusBanner?: boolean;
 }
 
-const ENFORCE_GATE = process.env.NEXT_PUBLIC_ENFORCE_SUBSCRIPTION_GATE === 'true';
+const ENFORCE_GATE = process.env.NEXT_PUBLIC_ENFORCE_SUBSCRIPTION_GATE !== 'false';
 
 export function TerminalAccessGate({ children, showStatusBanner = false }: TerminalAccessGateProps) {
   const [access, setAccess] = useState<SubscriptionAccessState | null>(null);
