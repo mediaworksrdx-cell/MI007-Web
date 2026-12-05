@@ -30,6 +30,28 @@ export interface RateLimitResult {
   retryAfterSeconds: number;
 }
 
+const PROTECTED_NAMESPACES = new Set([
+  'auth-login',
+  'auth-login-acct',
+  'auth-register',
+  'otp-send',
+  'otp-verify',
+  'otp-resend',
+  'razorpay-order',
+  'blog-admin-auth',
+]);
+
+function isBypassedIp(namespace: string, key: string): boolean {
+  if (PROTECTED_NAMESPACES.has(namespace)) return false;
+  const raw = process.env.RATE_LIMIT_BYPASS_IPS?.trim();
+  if (!raw) return false;
+  const allowed = raw.split(',').map((s) => s.trim()).filter(Boolean);
+  if (allowed.length === 0) return false;
+  // Key may be "<ip>" or "<userId>:<ip>"
+  const ip = key.includes(':') ? key.slice(key.lastIndexOf(':') + 1) : key;
+  return allowed.includes(ip) || allowed.includes(key);
+}
+
 /**
  * Sliding/fixed-window in-memory rate limiter with periodic pruning.
  * Note: For multi-instance / serverless production, back with Redis / Upstash.
@@ -40,6 +62,14 @@ export function checkRateLimit(
   maxRequests: number,
   windowMs: number
 ): RateLimitResult {
+  if (isBypassedIp(namespace, key)) {
+    return {
+      allowed: true,
+      remaining: maxRequests,
+      retryAfterSeconds: Math.ceil(windowMs / 1000),
+    };
+  }
+
   let store = stores.get(namespace);
   if (!store) {
     store = new Map<string, RateBucket>();

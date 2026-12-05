@@ -21,7 +21,7 @@ const PROXY_CACHE_TTL_MS = 2000;
 const STALE_CACHE_MAX_MS = 60_000;
 
 export async function GET(req: NextRequest) {
-  const rate = checkRateLimit('live-prices', getClientIp(req), 180, 60_000);
+  const rate = checkRateLimit('live-prices', getClientIp(req), 1200, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: `Rate limit exceeded. Retry in ${rate.retryAfterSeconds}s.` },

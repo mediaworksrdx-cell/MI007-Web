@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   const ip = getClientIp(request);
-  const rate = checkRateLimit('fno-api', ip, 60, 60_000);
+  const rate = checkRateLimit('fno-api', ip, 300, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: `Too many requests. Retry in ${rate.retryAfterSeconds}s.` },

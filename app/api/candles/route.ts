@@ -654,7 +654,7 @@ function getCandleTtlMs(timeframe: string): number {
 }
 
 export async function GET(req: NextRequest) {
-  const rate = checkRateLimit('candles', getClientIp(req), 180, 60_000);
+  const rate = checkRateLimit('candles', getClientIp(req), 600, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: `Rate limit exceeded. Retry in ${rate.retryAfterSeconds}s.` },

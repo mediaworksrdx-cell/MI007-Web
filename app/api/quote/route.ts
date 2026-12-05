@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 const TRADE_ENGINE_URL = (process.env.TRADE_ENGINE_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
 
 export async function GET(request: NextRequest) {
-  const rate = checkRateLimit('quote', getClientIp(request), 180, 60_000);
+  const rate = checkRateLimit('quote', getClientIp(request), 1200, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: `Rate limit exceeded. Retry in ${rate.retryAfterSeconds}s.` },
