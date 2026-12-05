@@ -14,6 +14,38 @@ import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
+const FNO_CACHE_TTL_MS = 2_000;
+const FNO_CACHE_MAX_ENTRIES = 500;
+const fnoCache = new Map<string, { data: unknown; expiresAt: number }>();
+const fnoInFlight = new Map<string, Promise<unknown>>();
+
+async function getCachedFno<T>(key: string, loader: () => Promise<T>): Promise<{ data: T; hit: boolean }> {
+  const now = Date.now();
+  const cached = fnoCache.get(key);
+  if (cached && now < cached.expiresAt) {
+    return { data: cached.data as T, hit: true };
+  }
+
+  let pending = fnoInFlight.get(key) as Promise<T> | undefined;
+  if (!pending) {
+    pending = loader()
+      .then((res) => {
+        if (fnoCache.size >= FNO_CACHE_MAX_ENTRIES) {
+          fnoCache.clear();
+        }
+        fnoCache.set(key, { data: res, expiresAt: Date.now() + FNO_CACHE_TTL_MS });
+        return res;
+      })
+      .finally(() => {
+        fnoInFlight.delete(key);
+      });
+    fnoInFlight.set(key, pending);
+  }
+
+  const data = await pending;
+  return { data, hit: false };
+}
+
 export async function GET(request: NextRequest) {
   const ip = getClientIp(request);
   const rate = checkRateLimit('fno-api', ip, 300, 60_000);
@@ -45,21 +77,27 @@ export async function GET(request: NextRequest) {
   try {
     switch (action) {
       case 'spot': {
-        const quote = await fetchFnoSpotQuote(symbol);
+        const cacheKey = `spot:${symbol.toUpperCase()}`;
+        const { data: quote, hit } = await getCachedFno(cacheKey, () => fetchFnoSpotQuote(symbol));
         return NextResponse.json(quote, {
           headers: {
             'Cache-Control': 'no-store, max-age=0',
             'X-Fno-Engine': 'TradeEngine-Isolated',
+            'X-Fno-Cache': hit ? 'HIT' : 'MISS',
           },
         });
       }
 
       case 'chain': {
-        const chain = await fetchFnoOptionChain(symbol, expiry, overrideSpot);
+        const cacheKey = `chain:${symbol.toUpperCase()}:${expiry || 'nearest'}:${overrideSpot ?? 'live'}`;
+        const { data: chain, hit } = await getCachedFno(cacheKey, () =>
+          fetchFnoOptionChain(symbol, expiry, overrideSpot)
+        );
         return NextResponse.json(chain, {
           headers: {
             'Cache-Control': 'no-store, max-age=0',
             'X-Fno-Engine': 'TradeEngine-Isolated',
+            'X-Fno-Cache': hit ? 'HIT' : 'MISS',
           },
         });
       }

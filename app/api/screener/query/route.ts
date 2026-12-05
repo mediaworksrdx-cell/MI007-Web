@@ -11,10 +11,14 @@ import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
+const SCREENER_CACHE_TTL_MS = 5_000;
+const SCREENER_CACHE_MAX_ENTRIES = 500;
+const screenerCache = new Map<string, { payload: Record<string, unknown>; expiresAt: number }>();
+
 export async function POST(request: NextRequest) {
   const startTime = Date.now();
   try {
-    const rate = checkRateLimit('screener-query', getClientIp(request), 60, 60_000);
+    const rate = checkRateLimit('screener-query', getClientIp(request), 180, 60_000);
     if (!rate.allowed) {
       return NextResponse.json(
         { error: `Rate limit exceeded. Retry in ${rate.retryAfterSeconds}s.` },
@@ -48,6 +52,25 @@ export async function POST(request: NextRequest) {
       page = 1,
       pageSize = 50,
     } = body;
+
+    const cacheKey = JSON.stringify([
+      String(query || '').trim(),
+      String(market || 'INDIA').toUpperCase(),
+      String(index || ''),
+      String(sector || '').toLowerCase(),
+      String(industry || '').toLowerCase(),
+      String(sortColumn || 'marketCap'),
+      sortDirection === 'asc' ? 'asc' : 'desc',
+      Math.max(1, Math.floor(Number(page) || 1)),
+      Math.max(1, Math.min(200, Math.floor(Number(pageSize) || 50))),
+    ]);
+    const nowTs = Date.now();
+    const cachedScreen = screenerCache.get(cacheKey);
+    if (cachedScreen && nowTs < cachedScreen.expiresAt) {
+      return NextResponse.json(cachedScreen.payload, {
+        headers: { 'X-Screener-Cache': 'HIT' },
+      });
+    }
 
     // Filter by market (work on a fresh copy so shared cache is never mutated)
     let companies: CompanyFundamental[] = [...getCompaniesByMarket((market || 'INDIA') as any)];
@@ -128,7 +151,7 @@ export async function POST(request: NextRequest) {
     const executionTimeMs = Date.now() - startTime;
     const asOfDate = companies[0]?.asOfDate || '2026-10-31';
 
-    return NextResponse.json({
+    const payload = {
       valid: true,
       totalMatches,
       totalUniverse: companies.length,
@@ -142,6 +165,14 @@ export async function POST(request: NextRequest) {
       asOfDate,
       isStale: true,
       dataTimestamp: `Cached Fundamentals (as of ${asOfDate})`,
+    };
+    if (screenerCache.size >= SCREENER_CACHE_MAX_ENTRIES) {
+      screenerCache.clear();
+    }
+    screenerCache.set(cacheKey, { payload, expiresAt: Date.now() + SCREENER_CACHE_TTL_MS });
+
+    return NextResponse.json(payload, {
+      headers: { 'X-Screener-Cache': 'MISS' },
     });
   } catch (error: any) {
     return NextResponse.json(
