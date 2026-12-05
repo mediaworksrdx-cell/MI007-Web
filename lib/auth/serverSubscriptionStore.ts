@@ -505,6 +505,7 @@ export function activatePaidOrder(params: {
   };
 
   saveStore(store);
+  invalidateSubscriptionAccessCache(order.userId);
   return { ok: true, idempotent: false, order, subscription: subRecord };
 }
 
@@ -516,6 +517,7 @@ export function markOrderFailed(orderId: string, paymentId?: string): boolean {
   if (paymentId) order.paymentId = paymentId;
   order.updatedAt = new Date().toISOString();
   saveStore(store);
+  invalidateSubscriptionAccessCache(order.userId);
   return true;
 }
 
@@ -541,6 +543,7 @@ export function markPaymentRefunded(paymentId: string): boolean {
   }
 
   saveStore(store);
+  invalidateSubscriptionAccessCache(order.userId);
   return true;
 }
 
@@ -621,6 +624,7 @@ export function claimServerFreeTrial(
   }
 
   saveStore(store);
+  invalidateSubscriptionAccessCache(user.id);
   return { ok: true, subscription: sub };
 }
 
@@ -640,6 +644,17 @@ export interface ServerSubscriptionAccessState {
   limits: TierLimits;
 }
 
+const SUB_ACCESS_CACHE = new Map<string, { value: ServerSubscriptionAccessState; expiresAt: number }>();
+const SUB_ACCESS_CACHE_TTL_MS = 15_000;
+
+export function invalidateSubscriptionAccessCache(userId?: string): void {
+  if (!userId) {
+    SUB_ACCESS_CACHE.clear();
+  } else {
+    SUB_ACCESS_CACHE.delete(userId);
+  }
+}
+
 export function evaluateServerSubscriptionForUser(user: StoredUserRecord | null): ServerSubscriptionAccessState {
   if (!user || user.id === 'ACC-DEMO-007') {
     return {
@@ -656,6 +671,22 @@ export function evaluateServerSubscriptionForUser(user: StoredUserRecord | null)
       limits: LOCKED_TIER_LIMITS,
     };
   }
+
+  const cached = SUB_ACCESS_CACHE.get(user.id);
+  const nowTs = Date.now();
+  if (cached && nowTs < cached.expiresAt) {
+    return cached.value;
+  }
+  if (SUB_ACCESS_CACHE.size > 10_000) {
+    SUB_ACCESS_CACHE.clear();
+  }
+
+  const result = evaluateServerSubscriptionUncached(user);
+  SUB_ACCESS_CACHE.set(user.id, { value: result, expiresAt: nowTs + SUB_ACCESS_CACHE_TTL_MS });
+  return result;
+}
+
+function evaluateServerSubscriptionUncached(user: StoredUserRecord): ServerSubscriptionAccessState {
 
   const store = loadStore();
   const publicUser = toPublicUser(user);
