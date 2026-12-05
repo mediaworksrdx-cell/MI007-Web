@@ -14,18 +14,13 @@ import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
-const FNO_CACHE_TTL_MS = 2_000;
+const FNO_CACHE_FRESH_MS = 5_000;
+const FNO_CACHE_STALE_MS = 30_000;
 const FNO_CACHE_MAX_ENTRIES = 500;
-const fnoCache = new Map<string, { data: unknown; expiresAt: number }>();
+const fnoCache = new Map<string, { data: unknown; freshUntil: number; staleUntil: number }>();
 const fnoInFlight = new Map<string, Promise<unknown>>();
 
-async function getCachedFno<T>(key: string, loader: () => Promise<T>): Promise<{ data: T; hit: boolean }> {
-  const now = Date.now();
-  const cached = fnoCache.get(key);
-  if (cached && now < cached.expiresAt) {
-    return { data: cached.data as T, hit: true };
-  }
-
+function startFnoRefresh<T>(key: string, loader: () => Promise<T>): Promise<T> {
   let pending = fnoInFlight.get(key) as Promise<T> | undefined;
   if (!pending) {
     pending = loader()
@@ -33,7 +28,12 @@ async function getCachedFno<T>(key: string, loader: () => Promise<T>): Promise<{
         if (fnoCache.size >= FNO_CACHE_MAX_ENTRIES) {
           fnoCache.clear();
         }
-        fnoCache.set(key, { data: res, expiresAt: Date.now() + FNO_CACHE_TTL_MS });
+        const t = Date.now();
+        fnoCache.set(key, {
+          data: res,
+          freshUntil: t + FNO_CACHE_FRESH_MS,
+          staleUntil: t + FNO_CACHE_STALE_MS,
+        });
         return res;
       })
       .finally(() => {
@@ -41,9 +41,26 @@ async function getCachedFno<T>(key: string, loader: () => Promise<T>): Promise<{
       });
     fnoInFlight.set(key, pending);
   }
+  return pending;
+}
 
-  const data = await pending;
-  return { data, hit: false };
+async function getCachedFno<T>(
+  key: string,
+  loader: () => Promise<T>
+): Promise<{ data: T; status: 'HIT' | 'STALE' | 'MISS' }> {
+  const now = Date.now();
+  const cached = fnoCache.get(key);
+  if (cached && now < cached.freshUntil) {
+    return { data: cached.data as T, status: 'HIT' };
+  }
+  if (cached && now < cached.staleUntil) {
+    // Serve stale immediately while refreshing in the background (prevents 4.5s upstream stalls)
+    void startFnoRefresh(key, loader).catch(() => {});
+    return { data: cached.data as T, status: 'STALE' };
+  }
+
+  const data = await startFnoRefresh(key, loader);
+  return { data, status: 'MISS' };
 }
 
 export async function GET(request: NextRequest) {
@@ -78,26 +95,26 @@ export async function GET(request: NextRequest) {
     switch (action) {
       case 'spot': {
         const cacheKey = `spot:${symbol.toUpperCase()}`;
-        const { data: quote, hit } = await getCachedFno(cacheKey, () => fetchFnoSpotQuote(symbol));
+        const { data: quote, status } = await getCachedFno(cacheKey, () => fetchFnoSpotQuote(symbol));
         return NextResponse.json(quote, {
           headers: {
             'Cache-Control': 'no-store, max-age=0',
             'X-Fno-Engine': 'TradeEngine-Isolated',
-            'X-Fno-Cache': hit ? 'HIT' : 'MISS',
+            'X-Fno-Cache': status,
           },
         });
       }
 
       case 'chain': {
         const cacheKey = `chain:${symbol.toUpperCase()}:${expiry || 'nearest'}:${overrideSpot ?? 'live'}`;
-        const { data: chain, hit } = await getCachedFno(cacheKey, () =>
+        const { data: chain, status } = await getCachedFno(cacheKey, () =>
           fetchFnoOptionChain(symbol, expiry, overrideSpot)
         );
         return NextResponse.json(chain, {
           headers: {
             'Cache-Control': 'no-store, max-age=0',
             'X-Fno-Engine': 'TradeEngine-Isolated',
-            'X-Fno-Cache': hit ? 'HIT' : 'MISS',
+            'X-Fno-Cache': status,
           },
         });
       }
