@@ -90,7 +90,7 @@ function formatInlineTokens(text: string): React.ReactNode {
       );
     } else if (token.startsWith('*') && token.endsWith('*')) {
       parts.push(
-        <em key={`i-${match.index}`} className="italic text-slate-300">
+        <em key={`i-${match.index}`} className="italic text-[var(--theme-card-text)] opacity-90">
           {token.slice(1, -1)}
         </em>
       );
@@ -238,7 +238,7 @@ function MentorMarkdown({ content }: { content: string }) {
                 {bodyRows.map((row, rIdx) => (
                   <tr key={`tr-${rIdx}`} className="hover:bg-emerald-500/5 transition-colors">
                     {row.map((cell, cIdx) => (
-                      <td key={`td-${rIdx}-${cIdx}`} className="p-2.5 text-slate-200">
+                      <td key={`td-${rIdx}-${cIdx}`} className="p-2.5 text-[var(--theme-card-text)]">
                         {formatInlineTokens(cell)}
                       </td>
                     ))}
@@ -292,7 +292,7 @@ function MentorMarkdown({ content }: { content: string }) {
           blocks.push(
             <h4
               key={`h4-${blockKey++}`}
-              className="text-xs font-semibold text-slate-200 mt-2 mb-1"
+              className="text-xs font-semibold text-[var(--theme-card-text)] mt-2 mb-1"
             >
               {formatInlineTokens(headingText)}
             </h4>
@@ -317,7 +317,7 @@ function MentorMarkdown({ content }: { content: string }) {
       blocks.push(
         <div
           key={`bq-${blockKey++}`}
-          className="my-2 border-l-2 border-emerald-500/70 pl-3 py-1 bg-emerald-950/20 rounded-r text-emerald-200/90 text-xs italic"
+          className="my-2 border-l-2 border-emerald-500/70 pl-3 py-1 bg-emerald-500/10 rounded-r text-[var(--theme-card-text)] text-xs italic"
         >
           {formatInlineTokens(quoteText)}
         </div>
@@ -376,7 +376,7 @@ function MentorMarkdown({ content }: { content: string }) {
 
     // ── 9. Normal Text Paragraph ──
     blocks.push(
-      <p key={`p-${blockKey++}`} className="text-[13px] leading-relaxed my-1.5 text-slate-200">
+      <p key={`p-${blockKey++}`} className="text-[13px] leading-relaxed my-1.5 text-[var(--theme-card-text)]">
         {formatInlineTokens(trimmed)}
       </p>
     );
@@ -647,14 +647,14 @@ export function AskMentorTabView({ initialQuery, niftySpot = 22687.65 }: AskMent
 
       {/* Quick Suggested Mentor Queries */}
       <div className="px-3.5 py-2 border-t border-[var(--theme-card-border)]/70 bg-[var(--theme-card-bg)] flex items-center gap-2 overflow-x-auto text-[11px] font-mono no-scrollbar">
-        <span className="text-emerald-400/80 font-bold shrink-0">💡 Quick:</span>
+        <span className="text-emerald-600 font-bold shrink-0">💡 Quick:</span>
         {SUGGESTED_MENTOR_QUESTIONS.slice(0, 4).map((q, idx) => (
           <button
             key={`q-${idx}`}
             type="button"
             onClick={() => handleSend(q)}
             disabled={isTyping}
-            className="px-2.5 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-emerald-500/50 hover:text-emerald-400 text-slate-300 transition-all shrink-0 cursor-pointer disabled:opacity-40"
+            className="px-2.5 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-emerald-500/50 hover:text-emerald-600 text-[var(--theme-card-text)] transition-all shrink-0 cursor-pointer disabled:opacity-40"
           >
             {q}
           </button>
