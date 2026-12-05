@@ -686,8 +686,9 @@ export async function GET(req: NextRequest) {
 
   const cacheKey = `${symbol}|${timeframe}|${market}|${rangeParam || ''}`;
   const ttlMs = getCandleTtlMs(timeframe);
+  const staleWindowMs = ttlMs * 5;
   const maxAgeSec = Math.round(ttlMs / 1000);
-  const respond = (candles: Candle[], cacheStatus: 'HIT' | 'MISS') => {
+  const respond = (candles: Candle[], cacheStatus: 'HIT' | 'STALE' | 'MISS') => {
     const out =
       Number.isFinite(countParam) && countParam >= 50 && candles.length > countParam
         ? candles.slice(-Math.floor(countParam))
@@ -700,51 +701,72 @@ export async function GET(req: NextRequest) {
     });
   };
 
-  const cached = serverCandleCache.get(cacheKey);
-  if (cached && Date.now() - cached.fetchedAt < ttlMs && cached.candles.length > 0) {
-    return respond(cached.candles, 'HIT');
-  }
-
-  let fetchPromise = inFlightCandleFetches.get(cacheKey);
-  if (!fetchPromise) {
-    fetchPromise = (async (): Promise<Candle[] | null> => {
-      // 1. Crypto -> Direct Binance Spot Exchange Klines (matches live Binance ticker & WebSocket)
-      if (isCrypto) {
-        const binanceCandles = await fetchBinanceCandles(symbol, timeframe);
-        if (binanceCandles && binanceCandles.length > 0) {
-          return binanceCandles;
+  const startCandleRefresh = (): Promise<Candle[] | null> => {
+    let fetchPromise = inFlightCandleFetches.get(cacheKey);
+    if (!fetchPromise) {
+      fetchPromise = (async (): Promise<Candle[] | null> => {
+        // 1. Crypto -> Direct Binance Spot Exchange Klines (matches live Binance ticker & WebSocket)
+        if (isCrypto) {
+          const binanceCandles = await fetchBinanceCandles(symbol, timeframe);
+          if (binanceCandles && binanceCandles.length > 0) {
+            return binanceCandles;
+          }
         }
-      }
 
-      // 2. All Markets (US, India, UAE, Forex, Commodities, & Crypto fallback) -> Direct Yahoo Finance Exchange OHLCV
-      const yahooCandles = await fetchYahooFinanceCandles(symbol, timeframe, market, rangeParam);
-      if (yahooCandles && yahooCandles.length > 0) {
-        return yahooCandles;
-      }
-
-      // 3. Offline fallback ONLY for 5Y/1D if Yahoo Finance is unreachable
-      if (timeframe === '1D' || rangeParam === '5y') {
-        const precomputed = loadPrecomputed5YrHistory(cleanSym);
-        if (precomputed && precomputed.length > 0) {
-          return precomputed;
+        // 2. All Markets (US, India, UAE, Forex, Commodities, & Crypto fallback) -> Direct Yahoo Finance Exchange OHLCV
+        const yahooCandles = await fetchYahooFinanceCandles(symbol, timeframe, market, rangeParam);
+        if (yahooCandles && yahooCandles.length > 0) {
+          return yahooCandles;
         }
-      }
 
-      return null;
-    })().finally(() => {
-      inFlightCandleFetches.delete(cacheKey);
-    });
-    inFlightCandleFetches.set(cacheKey, fetchPromise);
-  }
+        // 3. Offline fallback ONLY for 5Y/1D if Yahoo Finance is unreachable
+        if (timeframe === '1D' || rangeParam === '5y') {
+          const precomputed = loadPrecomputed5YrHistory(cleanSym);
+          if (precomputed && precomputed.length > 0) {
+            return precomputed;
+          }
+        }
 
-  const resolved = await fetchPromise;
-  if (resolved && resolved.length > 0) {
-    if (serverCandleCache.size >= MAX_SERVER_CANDLE_CACHE) {
-      const oldest = serverCandleCache.keys().next().value;
-      if (oldest) serverCandleCache.delete(oldest);
+        return null;
+      })()
+        .then((resolved) => {
+          if (resolved && resolved.length > 0) {
+            if (serverCandleCache.size >= MAX_SERVER_CANDLE_CACHE) {
+              const oldest = serverCandleCache.keys().next().value;
+              if (oldest) serverCandleCache.delete(oldest);
+            }
+            serverCandleCache.set(cacheKey, { candles: resolved, fetchedAt: Date.now() });
+          }
+          return resolved;
+        })
+        .finally(() => {
+          inFlightCandleFetches.delete(cacheKey);
+        });
+      inFlightCandleFetches.set(cacheKey, fetchPromise);
     }
-    serverCandleCache.set(cacheKey, { candles: resolved, fetchedAt: Date.now() });
+    return fetchPromise;
+  };
+
+  const cached = serverCandleCache.get(cacheKey);
+  if (cached && cached.candles.length > 0) {
+    const ageMs = Date.now() - cached.fetchedAt;
+    if (ageMs < ttlMs) {
+      return respond(cached.candles, 'HIT');
+    }
+    if (ageMs < staleWindowMs) {
+      // Serve cached candles immediately while refreshing upstream in the background
+      void startCandleRefresh().catch(() => {});
+      return respond(cached.candles, 'STALE');
+    }
+  }
+
+  const resolved = await startCandleRefresh();
+  if (resolved && resolved.length > 0) {
     return respond(resolved, 'MISS');
+  }
+  if (cached && cached.candles.length > 0) {
+    // Upstream unreachable after stale window: fall back to last known real candles instead of empty []
+    return respond(cached.candles, 'STALE');
   }
 
   return NextResponse.json([], {
