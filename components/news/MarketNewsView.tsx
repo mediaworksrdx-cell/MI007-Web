@@ -211,24 +211,9 @@ export function MarketNewsView() {
                 </button>
               </span>
             )}
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] mono font-black border border-emerald-500/40 bg-emerald-500/10 text-emerald-400">
-              <span className={`w-1.5 h-1.5 rounded-full ${isLiveFeed ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
-              <span>{isLiveFeed ? 'LIVE WIRES' : 'SYNCING'}</span>
-              {lastSyncedAt && <span className="opacity-70 font-normal">· {lastSyncedAt}</span>}
-            </span>
             <span className="mono text-[11.5px] opacity-60">
               Showing {filteredNews.length} verified news reports
             </span>
-            <button
-              type="button"
-              onClick={() => loadData({ force: true })}
-              disabled={loading}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--theme-card-border)] text-[10px] mono hover:bg-white/5 cursor-pointer disabled:opacity-40 transition-all"
-              title="Refresh news"
-            >
-              <span>{loading ? '⏳' : '🔄'}</span>
-              <span>{loading ? 'Updating...' : 'Sync'}</span>
-            </button>
           </div>
 
           <div className="relative min-w-[260px]">

@@ -226,24 +226,8 @@ export function EconomicCalendarView() {
             })}
           </div>
 
-          {/* Refresh & Search Bar */}
+          {/* Search Bar */}
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[9.5px] mono font-black border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 shrink-0">
-              <span className={`w-1.5 h-1.5 rounded-full ${isLiveFeed ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
-              <span>{isLiveFeed ? 'LIVE' : 'SYNCING'}</span>
-              {lastSyncedAt && <span className="opacity-70 font-normal">· {lastSyncedAt}</span>}
-            </span>
-            <button
-              type="button"
-              onClick={() => loadData({ force: true })}
-              disabled={loading}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--theme-card-border)] text-[9.5px] mono hover:bg-white/5 cursor-pointer disabled:opacity-40 transition-all shrink-0"
-              title="Refresh calendar"
-            >
-              <span>{loading ? '⏳' : '🔄'}</span>
-              <span>{loading ? 'Updating...' : 'Sync'}</span>
-            </button>
-
             <div className="relative min-w-[180px] flex-1">
               <input
                 type="text"
