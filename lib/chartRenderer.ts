@@ -1633,6 +1633,35 @@ export function renderChart(
 
     const blocksToRender = [...demandBlocks, ...supplyBlocks, ...breakerBlocks];
 
+    // Collision-free zone badge placer shared across OB, Breaker, FVG, and IFVG tags
+    const placedZoneBadges: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+    const resolveZoneBadgeY = (bx: number, preferredY: number, tw: number, th: number): number => {
+      const minY = 4 * dpr;
+      const maxY = Math.max(minY, chartH - volReservedH - th - 4 * dpr);
+      const step = th + 2 * dpr;
+      const overlaps = (y: number) =>
+        placedZoneBadges.some(
+          (r) => bx < r.x2 + 2 * dpr && bx + tw + 2 * dpr > r.x1 && y < r.y2 + 1 * dpr && y + th + 1 * dpr > r.y1
+        );
+      let candidate = Math.max(minY, Math.min(maxY, preferredY));
+      if (overlaps(candidate)) {
+        for (let slot = 1; slot <= 5; slot++) {
+          const down = candidate + slot * step;
+          if (down <= maxY && !overlaps(down)) {
+            candidate = down;
+            break;
+          }
+          const up = candidate - slot * step;
+          if (up >= minY && !overlaps(up)) {
+            candidate = up;
+            break;
+          }
+        }
+      }
+      placedZoneBadges.push({ x1: bx, y1: candidate, x2: bx + tw, y2: candidate + th });
+      return candidate;
+    };
+
     for (const ob of blocksToRender) {
       const rawLs = ob.startIndex - startIdx;
       const rightLimitX = Math.min(chartW - 55 * dpr, Math.max(0, (candles.length - 1 - startIdx) * candleW - 4 * dpr));
@@ -1729,7 +1758,7 @@ export function renderChart(
       const th = 12 * dpr;
 
       const badgeX = Math.max(4 * dpr, leftProfileMargin, Math.min(chartW - tw - 4 * dpr, lx + 2 * dpr));
-      const badgeY = Math.max(4 * dpr, Math.min(chartH - volReservedH - th - 4 * dpr, bTop + 2 * dpr));
+      const badgeY = resolveZoneBadgeY(badgeX, bTop + 2 * dpr, tw, th);
       const obFont = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
       const obAlpha = ctx.globalAlpha;
       foregroundSmcCallbacks.push(() => {
@@ -1885,7 +1914,7 @@ export function renderChart(
       const th = 12 * dpr;
 
       const badgeX = Math.max(4 * dpr, leftProfileMargin, Math.min(chartW - tw - 4 * dpr, lx + 2 * dpr));
-      const badgeY = Math.max(4 * dpr, Math.min(chartH - volReservedH - th - 4 * dpr, bTop + 2 * dpr));
+      const badgeY = resolveZoneBadgeY(badgeX, bTop + 2 * dpr, tw, th);
       const fvgFont = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
       const fvgAlpha = ctx.globalAlpha;
       const fvgStroke = `rgba(${base},${isMit ? 0.35 : 0.50})`;

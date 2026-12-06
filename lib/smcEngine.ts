@@ -1008,7 +1008,14 @@ export function detectStructureBreaks(
         const brokeProtected = protectedLowSwing
           ? (cur.close < protectedLowSwing.price || brokenLow.price <= protectedLowSwing.price)
           : trendDirection === 1;
-        const isReversal = trendDirection === 1 && brokeProtected;
+        // If price already formed a Lower High + Lower Low sequence prior to this break,
+        // breaking that LL is a bearish continuation (BOS ↓) rather than a CHoCH ↓.
+        const latestHigh = activeHighs[activeHighs.length - 1];
+        const alreadyInLowerSequence =
+          brokenLow.type === 'LL' &&
+          latestHigh?.type === 'LH' &&
+          activeLows.some((l) => l.index < brokenLow.index && l.price > brokenLow.price);
+        const isReversal = trendDirection === 1 && brokeProtected && !alreadyInLowerSequence;
         const breakType: SmcBreakType = isReversal ? 'CHoCH' : 'BOS';
         const label = `${breakType} ↓`;
         let protectedHigh = activeHighs[activeHighs.length - 1]?.price;
