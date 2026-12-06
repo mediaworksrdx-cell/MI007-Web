@@ -74,8 +74,9 @@ export function TradingStrategiesView({
     return Array.from(map.values());
   }, [companies, searchQuery]);
 
-  // Fetch real candles from /api/candles via shared deduplicated cache & concurrency cap (SC1)
+  // Fetch real candles from /api/candles ONLY when a strategy is selected
   useEffect(() => {
+    if (selectedStrategyId === 'ALL') return;
     const controller = new AbortController();
     const missing = targetUniverse.slice(0, 20).filter((c) => !realCandlesMap[c.symbol]);
     if (missing.length === 0) return;
@@ -92,10 +93,11 @@ export function TradingStrategiesView({
     return () => {
       controller.abort();
     };
-  }, [targetUniverse]);
+  }, [targetUniverse, selectedStrategyId]);
 
-  // Scan execution
+  // Scan execution (only when a strategy is selected)
   const scanResults = useMemo(() => {
+    if (selectedStrategyId === 'ALL') return [];
     const list: StrategySignalResult[] = [];
     const cache = TRADING_EVAL_CACHE;
     if (cache.size > 5000) cache.clear();
@@ -121,7 +123,7 @@ export function TradingStrategiesView({
       list.push(...results);
     });
     return list;
-  }, [targetUniverse, getSymbolPrice, realCandlesMap, demoMode]);
+  }, [targetUniverse, getSymbolPrice, realCandlesMap, demoMode, selectedStrategyId]);
 
   // Categories list
   const categories: string[] = useMemo(() => {
@@ -144,14 +146,15 @@ export function TradingStrategiesView({
     return TRADING_STRATEGIES.find((s) => s.id === selectedStrategyId) || null;
   }, [selectedStrategyId]);
 
-  // Filtered Scan Results
+  // Filtered Scan Results (requires an explicit strategy selection)
   const filteredResults = useMemo(() => {
+    if (selectedStrategyId === 'ALL') return [];
     return scanResults.filter((res) => {
       // Must be a triggered signal!
       if (!res.signalTriggered) {
         return false;
       }
-      if (selectedStrategyId !== 'ALL' && res.strategyId !== selectedStrategyId) {
+      if (res.strategyId !== selectedStrategyId) {
         return false;
       }
       if (directionFilter !== 'ALL' && res.direction !== directionFilter) {
@@ -408,6 +411,16 @@ export function TradingStrategiesView({
         </div>
 
         {/* Signals Table */}
+        {selectedStrategyId === 'ALL' ? (
+          <div className="py-10 text-center">
+            <p className="mono text-[13px] font-bold text-[var(--theme-card-text)]">
+              No strategy selected
+            </p>
+            <p className="text-[12px] text-[var(--theme-card-text-muted)] mt-1">
+              Click any strategy card above to scan and display matching stocks.
+            </p>
+          </div>
+        ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-[12.5px] mono">
             <thead>
@@ -421,7 +434,14 @@ export function TradingStrategiesView({
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--theme-card-border)]/50">
-              {paginatedResults.map((r, i) => (
+              {paginatedResults.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-[12px] text-[var(--theme-card-text-muted)]">
+                    No matching stocks triggered for this strategy right now.
+                  </td>
+                </tr>
+              ) : (
+                paginatedResults.map((r, i) => (
                 <tr key={`${r.symbol}-${r.strategyId}-${i}`} className="hover:bg-[var(--theme-card-surface)]/50 transition-colors">
                   <td className="py-1.5 px-2.5">
                     <button
@@ -487,10 +507,11 @@ export function TradingStrategiesView({
                     </div>
                   </td>
                 </tr>
-              ))}
+              )))}
             </tbody>
           </table>
         </div>
+        )}
 
         {/* Pagination Footer */}
         {totalPages > 1 && (
