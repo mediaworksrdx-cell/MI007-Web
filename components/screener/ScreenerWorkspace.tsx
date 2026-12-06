@@ -529,6 +529,18 @@ export function ScreenerWorkspace() {
             matchCount={filteredCompanies.length}
           />
 
+          {/* Require an active query or filter before showing stock results */}
+          {!currentQuery.trim() && sectorFilter === 'ALL' && indexFilter === 'ALL' ? (
+            <div className="rounded-2xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] py-12 px-6 text-center shadow-xs">
+              <p className="mono text-[14px] font-bold text-[var(--theme-card-text)]">
+                No strategy or filter selected
+              </p>
+              <p className="text-[12.5px] text-[var(--theme-card-text-muted)] mt-1.5 max-w-md mx-auto">
+                Click any metric chip above, type a screening query, or choose a preset screen to view matching stocks.
+              </p>
+            </div>
+          ) : (
+            <>
           {/* Missing Metric Exclusion and Coverage Banner (SC6, SC7) */}
           {excludedInfo && excludedInfo.totalExcludedForMissingData > 0 && (
             <div className="mb-2.5 px-3.5 py-2 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between flex-wrap gap-2 shadow-xs">
@@ -569,6 +581,8 @@ export function ScreenerWorkspace() {
               setSelectedColumns(cols);
             }}
           />
+            </>
+          )}
         </div>
       )}
 
