@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Candle } from '@/lib/types';
 import { calculateSMA } from '@/lib/indicators';
 
@@ -14,6 +14,9 @@ interface ScreenerCompanyChartCardProps {
   high52W: number;
   low52W: number;
   pe: number | null;
+  roce?: number | null;
+  roe?: number | null;
+  debtToEquity?: number | null;
   onOpenAlerts?: () => void;
 }
 
@@ -40,10 +43,15 @@ export function ScreenerCompanyChartCard({
   high52W,
   low52W,
   pe,
+  roce = null,
+  roe = null,
+  debtToEquity = null,
   onOpenAlerts,
 }: ScreenerCompanyChartCardProps) {
   const [range, setRange] = useState<RangeKey>('1Yr');
   const [metricMode, setMetricMode] = useState<MetricMode>('PRICE');
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
   const [showPrice, setShowPrice] = useState(true);
   const [showDma50, setShowDma50] = useState(true);
   const [showDma200, setShowDma200] = useState(true);
@@ -51,6 +59,24 @@ export function ScreenerCompanyChartCard({
   const [rawCandles, setRawCandles] = useState<Candle[]>([]);
   const [chartStatus, setChartStatus] = useState<'loading' | 'live' | 'unavailable'>('loading');
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!isMoreOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
+        setIsMoreOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMoreOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [isMoreOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -249,13 +275,16 @@ export function ScreenerCompanyChartCard({
           })}
         </div>
 
-        {/* Right: Block-wise Price | PE Ratio | More + Alerts */}
+        {/* Right: Block-wise Price | More + Alerts */}
         <div className="flex items-center gap-2.5">
-          <div className="inline-flex items-center rounded-md border border-slate-200 bg-white overflow-hidden shadow-2xs">
+          <div ref={moreMenuRef} className="relative inline-flex items-center rounded-md border border-slate-200 bg-white shadow-2xs">
             <button
               type="button"
-              onClick={() => setMetricMode('PRICE')}
-              className={`px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+              onClick={() => {
+                setMetricMode('PRICE');
+                setIsMoreOpen(false);
+              }}
+              className={`px-3.5 py-1.5 text-xs font-semibold rounded-l-md transition-colors cursor-pointer ${
                 metricMode === 'PRICE'
                   ? 'bg-indigo-50 text-indigo-700 font-bold'
                   : 'bg-white text-slate-600 hover:bg-slate-50'
@@ -265,22 +294,63 @@ export function ScreenerCompanyChartCard({
             </button>
             <button
               type="button"
-              onClick={() => setMetricMode('PE')}
-              className={`px-3.5 py-1.5 text-xs font-semibold border-l border-slate-200 transition-colors cursor-pointer ${
-                metricMode === 'PE'
+              onClick={() => setIsMoreOpen((v) => !v)}
+              className={`px-3 py-1.5 text-xs font-semibold border-l border-slate-200 rounded-r-md transition-colors cursor-pointer ${
+                isMoreOpen
                   ? 'bg-indigo-50 text-indigo-700 font-bold'
                   : 'bg-white text-slate-600 hover:bg-slate-50'
               }`}
             >
-              PE Ratio
-            </button>
-            <button
-              type="button"
-              onClick={() => setMetricMode((m) => (m === 'PRICE' ? 'PE' : 'PRICE'))}
-              className="px-3 py-1.5 text-xs font-semibold border-l border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
-            >
               More ▾
             </button>
+
+            {isMoreOpen && (
+              <div className="absolute right-0 top-full mt-1.5 w-56 rounded-lg border border-slate-200 bg-white shadow-xl py-1.5 z-50 text-xs">
+                <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                  Quality Benchmarks
+                </div>
+                {[
+                  {
+                    label: 'ROCE > 20%',
+                    value: roce !== null && Number.isFinite(roce) ? `${roce.toFixed(1)}%` : '—',
+                    pass: roce !== null && Number.isFinite(roce) ? roce > 20 : null,
+                  },
+                  {
+                    label: 'ROE > 18%',
+                    value: roe !== null && Number.isFinite(roe) ? `${roe.toFixed(1)}%` : '—',
+                    pass: roe !== null && Number.isFinite(roe) ? roe > 18 : null,
+                  },
+                  {
+                    label: 'PE < 25',
+                    value: pe !== null && Number.isFinite(pe) && pe > 0 ? `${pe.toFixed(1)}x` : '—',
+                    pass: pe !== null && Number.isFinite(pe) && pe > 0 ? pe < 25 : null,
+                  },
+                  {
+                    label: 'Debt/Eq < 0.5',
+                    value: debtToEquity !== null && Number.isFinite(debtToEquity) ? `${debtToEquity.toFixed(2)}` : '—',
+                    pass: debtToEquity !== null && Number.isFinite(debtToEquity) ? debtToEquity < 0.5 : null,
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className="px-3 py-1.5 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors"
+                  >
+                    <span className="font-mono text-[11px] font-semibold text-slate-700">
+                      {item.label}
+                    </span>
+                    <div className="flex items-center gap-1.5 font-mono text-[11px]">
+                      <span className="text-slate-500">{item.value}</span>
+                      {item.pass === true && (
+                        <span className="text-emerald-600 font-bold" title="Passes benchmark">✓</span>
+                      )}
+                      {item.pass === false && (
+                        <span className="text-rose-500 font-bold" title="Below benchmark">✕</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <button
@@ -450,30 +520,86 @@ export function ScreenerCompanyChartCard({
             <path d={pricePath} fill="none" stroke="#4F46E5" strokeWidth={2.0} />
           )}
 
-          {/* Hover Vertical Crosshair & Dot */}
-          {hovered && (
-            <g>
-              <line
-                x1={xAt(hovered.idx)}
-                y1={PAD_T}
-                x2={xAt(hovered.idx)}
-                y2={PAD_T + plotH}
-                stroke="#94A3B8"
-                strokeDasharray="3 3"
-                strokeWidth={1}
-              />
-              {showPrice && (
-                <circle
-                  cx={xAt(hovered.idx)}
-                  cy={yPrice(hovered.price)}
-                  r={4}
-                  fill="#4F46E5"
-                  stroke="#FFFFFF"
-                  strokeWidth={1.5}
+          {/* Hover Vertical Crosshair, Dot & Compact Floating Price Popup */}
+          {hovered && (() => {
+            const hx = xAt(hovered.idx);
+            const hy = yPrice(hovered.price);
+            const dateLabel = new Date(hovered.candle.openTime).toLocaleDateString('en-IN', {
+              day: '2-digit',
+              month: 'short',
+              year: '2-digit',
+            });
+            const priceLabel = `${metricMode === 'PE' ? '' : currencySymbol}${hovered.price.toLocaleString(undefined, {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}`;
+            const boxW = 92;
+            const boxH = 32;
+            const flipLeft = hx + boxW + 14 > W - PAD_R;
+            const boxX = flipLeft ? Math.max(PAD_L + 4, hx - boxW - 10) : hx + 10;
+            const boxY = Math.max(PAD_T + 2, Math.min(PAD_T + plotH - boxH - 2, hy - boxH / 2));
+
+            return (
+              <g pointerEvents="none">
+                <line
+                  x1={hx}
+                  y1={PAD_T}
+                  x2={hx}
+                  y2={PAD_T + plotH}
+                  stroke="#94A3B8"
+                  strokeDasharray="3 3"
+                  strokeWidth={1}
                 />
-              )}
-            </g>
-          )}
+                <line
+                  x1={PAD_L}
+                  y1={hy}
+                  x2={W - PAD_R}
+                  y2={hy}
+                  stroke="#CBD5E1"
+                  strokeDasharray="2 3"
+                  strokeWidth={0.9}
+                />
+                {showPrice && (
+                  <circle
+                    cx={hx}
+                    cy={hy}
+                    r={4}
+                    fill="#4F46E5"
+                    stroke="#FFFFFF"
+                    strokeWidth={1.5}
+                  />
+                )}
+                {/* Small Floating Price Popup */}
+                <rect
+                  x={boxX}
+                  y={boxY}
+                  width={boxW}
+                  height={boxH}
+                  rx={5}
+                  fill="#0F172A"
+                  fillOpacity={0.93}
+                  stroke="#334155"
+                  strokeWidth={0.8}
+                />
+                <text
+                  x={boxX + boxW / 2}
+                  y={boxY + 12}
+                  textAnchor="middle"
+                  className="fill-slate-300 text-[9px] font-mono"
+                >
+                  {dateLabel}
+                </text>
+                <text
+                  x={boxX + boxW / 2}
+                  y={boxY + 25}
+                  textAnchor="middle"
+                  className="fill-white text-[11px] font-mono font-bold"
+                >
+                  {priceLabel}
+                </text>
+              </g>
+            );
+          })()}
 
           {/* Bottom Date Axis Labels */}
           {monthLabels.map((m, i) => (

@@ -491,6 +491,9 @@ export function CompanyAnalysisView({
           high52W={company.high52W}
           low52W={company.low52W}
           pe={livePe}
+          roce={company.roce}
+          roe={company.roe}
+          debtToEquity={company.debtToEquity}
           onOpenAlerts={() => onToggleWatchlist?.(company.symbol)}
         />
       </div>
