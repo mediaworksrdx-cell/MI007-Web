@@ -101,7 +101,7 @@ export default function HeroSection() {
         <div
           className="relative w-full h-[250px] xs:h-[300px] sm:h-[420px] md:h-[500px] lg:h-[580px] xl:h-[620px] overflow-hidden bg-slate-950 group shadow-[0_25px_70px_-15px_rgba(0,0,0,0.35)] rounded-[24px] xs:rounded-[32px] sm:rounded-[52px] md:rounded-[68px] lg:rounded-[80px] border border-slate-200/90"
         >
-          {/* Looping Cinematic Video in Heavily Rounded Rectangle Frame (De-letterboxed full bleed) */}
+          {/* Looping Cinematic Video in Original Rounded Cinema Frame (Centered full bleed, zero edge bars) */}
           <video
             ref={videoRef}
             autoPlay
@@ -109,14 +109,8 @@ export default function HeroSection() {
             muted={isMuted}
             playsInline
             preload="auto"
-            className="absolute object-cover select-none pointer-events-none transition-transform duration-500"
+            className="absolute inset-0 w-full h-full object-cover object-center scale-[1.04] select-none pointer-events-none transition-transform duration-500"
             style={{
-              left: '50%',
-              top: '50%',
-              width: 'calc(100% + 24px)',
-              height: 'calc(136% - 75px)',
-              transform: 'translate(calc(-50% - 10px), calc(-50% - 7px))',
-              objectPosition: 'center center',
               filter: 'contrast(1.06) brightness(0.98) saturate(1.08)',
             }}
           >
