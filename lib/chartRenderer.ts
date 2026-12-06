@@ -5866,30 +5866,32 @@ export function renderOverlay(
     const isOrderFlowHover = isOrderFlowActive && isCursorOnChart;
 
     if (shouldShowMagnifier && cy <= chartH) {
-      const lensRadius = isOrderFlowHover ? Math.round(78 * dpr) : Math.round(65 * dpr);
+      const lensRadius = isOrderFlowHover ? Math.round(117 * dpr) : Math.round(98 * dpr);
       const zoom = isOrderFlowHover ? 2.5 : 2.25;
 
       // Position lens centered on cursor so it moves freely all the way to every edge (up/down/left/right)
       const lensX = Math.max(2 * dpr, Math.min(chartW - 2 * dpr, cx));
       const lensY = Math.max(2 * dpr, Math.min(chartH - 2 * dpr, cy));
 
+      const isDarkGlass = getChartThemeColors().isDark;
+
       ctx.save();
 
-      // Outer bezel drop shadow
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
-      ctx.shadowBlur = 14 * dpr;
+      // Subtle optical glass drop shadow (no colored bezel)
+      ctx.shadowColor = isDarkGlass ? 'rgba(0, 0, 0, 0.55)' : 'rgba(15, 23, 42, 0.24)';
+      ctx.shadowBlur = 18 * dpr;
       ctx.shadowOffsetX = 0;
-      ctx.shadowOffsetY = 4 * dpr;
+      ctx.shadowOffsetY = 5 * dpr;
       ctx.beginPath();
       ctx.arc(lensX, lensY, lensRadius, 0, Math.PI * 2);
-      ctx.fillStyle = '#0F172A';
+      ctx.fillStyle = isDarkGlass ? '#0F172A' : '#FFFFFF';
       ctx.fill();
       ctx.restore();
 
       // Optical Magnification from mainCanvas
       ctx.save();
       ctx.beginPath();
-      ctx.arc(lensX, lensY, lensRadius - 1.5 * dpr, 0, Math.PI * 2);
+      ctx.arc(lensX, lensY, lensRadius, 0, Math.PI * 2);
       ctx.clip();
 
       if (options.mainCanvas) {
@@ -6025,51 +6027,47 @@ export function renderOverlay(
         }
       }
 
-      // Convex Glass Gradient Overlay (light vignette)
+      // Convex Glass Gradient Overlay (subtle optical glass curvature)
       const glassGrad = ctx.createRadialGradient(lensX, lensY, 0, lensX, lensY, lensRadius);
-      glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.04)');
-      glassGrad.addColorStop(0.75, 'rgba(255, 255, 255, 0.01)');
-      glassGrad.addColorStop(1, 'rgba(0, 0, 0, 0.32)');
+      glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.03)');
+      glassGrad.addColorStop(0.82, 'rgba(255, 255, 255, 0.01)');
+      glassGrad.addColorStop(1, isDarkGlass ? 'rgba(0, 0, 0, 0.24)' : 'rgba(15, 23, 42, 0.14)');
       ctx.fillStyle = glassGrad;
       ctx.fillRect(lensX - lensRadius, lensY - lensRadius, lensRadius * 2, lensRadius * 2);
 
       // Glass specular reflection highlight (upper reflection crescent arc)
       ctx.beginPath();
-      ctx.ellipse(lensX, lensY - lensRadius * 0.45, lensRadius * 0.65, lensRadius * 0.25, 0, Math.PI, 0);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.ellipse(lensX, lensY - lensRadius * 0.45, lensRadius * 0.62, lensRadius * 0.22, 0, Math.PI, 0);
+      ctx.fillStyle = isDarkGlass ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.22)';
       ctx.fill();
 
-      // Precision Reticle / Crosshair inside the lens
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+      // Precision Reticle / Crosshair inside the lens (neutral glass tone)
+      ctx.strokeStyle = isDarkGlass ? 'rgba(226, 232, 240, 0.55)' : 'rgba(71, 85, 105, 0.50)';
       ctx.lineWidth = 1 * dpr;
       ctx.setLineDash([3 * dpr, 3 * dpr]);
       ctx.beginPath();
-      ctx.moveTo(lensX - 22 * dpr, lensY); ctx.lineTo(lensX + 22 * dpr, lensY);
-      ctx.moveTo(lensX, lensY - 22 * dpr); ctx.lineTo(lensX, lensY + 22 * dpr);
+      ctx.moveTo(lensX - 24 * dpr, lensY); ctx.lineTo(lensX + 24 * dpr, lensY);
+      ctx.moveTo(lensX, lensY - 24 * dpr); ctx.lineTo(lensX, lensY + 24 * dpr);
       ctx.stroke();
       ctx.setLineDash([]);
 
       ctx.beginPath();
       ctx.arc(lensX, lensY, 3.5 * dpr, 0, Math.PI * 2);
-      ctx.strokeStyle = '#38BDF8';
-      ctx.lineWidth = 1.2 * dpr;
+      ctx.strokeStyle = isDarkGlass ? 'rgba(226, 232, 240, 0.75)' : 'rgba(51, 65, 85, 0.65)';
+      ctx.lineWidth = 1.1 * dpr;
       ctx.stroke();
 
       ctx.restore();
 
-      // Metallic / Cyan Bezel Frame
+      // Hairline pure glass edge (no blue bezel ring)
       ctx.save();
-      const bezelGrad = ctx.createLinearGradient(lensX - lensRadius, lensY - lensRadius, lensX + lensRadius, lensY + lensRadius);
-      bezelGrad.addColorStop(0, '#60A5FA');
-      bezelGrad.addColorStop(0.5, '#3B82F6');
-      bezelGrad.addColorStop(1, '#1D4ED8');
-      ctx.strokeStyle = bezelGrad;
-      ctx.lineWidth = 3.5 * dpr;
+      ctx.strokeStyle = isDarkGlass ? 'rgba(226, 232, 240, 0.24)' : 'rgba(100, 116, 139, 0.30)';
+      ctx.lineWidth = 1 * dpr;
       ctx.beginPath();
       ctx.arc(lensX, lensY, lensRadius, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Loupe Badge Tag
+      // Loupe Badge Tag (clean monochrome glass pill)
       const zoomPill = isOrderFlowHover
           ? '🔍 2.5× ORDER FLOW'
           : '🔍 2.25× LOUPE';
@@ -6079,12 +6077,12 @@ export function renderOverlay(
       const zph = 14 * dpr;
       const zpx = lensX - zpw / 2;
       const zpy = lensY + lensRadius - zph / 2;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+      ctx.fillStyle = isDarkGlass ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.92)';
       ctx.fillRect(zpx, zpy, zpw, zph);
-      ctx.strokeStyle = '#3B82F6';
+      ctx.strokeStyle = isDarkGlass ? 'rgba(226, 232, 240, 0.25)' : 'rgba(100, 116, 139, 0.32)';
       ctx.lineWidth = 1 * dpr;
       ctx.strokeRect(zpx, zpy, zpw, zph);
-      ctx.fillStyle = '#60A5FA';
+      ctx.fillStyle = isDarkGlass ? '#E2E8F0' : '#334155';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(zoomPill, lensX, zpy + zph / 2);
