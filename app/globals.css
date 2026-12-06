@@ -815,26 +815,85 @@ html[data-theme="techno"] .navbar-brand-badge {
   background-color: var(--theme-card-bg) !important;
   color: var(--theme-card-text) !important;
   border: 1px solid var(--theme-card-border) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
 }
 
 .nav-link-inactive {
   color: var(--theme-page-text) !important;
+  opacity: 0.78;
 }
 .nav-link-inactive:hover {
-  color: #059669 !important;
-  background-color: rgba(148, 163, 184, 0.12) !important;
+  color: var(--theme-page-text) !important;
+  opacity: 1;
+  background-color: rgba(148, 163, 184, 0.14) !important;
 }
 
-.launch-terminal-btn {
-  background-color: #059669 !important;
-  border: 1px solid #047857 !important;
+/* Institutional Monochrome Primary CTA — adapts cleanly to Dark (ocean/violet) vs Light (cream/sky) themes */
+.launch-terminal-btn,
+.inst-primary-btn {
+  background-color: #F8FAFC !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #0F172A !important;
+}
+.launch-terminal-btn:hover,
+.inst-primary-btn:hover {
+  background-color: #FFFFFF !important;
+  border-color: #FFFFFF !important;
+  color: #020617 !important;
+}
+
+html[data-theme="cream"] .launch-terminal-btn,
+html[data-theme="ivory"] .launch-terminal-btn,
+html[data-theme="champagne"] .launch-terminal-btn,
+html[data-theme="sky"] .launch-terminal-btn,
+html[data-theme="arctic"] .launch-terminal-btn,
+html[data-theme="lightblue"] .launch-terminal-btn,
+html[data-theme="quartz"] .launch-terminal-btn,
+html[data-theme="cream"] .inst-primary-btn,
+html[data-theme="ivory"] .inst-primary-btn,
+html[data-theme="champagne"] .inst-primary-btn,
+html[data-theme="sky"] .inst-primary-btn,
+html[data-theme="arctic"] .inst-primary-btn,
+html[data-theme="lightblue"] .inst-primary-btn,
+html[data-theme="quartz"] .inst-primary-btn {
+  background-color: #0F172A !important;
+  border: 1px solid #0F172A !important;
   color: #FFFFFF !important;
 }
-.launch-terminal-btn:hover {
-  background-color: #047857 !important;
-  border-color: #065F46 !important;
+html[data-theme="cream"] .launch-terminal-btn:hover,
+html[data-theme="ivory"] .launch-terminal-btn:hover,
+html[data-theme="champagne"] .launch-terminal-btn:hover,
+html[data-theme="sky"] .launch-terminal-btn:hover,
+html[data-theme="arctic"] .launch-terminal-btn:hover,
+html[data-theme="lightblue"] .launch-terminal-btn:hover,
+html[data-theme="quartz"] .launch-terminal-btn:hover,
+html[data-theme="cream"] .inst-primary-btn:hover,
+html[data-theme="ivory"] .inst-primary-btn:hover,
+html[data-theme="champagne"] .inst-primary-btn:hover,
+html[data-theme="sky"] .inst-primary-btn:hover,
+html[data-theme="arctic"] .inst-primary-btn:hover,
+html[data-theme="lightblue"] .inst-primary-btn:hover,
+html[data-theme="quartz"] .inst-primary-btn:hover {
+  background-color: #1E293B !important;
+  border-color: #1E293B !important;
   color: #FFFFFF !important;
+}
+
+.notif-count-badge {
+  background-color: #F8FAFC;
+  color: #0F172A;
+  border: 1px solid rgba(15, 23, 42, 0.25);
+}
+html[data-theme="cream"] .notif-count-badge,
+html[data-theme="ivory"] .notif-count-badge,
+html[data-theme="champagne"] .notif-count-badge,
+html[data-theme="sky"] .notif-count-badge,
+html[data-theme="arctic"] .notif-count-badge,
+html[data-theme="lightblue"] .notif-count-badge,
+html[data-theme="quartz"] .notif-count-badge {
+  background-color: #0F172A;
+  color: #FFFFFF;
+  border: 1px solid #FFFFFF;
 }
 
 /* ── 5b. Unified Account & Settings Dropdown ── */
@@ -844,14 +903,14 @@ html[data-theme="techno"] .navbar-brand-badge {
   color: var(--theme-card-text) !important;
 }
 .account-menu-btn:hover {
-  border-color: #059669 !important;
+  border-color: rgba(148, 163, 184, 0.75) !important;
 }
 
 .account-settings-dropdown {
   background-color: var(--theme-card-bg) !important;
   border-color: var(--theme-card-border) !important;
   color: var(--theme-card-text) !important;
-  box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--theme-card-border) !important;
+  box-shadow: 0 18px 38px -12px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--theme-card-border) !important;
 }
 
 .account-dropdown-user-card,
@@ -863,7 +922,7 @@ html[data-theme="techno"] .navbar-brand-badge {
 }
 .account-dropdown-login-btn:hover,
 .account-dropdown-settings-btn:hover {
-  border-color: #059669 !important;
+  border-color: rgba(148, 163, 184, 0.75) !important;
 }
 
 .account-theme-active {
@@ -947,7 +1006,9 @@ footer .footer-link:hover,
 .footer-panel .footer-link:hover,
 html footer .footer-link:hover,
 html[data-theme] footer .footer-link:hover {
-  color: #34D399 !important;
+  color: #FFFFFF !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   opacity: 1;
 }
 
@@ -970,9 +1031,9 @@ footer .footer-coming-soon,
 .footer-panel .footer-coming-soon,
 html footer .footer-coming-soon,
 html[data-theme] footer .footer-coming-soon {
-  background-color: rgba(245, 158, 11, 0.2) !important;
-  border: 1px solid rgba(245, 158, 11, 0.5) !important;
-  color: #FBBF24 !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  color: #CBD5E1 !important;
 }
 
 .footer-copy,

@@ -36,7 +36,7 @@ export function Footer() {
                   width={87}
                   height={87}
                   priority
-                  className="w-full h-full object-contain drop-shadow-[0_4px_20px_rgba(16,185,129,0.4)]"
+                  className="w-full h-full object-contain drop-shadow-[0_4px_16px_rgba(0,0,0,0.35)]"
                   popoutScale={1.12}
                   isNavbar={false}
                   isHoveredExternal={brandHovered}
@@ -60,8 +60,8 @@ export function Footer() {
                 </div>
 
                 <div
-                  className="text-[9.5px] sm:text-[10px] font-bold text-emerald-400 uppercase tracking-wider mono mt-1"
-                  style={{ color: '#34D399' }}
+                  className="text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-widest mono mt-1"
+                  style={{ color: '#94A3B8' }}
                 >
                   <span>A Synthetix Analytics Product</span>
                 </div>
@@ -71,22 +71,22 @@ export function Footer() {
             {/* Market Regional Chips */}
             <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
               <span
-                className="footer-chip rounded-md px-2 py-0.5 text-[10px] font-bold font-mono tracking-wide shadow-2xs border text-white"
+                className="footer-chip rounded-md px-2 py-0.5 text-[10px] font-semibold font-mono tracking-wide border text-white"
                 style={{ color: '#FFFFFF' }}
               >
-                🇺🇸 NYSE/NASDAQ
+                US · NYSE/NASDAQ
               </span>
               <span
-                className="footer-chip rounded-md px-2 py-0.5 text-[10px] font-bold font-mono tracking-wide shadow-2xs border text-white"
+                className="footer-chip rounded-md px-2 py-0.5 text-[10px] font-semibold font-mono tracking-wide border text-white"
                 style={{ color: '#FFFFFF' }}
               >
-                🇮🇳 NSE/BSE (HQ)
+                IN · NSE/BSE (HQ)
               </span>
               <span
-                className="footer-chip rounded-md px-2 py-0.5 text-[10px] font-bold font-mono tracking-wide shadow-2xs border text-white"
+                className="footer-chip rounded-md px-2 py-0.5 text-[10px] font-semibold font-mono tracking-wide border text-white"
                 style={{ color: '#FFFFFF' }}
               >
-                🇦🇪 DFM/ADX
+                AE · DFM/ADX
               </span>
             </div>
           </div>
@@ -168,32 +168,26 @@ export function Footer() {
             >
               Coverage
             </h4>
-            <ul className="flex flex-col gap-1.5 text-[12.5px] sm:text-[13px] font-semibold footer-list text-white">
+            <ul className="flex flex-col gap-1.5 text-[12px] sm:text-[12.5px] font-medium font-mono footer-list text-white">
               <li>
-                <span style={{ color: '#F1F5F9' }}>🇺🇸 S&P 500 · NASDAQ 100 · DOW JONES</span>
+                <span style={{ color: '#F1F5F9' }}>US · S&P 500 · NASDAQ 100 · DOW</span>
               </li>
               <li>
-                <span style={{ color: '#F1F5F9' }}>🇮🇳 NIFTY 50 · BANKNIFTY · SENSEX</span>
+                <span style={{ color: '#F1F5F9' }}>IN · NIFTY 50 · BANKNIFTY · SENSEX</span>
               </li>
               <li>
-                <span style={{ color: '#F1F5F9' }}>🇦🇪 DFMGI · ADXGI · FTSE ADX 15</span>
+                <span style={{ color: '#F1F5F9' }}>AE · DFMGI · ADXGI · FTSE ADX 15</span>
               </li>
               <li className="flex items-center gap-2 flex-wrap">
-                <span style={{ color: '#F1F5F9' }}>🇪🇺 DAX · FTSE 100 · CAC 40</span>
-                <span
-                  className="footer-coming-soon text-[9.5px] mono font-bold px-1.5 py-0.2 rounded"
-                  style={{ color: '#FBBF24' }}
-                >
-                  COMING SOON
+                <span style={{ color: '#F1F5F9' }}>EU · DAX · FTSE 100 · CAC 40</span>
+                <span className="footer-coming-soon text-[9px] mono font-semibold px-1.5 py-0.2 rounded">
+                  SOON
                 </span>
               </li>
               <li className="flex items-center gap-2 flex-wrap">
-                <span style={{ color: '#F1F5F9' }}>🇦🇺 ASX 200 · SPI 200</span>
-                <span
-                  className="footer-coming-soon text-[9.5px] mono font-bold px-1.5 py-0.2 rounded"
-                  style={{ color: '#FBBF24' }}
-                >
-                  COMING SOON
+                <span style={{ color: '#F1F5F9' }}>AU · ASX 200 · SPI 200</span>
+                <span className="footer-coming-soon text-[9px] mono font-semibold px-1.5 py-0.2 rounded">
+                  SOON
                 </span>
               </li>
             </ul>
@@ -215,7 +209,7 @@ export function Footer() {
                 rel="noopener noreferrer"
                 title="LinkedIn"
                 aria-label="LinkedIn"
-                className="w-8.5 h-8.5 rounded-lg bg-white/[0.06] hover:bg-[#0A66C2] text-slate-300 hover:text-white border border-white/10 hover:border-transparent flex items-center justify-center transition-all duration-200 cursor-pointer"
+                className="w-8.5 h-8.5 rounded-md bg-white/[0.06] hover:bg-white text-slate-300 hover:text-slate-950 border border-white/12 hover:border-white flex items-center justify-center transition-all duration-150 cursor-pointer"
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 8.76a1.65 1.65 0 0 0 1.66-1.66 1.66 1.66 0 0 0-1.66-1.66 1.65 1.65 0 0 0-1.66 1.66c0 .92.74 1.66 1.66 1.66m1.4 9.74v-8.37H5.06v8.37h2.8z" />
@@ -229,7 +223,7 @@ export function Footer() {
                 rel="noopener noreferrer"
                 title="X"
                 aria-label="X"
-                className="w-8.5 h-8.5 rounded-lg bg-white/[0.06] hover:bg-white text-slate-300 hover:text-black border border-white/10 hover:border-transparent flex items-center justify-center transition-all duration-200 cursor-pointer"
+                className="w-8.5 h-8.5 rounded-md bg-white/[0.06] hover:bg-white text-slate-300 hover:text-slate-950 border border-white/12 hover:border-white flex items-center justify-center transition-all duration-150 cursor-pointer"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
@@ -243,7 +237,7 @@ export function Footer() {
                 rel="noopener noreferrer"
                 title="Facebook"
                 aria-label="Facebook"
-                className="w-8.5 h-8.5 rounded-lg bg-white/[0.06] hover:bg-[#1877F2] text-slate-300 hover:text-white border border-white/10 hover:border-transparent flex items-center justify-center transition-all duration-200 cursor-pointer"
+                className="w-8.5 h-8.5 rounded-md bg-white/[0.06] hover:bg-white text-slate-300 hover:text-slate-950 border border-white/12 hover:border-white flex items-center justify-center transition-all duration-150 cursor-pointer"
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z" />
@@ -257,7 +251,7 @@ export function Footer() {
                 rel="noopener noreferrer"
                 title="Instagram"
                 aria-label="Instagram"
-                className="w-8.5 h-8.5 rounded-lg bg-white/[0.06] hover:bg-gradient-to-tr hover:from-[#F58529] hover:via-[#DD2A7B] hover:to-[#8134AF] text-slate-300 hover:text-white border border-white/10 hover:border-transparent flex items-center justify-center transition-all duration-200 cursor-pointer"
+                className="w-8.5 h-8.5 rounded-md bg-white/[0.06] hover:bg-white text-slate-300 hover:text-slate-950 border border-white/12 hover:border-white flex items-center justify-center transition-all duration-150 cursor-pointer"
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />

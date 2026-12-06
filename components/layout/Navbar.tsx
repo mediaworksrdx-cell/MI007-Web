@@ -425,7 +425,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
               <Link
                 key={href}
                 href={href}
-                className={`relative px-3 py-1 rounded-lg text-[13px] sm:text-[13.5px] font-bold transition-all duration-150 ${
+                className={`relative px-3 py-1 rounded-md text-[13px] sm:text-[13.5px] font-semibold transition-all duration-150 ${
                   isActive ? 'nav-link-active' : 'nav-link-inactive'
                 }`}
               >
@@ -447,10 +447,11 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
           {/* ── Single Launch Terminal Button (Directly before Bell Icon) ── */}
           <Link
             href="/terminal"
-            className="launch-terminal-btn inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11.5px] font-mono font-bold tracking-wide transition-all shadow-xs cursor-pointer active:scale-95"
+            className="launch-terminal-btn inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-mono font-semibold tracking-wider transition-all shadow-2xs cursor-pointer active:scale-95"
           >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" className="text-amber-300">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="4 17 10 11 4 5" />
+              <line x1="12" y1="19" x2="20" y2="19" />
             </svg>
             <span>LAUNCH TERMINAL</span>
           </Link>
@@ -467,33 +468,33 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                   markAllAsRead();
                 }
               }}
-              className={`relative flex items-center justify-center w-9 h-9 rounded-xl border transition-all duration-200 cursor-pointer shadow-xs active:scale-95 ${
-                notificationMenuOpen ? 'ring-2 ring-emerald-500 border-emerald-500/50 bg-emerald-500/10' : 'opacity-90 hover:opacity-100 hover:border-emerald-500/40'
+              className={`account-menu-btn relative flex items-center justify-center w-8.5 h-8.5 rounded-md border transition-all duration-150 cursor-pointer active:scale-95 ${
+                notificationMenuOpen ? 'ring-1 ring-current/40 border-current/40' : 'opacity-90 hover:opacity-100'
               }`}
               title="Market Alerts & Notifications"
               aria-label="Market Notifications"
               aria-expanded={notificationMenuOpen}
             >
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                 <path
                   d="M18 8.5a6 6 0 1 0-12 0c0 5.5-2.5 7.5-2.5 7.5h17S18 14 18 8.5Z"
                   fill="currentColor"
-                  fillOpacity="0.14"
+                  fillOpacity="0.1"
                   stroke="currentColor"
-                  strokeWidth="1.9"
+                  strokeWidth="1.75"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
                 <path
                   d="M10 19a2 2 0 0 0 4 0"
                   stroke="currentColor"
-                  strokeWidth="1.9"
+                  strokeWidth="1.75"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
               </svg>
               {unreadCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-emerald-500 text-[10px] font-black text-slate-950 font-mono leading-none ring-2 ring-white shadow-sm">
+                <span className="notif-count-badge absolute -top-1.5 -right-1.5 min-w-[17px] h-[17px] px-1 flex items-center justify-center rounded-full text-[9.5px] font-bold font-mono leading-none shadow-xs">
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
@@ -501,16 +502,16 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
 
             {/* Notification Flyout Menu */}
             {notificationMenuOpen && (
-              <div className="account-settings-dropdown absolute right-0 mt-2.5 w-80 sm:w-96 rounded-2xl p-3 flex flex-col gap-2.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150 shadow-2xl">
+              <div className="account-settings-dropdown absolute right-0 mt-2 w-80 sm:w-96 rounded-lg p-3 flex flex-col gap-2.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
                 {/* Header with Title, Count, Sync & Clear */}
-                <div className="flex items-center justify-between px-2 py-1 border-b border-current/15 pb-2">
+                <div className="flex items-center justify-between px-1.5 py-1 border-b border-current/15 pb-2">
                   <div className="flex items-center gap-2">
-                    <span className={`w-2 h-2 rounded-full ${notifCounts.all > 0 ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400/60'}`} />
-                    <span className="text-xs font-mono font-black uppercase tracking-wider">
+                    <span className={`w-1.5 h-1.5 rounded-full ${notifCounts.all > 0 ? 'bg-current animate-pulse' : 'bg-current/35'}`} />
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider">
                       {t('notif.title')}
                     </span>
                     {notifCounts.all > 0 && (
-                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400">
+                      <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border border-current/20 bg-current/5">
                         {notifCounts.all}
                       </span>
                     )}
@@ -520,26 +521,34 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                       <button
                         type="button"
                         onClick={() => setNotifPrefsOpen((v) => !v)}
-                        className={`p-1 rounded hover:bg-emerald-500/10 cursor-pointer transition-colors ${notifPrefsOpen ? 'text-emerald-400 bg-emerald-500/15' : 'opacity-70 hover:opacity-100'}`}
+                        className={`p-1 rounded-md hover:bg-current/10 cursor-pointer transition-colors ${notifPrefsOpen ? 'bg-current/15 opacity-100' : 'opacity-65 hover:opacity-100'}`}
                         title="Notification preferences"
+                        aria-label="Notification preferences"
                       >
-                        <span className="inline-block text-xs">⚙️</span>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <circle cx="12" cy="12" r="3" />
+                          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z" />
+                        </svg>
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => loadNotifications(false, true)}
                       disabled={notifLoading}
-                      className="p-1 rounded text-emerald-400 hover:bg-emerald-500/10 cursor-pointer disabled:opacity-40 transition-colors"
+                      className="p-1 rounded-md opacity-70 hover:opacity-100 hover:bg-current/10 cursor-pointer disabled:opacity-40 transition-colors"
                       title="Refresh notifications"
+                      aria-label="Refresh notifications"
                     >
-                      <span className={`inline-block text-xs ${notifLoading ? 'animate-spin' : ''}`}>🔄</span>
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={notifLoading ? 'animate-spin' : ''}>
+                        <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                        <polyline points="21 3 21 9 15 9" />
+                      </svg>
                     </button>
                     {notifCounts.all > 0 && (
                       <button
                         type="button"
                         onClick={clearAllNotifications}
-                        className="text-[11px] font-mono text-emerald-500 hover:underline cursor-pointer"
+                        className="text-[11px] font-mono opacity-75 hover:opacity-100 hover:underline cursor-pointer"
                       >
                         Clear All
                       </button>
@@ -549,16 +558,16 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
 
                 {/* Per-User SQLite Notification Preferences Drawer */}
                 {notifAuthenticated && notifPrefsOpen && notifPrefs && (
-                  <div className="p-2.5 rounded-xl border border-current/15 bg-black/20 flex flex-col gap-1.5 text-[11px] font-mono">
-                    <div className="text-[10px] uppercase tracking-wider opacity-60 font-bold mb-0.5">
+                  <div className="p-2.5 rounded-md border border-current/15 bg-current/[0.04] flex flex-col gap-1.5 text-[11px] font-mono">
+                    <div className="text-[10px] uppercase tracking-wider opacity-60 font-semibold mb-0.5">
                       Your Alert Feeds (Saved to Account)
                     </div>
                     {(
                       [
-                        { key: 'newsEnabled', label: '⚡ Breaking Market News' },
-                        { key: 'calendarEnabled', label: '📅 Economic Calendar Releases' },
-                        { key: 'signalsEnabled', label: '🎯 My SMC & Price Alerts' },
-                        { key: 'highImpactOnly', label: '🔴 High Impact Only' },
+                        { key: 'newsEnabled', label: 'Breaking Market News' },
+                        { key: 'calendarEnabled', label: 'Economic Calendar Releases' },
+                        { key: 'signalsEnabled', label: 'My SMC & Price Alerts' },
+                        { key: 'highImpactOnly', label: 'High Impact Only' },
                       ] as const
                     ).map((pref) => (
                       <label key={pref.key} className="flex items-center justify-between cursor-pointer py-0.5">
@@ -567,7 +576,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                           type="checkbox"
                           checked={notifPrefs[pref.key]}
                           onChange={() => toggleNotifPref(pref.key)}
-                          className="accent-emerald-500 cursor-pointer"
+                          className="accent-slate-900 dark:accent-slate-100 cursor-pointer"
                         />
                       </label>
                     ))}
@@ -575,7 +584,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                 )}
 
                 {/* Filter Tabs */}
-                <div className="grid grid-cols-4 gap-1 p-0.5 rounded-lg bg-black/20 text-[11px] font-mono font-bold">
+                <div className="grid grid-cols-4 gap-1 p-0.5 rounded-md border border-current/15 bg-current/[0.04] text-[11px] font-mono font-semibold">
                   {(
                     [
                       { id: 'ALL', label: `All (${notifCounts.all})` },
@@ -590,10 +599,10 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                         key={tab.id}
                         type="button"
                         onClick={() => setNotifFilter(tab.id)}
-                        className={`py-1 rounded-md text-[10px] sm:text-[10.5px] truncate transition-all cursor-pointer ${
+                        className={`py-1 rounded text-[10px] sm:text-[10.5px] truncate transition-all cursor-pointer ${
                           active
-                            ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
-                            : 'text-[var(--theme-card-text-muted)] hover:text-white'
+                            ? 'inst-primary-btn font-bold'
+                            : 'opacity-70 hover:opacity-100'
                         }`}
                       >
                         {tab.label}
@@ -606,8 +615,8 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                 <div className="flex flex-col gap-1.5 max-h-80 overflow-y-auto pr-0.5">
                   {filteredNotifications.length === 0 ? (
                     <div className="py-7 px-4 text-center flex flex-col items-center justify-center gap-2">
-                      <div className="w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <div className="w-9 h-9 rounded-md border border-current/15 bg-current/[0.04] flex items-center justify-center opacity-75">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
                         </svg>
@@ -615,7 +624,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                       <div className="text-xs font-mono font-bold">
                         {notifAuthenticated ? 'No notifications' : 'Sign in for live alerts'}
                       </div>
-                      <p className="text-[11px] opacity-60 leading-relaxed max-w-[240px]">
+                      <p className="text-[11px] opacity-65 leading-relaxed max-w-[240px]">
                         {!notifAuthenticated
                           ? 'Sign in to get your own private inbox for live breaking news, macro calendar releases, and SMC alerts.'
                           : notifFilter === 'ALL'
@@ -629,7 +638,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                             setNotificationMenuOpen(false);
                             setLoginOpen(true);
                           }}
-                          className="mt-1 text-[11px] font-mono font-bold text-slate-950 bg-emerald-500 hover:bg-emerald-400 px-3 py-1 rounded-md transition-colors cursor-pointer"
+                          className="inst-primary-btn mt-1 text-[11px] font-mono font-semibold px-3 py-1 rounded-md transition-colors cursor-pointer"
                         >
                           Sign In →
                         </button>
@@ -637,48 +646,40 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                         <Link
                           href="/terminal"
                           onClick={() => setNotificationMenuOpen(false)}
-                          className="mt-1 text-[11px] font-mono font-bold text-emerald-400 hover:text-emerald-300 px-3 py-1 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 transition-colors cursor-pointer"
+                          className="mt-1 text-[11px] font-mono font-semibold px-3 py-1 rounded-md border border-current/20 hover:bg-current/10 transition-colors cursor-pointer"
                         >
                           Manage Alerts →
                         </Link>
                       )}
                     </div>
                   ) : (
-                    filteredNotifications.map((n) => {
-                      const typeStyles = {
-                        NEWS: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400',
-                        CALENDAR: 'border-amber-500/30 bg-amber-500/10 text-amber-400',
-                        SIGNAL: 'border-cyan-500/30 bg-cyan-500/10 text-cyan-400',
-                      }[n.type];
-
-                      return (
+                    filteredNotifications.map((n) => (
                         <Link
                           key={n.id}
                           href={n.href}
                           onClick={() => setNotificationMenuOpen(false)}
-                          className="group relative p-2.5 rounded-xl border border-current/10 bg-current/5 hover:border-emerald-500/40 transition-all flex items-start gap-2.5 text-left cursor-pointer"
+                          className="group relative p-2.5 rounded-md border border-current/12 bg-current/[0.03] hover:border-current/35 transition-all flex items-start gap-2 text-left cursor-pointer"
                         >
-                          <span className="text-base shrink-0 mt-0.5">{n.icon}</span>
-                          <div className="flex-1 min-w-0 pr-4">
+                          <div className="flex-1 min-w-0 pr-5">
                             <div className="flex items-center gap-1.5 flex-wrap mb-1">
                               {n.isBreaking && (
-                                <span className="px-1.5 py-0.2 rounded bg-rose-500 text-white text-[9px] font-mono font-black uppercase tracking-wider animate-pulse">
+                                <span className="px-1.5 py-0.2 rounded bg-rose-600 text-white text-[9px] font-mono font-bold uppercase tracking-wider">
                                   BREAKING
                                 </span>
                               )}
-                              <span className={`px-1.5 py-0.2 rounded border text-[9px] font-mono font-bold uppercase tracking-wider ${typeStyles}`}>
+                              <span className="px-1.5 py-0.2 rounded border border-current/20 bg-current/[0.05] text-[9px] font-mono font-semibold uppercase tracking-wider opacity-85">
                                 {n.badge}
                               </span>
                               <span className="text-[10px] font-mono opacity-50 ml-auto shrink-0">{n.time}</span>
                             </div>
 
-                            <div className="text-xs font-bold font-mono leading-snug line-clamp-2 group-hover:text-emerald-400 transition-colors">
+                            <div className="text-xs font-semibold font-mono leading-snug line-clamp-2 group-hover:underline">
                               {n.title}
                             </div>
-                            <p className="text-[11px] opacity-75 leading-snug mt-1 line-clamp-2">{n.desc}</p>
+                            <p className="text-[11px] opacity-70 leading-snug mt-1 line-clamp-2">{n.desc}</p>
 
-                            <div className="flex items-center justify-between mt-1.5 pt-1 border-t border-current/10 text-[10px] font-mono font-bold text-emerald-400">
-                              <span className="px-1.5 py-0.5 rounded bg-emerald-500/15">{n.market}</span>
+                            <div className="flex items-center justify-between mt-1.5 pt-1 border-t border-current/10 text-[10px] font-mono font-semibold opacity-75">
+                              <span className="px-1.5 py-0.5 rounded border border-current/15 bg-current/[0.04]">{n.market}</span>
                               <span className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-0.5">
                                 Open {n.type === 'CALENDAR' ? 'Calendar' : n.type === 'NEWS' ? 'News' : 'Chart'} →
                               </span>
@@ -692,52 +693,51 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                               e.stopPropagation();
                               dismissNotification(n.id);
                             }}
-                            className="absolute top-2 right-2 w-5 h-5 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-current/10 transition-all text-xs font-mono cursor-pointer"
+                            className="absolute top-2 right-2 w-5 h-5 rounded-md flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-current/10 transition-all text-xs font-mono cursor-pointer"
                             title="Dismiss notification"
                             aria-label="Dismiss notification"
                           >
                             ✕
                           </button>
                         </Link>
-                      );
-                    })
+                      ))
                   )}
                 </div>
 
                 {/* Footer with Quick Links & Desktop Notification Toggle */}
                 <div className="border-t border-current/15 pt-2 flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between text-[11px] font-mono font-bold">
+                  <div className="flex items-center justify-between text-[10.5px] font-mono font-semibold opacity-80">
                     <Link
                       href="/terminal/screener"
                       onClick={() => setNotificationMenuOpen(false)}
-                      className="text-cyan-400 hover:text-cyan-300 flex items-center gap-1 group"
+                      className="hover:opacity-100 hover:underline flex items-center gap-0.5 group"
                     >
-                      <span>⚡ Screeners</span>
-                      <span className="group-hover:translate-x-0.5 transition-transform">→</span>
+                      <span>Screeners</span>
+                      <span className="opacity-50 group-hover:translate-x-0.5 transition-transform">→</span>
                     </Link>
                     <Link
                       href="/academy"
                       onClick={() => setNotificationMenuOpen(false)}
-                      className="text-purple-400 hover:text-purple-300 flex items-center gap-1 group"
+                      className="hover:opacity-100 hover:underline flex items-center gap-0.5 group"
                     >
-                      <span>🎓 Academy</span>
-                      <span className="group-hover:translate-x-0.5 transition-transform">→</span>
+                      <span>Academy</span>
+                      <span className="opacity-50 group-hover:translate-x-0.5 transition-transform">→</span>
                     </Link>
                     <Link
                       href="/calendar"
                       onClick={() => setNotificationMenuOpen(false)}
-                      className="text-amber-400 hover:text-amber-300 flex items-center gap-1 group"
+                      className="hover:opacity-100 hover:underline flex items-center gap-0.5 group"
                     >
-                      <span>📅 Calendar</span>
-                      <span className="group-hover:translate-x-0.5 transition-transform">→</span>
+                      <span>Calendar</span>
+                      <span className="opacity-50 group-hover:translate-x-0.5 transition-transform">→</span>
                     </Link>
                     <Link
                       href="/news"
                       onClick={() => setNotificationMenuOpen(false)}
-                      className="text-emerald-400 hover:text-emerald-300 flex items-center gap-1 group"
+                      className="hover:opacity-100 hover:underline flex items-center gap-0.5 group"
                     >
-                      <span>📰 Newsroom</span>
-                      <span className="group-hover:translate-x-0.5 transition-transform">→</span>
+                      <span>Newsroom</span>
+                      <span className="opacity-50 group-hover:translate-x-0.5 transition-transform">→</span>
                     </Link>
                   </div>
 
@@ -746,15 +746,15 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                     <button
                       type="button"
                       onClick={requestDesktopPermission}
-                      className="text-[10px] font-mono opacity-70 hover:opacity-100 hover:text-emerald-400 flex items-center gap-1 cursor-pointer transition-colors"
+                      className="text-[10px] font-mono opacity-70 hover:opacity-100 flex items-center gap-1.5 cursor-pointer transition-opacity"
                     >
-                      <span>{desktopAlertsEnabled ? '✅' : '🔔'}</span>
+                      <span className={`w-1.5 h-1.5 rounded-full ${desktopAlertsEnabled ? 'bg-emerald-500' : 'bg-current/40'}`} />
                       <span>{desktopAlertsEnabled ? 'Desktop alerts enabled' : 'Enable browser alerts'}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setNotificationMenuOpen(false)}
-                      className="text-[10px] font-mono opacity-50 hover:opacity-100 cursor-pointer"
+                      className="text-[10px] font-mono opacity-55 hover:opacity-100 cursor-pointer"
                     >
                       Dismiss
                     </button>
@@ -769,17 +769,17 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
             <button
               type="button"
               onClick={() => setAccountMenuOpen((v) => !v)}
-              className={`account-menu-btn relative flex items-center justify-center w-9 h-9 rounded-xl border transition-all duration-200 cursor-pointer shadow-xs active:scale-95 ${
-                accountMenuOpen ? 'ring-2 ring-emerald-500 border-emerald-500/50 bg-emerald-500/10' : 'opacity-90 hover:opacity-100 hover:border-emerald-500/40'
+              className={`account-menu-btn relative flex items-center justify-center w-8.5 h-8.5 rounded-md border transition-all duration-150 cursor-pointer active:scale-95 ${
+                accountMenuOpen ? 'ring-1 ring-current/40 border-current/40' : 'opacity-90 hover:opacity-100'
               }`}
               title={currentUser ? `${currentUser.name} · Settings & Themes` : 'Account, Settings & Themes'}
               aria-label="Account, Settings and Themes"
               aria-expanded={accountMenuOpen}
             >
-              {/* Duotone Institutional User Profile Icon */}
+              {/* Crisp Institutional User Profile Icon */}
               <svg
-                width="17"
-                height="17"
+                width="16"
+                height="16"
                 viewBox="0 0 24 24"
                 fill="none"
               >
@@ -788,43 +788,43 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                   cy="8"
                   r="4"
                   fill="currentColor"
-                  fillOpacity="0.16"
+                  fillOpacity="0.1"
                   stroke="currentColor"
-                  strokeWidth="1.9"
+                  strokeWidth="1.75"
                 />
                 <path
                   d="M4.5 20.2c.9-3.1 3.9-5.2 7.5-5.2s6.6 2.1 7.5 5.2"
                   stroke="currentColor"
-                  strokeWidth="1.9"
+                  strokeWidth="1.75"
                   strokeLinecap="round"
                 />
               </svg>
 
               {/* Status / Active Theme Pip */}
               <span
-                className={`absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full border-2 border-white shadow-xs ${
-                  currentUser ? 'bg-emerald-500 animate-pulse' : ''
+                className={`absolute -top-1 -right-1 w-2 h-2 rounded-full border border-white/80 ${
+                  currentUser ? 'bg-emerald-500' : ''
                 }`}
                 style={!currentUser ? { backgroundColor: currentThemeConfig.palette.accent } : undefined}
                 title={currentUser ? `Connected: ${currentUser.name}` : `Theme: ${currentThemeConfig.name}`}
               />
             </button>
 
-            {/* ── TradingView / Koyfin Style Account & Settings Menu ── */}
+            {/* ── Institutional Account & Settings Menu ── */}
             {accountMenuOpen && (
-              <div className="account-settings-dropdown absolute right-0 mt-2.5 w-72 rounded-2xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150 shadow-2xl border border-[var(--theme-card-border)]">
+              <div className="account-settings-dropdown absolute right-0 mt-2 w-72 rounded-lg py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150 border border-[var(--theme-card-border)]">
                 {/* 1. Profile Header or Sign In */}
                 {currentUser ? (
                   <div className="px-3.5 py-2.5 border-b border-current/10 flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-500 flex items-center justify-center font-mono font-black text-sm shrink-0">
+                    <div className="w-8.5 h-8.5 rounded-md border border-current/25 bg-current/[0.06] flex items-center justify-center font-mono font-bold text-sm shrink-0">
                       {(currentUser.name || 'T').charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1.5">
-                        <span className="font-bold text-[13.5px] truncate">
+                        <span className="font-semibold text-[13px] truncate">
                           {currentUser.name}
                         </span>
-                        <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 shrink-0">
+                        <span className="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded border border-current/20 bg-current/[0.05] shrink-0">
                           {currentUser.deskId || 'DESK-007'}
                         </span>
                       </div>
@@ -841,7 +841,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                         setAccountMenuOpen(false);
                         setLoginOpen(true);
                       }}
-                      className="w-full px-3 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center justify-between transition-colors cursor-pointer shadow-xs"
+                      className="inst-primary-btn w-full px-3 py-2 rounded-md font-semibold text-xs flex items-center justify-between transition-colors cursor-pointer"
                     >
                       <span>{t('account.signIn')}</span>
                       <span>→</span>
@@ -855,11 +855,14 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                     <Link
                       href="/account/billing"
                       onClick={() => setAccountMenuOpen(false)}
-                      className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-emerald-500/10 transition-colors text-[13px] font-semibold group"
+                      className="w-full flex items-center justify-between px-2.5 py-2 rounded-md hover:bg-current/[0.07] transition-colors text-[12.5px] font-medium group"
                     >
                       <span className="flex items-center gap-2.5">
-                        <span className="text-sm opacity-80">💳</span>
-                        <span className="group-hover:text-emerald-500 transition-colors">{t('account.billing')}</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="opacity-70">
+                          <rect x="2" y="5" width="20" height="14" rx="2" />
+                          <line x1="2" y1="10" x2="22" y2="10" />
+                        </svg>
+                        <span>{t('account.billing')}</span>
                       </span>
                       <span className="text-xs opacity-40">›</span>
                     </Link>
@@ -871,11 +874,14 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                       setAccountMenuOpen(false);
                       setSettingsOpen(true);
                     }}
-                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-emerald-500/10 transition-colors text-left cursor-pointer group"
+                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-md hover:bg-current/[0.07] transition-colors text-left cursor-pointer group"
                   >
-                    <span className="flex items-center gap-2.5 text-[13px] font-semibold">
-                      <span className="text-sm opacity-80">⚙️</span>
-                      <span className="group-hover:text-emerald-500 transition-colors">{t('account.settings')}</span>
+                    <span className="flex items-center gap-2.5 text-[12.5px] font-medium">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="opacity-70">
+                        <circle cx="12" cy="12" r="3" />
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z" />
+                      </svg>
+                      <span>{t('account.settings')}</span>
                     </span>
                     <span className="text-[10px] font-mono opacity-50">⌘,</span>
                   </button>
@@ -891,9 +897,13 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                         setCurrentUser(null);
                         setAccountMenuOpen(false);
                       }}
-                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 text-[13px] font-semibold transition-colors cursor-pointer text-left"
+                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md hover:bg-current/[0.07] text-[12.5px] font-medium transition-colors cursor-pointer text-left"
                     >
-                      <span className="text-sm opacity-75">🚪</span>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="opacity-70">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
+                      </svg>
                       <span>{t('account.signOut')}</span>
                     </button>
                   </div>
@@ -906,7 +916,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
           <button
             type="button"
             aria-label="Toggle navigation menu"
-            className="lg:hidden flex items-center justify-center min-h-[44px] min-w-[44px] p-2 rounded-xl touch-manipulation cursor-pointer opacity-80 hover:opacity-100"
+            className="lg:hidden flex items-center justify-center min-h-[44px] min-w-[44px] p-2 rounded-md touch-manipulation cursor-pointer opacity-80 hover:opacity-100"
             onClick={() => setMenuOpen((v) => !v)}
           >
             <svg width="22" height="22" viewBox="0 0 20 20" fill="currentColor">
@@ -927,16 +937,16 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
       {menuOpen && (
         <div className="lg:hidden mobile-drawer-panel border-t px-4 py-3 pb-6 safe-bottom flex flex-col gap-2 shadow-xl max-h-[calc(100dvh-5.5rem)] overflow-y-auto">
           {/* Mobile Quick Action Buttons: Combined Settings & Login */}
-          <div className="py-2.5 border-b border-current opacity-90 mb-2 flex items-center gap-2">
+          <div className="py-2.5 border-b border-current/15 mb-2 flex items-center gap-2">
             <button
               type="button"
               onClick={() => {
                 setMenuOpen(false);
                 setSettingsOpen(true);
               }}
-              className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-current text-[13px] font-mono font-bold active:scale-95 cursor-pointer opacity-80 hover:opacity-100"
+              className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-md border border-current/25 text-[12.5px] font-mono font-semibold active:scale-95 cursor-pointer opacity-85 hover:opacity-100"
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="3" />
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
               </svg>
@@ -948,13 +958,13 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                 setMenuOpen(false);
                 setLoginOpen(true);
               }}
-              className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-amber-500/40 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-slate-950 text-[13px] font-mono font-black shadow-xs active:scale-95 cursor-pointer"
+              className="inst-primary-btn flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-md text-[12.5px] font-mono font-semibold active:scale-95 cursor-pointer"
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
                 <circle cx="12" cy="7" r="4" />
               </svg>
-              <span className="truncate">{currentUser ? currentUser.name : 'Create Account / Sign In'}</span>
+              <span className="truncate">{currentUser ? currentUser.name : 'Sign In'}</span>
             </button>
           </div>
 
@@ -973,7 +983,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                 key={href}
                 href={href}
                 onClick={() => setMenuOpen(false)}
-                className={`block px-3.5 py-3 rounded-xl text-[16px] font-bold min-h-[44px] flex items-center transition-colors ${
+                className={`block px-3.5 py-3 rounded-md text-[15px] font-semibold min-h-[44px] flex items-center transition-colors ${
                   isActive ? 'nav-link-active' : 'nav-link-inactive'
                 }`}
               >
@@ -986,9 +996,12 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
             <Link
               href="/terminal"
               onClick={() => setMenuOpen(false)}
-              className="launch-terminal-btn mt-1 flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-3 text-[15px] font-bold mono min-h-[44px]"
+              className="launch-terminal-btn mt-1 flex items-center justify-center gap-1.5 rounded-md px-3.5 py-3 text-[14px] font-semibold mono min-h-[44px]"
             >
-              <span className="text-amber-300">⚡</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="4 17 10 11 4 5" />
+                <line x1="12" y1="19" x2="20" y2="19" />
+              </svg>
               <span>LAUNCH TERMINAL</span>
             </Link>
           )}
