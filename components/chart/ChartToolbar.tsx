@@ -618,7 +618,7 @@ export function ChartToolbar({
                       : 'border-transparent text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
                   }`}
                 >
-                  Strategies ({Object.keys(STRATEGY_INDICATOR_MAP).length})
+                  Strategies ({Object.keys(STRATEGY_INDICATOR_MAP).filter((k) => k !== 'quantum_ai_smc_resonance').length})
                 </button>
               </div>
 
@@ -834,6 +834,7 @@ export function ChartToolbar({
                   {/* Strategies List */}
                   <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60">
                     {Object.values(STRATEGY_INDICATOR_MAP)
+                      .filter((s) => s.strategyId !== 'quantum_ai_smc_resonance')
                       .filter((s) => {
                         if (!strategySearch.trim()) return true;
                         const q = strategySearch.toLowerCase();
