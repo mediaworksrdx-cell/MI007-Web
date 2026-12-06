@@ -573,37 +573,34 @@ export function ChartToolbar({
 
           {openMenu === 'INDICATORS' && (
             <div
-              className="absolute top-full left-0 mt-1 w-96 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B0F19] shadow-2xl z-[100] max-h-[520px] flex flex-col animate-in fade-in duration-75 overflow-hidden"
+              className="absolute top-full left-0 mt-1 w-80 sm:w-96 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B0F19] shadow-xl z-[100] max-h-[520px] flex flex-col animate-in fade-in duration-75 overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Header with Close (×) Icon */}
-              <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 shrink-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-mono font-black text-[11px] px-1 rounded bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400">ƒx</span>
-                  <span className="text-xs font-bold text-slate-800 dark:text-slate-100">Indicators & Strategies</span>
-                </div>
+              {/* Header */}
+              <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 dark:border-slate-800 shrink-0">
+                <span className="text-xs font-semibold text-slate-900 dark:text-white">Indicators &amp; Strategies</span>
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     setOpenMenu(null);
                   }}
-                  title="Close Indicators menu"
-                  className="w-6 h-6 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer font-bold text-sm"
+                  title="Close"
+                  className="w-5 h-5 rounded flex items-center justify-center text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer text-xs"
                 >
                   ✕
                 </button>
               </div>
 
-              {/* Sub-Tab Switcher: Indicators vs Strategies */}
-              <div className="flex border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 shrink-0 p-1 gap-1">
+              {/* Monochrome Underline Tabs */}
+              <div className="flex border-b border-slate-100 dark:border-slate-800 shrink-0 px-3 gap-4">
                 <button
                   type="button"
                   onClick={() => setFxTab('indicators')}
-                  className={`flex-1 py-1 text-center text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                  className={`py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
                     fxTab === 'indicators'
-                      ? 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                      ? 'border-slate-900 dark:border-white text-slate-900 dark:text-white'
+                      : 'border-transparent text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
                   }`}
                 >
                   Indicators ({ALL_INDICATOR_TYPES.length})
@@ -611,10 +608,10 @@ export function ChartToolbar({
                 <button
                   type="button"
                   onClick={() => setFxTab('strategies')}
-                  className={`flex-1 py-1 text-center text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                  className={`py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
                     fxTab === 'strategies'
-                      ? 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-xs'
-                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                      ? 'border-slate-900 dark:border-white text-slate-900 dark:text-white'
+                      : 'border-transparent text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
                   }`}
                 >
                   Strategies ({Object.keys(STRATEGY_INDICATOR_MAP).length})
@@ -631,10 +628,19 @@ export function ChartToolbar({
                         type="text"
                         value={indicatorSearch}
                         onChange={(e) => setIndicatorSearch(e.target.value)}
-                        placeholder="Search indicators (e.g. EMA, RSI)..."
-                        className="w-full pl-7 pr-7 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:border-emerald-500"
+                        placeholder="Search indicators..."
+                        className="w-full pl-7 pr-7 py-1.5 text-xs rounded border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:border-slate-900 dark:focus:border-slate-300"
                       />
-                      <span className="absolute left-2 top-2 text-slate-400 text-xs">🔍</span>
+                      <svg
+                        className="w-3.5 h-3.5 absolute left-2 top-2 text-slate-400 pointer-events-none"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="M21 21l-4.35-4.35" />
+                      </svg>
                       {indicatorSearch && (
                         <button
                           type="button"
@@ -643,7 +649,7 @@ export function ChartToolbar({
                             setIndicatorSearch('');
                           }}
                           title="Clear search"
-                          className="absolute right-2 top-1.5 text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer"
+                          className="absolute right-2 top-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white text-xs font-bold cursor-pointer"
                         >
                           ×
                         </button>
@@ -651,12 +657,12 @@ export function ChartToolbar({
                     </div>
                   </div>
 
-                  {/* Active Indicators on Chart (with Eye, Settings, Delete) */}
+                  {/* Active Indicators on Chart */}
                   {indicators && indicators.length > 0 && (
-                    <div className="px-3 py-2 bg-slate-50/80 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-800 shrink-0">
-                      <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1.5 flex items-center justify-between">
-                        <span>Active on Chart</span>
-                        <span className="text-emerald-600 dark:text-emerald-400 font-mono text-[9px] font-bold">{indicators.length}</span>
+                    <div className="px-3 py-2 bg-slate-50/60 dark:bg-slate-900/40 border-b border-slate-100 dark:border-slate-800 shrink-0">
+                      <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+                        <span>Active</span>
+                        <span className="font-mono text-slate-500">{indicators.length}</span>
                       </div>
                       <div className="space-y-1 max-h-32 overflow-y-auto pr-1">
                         {indicators.map((cfg, idx) => {
@@ -664,11 +670,11 @@ export function ChartToolbar({
                           return (
                             <div
                               key={`${id}-${idx}`}
-                              className="flex items-center justify-between px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs"
+                              className="flex items-center justify-between px-2 py-1 rounded bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-xs"
                             >
                               <div className="flex items-center gap-2 min-w-0 flex-1">
-                                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cfg.color }} />
-                                <span className={`font-mono text-xs truncate ${cfg.enabled !== false ? 'font-bold text-slate-800 dark:text-slate-100' : 'text-slate-400 line-through'}`}>
+                                <span className="w-1.5 h-1.5 rounded-full bg-slate-900 dark:bg-slate-100 shrink-0" />
+                                <span className={`font-mono text-[11px] truncate ${cfg.enabled !== false ? 'font-semibold text-slate-800 dark:text-slate-100' : 'text-slate-400 line-through'}`}>
                                   {INDICATOR_DEFAULTS[cfg.type]?.label || cfg.type} ({cfg.period})
                                 </span>
                               </div>
@@ -680,10 +686,10 @@ export function ChartToolbar({
                                     e.stopPropagation();
                                     onToggleIndicatorVisibility?.(id);
                                   }}
-                                  title={cfg.enabled !== false ? "Hide Indicator" : "Show Indicator"}
-                                  className="w-5 h-5 flex items-center justify-center rounded text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700 text-[10px] cursor-pointer"
+                                  title={cfg.enabled !== false ? "Hide" : "Show"}
+                                  className="px-1 h-5 flex items-center justify-center rounded text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 text-[10px] font-medium cursor-pointer"
                                 >
-                                  {cfg.enabled !== false ? '👁' : '👁‍🗨'}
+                                  {cfg.enabled !== false ? 'Hide' : 'Show'}
                                 </button>
                                 <button
                                   type="button"
@@ -693,8 +699,8 @@ export function ChartToolbar({
                                     onOpenIndicatorSettings?.(id);
                                     setOpenMenu(null);
                                   }}
-                                  title="Configure Settings"
-                                  className="w-5 h-5 flex items-center justify-center rounded text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700 text-[10px] cursor-pointer"
+                                  title="Settings"
+                                  className="w-5 h-5 flex items-center justify-center rounded text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] cursor-pointer"
                                 >
                                   ⚙
                                 </button>
@@ -705,8 +711,8 @@ export function ChartToolbar({
                                     e.stopPropagation();
                                     onRemoveIndicator?.(id);
                                   }}
-                                  title="Remove indicator from chart"
-                                  className="w-5 h-5 flex items-center justify-center rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/15 font-bold text-xs cursor-pointer"
+                                  title="Remove"
+                                  className="w-5 h-5 flex items-center justify-center rounded text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 text-xs cursor-pointer"
                                 >
                                   ✕
                                 </button>
@@ -718,12 +724,8 @@ export function ChartToolbar({
                     </div>
                   )}
 
-                  {/* Indicators Library (Click to Add multiple times) */}
+                  {/* Indicators Library (Strict Monochrome) */}
                   <div className="flex-1 overflow-y-auto py-1">
-                    <div className="px-3 py-1 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center justify-between">
-                      <span>Indicators Library</span>
-                      <span className="text-[9px] text-slate-400">Click + to add again & again</span>
-                    </div>
                     {ALL_INDICATOR_TYPES.filter(type => {
                       if (!indicatorSearch.trim()) return true;
                       const query = indicatorSearch.toLowerCase();
@@ -747,30 +749,27 @@ export function ChartToolbar({
                       return (
                         <div
                           key={type}
-                          className="flex items-center justify-between px-3 py-1.5 transition-colors cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 group"
+                          className="flex items-center justify-between px-3 py-1.5 transition-colors cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 text-slate-800 dark:text-slate-200"
                           onClick={handleAdd}
                         >
-                          <div className="flex items-center gap-2 flex-1 min-w-0">
-                            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: meta.color }} />
-                            <span className="text-xs font-medium truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                              {meta.label}
-                            </span>
-                          </div>
+                          <span className="text-xs font-medium truncate">
+                            {meta.label}
+                          </span>
 
-                          <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
                             {count > 0 && (
-                              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
-                                {count} active
+                              <span className="text-[10px] font-mono text-slate-400">
+                                ({count})
                               </span>
                             )}
                             <button
                               type="button"
                               onClick={handleAdd}
-                              title={`Add ${meta.label} (can add again and again for multiple periods)`}
-                              className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold transition-all cursor-pointer ${
+                              title={`Add ${meta.label}`}
+                              className={`px-2 py-0.5 rounded text-[11px] font-medium border transition-colors cursor-pointer ${
                                 isJustAdded
-                                  ? 'bg-emerald-600 text-white scale-105 shadow-xs'
-                                  : 'bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-slate-600 dark:text-slate-300'
+                                  ? 'bg-slate-900 dark:bg-slate-100 border-slate-900 dark:border-slate-100 text-white dark:text-slate-950'
+                                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-slate-900 dark:hover:border-slate-200 text-slate-700 dark:text-slate-200'
                               }`}
                             >
                               {isJustAdded ? '✓ Added' : '+ Add'}
@@ -783,20 +782,29 @@ export function ChartToolbar({
                 </>
               )}
 
-              {/* ── TAB B: STRATEGIES MASTER LIBRARY ── */}
+              {/* ── TAB B: STRATEGIES LIBRARY (Strict Monochrome) ── */}
               {fxTab === 'strategies' && (
                 <>
-                  {/* Search Bar for Strategies */}
+                  {/* Search Bar */}
                   <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800 shrink-0">
                     <div className="relative">
                       <input
                         type="text"
                         value={strategySearch}
                         onChange={(e) => setStrategySearch(e.target.value)}
-                        placeholder="Search strategies (e.g. SMC, Golden Cross, Momentum)..."
-                        className="w-full pl-7 pr-7 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:border-emerald-500"
+                        placeholder="Search strategies..."
+                        className="w-full pl-7 pr-7 py-1.5 text-xs rounded border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:border-slate-900 dark:focus:border-slate-300"
                       />
-                      <span className="absolute left-2 top-2 text-slate-400 text-xs">🔍</span>
+                      <svg
+                        className="w-3.5 h-3.5 absolute left-2 top-2 text-slate-400 pointer-events-none"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="M21 21l-4.35-4.35" />
+                      </svg>
                       {strategySearch && (
                         <button
                           type="button"
@@ -805,7 +813,7 @@ export function ChartToolbar({
                             setStrategySearch('');
                           }}
                           title="Clear search"
-                          className="absolute right-2 top-1.5 text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer"
+                          className="absolute right-2 top-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white text-xs font-bold cursor-pointer"
                         >
                           ×
                         </button>
@@ -813,15 +821,8 @@ export function ChartToolbar({
                     </div>
                   </div>
 
-                  {/* Strategies Master List */}
-                  <div className="flex-1 overflow-y-auto py-1 divide-y divide-slate-100 dark:divide-slate-800/60">
-                    <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center justify-between sticky top-0 bg-white dark:bg-[#0B0F19] z-10 border-b border-slate-100 dark:border-slate-800">
-                      <span>Trading Strategies Master Library</span>
-                      <span className="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold">
-                        Click to add setup
-                      </span>
-                    </div>
-
+                  {/* Strategies List */}
+                  <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60">
                     {Object.values(STRATEGY_INDICATOR_MAP)
                       .filter((s) => {
                         if (!strategySearch.trim()) return true;
@@ -837,18 +838,16 @@ export function ChartToolbar({
                         return (
                           <div
                             key={strat.strategyId}
-                            className="p-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex flex-col gap-1.5 text-left"
+                            className="px-3 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex flex-col gap-1.5 text-left"
                           >
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
-                                    {strat.strategyName}
-                                  </span>
-                                  <span className="px-1.5 py-0.2 rounded text-[9.5px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                                    {strat.category}
-                                  </span>
-                                </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                                <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">
+                                  {strat.strategyName}
+                                </span>
+                                <span className="px-1.5 py-0.5 rounded text-[9.5px] font-mono text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 shrink-0">
+                                  {strat.category}
+                                </span>
                               </div>
 
                               <button
@@ -858,23 +857,21 @@ export function ChartToolbar({
                                   setRecentlyAppliedStrategy(strat.strategyId);
                                   setTimeout(() => setRecentlyAppliedStrategy(null), 1800);
                                 }}
-                                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer shrink-0 ${
+                                className={`px-2 py-0.5 rounded text-[11px] font-medium border transition-colors cursor-pointer shrink-0 ${
                                   isRecentlyApplied
-                                    ? 'bg-emerald-600 text-white shadow-xs'
-                                    : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-600 hover:text-white border border-emerald-500/30'
+                                    ? 'bg-slate-900 dark:bg-slate-100 border-slate-900 dark:border-slate-100 text-white dark:text-slate-950'
+                                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-slate-900 dark:hover:border-slate-200 text-slate-700 dark:text-slate-200'
                                 }`}
                               >
-                                {isRecentlyApplied ? '✓ Added' : '+ Add Setup'}
+                                {isRecentlyApplied ? '✓ Added' : '+ Add'}
                               </button>
                             </div>
 
-                            {/* Corresponding Indicators Badges */}
-                            <div className="flex flex-wrap items-center gap-1 mt-0.5">
-                              <span className="text-[9.5px] font-mono font-bold text-slate-400 uppercase">ƒx Indicators:</span>
+                            <div className="flex flex-wrap items-center gap-1">
                               {strat.correspondingIndicators.map((ind, i) => (
                                 <span
                                   key={i}
-                                  className="px-1.5 py-0.5 rounded text-[9.5px] font-mono font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
+                                  className="px-1.5 py-0.5 rounded text-[9.5px] font-mono text-slate-500 dark:text-slate-400 bg-slate-100/80 dark:bg-slate-800/80"
                                 >
                                   {ind}
                                 </span>
@@ -888,16 +885,16 @@ export function ChartToolbar({
               )}
 
               {((indicators && indicators.length > 0) || activeIndicators.length > 0) && onClearAllIndicators && (
-                <div className="p-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 shrink-0">
+                <div className="px-3 py-1.5 border-t border-slate-100 dark:border-slate-800 shrink-0 flex justify-end">
                   <button
                     type="button"
                     onClick={() => {
                       onClearAllIndicators();
                       setOpenMenu(null);
                     }}
-                    className="w-full py-1 text-center font-bold text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/15 rounded transition-colors cursor-pointer"
+                    className="text-[11px] font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
                   >
-                    Clear All Indicators
+                    Clear All
                   </button>
                 </div>
               )}
