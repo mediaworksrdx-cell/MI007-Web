@@ -3,22 +3,25 @@
 import { motion, useInView } from 'framer-motion';
 import { useRef, useState } from 'react';
 import { Icon3D, Icon3DName } from '@/components/ui/Icon3D';
+import { useLanguage, type TranslationKey } from '@/lib/i18n/languageContext';
 
 const forces: {
   id: string;
-  desc: string;
+  labelKey: TranslationKey;
+  descKey: TranslationKey;
   color: string;
   icon3d: Icon3DName;
   glow: string;
 }[] = [
-  { id: 'LIQUIDITY', desc: 'Hidden buy & sell pools swept by institutional algorithms', color: 'text-cyber-gold', icon3d: 'wave', glow: 'rgba(6, 182, 212, 0.4)' },
-  { id: 'MOMENTUM', desc: 'Velocity of price displacement across micro-timeframes', color: 'text-cyber-gold', icon3d: 'lightning', glow: 'rgba(245, 158, 11, 0.4)' },
-  { id: 'ABSORPTION', desc: 'Large limit orders holding key structural levels', color: 'text-cyber-gold', icon3d: 'shield', glow: 'rgba(16, 185, 129, 0.4)' },
-  { id: 'STRUCTURE', desc: 'Higher timeframe order blocks guiding directional bias', color: 'text-cyber-gold', icon3d: 'pattern', glow: 'rgba(168, 85, 247, 0.4)' },
-  { id: 'INTELLIGENCE', desc: 'Synthesized probability vectors informing execution', color: 'text-cyber-gold', icon3d: 'robot', glow: 'rgba(16, 185, 129, 0.4)' },
+  { id: 'LIQUIDITY', labelKey: 'home.forceLiquidity', descKey: 'home.forceLiquidityDesc', color: 'text-cyber-gold', icon3d: 'wave', glow: 'rgba(6, 182, 212, 0.4)' },
+  { id: 'MOMENTUM', labelKey: 'home.forceMomentum', descKey: 'home.forceMomentumDesc', color: 'text-cyber-gold', icon3d: 'lightning', glow: 'rgba(245, 158, 11, 0.4)' },
+  { id: 'ABSORPTION', labelKey: 'home.forceAbsorption', descKey: 'home.forceAbsorptionDesc', color: 'text-cyber-gold', icon3d: 'shield', glow: 'rgba(16, 185, 129, 0.4)' },
+  { id: 'STRUCTURE', labelKey: 'home.forceStructure', descKey: 'home.forceStructureDesc', color: 'text-cyber-gold', icon3d: 'pattern', glow: 'rgba(168, 85, 247, 0.4)' },
+  { id: 'INTELLIGENCE', labelKey: 'home.forceIntelligence', descKey: 'home.forceIntelligenceDesc', color: 'text-cyber-gold', icon3d: 'robot', glow: 'rgba(16, 185, 129, 0.4)' },
 ];
 
 export default function AboutSection() {
+  const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(containerRef, { once: true, margin: '-100px' });
   const [activeZone, setActiveZone] = useState<'support' | 'resistance' | 'breakout' | 'rejection' | null>(null);
@@ -45,10 +48,10 @@ export default function AboutSection() {
           </div>
 
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-3 page-heading">
-            The Infinite <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-teal-700 to-rose-600">Candlestick Avenue</span>
+            {t('home.avenueTitlePrefix')} <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-teal-700 to-rose-600">{t('home.avenueTitleAccent')}</span>
           </h2>
           <p className="text-[17px] sm:text-[19px] max-w-2xl mx-auto leading-relaxed font-medium page-subtitle">
-            Price action unfolds along structured corridors of liquidity. High-frequency algorithms sweep stops and test resistance along the market highway.
+            {t('home.avenueSubtitle')}
           </p>
         </motion.div>
 
@@ -91,12 +94,12 @@ export default function AboutSection() {
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 p-2.5 sm:p-3.5 rounded-2xl border highway-hud-bar text-[12px] sm:text-[14px] font-mono shadow-xs">
             <div className="flex items-center gap-1.5 sm:gap-2 text-cyan-400 font-bold truncate">
               <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse shrink-0" />
-              <span>ALGORITHMIC EXECUTION CORRIDOR <span className="hidden sm:inline">// STRUCTURAL PRICE ACTION</span></span>
+              <span>{t('home.corridorHud')} <span className="hidden sm:inline">// STRUCTURAL PRICE ACTION</span></span>
             </div>
             <div className="flex items-center gap-2 sm:gap-4 font-semibold text-[11px] sm:text-[14px]">
-              <span>SWEEP DEPTH: <strong className="text-[var(--theme-card-text)] font-black">89.4%</strong></span>
+              <span>{t('home.sweepDepth')} <strong className="text-[var(--theme-card-text)] font-black">89.4%</strong></span>
               <span>|</span>
-              <span>VOLATILITY: <strong className="text-amber-400 font-black">OPTIMAL</strong></span>
+              <span>{t('home.volatility')} <strong className="text-amber-400 font-black">{t('home.optimal')}</strong></span>
             </div>
           </div>
 
@@ -168,7 +171,7 @@ export default function AboutSection() {
             </motion.div>
           ) : (
             <div className="relative z-10 p-3 rounded-xl border highway-detail-box mono text-[14px] text-center font-bold">
-              Hover over liquidity zones (Support, Resistance, Breakout, Rejection) to inspect structural order flow metrics.
+              {t('home.hoverCorridorHint')}
             </div>
           )}
         </motion.div>
@@ -188,10 +191,10 @@ export default function AboutSection() {
                 <Icon3D name={force.icon3d} size="sm" glowColor={force.glow} />
               </div>
               <h3 className={`text-[15px] font-mono font-bold tracking-widest ${force.color} mb-2 uppercase`}>
-                {force.id}
+                {t(force.labelKey)}
               </h3>
               <p className="text-[14px] font-medium leading-relaxed font-sans forces-card-desc">
-                {force.desc}
+                {t(force.descKey)}
               </p>
             </motion.div>
           ))}

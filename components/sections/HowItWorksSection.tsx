@@ -3,8 +3,10 @@
 import { motion, useInView } from 'framer-motion';
 import { useRef, useState } from 'react';
 import { Icon3D } from '@/components/ui/Icon3D';
+import { useLanguage } from '@/lib/i18n/languageContext';
 
 export default function HowItWorksSection() {
+  const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(containerRef, { once: true, margin: '-100px' });
   const [selectedSide, setSelectedSide] = useState<'bull' | 'bear'>('bull');
@@ -31,10 +33,10 @@ export default function HowItWorksSection() {
           </div>
 
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-3 page-heading">
-            Bull Acceleration <span className="opacity-50 font-light">vs.</span> Bear Capitulation
+            {t('home.bullVsBearTitle1')} <span className="opacity-50 font-light">{t('home.bullVsBearVs')}</span> {t('home.bullVsBearTitle2')}
           </h2>
           <p className="text-[17px] sm:text-[19px] max-w-xl mx-auto leading-relaxed font-normal page-subtitle">
-            AI constantly measures the tug-of-war between aggressive market buyers and defensive institutional sellers.
+            {t('home.bullVsBearSubtitle')}
           </p>
         </motion.div>
 

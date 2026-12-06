@@ -4,7 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { Navbar } from '@/components/layout/Navbar';
 import { LoginModal } from '@/components/auth/LoginModal';
-import { useLanguage } from '@/lib/i18n/languageContext';
+import { useLanguage, type TranslationKey } from '@/lib/i18n/languageContext';
 import {
   claimServerTrial,
   fetchServerSubscriptionStatus,
@@ -19,7 +19,7 @@ type BillingCycle = 'MONTHLY' | 'ANNUAL';
 interface PlanCardConfig {
   id: PaidPlanId;
   name: string;
-  tagline: string;
+  taglineKey: TranslationKey;
   monthlyInr: number;
   popular?: boolean;
   accent: string;
@@ -30,7 +30,7 @@ const PLAN_CARDS: PlanCardConfig[] = [
   {
     id: 'PULSE',
     name: 'Market Pulse',
-    tagline: 'Essential live charts & SMC structure for active traders',
+    taglineKey: 'pricing.pulseTagline',
     monthlyInr: 599,
     accent: 'border-slate-200',
     features: [
@@ -44,7 +44,7 @@ const PLAN_CARDS: PlanCardConfig[] = [
   {
     id: 'PRO',
     name: 'Market Pro',
-    tagline: 'Full strategy builder & multi-channel alerts for serious traders',
+    taglineKey: 'pricing.proTagline',
     monthlyInr: 999,
     popular: true,
     accent: 'border-slate-900 ring-1 ring-slate-900/15',
@@ -59,7 +59,7 @@ const PLAN_CARDS: PlanCardConfig[] = [
   {
     id: 'MASTER_PRO',
     name: 'Market Master Pro',
-    tagline: 'Institutional desk suite with unlimited backtesting & options algo',
+    taglineKey: 'pricing.masterTagline',
     monthlyInr: 1299,
     accent: 'border-slate-300',
     features: [
@@ -336,7 +336,7 @@ export default function PricingPage() {
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
             <div>
               <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Signed in as {access.user?.email}
+                {t('pricing.signedInAs')} {access.user?.email}
               </div>
               <div className="mt-0.5 text-sm font-semibold text-slate-900">
                 Current Status:{' '}
@@ -428,7 +428,7 @@ export default function PricingPage() {
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-xs text-slate-500">{plan.tagline}</p>
+                  <p className="mt-1 text-xs text-slate-500">{t(plan.taglineKey)}</p>
 
                   <div className="mt-5">
                     <div className="flex items-baseline gap-2">

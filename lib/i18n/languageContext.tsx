@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { PROJECT_TRANSLATIONS, type ExtendedTranslationKey } from './projectTranslations';
+import { PAGE_TRANSLATIONS, type PageTranslationKey } from './pagesTranslations';
 
 export type AppLanguage =
   | 'en'
@@ -71,7 +72,7 @@ export type BaseTranslationKey =
   | 'notif.clearAll'
   | 'notif.empty';
 
-export type TranslationKey = BaseTranslationKey | ExtendedTranslationKey;
+export type TranslationKey = BaseTranslationKey | ExtendedTranslationKey | PageTranslationKey;
 
 const TRANSLATIONS: Record<AppLanguage, Record<BaseTranslationKey, string>> = {
   en: {
@@ -514,9 +515,11 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     (key: TranslationKey): string => {
       const base = TRANSLATIONS[language] as Record<string, string> | undefined;
       const ext = PROJECT_TRANSLATIONS[language] as Record<string, string> | undefined;
+      const page = PAGE_TRANSLATIONS[language] as Record<string, string> | undefined;
       const enBase = TRANSLATIONS.en as Record<string, string>;
       const enExt = PROJECT_TRANSLATIONS.en as Record<string, string>;
-      return base?.[key] || ext?.[key] || enBase[key] || enExt[key] || key;
+      const enPage = PAGE_TRANSLATIONS.en as Record<string, string>;
+      return base?.[key] || ext?.[key] || page?.[key] || enBase[key] || enExt[key] || enPage[key] || key;
     },
     [language]
   );

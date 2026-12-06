@@ -5,8 +5,10 @@ import { useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Falcon3DLogo } from '@/components/3d/logos/Falcon3DLogo';
+import { useLanguage } from '@/lib/i18n/languageContext';
 
 export default function FinalCTASection() {
+  const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(containerRef, { once: true, margin: '-100px' });
 
@@ -38,18 +40,18 @@ export default function FinalCTASection() {
         </div>
 
         <h2 className="text-lg xs:text-xl sm:text-2xl md:text-3xl font-black tracking-tight leading-tight mb-2 sm:mb-3 final-cta-title flex flex-col items-center justify-center gap-1">
-          <span>Step Into</span>
+          <span>{t('home.ctaStepInto')}</span>
           <span className="whitespace-nowrap font-black tracking-[0.06em] uppercase brand-title-dark text-[18px] xs:text-[21px] sm:text-2xl md:text-3xl">
             MARKET INTELLIGENCE - 007
           </span>
         </h2>
 
         <div className="mono text-[11px] sm:text-[13px] font-extrabold uppercase tracking-[0.22em] text-[var(--theme-card-text)] mb-2 sm:mb-3">
-          Intelligence Beyond the Noise
+          {t('nav.tagline')}
         </div>
 
         <p className="text-[14px] sm:text-[16px] max-w-lg mb-6 sm:mb-8 font-medium leading-relaxed final-cta-subtitle">
-          Join quantitative desks and algorithmic traders operating at sub-millisecond precision.
+          {t('home.ctaSubtitle')}
         </p>
 
         {/* Clean Glowing CTA Button */}
@@ -60,14 +62,14 @@ export default function FinalCTASection() {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="text-amber-300">
             <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
           </svg>
-          <span>ENTER THE SYSTEM</span>
+          <span>{t('home.enterSystem')}</span>
           <span className="inline-block transition-transform duration-200 group-hover:translate-x-1">
             →
           </span>
         </Link>
 
         <p className="mt-6 sm:mt-8 text-[12px] sm:text-[13px] font-mono font-bold uppercase tracking-widest final-cta-badge-note">
-          Real-Time Analysis · Institutional Grade · Live Global Markets
+          {t('home.ctaBadgeNote')}
         </p>
       </motion.div>
     </section>

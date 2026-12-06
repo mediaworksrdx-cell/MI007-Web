@@ -6,30 +6,31 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { useMarket } from '@/lib/marketContext';
 import { Icon3D, Icon3DName } from '@/components/ui/Icon3D';
+import { useLanguage, type TranslationKey } from '@/lib/i18n/languageContext';
 
 const WHAT_WE_DO: {
   imageSrc?: string;
   icon3d?: Icon3DName;
   glowColor: string;
-  title: string;
-  tag: string;
-  desc: string;
+  titleKey: TranslationKey;
+  tagKey: TranslationKey;
+  descKey: TranslationKey;
 }[] = [
   {
     imageSrc: '/images/icons/global_coverage_3d.jpg',
     icon3d: 'globe',
     glowColor: 'rgba(6, 182, 212, 0.45)',
-    title: 'Global-Market Coverage',
-    tag: 'Worldwide Traded Instruments',
-    desc: 'Seamless analysis across traded instruments around the globe.',
+    titleKey: 'about.wwd1Title',
+    tagKey: 'about.wwd1Tag',
+    descKey: 'about.wwd1Desc',
   },
   {
     imageSrc: '/images/icons/ai_analytics_3d.jpg',
     icon3d: 'robot',
     glowColor: 'rgba(16, 185, 129, 0.45)',
-    title: 'AI-Driven Analytics',
-    tag: 'Machine Learning',
-    desc: 'Advanced machine learning algorithms that spot anomalies, chart patterns, and sentiment shifts before they become mainstream news.',
+    titleKey: 'about.wwd2Title',
+    tagKey: 'about.wwd2Tag',
+    descKey: 'about.wwd2Desc',
   },
 ];
 
@@ -152,6 +153,7 @@ const DISCLAIMER_TERMS = [
 
 export default function AboutPage() {
   const { market, setMarket } = useMarket();
+  const { t } = useLanguage();
 
   return (
     <>
@@ -165,30 +167,30 @@ export default function AboutPage() {
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border page-section-pill mb-3 shadow-xs">
               <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
               <span className="mono text-[13px] tracking-[0.25em] uppercase font-black page-section-pill-text">
-                01 // STUDY &amp; RESEARCH TECHNOLOGY PLATFORM
+                {t('about.pill')}
               </span>
             </div>
             
             <h1 className="text-xl xs:text-2xl sm:text-3xl md:text-4xl font-black tracking-tight mb-4 page-heading flex flex-col items-center justify-center gap-1">
-              <span>Welcome to</span>
+              <span>{t('about.welcomeTo')}</span>
               <span className="whitespace-nowrap font-black tracking-[0.06em] uppercase brand-title-dark text-[18px] xs:text-[21px] sm:text-2xl md:text-3xl">
                 MARKET INTELLIGENCE - 007
               </span>
             </h1>
 
             <p className="text-[17px] sm:text-[19px] max-w-2xl mx-auto leading-relaxed font-medium page-subtitle mb-4">
-              The premier market intelligence platform engineered to revolutionize how you navigate markets.
+              {t('about.heroSub1')}
             </p>
 
             <p className="text-[15px] sm:text-[16px] max-w-2xl mx-auto leading-relaxed font-normal page-subtitle mb-8 opacity-90">
-              MARKET INTELLIGENCE - 007 delivers institutional-grade market intelligence directly to retail investors, day traders, and portfolio managers worldwide.
+              {t('about.heroSub2')}
             </p>
 
             {/* Informational & Risk Disclaimer Banner */}
             <div className="mx-auto max-w-2xl rounded-2xl border inst-card p-4 shadow-md text-left flex items-start gap-3.5">
               <Icon3D name="info" size="sm" glowColor="rgba(2, 132, 199, 0.4)" />
               <p className="text-xs sm:text-[13px] inst-card-text leading-relaxed font-medium">
-                <strong className="font-bold text-[var(--theme-card-text)]">Important Notice:</strong> MARKET INTELLIGENCE - 007 is a technology platform built purely for the purpose of study and information, empowering users to make their own decisions at their own risks.
+                <strong className="font-bold text-[var(--theme-card-text)]">{t('about.importantNotice')}</strong> {t('about.noticeText')}
               </p>
             </div>
           </div>
@@ -201,38 +203,38 @@ export default function AboutPage() {
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border page-section-pill mb-4 shadow-xs">
                 <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
                 <span className="mono text-[13px] tracking-[0.25em] uppercase font-black page-section-pill-text">
-                  OUR GENESIS
+                  {t('about.genesisPill')}
                 </span>
               </div>
               <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-2 inst-card-text">
-                Who We Are
+                {t('about.whoWeAre')}
               </h2>
               <div className="text-[15px] sm:text-[17px] font-bold text-[var(--theme-card-text)] mb-4 tracking-wide">
-                Intelligence Beyond the Noise
+                {t('nav.tagline')}
               </div>
               <p className="text-[17px] sm:text-[19px] leading-relaxed font-medium inst-card-text mb-4 opacity-95">
-                MI - 007 was founded by a team of Quantitative Analysts, Data Scientists, Veteran Investors and Traders who shared a common problem which is the sheer volume of market noise.
+                {t('about.whoP1')}
               </p>
               <p className="text-[15px] sm:text-[16px] leading-relaxed font-normal inst-card-text-muted mb-4">
-                Crucial insights are often buried under oceans of raw data, accessible only to Institutions of scale.
+                {t('about.whoP2')}
               </p>
               <p className="text-[16px] sm:text-[17px] text-[var(--theme-card-text)] font-bold leading-relaxed">
-                We built MI - 007 to level the playing field, providing intelligence across global markets to the common investors as well.
+                {t('about.whoP3')}
               </p>
             </div>
 
             <div className="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-4 pt-8 border-t border-[var(--theme-card-border)]">
               <div className="p-4 rounded-2xl border inst-subcard shadow-xs">
-                <div className="mono text-2xl sm:text-3xl font-black inst-card-text">Decades</div>
-                <div className="text-xs inst-card-text-muted font-bold uppercase tracking-wider mt-1">Quant &amp; Trading Heritage</div>
+                <div className="mono text-2xl sm:text-3xl font-black inst-card-text">{t('about.stat1Title')}</div>
+                <div className="text-xs inst-card-text-muted font-bold uppercase tracking-wider mt-1">{t('about.stat1Sub')}</div>
               </div>
               <div className="p-4 rounded-2xl border inst-subcard shadow-xs">
-                <div className="mono text-2xl sm:text-3xl font-black text-[var(--theme-card-text)]">Global</div>
-                <div className="text-xs inst-card-text-muted font-bold uppercase tracking-wider mt-1">Cross-Border Data</div>
+                <div className="mono text-2xl sm:text-3xl font-black text-[var(--theme-card-text)]">{t('about.stat2Title')}</div>
+                <div className="text-xs inst-card-text-muted font-bold uppercase tracking-wider mt-1">{t('about.stat2Sub')}</div>
               </div>
               <div className="p-4 rounded-2xl border inst-subcard shadow-xs">
-                <div className="mono text-2xl sm:text-3xl font-black text-sky-400">Fair Game</div>
-                <div className="text-xs inst-card-text-muted font-bold uppercase tracking-wider mt-1">Level Playing Field</div>
+                <div className="mono text-2xl sm:text-3xl font-black text-sky-400">{t('about.stat3Title')}</div>
+                <div className="text-xs inst-card-text-muted font-bold uppercase tracking-wider mt-1">{t('about.stat3Sub')}</div>
               </div>
             </div>
           </div>
@@ -244,19 +246,21 @@ export default function AboutPage() {
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border page-section-pill mb-3 shadow-xs">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span className="mono text-[13px] tracking-[0.25em] uppercase font-black page-section-pill-text">
-                CONTINUOUS EXECUTION
+                {t('about.whatWeDoPill')}
               </span>
             </div>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-3 page-heading">What We Do</h2>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-3 page-heading">{t('about.whatWeDo')}</h2>
             <p className="text-[17px] sm:text-[19px] max-w-2xl mx-auto leading-relaxed font-medium page-subtitle">
-              We track, analyse, and decode market movements around the clock. Whether you are looking for momentum shifts in Wall Street tech giants or breakout trends in Dalal Street blue-chips, MI - 007 is your eyes and ears on the ground.
+              {t('about.whatWeDoSub')}
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-            {WHAT_WE_DO.map(({ imageSrc, icon3d, glowColor, title, tag, desc }) => (
+            {WHAT_WE_DO.map(({ imageSrc, icon3d, glowColor, titleKey, tagKey, descKey }) => {
+              const title = t(titleKey);
+              return (
               <div
-                key={title}
+                key={titleKey}
                 className="rounded-2xl border-2 inst-card p-7 hover:shadow-xl transition-all flex flex-col justify-between group"
               >
                 <div>
@@ -281,14 +285,15 @@ export default function AboutPage() {
                       <Icon3D name={icon3d!} size="lg" glowColor={glowColor} />
                     )}
                     <span className="text-[11px] mono font-bold px-3 py-1 rounded-full border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] inst-card-text shadow-2xs">
-                      {tag}
+                      {t(tagKey)}
                     </span>
                   </div>
                   <h3 className="font-black inst-card-text text-xl mb-3 tracking-tight">{title}</h3>
-                  <p className="text-[14px] inst-card-text-muted leading-relaxed font-medium">{desc}</p>
+                  <p className="text-[14px] inst-card-text-muted leading-relaxed font-medium">{t(descKey)}</p>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </section>
 
@@ -298,20 +303,20 @@ export default function AboutPage() {
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border page-section-pill mb-4 shadow-xs">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span className="mono text-[13px] tracking-[0.25em] uppercase font-black page-section-pill-text">
-                CORE PURPOSE
+                {t('about.missionPill')}
               </span>
             </div>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-4 inst-card-text">
-              Our Mission
+              {t('about.ourMission')}
             </h2>
             <h3 className="text-xl sm:text-2xl font-black text-[var(--theme-card-text)] mb-4">
-              To democratize financial intelligence.
+              {t('about.missionHeadline')}
             </h3>
             <p className="text-[17px] sm:text-[19px] inst-card-text font-medium leading-relaxed max-w-3xl mx-auto mb-4">
-              We believe that every investor deserves access to sharp, timely, and unbiased data.
+              {t('about.missionP1')}
             </p>
             <p className="text-[15px] sm:text-[16px] inst-card-text-muted font-normal leading-relaxed max-w-3xl mx-auto">
-              Our Team and MI - 007 are committed to empower you with the tools, clarity, and confidence to build long-term wealth.
+              {t('about.missionP2')}
             </p>
           </div>
         </section>
@@ -322,12 +327,12 @@ export default function AboutPage() {
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border page-section-pill mb-3 shadow-xs">
               <span className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
               <span className="mono text-[13px] tracking-[0.25em] uppercase font-black page-section-pill-text">
-                INSTITUTIONAL CAPABILITIES
+                {t('about.edgePill')}
               </span>
             </div>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-3 page-heading">The MI - 007 Edge</h2>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-3 page-heading">{t('about.theEdge')}</h2>
             <p className="text-[17px] sm:text-[19px] max-w-2xl mx-auto leading-relaxed font-medium page-subtitle">
-              Eight tactical pillars designed to strip away noise and reveal actionable alpha.
+              {t('about.theEdgeSub')}
             </p>
           </div>
 
@@ -358,12 +363,12 @@ export default function AboutPage() {
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border page-section-pill mb-3 shadow-xs">
               <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
               <span className="mono text-[13px] tracking-[0.25em] uppercase font-black page-section-pill-text">
-                GLOBAL TRADING CORRIDORS
+                {t('about.regionsPill')}
               </span>
             </div>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-3 page-heading">Multi-Region Coverage</h2>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-3 page-heading">{t('about.multiRegion')}</h2>
             <p className="text-[17px] sm:text-[19px] max-w-2xl mx-auto leading-relaxed font-medium page-subtitle">
-              Co-located infrastructure across US, Indian, and Gulf financial hubs.
+              {t('about.multiRegionSub')}
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-6xl mx-auto">
@@ -384,7 +389,7 @@ export default function AboutPage() {
                 </div>
                 <p className="text-[12.5px] inst-card-text-muted leading-relaxed">{description}</p>
                 <div className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] p-3">
-                  <div className="text-[10px] inst-card-text-muted font-bold mono tracking-widest uppercase mb-1.5">Instruments</div>
+                  <div className="text-[10px] inst-card-text-muted font-bold mono tracking-widest uppercase mb-1.5">{t('about.instruments')}</div>
                   <div className="text-[12px] inst-card-text mono font-medium leading-relaxed">{instruments}</div>
                 </div>
               </div>
@@ -408,10 +413,9 @@ export default function AboutPage() {
                 </div>
               </div>
               <blockquote className="text-lg md:text-xl italic font-semibold inst-card-text leading-relaxed">
-                &ldquo;The best trading decisions are made not on emotion, but on the precise mathematical
-                analysis of price, volume, and order flow — across every market on earth.&rdquo;
+                &ldquo;{t('about.quote')}&rdquo;
               </blockquote>
-              <p className="mt-4 inst-card-text-muted text-sm font-medium">— MARKET INTELLIGENCE - 007 Leadership Team</p>
+              <p className="mt-4 inst-card-text-muted text-sm font-medium">{t('about.quoteAuthor')}</p>
             </div>
           </div>
         </section>
@@ -423,14 +427,14 @@ export default function AboutPage() {
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border page-section-pill mb-3 shadow-xs">
                 <span className="w-2 h-2 rounded-full bg-amber-600 animate-pulse" />
                 <span className="mono text-[13px] tracking-[0.25em] uppercase font-black page-section-pill-text">
-                  COMPLIANCE &amp; LEGAL FRAMEWORK
+                  {t('about.legalPill')}
                 </span>
               </div>
               <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-3 page-heading">
-                Disclaimer &amp; Terms of Use
+                {t('about.disclaimerTitle')}
               </h2>
               <p className="text-[17px] sm:text-[19px] max-w-2xl mx-auto leading-relaxed font-medium page-subtitle">
-                Important disclosures regarding data limitations, non-advisory status, and user risk assumption.
+                {t('about.disclaimerSub')}
               </p>
             </div>
 
@@ -459,7 +463,7 @@ export default function AboutPage() {
 
             <div className="mt-8 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] p-4 text-center">
               <p className="text-xs mono inst-card-text-muted font-semibold">
-                By accessing MI - 007, you acknowledge that you have read, understood, and agreed to these terms.
+                {t('about.disclaimerAck')}
               </p>
             </div>
           </div>

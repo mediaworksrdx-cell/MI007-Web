@@ -3,25 +3,27 @@
 import { motion, useInView } from 'framer-motion';
 import { useRef, useState } from 'react';
 import { Icon3D, Icon3DName } from '@/components/ui/Icon3D';
+import { useLanguage, type TranslationKey } from '@/lib/i18n/languageContext';
 
 const engines: {
   id: string;
-  title: string;
+  titleKey: TranslationKey;
   icon3d: Icon3DName;
   color: string;
-  desc: string;
+  descKey: TranslationKey;
 }[] = [
-  { id: '01', title: 'Pattern Recognition', icon3d: 'pattern', color: '#00FF88', desc: 'Real-time detection of Order Blocks, FVGs, and Liquidity Sweeps.' },
-  { id: '02', title: 'Technical Indicators', icon3d: 'chart', color: '#00E5FF', desc: 'Adaptive EMAs, VWAP bands, RSI dynamic zones, and MACD divergence.' },
-  { id: '03', title: 'Trend Topology', icon3d: 'trend', color: '#FFD600', desc: 'Quantifying trend persistence and momentum acceleration vectors.' },
-  { id: '04', title: 'Volume Footprint', icon3d: 'footprint', color: '#B388FF', desc: 'Decomposing buying vs. selling delta across individual candle bars.' },
-  { id: '05', title: 'Support & Resistance', icon3d: 'support', color: '#00FF88', desc: 'Automated high-timeframe structural pivots and defense zones.' },
-  { id: '06', title: 'Market Microstructure', icon3d: 'microstructure', color: '#00E5FF', desc: 'Level 2 depth aggregation and passive limit replenishment analysis.' },
-  { id: '07', title: 'Bull / Bear Delta', icon3d: 'scale', color: '#FFD600', desc: 'Real-time directional pressure measuring aggressive market orders.' },
-  { id: '08', title: 'Risk Probability', icon3d: 'risk', color: '#FF5252', desc: 'Dynamic stop-loss and take-profit invalidation modeling.' },
+  { id: '01', titleKey: 'home.eng1Title', icon3d: 'pattern', color: '#00FF88', descKey: 'home.eng1Desc' },
+  { id: '02', titleKey: 'home.eng2Title', icon3d: 'chart', color: '#00E5FF', descKey: 'home.eng2Desc' },
+  { id: '03', titleKey: 'home.eng3Title', icon3d: 'trend', color: '#FFD600', descKey: 'home.eng3Desc' },
+  { id: '04', titleKey: 'home.eng4Title', icon3d: 'footprint', color: '#B388FF', descKey: 'home.eng4Desc' },
+  { id: '05', titleKey: 'home.eng5Title', icon3d: 'support', color: '#00FF88', descKey: 'home.eng5Desc' },
+  { id: '06', titleKey: 'home.eng6Title', icon3d: 'microstructure', color: '#00E5FF', descKey: 'home.eng6Desc' },
+  { id: '07', titleKey: 'home.eng7Title', icon3d: 'scale', color: '#FFD600', descKey: 'home.eng7Desc' },
+  { id: '08', titleKey: 'home.eng8Title', icon3d: 'risk', color: '#FF5252', descKey: 'home.eng8Desc' },
 ];
 
 export default function CapabilitiesSection() {
+  const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(containerRef, { once: true, margin: '-100px' });
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
@@ -48,10 +50,10 @@ export default function CapabilitiesSection() {
           </div>
 
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-3 page-heading">
-            The Global <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-600 via-emerald-600 to-teal-700">Algorithmic Core</span>
+            {t('home.enginesTitlePrefix')} <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-600 via-emerald-600 to-teal-700">{t('home.enginesTitleAccent')}</span>
           </h2>
           <p className="text-[17px] sm:text-[19px] font-medium max-w-xl mx-auto leading-relaxed page-subtitle">
-            <strong className="font-bold text-[var(--theme-card-text)]">Intelligence Beyond the Noise.</strong> Eight specialized quantitative engines operating simultaneously across global financial exchanges.
+            <strong className="font-bold text-[var(--theme-card-text)]">{t('nav.tagline')}.</strong> {t('home.enginesSubtitle')}
           </p>
         </motion.div>
 
@@ -82,10 +84,10 @@ export default function CapabilitiesSection() {
                   <Icon3D name={eng.icon3d} size="sm" glowColor={`${eng.color}40`} />
                 </div>
                 <h3 className="text-[17px] font-bold mb-2 tracking-wide font-sans engine-card-title">
-                  {eng.title}
+                  {t(eng.titleKey)}
                 </h3>
                 <p className="text-[14px] font-medium leading-relaxed font-sans engine-card-desc">
-                  {eng.desc}
+                  {t(eng.descKey)}
                 </p>
               </div>
             </motion.div>

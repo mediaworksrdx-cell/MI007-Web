@@ -6,9 +6,11 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { useMarket } from '@/lib/marketContext';
 import { Icon3D } from '@/components/ui/Icon3D';
+import { useLanguage } from '@/lib/i18n/languageContext';
 
 export default function ContactPage() {
   const { market, setMarket } = useMarket();
+  const { t } = useLanguage();
 
   const [form, setForm] = useState({
     name: '',
@@ -55,14 +57,14 @@ export default function ContactPage() {
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border page-section-pill mb-3 shadow-xs">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span className="mono text-[13px] tracking-[0.25em] uppercase font-black page-section-pill-text">
-                01 // INSTITUTIONAL INQUIRIES &amp; LICENSING
+                {t('contact.pill')}
               </span>
             </div>
             <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight mb-4 page-heading">
-              Contact <span className="font-extrabold text-[var(--theme-card-text)]">Synthetix Analytics</span>
+              {t('contact.headingPrefix')} <span className="font-extrabold text-[var(--theme-card-text)]">Synthetix Analytics</span>
             </h1>
             <p className="text-[17px] sm:text-[19px] max-w-2xl mx-auto leading-relaxed font-medium page-subtitle">
-              MARKET INTELLIGENCE - 007 institutional licensing, API integration, quantitative research partnerships, and enterprise deployments.
+              {t('contact.subtitle')}
             </p>
           </div>
         </section>
@@ -73,16 +75,16 @@ export default function ContactPage() {
             <div className="relative rounded-2xl border-2 inst-card shadow-xl p-6 sm:p-8 flex-1 flex flex-col justify-between">
               <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent pointer-events-none" />
 
-              <h2 className="text-xl sm:text-2xl font-black inst-card-text mb-6">Send an Institutional Inquiry</h2>
+              <h2 className="text-xl sm:text-2xl font-black inst-card-text mb-6">{t('contact.formTitle')}</h2>
 
               {submitted ? (
                 <div className="rounded-xl border border-emerald-500/40 inst-subcard p-8 text-center flex flex-col items-center">
                   <div className="mb-4">
                     <Icon3D name="shield" size="lg" glowColor="rgba(16, 185, 129, 0.45)" />
                   </div>
-                  <h3 className="font-bold text-[var(--theme-card-text)] text-lg mb-2">Inquiry Received</h3>
+                  <h3 className="font-bold text-[var(--theme-card-text)] text-lg mb-2">{t('contact.receivedTitle')}</h3>
                   <p className="inst-card-text-muted text-sm font-medium">
-                    Your inquiry has been submitted. A member of the Synthetix Analytics institutional desk will respond within 1–2 business days.
+                    {t('contact.receivedDesc')}
                   </p>
                   <button
                     onClick={() => {
@@ -91,7 +93,7 @@ export default function ContactPage() {
                     }}
                     className="mt-6 rounded-md border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2 text-[12px] font-bold inst-card-text hover:border-current/45 transition-all shadow-xs cursor-pointer"
                   >
-                    Send Another Message
+                    {t('contact.sendAnother')}
                   </button>
                 </div>
               ) : (
@@ -99,27 +101,27 @@ export default function ContactPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="flex flex-col gap-1.5">
                       <label className="text-[11px] font-black inst-card-text mono tracking-wide uppercase">
-                        Full Name *
+                        {t('contact.fullName')}
                       </label>
                       <input
                         required
                         type="text"
                         value={form.name}
                         onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                        placeholder="Enter full name"
+                        placeholder={t('contact.fullNamePh')}
                         className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2.5 text-[13px] inst-card-text font-semibold placeholder:text-slate-500 outline-none focus:border-current/60 focus:ring-1 focus:ring-current/25 transition-all shadow-xs"
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
                       <label className="text-[11px] font-black inst-card-text mono tracking-wide uppercase">
-                        Institutional Email *
+                        {t('contact.email')}
                       </label>
                       <input
                         required
                         type="email"
                         value={form.email}
                         onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-                        placeholder="Enter institutional email"
+                        placeholder={t('contact.emailPh')}
                         className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2.5 text-[13px] inst-card-text font-semibold placeholder:text-slate-500 outline-none focus:border-current/60 focus:ring-1 focus:ring-current/25 transition-all shadow-xs"
                       />
                     </div>
@@ -128,19 +130,19 @@ export default function ContactPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="flex flex-col gap-1.5">
                       <label className="text-[11px] font-black inst-card-text mono tracking-wide uppercase">
-                        Organization / Fund
+                        {t('contact.org')}
                       </label>
                       <input
                         type="text"
                         value={form.org}
                         onChange={(e) => setForm((f) => ({ ...f, org: e.target.value }))}
-                        placeholder="Organization or fund name"
+                        placeholder={t('contact.orgPh')}
                         className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2.5 text-[13px] inst-card-text font-semibold placeholder:text-slate-500 outline-none focus:border-current/60 focus:ring-1 focus:ring-current/25 transition-all shadow-xs"
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
                       <label className="text-[11px] font-black inst-card-text mono tracking-wide uppercase">
-                        Market Focus
+                        {t('contact.marketFocus')}
                       </label>
                       <select
                         value={form.marketFocus}
@@ -156,14 +158,14 @@ export default function ContactPage() {
 
                   <div className="flex flex-col gap-1.5">
                     <label className="text-[11px] font-black inst-card-text mono tracking-wide uppercase">
-                      Message / Feature Request *
+                      {t('contact.message')}
                     </label>
                     <textarea
                       required
                       rows={5}
                       value={form.message}
                       onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
-                      placeholder="Describe your inquiry, integration requirements, or research partnership request..."
+                      placeholder={t('contact.messagePh')}
                       className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-3 text-[13px] inst-card-text font-medium placeholder:text-slate-500 outline-none focus:border-current/60 focus:ring-1 focus:ring-current/25 transition-all resize-none shadow-xs"
                     />
                   </div>
@@ -182,11 +184,11 @@ export default function ContactPage() {
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
                       <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
                     </svg>
-                    <span>{submitting ? 'SUBMITTING...' : 'SUBMIT INQUIRY'}</span>
+                    <span>{submitting ? t('contact.submitting') : t('contact.submit')}</span>
                   </button>
 
                   <p className="text-[11px] inst-card-text-muted text-center mt-1">
-                    We respond within 1–2 business days. Enterprise requests within 24 hours.
+                    {t('contact.responseNote')}
                   </p>
                 </form>
               )}
@@ -198,13 +200,13 @@ export default function ContactPage() {
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
                   <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
                 </svg>
-                <span>Enterprise SLA</span>
+                <span>{t('contact.slaTitle')}</span>
               </h3>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px] inst-card-text-muted">
-                <li>• Standard inquiries: 1–2 business days</li>
-                <li>• Enterprise / API integration: within 24 hours</li>
-                <li>• Critical technical support: within 4 hours</li>
-                <li>• Research partnerships: scheduled within 48 hours</li>
+                <li>{t('contact.sla1')}</li>
+                <li>{t('contact.sla2')}</li>
+                <li>{t('contact.sla3')}</li>
+                <li>{t('contact.sla4')}</li>
               </ul>
             </div>
           </div>
@@ -218,7 +220,7 @@ export default function ContactPage() {
               {/* CHENNAI — HQ */}
               <div>
                 <div className="mono text-[11px] font-bold inst-card-text-muted uppercase tracking-widest mb-1.5">
-                  CHENNAI — HQ
+                  {t('contact.hqLabel')}
                 </div>
                 <div className="text-[17px] font-bold inst-card-text leading-tight">
                   Chennai, Tamil Nadu
@@ -231,7 +233,7 @@ export default function ContactPage() {
               {/* DIRECT CONTACT */}
               <div>
                 <div className="mono text-[11px] font-bold inst-card-text-muted uppercase tracking-widest mb-1.5">
-                  DIRECT CONTACT
+                  {t('contact.directContact')}
                 </div>
                 <div className="flex flex-col gap-1">
                   <a
@@ -252,10 +254,10 @@ export default function ContactPage() {
               {/* SECURITY NOTICE BOX */}
               <div className="rounded-xl border border-[var(--theme-card-border)] inst-subcard p-4">
                 <div className="mono text-[11px] font-black tracking-widest text-amber-500 uppercase mb-2">
-                  SECURITY NOTICE
+                  {t('contact.securityNotice')}
                 </div>
                 <p className="text-[13px] inst-card-text-muted leading-relaxed font-normal">
-                  All communications are encrypted using bank-grade protocols. Your data is isolated according to institutional privacy standards.
+                  {t('contact.securityText')}
                 </p>
               </div>
             </div>
@@ -265,7 +267,7 @@ export default function ContactPage() {
               <div className="flex items-center gap-3">
                 <span className="text-2xl">🇦🇪</span>
                 <div>
-                  <div className="font-bold inst-card-text text-[14px]">Dubai Desk (UAE)</div>
+                  <div className="font-bold inst-card-text text-[14px]">{t('contact.dubaiDesk')}</div>
                   <div className="text-[10px] inst-card-text-muted mono">GST (UTC+4)</div>
                 </div>
                 <div className="ml-auto h-2 w-2 rounded-full bg-emerald-500" />

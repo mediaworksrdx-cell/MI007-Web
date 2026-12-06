@@ -4,6 +4,7 @@ import { motion, useInView, AnimatePresence } from 'framer-motion';
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { useAppTheme } from '@/lib/themeContext';
 import { useTradeEngine } from '@/lib/tradeEngineContext';
+import { useLanguage } from '@/lib/i18n/languageContext';
 
 interface CandleData {
   time: string;
@@ -63,6 +64,7 @@ const SYMBOLS_DATA = [
 ];
 
 export default function MarketTerminalSection() {
+  const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(containerRef, { once: true, margin: '-100px' });
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -553,10 +555,10 @@ export default function MarketTerminalSection() {
             </span>
           </div>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-2 page-heading">
-            Product Terminal
+            {t('home.terminalTitle')}
           </h2>
           <p className="text-[17px] sm:text-[19px] font-medium max-w-xl mx-auto page-subtitle">
-            Interactive candlestick intelligence with real-time liquidity sweep detection, automated pattern recognition, and instantaneous AI microstructure inspection.
+            {t('home.terminalSubtitle')}
           </p>
         </div>
 
@@ -594,7 +596,7 @@ export default function MarketTerminalSection() {
                   showPatterns ? 'border-sky-500 text-sky-700 bg-sky-50' : 'border-slate-200 text-black bg-white hover:bg-slate-50'
                 }`}
               >
-                PATTERNS {showPatterns ? 'ON' : 'OFF'}
+                {t('home.patterns')} {showPatterns ? 'ON' : 'OFF'}
               </button>
               <button
                 onClick={() => setShowSignals((s) => !s)}
@@ -602,7 +604,7 @@ export default function MarketTerminalSection() {
                   showSignals ? 'border-[var(--theme-card-border)] text-[var(--theme-card-text)] bg-current/[0.06]' : 'border-slate-200 text-black bg-white hover:bg-slate-50'
                 }`}
               >
-                SIGNALS {showSignals ? 'ON' : 'OFF'}
+                {t('home.signals')} {showSignals ? 'ON' : 'OFF'}
               </button>
               <button
                 onClick={() => setShowRsi((r) => !r)}
@@ -626,7 +628,7 @@ export default function MarketTerminalSection() {
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <span className="px-2 py-0.5 rounded text-[10px] font-bold tracking-wider bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span>LIVE</span>
+                <span>{t('home.live')}</span>
               </span>
               <span className="text-slate-900 font-bold text-[15px] sm:text-[17px]">
                 {activeSymbol.currency}
@@ -683,9 +685,9 @@ export default function MarketTerminalSection() {
             <div className="lg:col-span-3 border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/80 p-5 font-mono text-[14px] flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between pb-2 mb-3 border-b border-slate-200">
-                  <span className="text-[13px] text-black tracking-wider font-black">AI MICROSTRUCTURE RADAR</span>
+                  <span className="text-[13px] text-black tracking-wider font-black">{t('home.aiRadar')}</span>
                   <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[12px] font-extrabold">
-                    LIVE
+                    {t('home.live')}
                   </span>
                 </div>
 
@@ -738,7 +740,7 @@ export default function MarketTerminalSection() {
 
               {/* Bottom Telemetry Note */}
               <div className="pt-3 border-t border-slate-200 text-[12px] text-black font-semibold">
-                <span>Hover cursor or tap candles to trigger real-time AI node inspection.</span>
+                <span>{t('home.hoverChartHint')}</span>
               </div>
             </div>
           </div>

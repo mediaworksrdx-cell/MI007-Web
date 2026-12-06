@@ -2,6 +2,7 @@
 
 import { motion, useInView, AnimatePresence } from 'framer-motion';
 import { useRef, useState, useEffect, useCallback } from 'react';
+import { useLanguage } from '@/lib/i18n/languageContext';
 
 interface TokenDetail {
   title: string;
@@ -487,6 +488,7 @@ interface ActiveTokenInfo {
 }
 
 export default function WhySection() {
+  const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(containerRef, { once: true, margin: '-100px' });
   const [tokens, setTokens] = useState<any[]>([]);
@@ -608,16 +610,16 @@ export default function WhySection() {
           transition={{ duration: 0.8 }}
           className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-4 page-heading"
         >
-          Convergence Into a <span className="font-extrabold text-[var(--theme-card-text)]">Singular Layer</span>
+          {t('home.whyTitlePrefix')} <span className="font-extrabold text-[var(--theme-card-text)]">{t('home.whyTitleAccent')}</span>
         </motion.h2>
         <p className="text-[17px] sm:text-[19px] font-medium max-w-xl mx-auto leading-relaxed page-subtitle mb-4">
-          Where thousands of isolated micro-signals unite into one coherent, institutional-grade perspective.
+          {t('home.whySubtitle')}
         </p>
 
         {/* Interactive guidance tag */}
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg border border-[var(--theme-card-border)] bg-emerald-950/20 text-[var(--theme-card-text)] text-[11.5px] font-mono font-semibold tracking-wide">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-          <span>Hover or tap any market token below for institutional explanation</span>
+          <span>{t('home.whyHint')}</span>
         </div>
       </div>
 
@@ -740,7 +742,7 @@ export default function WhySection() {
             animate={isInView ? { opacity: 1, y: 0 } : {}}
             transition={{ delay: 0.8, duration: 0.6 }}
           >
-            One market.
+            {t('home.whyLine1')}
           </motion.div>
           <motion.div
             initial={{ opacity: 0, y: 15 }}
@@ -748,7 +750,7 @@ export default function WhySection() {
             transition={{ delay: 1.1, duration: 0.6 }}
             className="font-semibold"
           >
-            Multiple dimensions.
+            {t('home.whyLine2')}
           </motion.div>
           <motion.div
             initial={{ opacity: 0, y: 15 }}
@@ -756,7 +758,7 @@ export default function WhySection() {
             transition={{ delay: 1.4, duration: 0.6 }}
             className="font-black text-transparent bg-clip-text inst-primary-btn"
           >
-            One living intelligence system.
+            {t('home.whyLine3')}
           </motion.div>
         </div>
       </div>

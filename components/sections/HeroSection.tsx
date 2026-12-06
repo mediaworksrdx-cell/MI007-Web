@@ -6,8 +6,10 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Falcon3DLogo } from '@/components/3d/logos/Falcon3DLogo';
 import { useTradeEngine } from '@/lib/tradeEngineContext';
+import { useLanguage } from '@/lib/i18n/languageContext';
 
 export default function HeroSection() {
+  const { t } = useLanguage();
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [mouseOffset, setMouseOffset] = useState({ x: 0, y: 0 });
@@ -152,7 +154,7 @@ export default function HeroSection() {
                   </svg>
                 )}
               </span>
-              <span className="text-white tracking-wider font-black hidden sm:inline">{isMuted ? 'SOUND OFF' : 'SOUND ON'}</span>
+              <span className="text-white tracking-wider font-black hidden sm:inline">{isMuted ? t('home.soundOff') : t('home.soundOn')}</span>
             </button>
 
             <button
@@ -172,7 +174,7 @@ export default function HeroSection() {
                   </svg>
                 )}
               </span>
-              <span className="text-white tracking-wider font-black hidden sm:inline">{isPlaying ? 'PAUSE' : 'PLAY'}</span>
+              <span className="text-white tracking-wider font-black hidden sm:inline">{isPlaying ? t('home.pause') : t('home.play')}</span>
             </button>
           </div>
         </div>
@@ -189,17 +191,17 @@ export default function HeroSection() {
           {/* Left: Momentum Telemetry (Static High-Priority) */}
           <div className="flex items-center flex-wrap sm:flex-nowrap justify-center xl:justify-start gap-3 sm:gap-6 shrink-0 text-center sm:text-left">
             <div className="flex items-center gap-1.5 sm:gap-2">
-              <span className="font-extrabold text-[12px] xs:text-[14px] sm:text-[15px] tracking-wide hero-stats-label">BULL MOMENTUM:</span>
+              <span className="font-extrabold text-[12px] xs:text-[14px] sm:text-[15px] tracking-wide hero-stats-label">{t('home.bullMomentum')}</span>
               <strong className="font-mono font-black text-[var(--theme-card-text)] text-[14px] xs:text-[16px] sm:text-[18px]">+{bullDelta}%</strong>
             </div>
             <span className="hero-stats-pipe font-bold hidden sm:inline text-lg">|</span>
             <div className="flex items-center gap-1.5 sm:gap-2">
-              <span className="font-extrabold text-[12px] xs:text-[14px] sm:text-[15px] tracking-wide hero-stats-label">BEAR RESISTANCE:</span>
+              <span className="font-extrabold text-[12px] xs:text-[14px] sm:text-[15px] tracking-wide hero-stats-label">{t('home.bearResistance')}</span>
               <strong className="font-mono font-black text-rose-500 text-[14px] xs:text-[16px] sm:text-[18px]">{bearDelta}%</strong>
             </div>
             <span className="hero-stats-pipe font-bold hidden md:inline text-lg">|</span>
             <div className="hidden md:flex items-center gap-2">
-              <span className="font-extrabold text-[14px] sm:text-[15px] tracking-wide hero-stats-label">EQUILIBRIUM:</span>
+              <span className="font-extrabold text-[14px] sm:text-[15px] tracking-wide hero-stats-label">{t('home.equilibrium')}</span>
               <strong className="font-mono font-black text-[16px] sm:text-[18px] hero-stats-val">{niftyPrice}</strong>
             </div>
           </div>
@@ -211,7 +213,7 @@ export default function HeroSection() {
           <div className="w-full xl:w-auto xl:flex-1 min-w-0 flex items-center gap-3 sm:gap-4 overflow-hidden relative">
             <div className="flex items-center gap-2 text-emerald-500 text-[14px] sm:text-[15px] font-black tracking-wide shrink-0">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>GLOBAL L3 FEED</span>
+              <span>{t('home.globalL3Feed')}</span>
             </div>
 
             {/* Edge fade masks */}
@@ -272,7 +274,7 @@ export default function HeroSection() {
           <div className="inline-flex items-center gap-2 rounded-full border px-3.5 py-1 shadow-xs backdrop-blur-xs hero-brand-pill">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
             <span className="mono text-[11px] font-bold tracking-widest uppercase hero-brand-pill-text">
-              A Synthetix Analytics Product
+              {t('footer.productBy')}
             </span>
           </div>
         </motion.div>
@@ -316,7 +318,7 @@ export default function HeroSection() {
           transition={{ duration: 0.7, delay: 0.38 }}
           className="mono text-[11px] xs:text-[12px] sm:text-[15px] md:text-[17px] font-extrabold uppercase tracking-[0.16em] xs:tracking-[0.22em] sm:tracking-[0.28em] text-[var(--theme-card-text)] mt-2.5 sm:mt-3.5 mb-3 sm:mb-5"
         >
-          Intelligence Beyond the Noise
+          {t('nav.tagline')}
         </motion.div>
 
         {/* Subtitle / Description */}
@@ -326,7 +328,7 @@ export default function HeroSection() {
           transition={{ duration: 0.7, delay: 0.42 }}
           className="text-[15px] sm:text-[18px] md:text-[20px] font-medium max-w-3xl mx-auto mb-6 sm:mb-10 leading-relaxed px-2 sm:px-0 page-subtitle"
         >
-          Multi-dimensional technical synthesis and real-time liquidity sweep detection engineered for institutional execution.
+          {t('home.heroSubtitle')}
         </motion.p>
 
         {/* Action Buttons */}
@@ -343,7 +345,7 @@ export default function HeroSection() {
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" className="text-amber-300">
               <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
             </svg>
-            <span>ENTER THE SYSTEM</span>
+            <span>{t('home.enterSystem')}</span>
             <span className="inline-block transition-transform duration-200 group-hover:translate-x-1.5">→</span>
           </Link>
 
@@ -351,7 +353,7 @@ export default function HeroSection() {
             href="#movement"
             className="w-full sm:w-auto px-6 sm:px-8 py-3.5 sm:py-4 min-h-[48px] rounded-xl border hero-secondary-btn font-mono text-[14px] sm:text-[17px] font-bold tracking-widest uppercase backdrop-blur-xl transition-all duration-300 text-center cursor-pointer shadow-sm flex items-center justify-center"
           >
-            DISCOVER THE FORCES
+            {t('home.discoverForces')}
           </a>
         </motion.div>
       </div>
