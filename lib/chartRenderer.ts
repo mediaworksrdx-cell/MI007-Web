@@ -1483,9 +1483,9 @@ export function renderChart(
         // Clamp yBox within chart viewport (above bottom volume bars)
         yBox = Math.max(2 * dpr, Math.min(chartH - volReservedH - th - 2 * dpr, yBox));
 
-        // Age-dependent historical fading
+        // Keep historical swing labels clearly readable across the full chart history
         const alpha = enableHistoricalFading
-          ? sam.computeHistoricalAlpha(sw.index, lastBarIdx, visMode)
+          ? Math.max(0.85, sam.computeHistoricalAlpha(sw.index, lastBarIdx, visMode))
           : 1.0;
 
         const swX = x;
@@ -1500,10 +1500,10 @@ export function renderChart(
           ctx.save();
           ctx.globalAlpha = swAlpha;
           ctx.font = swFont;
-          ctx.fillStyle = swIsH ? 'rgba(244, 63, 94, 0.16)' : 'rgba(16, 185, 129, 0.16)';
+          ctx.fillStyle = swIsH ? 'rgba(244, 63, 94, 0.20)' : 'rgba(16, 185, 129, 0.20)';
           ctx.fillRect(swX - swW / 2, swY, swW, swH);
-          ctx.strokeStyle = swIsH ? 'rgba(244, 63, 94, 0.55)' : 'rgba(16, 185, 129, 0.55)';
-          ctx.lineWidth = 0.8 * dpr;
+          ctx.strokeStyle = swIsH ? 'rgba(244, 63, 94, 0.72)' : 'rgba(16, 185, 129, 0.72)';
+          ctx.lineWidth = 0.9 * dpr;
           ctx.strokeRect(swX - swW / 2, swY, swW, swH);
 
           ctx.fillStyle = swIsH ? '#E11D48' : '#059669';
@@ -2010,8 +2010,8 @@ export function renderChart(
 
       // Keep historical breaks clearly readable across the full chart history
       const alpha = enableHistoricalFading
-        ? Math.max(0.68, sam.computeHistoricalAlpha(sb.candleIndex, lastBarIdx, visMode))
-        : (isLatestBreak ? 1.0 : 0.72);
+        ? Math.max(0.85, sam.computeHistoricalAlpha(sb.candleIndex, lastBarIdx, visMode))
+        : (isLatestBreak ? 1.0 : 0.85);
 
       ctx.save();
       ctx.globalAlpha = alpha;
@@ -2114,7 +2114,7 @@ export function renderChart(
 
       // Cluster adjacent sweeps to eliminate stacked repeated badges
       const aggregatedSweeps = sam.aggregateSweeps(visibleSweeps, 2);
-      const sweepsToRender = aggregatedSweeps.slice(-30);
+      const sweepsToRender = aggregatedSweeps.slice(-80);
 
       for (const sw of sweepsToRender) {
         const li = sw.candleIndex - startIdx;
@@ -2126,9 +2126,9 @@ export function renderChart(
         const color = isHigh ? '#DC2626' : '#059669';
         const label = sw.label;
 
-        // Age-dependent historical fading
+        // Keep historical liquidity sweeps clearly readable across the full chart history
         const alpha = enableHistoricalFading
-          ? sam.computeHistoricalAlpha(sw.candleIndex, lastBarIdx, visMode)
+          ? Math.max(0.85, sam.computeHistoricalAlpha(sw.candleIndex, lastBarIdx, visMode))
           : 1.0;
 
         ctx.save();
