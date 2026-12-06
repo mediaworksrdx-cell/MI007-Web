@@ -751,15 +751,6 @@ export function ChartToolbar({
                         setTimeout(() => setRecentlyAddedType(null), 1000);
                       };
 
-                      const handleRemove = () => {
-                        if (onRemoveIndicator && matching.length > 0) {
-                          const last = matching[matching.length - 1];
-                          onRemoveIndicator(last.id || last.type);
-                        } else {
-                          onToggleIndicator(type);
-                        }
-                      };
-
                       return (
                         <div
                           key={type}
@@ -781,16 +772,6 @@ export function ChartToolbar({
                           </div>
 
                           <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-                            {count > 0 && (
-                              <button
-                                type="button"
-                                onClick={handleRemove}
-                                title={`Remove ${meta.label}`}
-                                className="px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-900 dark:bg-slate-100 border-slate-900 dark:border-slate-100 text-white dark:text-slate-950 hover:bg-slate-700 dark:hover:bg-slate-300 transition-colors cursor-pointer"
-                              >
-                                Remove
-                              </button>
-                            )}
                             <button
                               type="button"
                               onClick={handleAdd}
