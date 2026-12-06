@@ -146,6 +146,8 @@ fun main() {
         dynamicSymbolMap[token] = symbol
     }
 
+    FinEdgeClient.startCollector(CoroutineScope(Dispatchers.IO))
+
     try {
         val kiteConnect = KiteConnect(apiKey)
         val nseInstruments = kiteConnect.getInstruments("NSE")
@@ -1001,6 +1003,38 @@ fun main() {
                     logger.error("Error scanning markets: ${e.message}", e)
                     call.respond(emptyList<CryptoData>())
                 }
+            }
+
+            // ── FinEdge Commercial NSE/BSE Delayed Quotes, Candles & Fundamentals ──
+            get("/finedge/status") {
+                call.respond(FinEdgeClient.getStatus())
+            }
+
+            post("/finedge/collect") {
+                val force = call.request.queryParameters["force"]?.equals("true", ignoreCase = true) == true
+                val rawSyms = call.request.queryParameters["symbols"]
+                val symbols = if (!rawSyms.isNullOrBlank()) {
+                    rawSyms.split(",").map { it.trim() }.filter { it.isNotEmpty() }.take(100)
+                } else {
+                    FinEdgeClient.CORE_WATCHLIST
+                }
+                val result = FinEdgeClient.collectOnce(symbols, force)
+                call.respond(result)
+            }
+
+            get("/finedge/candles") {
+                val symbol = call.request.queryParameters["symbol"] ?: "NIFTY 50"
+                val timeframe = call.request.queryParameters["timeframe"] ?: "15m"
+                val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 300
+                call.respond(FinEdgeClient.getCandles(symbol, timeframe, limit))
+            }
+
+            get("/finedge/fundamentals") {
+                val symbol = call.request.queryParameters["symbol"]
+                    ?: return@get call.respond(HttpStatusCode.BadRequest, ErrorResponse("Missing symbol"))
+                val payload = FinEdgeClient.getFundamentalsJson(symbol)
+                    ?: return@get call.respond(HttpStatusCode.NotFound, ErrorResponse("No FinEdge fundamentals available for $symbol"))
+                call.respondText(payload, ContentType.Application.Json)
             }
         }
     }.start(wait = true)

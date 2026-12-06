@@ -49,6 +49,10 @@ object AppConfig {
     val twelveDataFnoApiKey: String = properties.getProperty("TWELVE_DATA_FNO_API_KEY", properties.getProperty("TD_FNO_API_KEY", System.getenv("TWELVE_DATA_FNO_API_KEY") ?: twelveDataApiKey))
     val twelveDataFnoPlan: String = properties.getProperty("TWELVE_DATA_FNO_PLAN", System.getenv("TWELVE_DATA_FNO_PLAN") ?: "basic")
 
+    // --- FinEdge API Credentials (Commercial NSE/BSE Delayed Quotes, EOD OHLC & Fundamentals) --- //
+    val finEdgeApiKey: String = properties.getProperty("FINEDGE_API_KEY", System.getenv("FINEDGE_API_KEY") ?: "")
+    val finEdgeBaseUrl: String = properties.getProperty("FINEDGE_BASE_URL", System.getenv("FINEDGE_BASE_URL") ?: "https://data.finedgeapi.com/api/v1")
+
     // --- Instruments to Track (Token to Symbol Map) --- //
     val symbolMap = mapOf(
         256265L to "NIFTY 50",
