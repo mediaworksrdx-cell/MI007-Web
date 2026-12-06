@@ -506,9 +506,7 @@ html[data-theme="quartz"] .ticker-tape-fade-right {
   background-color: var(--theme-card-bg) !important;
   border-color: var(--theme-card-border) !important;
   color: var(--theme-card-text) !important;
-  backdrop-filter: blur(16px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
-  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.12), 0 0 0 1px var(--theme-card-border) !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05) !important;
 }
 
 /* Secondary Subpanels & Inner Boxes */
@@ -1441,13 +1439,56 @@ table th {
 html[data-theme="ocean"] .engine-card,
 html[data-theme="ocean"] .forces-card,
 html[data-theme="ocean"] .inst-card,
+html[data-theme="ocean"] .terminal-page-panel,
 html[data-theme="violet"] .engine-card,
 html[data-theme="violet"] .forces-card,
-html[data-theme="violet"] .inst-card {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 12px 32px -8px rgba(0, 0, 0, 0.42),
-    0 0 0 1px var(--theme-card-border) !important;
+html[data-theme="violet"] .inst-card,
+html[data-theme="violet"] .terminal-page-panel {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   INSTITUTIONAL PRECISION LAYER (Bloomberg / Wall Street Desk Crispness)
+   Eliminates synthetic faux-bold on IBM Plex, flattens nested box shadows,
+   tightens corner radii, and refines table hairlines across all 4 themes.
+   ══════════════════════════════════════════════════════════════════════════════ */
+html,
+body {
+  font-synthesis-weight: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* IBM Plex Sans/Mono native max weight is 700 — cap 800/900 to 700 so text stays razor-sharp */
+.font-black,
+.font-extrabold {
+  font-weight: 700 !important;
+}
+
+/* Crisp 1px institutional panels instead of chunky border-2 rounded-2xl shadows */
+.terminal-page-panel {
+  border-width: 1px !important;
+  border-radius: 10px !important;
+}
+
+/* Flatten nested card-in-card geometry inside terminal pages (preserving floating modals & popovers) */
+.terminal-page-panel .rounded-2xl:not(.fixed):not(.absolute) {
+  border-radius: 10px;
+}
+.terminal-page-panel .rounded-xl:not(.fixed):not(.absolute) {
+  border-radius: 8px;
+}
+.terminal-page-panel .shadow-xl:not(.fixed):not(.absolute),
+.terminal-page-panel .shadow-lg:not(.fixed):not(.absolute),
+.terminal-page-panel .shadow-md:not(.fixed):not(.absolute) {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+/* Crisp hairline tables */
+.terminal-page-panel table th {
+  font-weight: 600;
+  letter-spacing: 0.05em;
 }
 
 .engine-card:hover,
