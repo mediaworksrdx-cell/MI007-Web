@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { Navbar } from '@/components/layout/Navbar';
+import { Footer } from '@/components/layout/Footer';
 import { BlogPost } from '@/lib/blog/blogService';
 
 export default function BlogPostReaderPage() {
@@ -75,42 +77,51 @@ export default function BlogPostReaderPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--color-chart-bg)] text-[var(--theme-card-text)] flex items-center justify-center py-24">
-        <div className="text-center">
-          <div className="w-8 h-8 border-2 border-[var(--theme-card-border)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <div className="text-xs font-mono text-[var(--theme-card-text-muted)]">Loading institutional article...</div>
+      <div className="min-h-screen flex flex-col bg-[var(--theme-page-bg)] text-[var(--theme-page-text)]">
+        <Navbar />
+        <div className="flex-1 flex items-center justify-center py-24 pt-[120px]">
+          <div className="text-center">
+            <div className="w-7 h-7 border-2 border-[var(--theme-card-border)] border-t-current rounded-full animate-spin mx-auto mb-3" />
+            <div className="text-xs font-sans text-[var(--theme-card-text-muted)]">Loading institutional article...</div>
+          </div>
         </div>
+        <Footer />
       </div>
     );
   }
 
   if (!post) {
     return (
-      <div className="min-h-screen bg-[var(--color-chart-bg)] text-[var(--theme-card-text)] flex flex-col items-center justify-center py-24 px-4">
-        <div className="text-4xl mb-3">📄</div>
-        <h1 className="text-xl font-bold text-white">Article Not Found</h1>
-        <p className="text-xs text-[var(--theme-card-text-muted)] mt-1 mb-6">
-          The requested article may have been removed, unpublished, or the URL is incorrect.
-        </p>
-        <Link
-          href="/blog"
-          className="px-4 py-2 rounded-xl inst-primary-btn text-xs font-black transition-colors"
-        >
-          &larr; Back to All Articles
-        </Link>
+      <div className="min-h-screen flex flex-col bg-[var(--theme-page-bg)] text-[var(--theme-page-text)]">
+        <Navbar />
+        <div className="flex-1 flex flex-col items-center justify-center py-24 pt-[120px] px-4">
+          <h1 className="text-xl font-bold text-[var(--theme-card-text)]">Article Not Found</h1>
+          <p className="text-xs text-[var(--theme-card-text-muted)] mt-1 mb-6">
+            The requested article may have been removed, unpublished, or the URL is incorrect.
+          </p>
+          <Link
+            href="/blog"
+            className="px-4 py-2 rounded-md inst-primary-btn text-xs font-semibold transition-colors"
+          >
+            &larr; Back to All Articles
+          </Link>
+        </div>
+        <Footer />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[var(--color-chart-bg)] text-[var(--theme-card-text)] selection:bg-emerald-500/30 selection:text-[var(--theme-card-text)]">
+    <div className="min-h-screen flex flex-col bg-[var(--theme-page-bg)] text-[var(--theme-page-text)]">
+      <Navbar />
+
       {/* ── Top Breadcrumbs & Action Bar ── */}
-      <div className="border-b border-[var(--theme-card-border)] bg-slate-950/40 backdrop-blur-sm sticky top-0 z-40">
+      <div className="border-b border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] pt-[96px] sm:pt-[102px]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between text-xs">
           <div className="flex items-center gap-2 text-[var(--theme-card-text-muted)] truncate">
-            <Link href="/" className="hover:text-white transition-colors">Home</Link>
+            <Link href="/" className="hover:text-[var(--theme-card-text)] transition-colors">Home</Link>
             <span>/</span>
-            <Link href="/blog" className="hover:text-white transition-colors">Blog</Link>
+            <Link href="/blog" className="hover:text-[var(--theme-card-text)] transition-colors">Blog</Link>
             <span>/</span>
             <span className="text-[var(--theme-card-text)] font-medium truncate max-w-[200px] sm:max-w-sm">{post.category}</span>
           </div>
@@ -273,26 +284,26 @@ export default function BlogPostReaderPage() {
 
       {/* ── More Articles Recommendation Section ── */}
       {morePosts.length > 0 && (
-        <section className="border-t border-[var(--theme-card-border)] py-12 bg-slate-950/40">
+        <section className="border-t border-[var(--theme-card-border)] py-12 bg-[var(--theme-card-surface)]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between mb-8">
-              <h3 className="text-lg sm:text-xl font-black text-white">More Market Intelligence Research</h3>
-              <Link href="/blog" className="text-xs font-bold text-[var(--theme-card-text)] hover:underline transition-colors">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-lg sm:text-xl font-bold text-[var(--theme-card-text)]">More Market Intelligence Research</h3>
+              <Link href="/blog" className="text-xs font-semibold text-[var(--theme-card-text)] hover:underline transition-colors">
                 View All Articles &rarr;
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {morePosts.map((mp) => (
                 <Link
                   key={mp.id}
                   href={`/blog/${mp.slug}`}
-                  className="group rounded-2xl border border-[var(--theme-card-border)] bg-slate-900/60 hover:border-current/45 p-5 transition-all duration-200 block shadow-md hover:shadow-xl"
+                  className="group rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] hover:border-current/35 p-5 transition-colors block"
                 >
-                  <span className="text-[10px] font-mono font-bold text-[var(--theme-card-text)] uppercase tracking-wider block mb-1">
+                  <span className="text-[10px] font-mono font-semibold text-[var(--theme-card-text-muted)] uppercase tracking-wider block mb-1">
                     {mp.category}
                   </span>
-                  <h4 className="text-sm font-bold text-white group-hover:underline transition-colors line-clamp-2 leading-snug">
+                  <h4 className="text-sm font-semibold text-[var(--theme-card-text)] group-hover:underline transition-colors line-clamp-2 leading-snug">
                     {mp.title}
                   </h4>
                   <p className="mt-2 text-xs text-[var(--theme-card-text-muted)] line-clamp-2 leading-relaxed">
@@ -304,6 +315,8 @@ export default function BlogPostReaderPage() {
           </div>
         </section>
       )}
+
+      <Footer />
     </div>
   );
 }
