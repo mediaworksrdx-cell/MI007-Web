@@ -120,8 +120,8 @@ export default function HeroSection() {
               filter: 'contrast(1.06) brightness(0.98) saturate(1.08)',
             }}
           >
-            <source src="/Video/Market%20AI.mp4?v=3" type="video/mp4" />
-            <source src="/Video/Market AI.mp4?v=3" type="video/mp4" />
+            <source src="/Video/Market%20AI.mp4?v=4" type="video/mp4" />
+            <source src="/Video/Market AI.mp4?v=4" type="video/mp4" />
           </video>
 
           {/* Interactive Dual-Spectrum Atmospheric Aura (Emerald Left, Crimson Right) */}
