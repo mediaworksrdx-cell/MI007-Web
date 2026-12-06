@@ -25,6 +25,7 @@ export const LOCKED_TIER_LIMITS: TierLimits = {
   allowOptionsAlgorithm: false,
   allowFullStrategyBuilder: false,
   allowLiveHistoricalToi: false,
+  allowWhatsappEmailAlerts: false,
   feedMode: 'DELAYED_15M',
 };
 
@@ -34,6 +35,7 @@ export const TRIAL_TIER_LIMITS: TierLimits = {
   allowOptionsAlgorithm: true,
   allowFullStrategyBuilder: true,
   allowLiveHistoricalToi: true,
+  allowWhatsappEmailAlerts: true,
   feedMode: 'LIVE',
 };
 
@@ -49,6 +51,7 @@ export const MI007_PLANS: Record<PaidPlanId, PlanDefinition> = {
       allowOptionsAlgorithm: false,
       allowFullStrategyBuilder: false,
       allowLiveHistoricalToi: false,
+      allowWhatsappEmailAlerts: false,
       feedMode: 'LIVE',
     },
   },
@@ -63,6 +66,7 @@ export const MI007_PLANS: Record<PaidPlanId, PlanDefinition> = {
       allowOptionsAlgorithm: false,
       allowFullStrategyBuilder: true,
       allowLiveHistoricalToi: false,
+      allowWhatsappEmailAlerts: true,
       feedMode: 'LIVE',
     },
   },
@@ -77,6 +81,7 @@ export const MI007_PLANS: Record<PaidPlanId, PlanDefinition> = {
       allowOptionsAlgorithm: true,
       allowFullStrategyBuilder: true,
       allowLiveHistoricalToi: true,
+      allowWhatsappEmailAlerts: true,
       feedMode: 'LIVE',
     },
   },
@@ -793,7 +798,8 @@ export type BooleanLimitFeature =
   | 'allowUnlimitedBacktest'
   | 'allowOptionsAlgorithm'
   | 'allowFullStrategyBuilder'
-  | 'allowLiveHistoricalToi';
+  | 'allowLiveHistoricalToi'
+  | 'allowWhatsappEmailAlerts';
 
 function hasInternalAdminBypass(req: NextRequest): boolean {
   const secret = process.env.ADMIN_SECRET?.trim() || process.env.TRADE_ENGINE_SECRET?.trim() || '';

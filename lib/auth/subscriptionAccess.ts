@@ -13,11 +13,12 @@ export interface ActiveSubscriptionRecord {
 }
 
 export interface TierLimits {
-  maxPortfolioTrades: number;       // 4 for PULSE/TRIAL, 8 for PRO, 999 for MASTER_PRO
-  allowUnlimitedBacktest: boolean;  // true only for MASTER_PRO
-  allowOptionsAlgorithm: boolean;   // true only for MASTER_PRO
-  allowFullStrategyBuilder: boolean;// true for PRO & MASTER_PRO
-  allowLiveHistoricalToi: boolean;  // true for MASTER_PRO
+  maxPortfolioTrades: number;       // 4 for PULSE, 8 for PRO, 999 for TRIAL/MASTER_PRO
+  allowUnlimitedBacktest: boolean;  // true for TRIAL & MASTER_PRO
+  allowOptionsAlgorithm: boolean;   // true for TRIAL & MASTER_PRO
+  allowFullStrategyBuilder: boolean;// true for TRIAL, PRO & MASTER_PRO
+  allowLiveHistoricalToi: boolean;  // true for TRIAL & MASTER_PRO
+  allowWhatsappEmailAlerts: boolean;// true for TRIAL, PRO & MASTER_PRO
   feedMode: 'LIVE' | 'DELAYED_15M';
 }
 
@@ -153,6 +154,7 @@ export function evaluateSubscriptionAccess(): SubscriptionAccessState {
     allowOptionsAlgorithm: false,
     allowFullStrategyBuilder: false,
     allowLiveHistoricalToi: false,
+    allowWhatsappEmailAlerts: false,
     feedMode: 'DELAYED_15M',
   };
 
@@ -230,6 +232,7 @@ export function evaluateSubscriptionAccess(): SubscriptionAccessState {
         allowOptionsAlgorithm: true,
         allowFullStrategyBuilder: true,
         allowLiveHistoricalToi: true,
+        allowWhatsappEmailAlerts: true,
         feedMode: 'LIVE',
       },
     };
@@ -253,6 +256,7 @@ export function evaluateSubscriptionAccess(): SubscriptionAccessState {
         allowOptionsAlgorithm: false,
         allowFullStrategyBuilder: true,
         allowLiveHistoricalToi: false,
+        allowWhatsappEmailAlerts: true,
         feedMode: 'LIVE',
       },
     };
@@ -276,6 +280,7 @@ export function evaluateSubscriptionAccess(): SubscriptionAccessState {
         allowOptionsAlgorithm: false,
         allowFullStrategyBuilder: false,
         allowLiveHistoricalToi: false,
+        allowWhatsappEmailAlerts: false,
         feedMode: 'LIVE',
       },
     };
@@ -299,6 +304,7 @@ export function evaluateSubscriptionAccess(): SubscriptionAccessState {
       allowOptionsAlgorithm: true,
       allowFullStrategyBuilder: true,
       allowLiveHistoricalToi: true,
+      allowWhatsappEmailAlerts: true,
       feedMode: 'LIVE',
     },
   };

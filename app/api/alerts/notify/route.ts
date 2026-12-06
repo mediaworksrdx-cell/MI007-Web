@@ -393,8 +393,8 @@ export async function POST(req: NextRequest) {
 
     if (!isAdmin) {
       const denied = enforceApiSubscription(req, {
-        minTier: 'PRO',
-        featureLabel: 'WhatsApp & Email SMC Alert Delivery (Market Pro)',
+        feature: 'allowWhatsappEmailAlerts',
+        featureLabel: 'WhatsApp & Email SMC Alert Delivery (15-Day Trial / Market Pro)',
       });
       if (denied) return denied;
     }
