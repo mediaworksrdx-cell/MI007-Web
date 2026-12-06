@@ -68,7 +68,7 @@ export default function BlogIndexPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--color-chart-bg)] text-[var(--theme-card-text)] selection:bg-emerald-500/30 selection:text-emerald-400">
+    <div className="min-h-screen bg-[var(--color-chart-bg)] text-[var(--theme-card-text)] selection:bg-emerald-500/30 selection:text-[var(--theme-card-text)]">
       {/* ── Header / Hero Section ── */}
       <section className="relative overflow-hidden border-b border-[var(--theme-card-border)] py-12 sm:py-16 bg-gradient-to-b from-slate-900/50 via-slate-900/20 to-transparent">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -79,7 +79,7 @@ export default function BlogIndexPage() {
                 Institutional Market Research &amp; SMC Analysis
               </div>
               <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight">
-                Market Intelligence <span className="text-emerald-400 font-extrabold">Blog</span>
+                Market Intelligence <span className="text-[var(--theme-card-text)] font-extrabold">Blog</span>
               </h1>
               <p className="mt-3 text-base sm:text-lg text-[var(--theme-card-text-muted)] max-w-2xl leading-relaxed">
                 In-depth technical setups, Fair Value Gap breakdowns, macro market rotations, and quantitative trade reviews directly from our research desk.
@@ -97,7 +97,7 @@ export default function BlogIndexPage() {
               </Link>
               <Link
                 href="/chart/GOLD"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black transition-all cursor-pointer shadow-md"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl inst-primary-btn text-xs font-black transition-all cursor-pointer shadow-md"
               >
                 <span>⚡ Live Terminal</span>
               </Link>
@@ -115,7 +115,7 @@ export default function BlogIndexPage() {
                   onClick={() => setActiveCategory(cat)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                     activeCategory === cat
-                      ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
+                      ? 'inst-primary-btn font-black shadow-xs'
                       : 'border border-[var(--theme-card-border)] bg-slate-900/60 hover:bg-slate-800 text-[var(--theme-card-text-muted)] hover:text-white'
                   }`}
                 >
@@ -152,7 +152,7 @@ export default function BlogIndexPage() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         {loading ? (
           <div className="py-24 text-center">
-            <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+            <div className="w-8 h-8 border-2 border-[var(--theme-card-border)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
             <div className="text-xs font-mono text-[var(--theme-card-text-muted)]">Loading institutional research articles...</div>
           </div>
         ) : filteredPosts.length === 0 ? (
@@ -168,7 +168,7 @@ export default function BlogIndexPage() {
               <button
                 type="button"
                 onClick={() => { setSearchQuery(''); setActiveCategory('All'); }}
-                className="mt-4 px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 text-xs font-bold hover:bg-emerald-500/30 transition-colors cursor-pointer"
+                className="mt-4 px-3 py-1.5 rounded-lg bg-current/[0.06] text-[var(--theme-card-text)] text-xs font-bold /30 transition-colors cursor-pointer"
               >
                 Reset Search
               </button>
@@ -188,7 +188,7 @@ export default function BlogIndexPage() {
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent lg:hidden" />
                     <div className="absolute top-4 left-4 flex items-center gap-2">
-                      <span className="px-2.5 py-1 rounded-md bg-emerald-500 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow-md">
+                      <span className="px-2.5 py-1 rounded-md inst-primary-btn text-[10px] font-black uppercase tracking-wider shadow-md">
                         Featured Research
                       </span>
                       <span className="px-2.5 py-1 rounded-md bg-slate-950/80 backdrop-blur-md border border-white/10 text-white text-[10px] font-mono font-bold">
@@ -236,10 +236,10 @@ export default function BlogIndexPage() {
                         <img
                           src={featuredPost.author.avatar}
                           alt={featuredPost.author.name}
-                          className="w-8 h-8 rounded-full object-cover border border-emerald-500/30"
+                          className="w-8 h-8 rounded-full object-cover border border-[var(--theme-card-border)]"
                         />
                       ) : (
-                        <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-xs flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-full bg-current/[0.06] text-[var(--theme-card-text)] font-bold text-xs flex items-center justify-center">
                           {featuredPost.author.name[0]}
                         </div>
                       )}
@@ -251,7 +251,7 @@ export default function BlogIndexPage() {
 
                     <Link
                       href={`/blog/${featuredPost.slug}`}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-emerald-400 hover:underline transition-colors"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[var(--theme-card-text)] hover:underline transition-colors"
                     >
                       <span>Read Article</span>
                       <span>&rarr;</span>
@@ -278,7 +278,7 @@ export default function BlogIndexPage() {
                             className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
                           />
                           <div className="absolute top-3 left-3">
-                            <span className="px-2 py-0.5 rounded bg-slate-950/80 backdrop-blur-md border border-white/10 text-emerald-400 text-[10px] font-mono font-bold">
+                            <span className="px-2 py-0.5 rounded bg-slate-950/80 backdrop-blur-md border border-white/10 text-[var(--theme-card-text)] text-[10px] font-mono font-bold">
                               {post.category}
                             </span>
                           </div>
@@ -322,10 +322,10 @@ export default function BlogIndexPage() {
                           <img
                             src={post.author.avatar}
                             alt={post.author.name}
-                            className="w-6 h-6 rounded-full object-cover border border-emerald-500/20"
+                            className="w-6 h-6 rounded-full object-cover border border-[var(--theme-card-border)]"
                           />
                         ) : (
-                          <div className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-[10px] flex items-center justify-center">
+                          <div className="w-6 h-6 rounded-full bg-current/[0.06] text-[var(--theme-card-text)] font-bold text-[10px] flex items-center justify-center">
                             {post.author.name[0]}
                           </div>
                         )}
@@ -336,7 +336,7 @@ export default function BlogIndexPage() {
 
                       <Link
                         href={`/blog/${post.slug}`}
-                        className="text-[11px] font-bold text-emerald-400 hover:underline transition-colors flex items-center gap-1"
+                        className="text-[11px] font-bold text-[var(--theme-card-text)] hover:underline transition-colors flex items-center gap-1"
                       >
                         <span>Read</span>
                         <span>&rarr;</span>

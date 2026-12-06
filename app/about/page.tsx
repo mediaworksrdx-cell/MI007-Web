@@ -188,7 +188,7 @@ export default function AboutPage() {
             <div className="mx-auto max-w-2xl rounded-2xl border inst-card p-4 shadow-md text-left flex items-start gap-3.5">
               <Icon3D name="info" size="sm" glowColor="rgba(2, 132, 199, 0.4)" />
               <p className="text-xs sm:text-[13px] inst-card-text leading-relaxed font-medium">
-                <strong className="font-bold text-emerald-500">Important Notice:</strong> MARKET INTELLIGENCE - 007 is a technology platform built purely for the purpose of study and information, empowering users to make their own decisions at their own risks.
+                <strong className="font-bold text-[var(--theme-card-text)]">Important Notice:</strong> MARKET INTELLIGENCE - 007 is a technology platform built purely for the purpose of study and information, empowering users to make their own decisions at their own risks.
               </p>
             </div>
           </div>
@@ -207,7 +207,7 @@ export default function AboutPage() {
               <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-2 inst-card-text">
                 Who We Are
               </h2>
-              <div className="text-[15px] sm:text-[17px] font-bold text-emerald-500 mb-4 tracking-wide">
+              <div className="text-[15px] sm:text-[17px] font-bold text-[var(--theme-card-text)] mb-4 tracking-wide">
                 Intelligence Beyond the Noise
               </div>
               <p className="text-[17px] sm:text-[19px] leading-relaxed font-medium inst-card-text mb-4 opacity-95">
@@ -216,7 +216,7 @@ export default function AboutPage() {
               <p className="text-[15px] sm:text-[16px] leading-relaxed font-normal inst-card-text-muted mb-4">
                 Crucial insights are often buried under oceans of raw data, accessible only to Institutions of scale.
               </p>
-              <p className="text-[16px] sm:text-[17px] text-emerald-500 font-bold leading-relaxed">
+              <p className="text-[16px] sm:text-[17px] text-[var(--theme-card-text)] font-bold leading-relaxed">
                 We built MI - 007 to level the playing field, providing intelligence across global markets to the common investors as well.
               </p>
             </div>
@@ -227,7 +227,7 @@ export default function AboutPage() {
                 <div className="text-xs inst-card-text-muted font-bold uppercase tracking-wider mt-1">Quant &amp; Trading Heritage</div>
               </div>
               <div className="p-4 rounded-2xl border inst-subcard shadow-xs">
-                <div className="mono text-2xl sm:text-3xl font-black text-emerald-500">Global</div>
+                <div className="mono text-2xl sm:text-3xl font-black text-[var(--theme-card-text)]">Global</div>
                 <div className="text-xs inst-card-text-muted font-bold uppercase tracking-wider mt-1">Cross-Border Data</div>
               </div>
               <div className="p-4 rounded-2xl border inst-subcard shadow-xs">
@@ -304,7 +304,7 @@ export default function AboutPage() {
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-4 inst-card-text">
               Our Mission
             </h2>
-            <h3 className="text-xl sm:text-2xl font-black text-emerald-500 mb-4">
+            <h3 className="text-xl sm:text-2xl font-black text-[var(--theme-card-text)] mb-4">
               To democratize financial intelligence.
             </h3>
             <p className="text-[17px] sm:text-[19px] inst-card-text font-medium leading-relaxed max-w-3xl mx-auto mb-4">
@@ -374,7 +374,7 @@ export default function AboutPage() {
                   <div>
                     <div className="font-bold inst-card-text text-[15px]">{name}</div>
                     <div className="text-[11px] inst-card-text-muted mono font-medium flex items-center gap-1">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-400 shrink-0">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--theme-card-text)] shrink-0">
                         <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
                         <circle cx="12" cy="10" r="3" />
                       </svg>

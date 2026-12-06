@@ -77,7 +77,7 @@ export default function BlogPostReaderPage() {
     return (
       <div className="min-h-screen bg-[var(--color-chart-bg)] text-[var(--theme-card-text)] flex items-center justify-center py-24">
         <div className="text-center">
-          <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <div className="w-8 h-8 border-2 border-[var(--theme-card-border)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
           <div className="text-xs font-mono text-[var(--theme-card-text-muted)]">Loading institutional article...</div>
         </div>
       </div>
@@ -94,7 +94,7 @@ export default function BlogPostReaderPage() {
         </p>
         <Link
           href="/blog"
-          className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black transition-colors"
+          className="px-4 py-2 rounded-xl inst-primary-btn text-xs font-black transition-colors"
         >
           &larr; Back to All Articles
         </Link>
@@ -103,7 +103,7 @@ export default function BlogPostReaderPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--color-chart-bg)] text-[var(--theme-card-text)] selection:bg-emerald-500/30 selection:text-emerald-400">
+    <div className="min-h-screen bg-[var(--color-chart-bg)] text-[var(--theme-card-text)] selection:bg-emerald-500/30 selection:text-[var(--theme-card-text)]">
       {/* ── Top Breadcrumbs & Action Bar ── */}
       <div className="border-b border-[var(--theme-card-border)] bg-slate-950/40 backdrop-blur-sm sticky top-0 z-40">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between text-xs">
@@ -112,7 +112,7 @@ export default function BlogPostReaderPage() {
             <span>/</span>
             <Link href="/blog" className="hover:text-white transition-colors">Blog</Link>
             <span>/</span>
-            <span className="text-emerald-400 font-medium truncate max-w-[200px] sm:max-w-sm">{post.category}</span>
+            <span className="text-[var(--theme-card-text)] font-medium truncate max-w-[200px] sm:max-w-sm">{post.category}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -129,7 +129,7 @@ export default function BlogPostReaderPage() {
       {/* ── Article Header ── */}
       <header className="max-w-4xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-8">
         <div className="flex flex-wrap items-center gap-2 mb-4">
-          <span className="px-3 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono font-bold uppercase tracking-wider">
+          <span className="px-3 py-1 rounded-md bg-current/[0.06] border border-[var(--theme-card-border)] text-[var(--theme-card-text)] text-xs font-mono font-bold uppercase tracking-wider">
             {post.category}
           </span>
           <span className="text-xs text-[var(--theme-card-text-muted)] font-mono">
@@ -156,10 +156,10 @@ export default function BlogPostReaderPage() {
               <img
                 src={post.author.avatar}
                 alt={post.author.name}
-                className="w-11 h-11 rounded-full object-cover border-2 border-emerald-500/30 shadow-md"
+                className="w-11 h-11 rounded-full object-cover border-2 border-[var(--theme-card-border)] shadow-md"
               />
             ) : (
-              <div className="w-11 h-11 rounded-full bg-emerald-500/20 text-emerald-400 font-black text-base flex items-center justify-center">
+              <div className="w-11 h-11 rounded-full bg-current/[0.06] text-[var(--theme-card-text)] font-black text-base flex items-center justify-center">
                 {post.author.name[0]}
               </div>
             )}
@@ -221,11 +221,11 @@ export default function BlogPostReaderPage() {
           prose-h3:text-lg prose-h3:sm:text-xl prose-h3:pt-4 prose-h3:pb-1
           prose-p:text-slate-300 prose-p:leading-relaxed
           prose-li:text-slate-300 prose-li:leading-relaxed
-          prose-blockquote:border-l-4 prose-blockquote:border-emerald-500 prose-blockquote:bg-emerald-500/10
+          prose-blockquote:border-l-4 prose-blockquote:border-[var(--theme-card-border)] prose-blockquote:bg-current/[0.06]
           prose-blockquote:rounded-r-xl prose-blockquote:p-4 prose-blockquote:text-emerald-200 prose-blockquote:not-italic
-          prose-code:bg-slate-800 prose-code:text-emerald-300 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm
+          prose-code:bg-slate-800 prose-code:text-[var(--theme-card-text)] prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm
           prose-pre:bg-slate-900 prose-pre:border prose-pre:border-slate-800 prose-pre:rounded-xl
-          prose-a:text-emerald-400 prose-a:no-underline hover:prose-a:text-emerald-300
+          prose-a:text-[var(--theme-card-text)] prose-a:no-underline hover:prose-a:text-[var(--theme-card-text)]
           prose-strong:text-white prose-em:text-slate-200
           prose-hr:border-[var(--theme-card-border)]
           prose-table:text-sm prose-th:text-white prose-td:text-slate-300">
@@ -240,7 +240,7 @@ export default function BlogPostReaderPage() {
           {post.tags.map((tag) => (
             <span
               key={tag}
-              className="px-2.5 py-1 rounded-md bg-slate-900 border border-[var(--theme-card-border)] text-emerald-400 text-xs font-mono"
+              className="px-2.5 py-1 rounded-md bg-slate-900 border border-[var(--theme-card-border)] text-[var(--theme-card-text)] text-xs font-mono"
             >
               #{tag}
             </span>
@@ -253,10 +253,10 @@ export default function BlogPostReaderPage() {
             <img
               src={post.author.avatar}
               alt={post.author.name}
-              className="w-14 h-14 rounded-full object-cover border-2 border-emerald-500/30 shrink-0"
+              className="w-14 h-14 rounded-full object-cover border-2 border-[var(--theme-card-border)] shrink-0"
             />
           ) : (
-            <div className="w-14 h-14 rounded-full bg-emerald-500/20 text-emerald-400 font-black text-xl flex items-center justify-center shrink-0">
+            <div className="w-14 h-14 rounded-full bg-current/[0.06] text-[var(--theme-card-text)] font-black text-xl flex items-center justify-center shrink-0">
               {post.author.name[0]}
             </div>
           )}
@@ -277,7 +277,7 @@ export default function BlogPostReaderPage() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between mb-8">
               <h3 className="text-lg sm:text-xl font-black text-white">More Market Intelligence Research</h3>
-              <Link href="/blog" className="text-xs font-bold text-emerald-400 hover:underline transition-colors">
+              <Link href="/blog" className="text-xs font-bold text-[var(--theme-card-text)] hover:underline transition-colors">
                 View All Articles &rarr;
               </Link>
             </div>
@@ -289,7 +289,7 @@ export default function BlogPostReaderPage() {
                   href={`/blog/${mp.slug}`}
                   className="group rounded-2xl border border-[var(--theme-card-border)] bg-slate-900/60 hover:border-current/45 p-5 transition-all duration-200 block shadow-md hover:shadow-xl"
                 >
-                  <span className="text-[10px] font-mono font-bold text-emerald-400 uppercase tracking-wider block mb-1">
+                  <span className="text-[10px] font-mono font-bold text-[var(--theme-card-text)] uppercase tracking-wider block mb-1">
                     {mp.category}
                   </span>
                   <h4 className="text-sm font-bold text-white group-hover:underline transition-colors line-clamp-2 leading-snug">

@@ -577,7 +577,7 @@ export default function MarketTerminalSection() {
                   onClick={() => setActiveSymbolIdx(idx)}
                   className={`px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[13px] sm:text-[14px] font-bold transition-all shrink-0 ${
                     activeSymbolIdx === idx
-                      ? 'bg-emerald-50 text-emerald-800 border-2 border-emerald-500 shadow-xs'
+                      ? 'inst-primary-btn shadow-xs'
                       : 'border border-slate-200 text-black hover:text-black hover:border-slate-400 bg-white'
                   }`}
                 >
@@ -599,7 +599,7 @@ export default function MarketTerminalSection() {
               <button
                 onClick={() => setShowSignals((s) => !s)}
                 className={`px-2 sm:px-3 py-1.5 rounded-lg border font-bold transition-colors ${
-                  showSignals ? 'border-emerald-500 text-emerald-700 bg-emerald-50' : 'border-slate-200 text-black bg-white hover:bg-slate-50'
+                  showSignals ? 'border-[var(--theme-card-border)] text-[var(--theme-card-text)] bg-current/[0.06]' : 'border-slate-200 text-black bg-white hover:bg-slate-50'
                 }`}
               >
                 SIGNALS {showSignals ? 'ON' : 'OFF'}
@@ -701,7 +701,7 @@ export default function MarketTerminalSection() {
                       </div>
                       <div className="flex items-center justify-between text-[13px] mb-1.5 font-sans">
                         <span className="text-black font-bold">MODEL CONVICTION:</span>
-                        <span className="text-emerald-700 font-extrabold">
+                        <span className="text-[var(--theme-card-text)] font-extrabold">
                           {activeInsight.aiInsight.conviction}%
                         </span>
                       </div>

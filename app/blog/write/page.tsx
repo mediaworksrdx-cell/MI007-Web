@@ -224,7 +224,7 @@ function BlogWriteContent() {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
         <div className="text-center">
-          <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <div className="w-10 h-10 border-2 border-[var(--theme-card-border)] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-sm text-slate-400">Verifying Author Credentials...</p>
         </div>
       </div>
@@ -232,7 +232,7 @@ function BlogWriteContent() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 selection:bg-emerald-500/20 selection:text-emerald-300">
+    <div className="min-h-screen bg-slate-950 text-slate-100 selection:bg-current/[0.06] selection:text-[var(--theme-card-text)]">
       {/* Top Header Bar */}
       <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
@@ -249,13 +249,13 @@ function BlogWriteContent() {
             <div className="h-4 w-px bg-slate-800 hidden sm:block" />
             <div>
               <h1 className="text-sm font-semibold text-white flex items-center gap-2">
-                <svg className="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="w-4 h-4 text-[var(--theme-card-text)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                 </svg>
                 {editId ? 'Edit Article' : 'Authoring Studio'}
               </h1>
               <p className="text-[11px] text-slate-400 hidden sm:block">
-                Logged in as <span className="text-emerald-400 font-medium">{session.name}</span> (
+                Logged in as <span className="text-[var(--theme-card-text)] font-medium">{session.name}</span> (
                 {session.role === 'super_admin' ? 'Super Admin' : 'Staff Author'})
               </p>
             </div>
@@ -269,7 +269,7 @@ function BlogWriteContent() {
                 onClick={() => setActiveTab('write')}
                 className={`flex items-center gap-1.5 px-3 py-1 rounded-md font-medium transition-colors ${
                   activeTab === 'write'
-                    ? 'bg-emerald-500/15 text-emerald-400 shadow-sm'
+                    ? 'bg-current/[0.06] text-[var(--theme-card-text)] shadow-sm'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -283,7 +283,7 @@ function BlogWriteContent() {
                 onClick={() => setActiveTab('preview')}
                 className={`flex items-center gap-1.5 px-3 py-1 rounded-md font-medium transition-colors ${
                   activeTab === 'preview'
-                    ? 'bg-emerald-500/15 text-emerald-400 shadow-sm'
+                    ? 'bg-current/[0.06] text-[var(--theme-card-text)] shadow-sm'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -310,7 +310,7 @@ function BlogWriteContent() {
               type="button"
               disabled={loading}
               onClick={() => handleSave(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shadow-lg shadow-emerald-950/50 transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-emerald-600 text-xs font-semibold text-white shadow-lg shadow-emerald-950/50 transition-all disabled:opacity-50"
             >
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
@@ -336,14 +336,14 @@ function BlogWriteContent() {
 
       {fetchingPost ? (
         <div className="py-24 text-center">
-          <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <div className="w-8 h-8 border-2 border-[var(--theme-card-border)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
           <p className="text-xs text-slate-400">Loading existing post content...</p>
         </div>
       ) : activeTab === 'preview' ? (
         /* Preview Tab View */
         <main className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
           <div className="mb-8 border-b border-slate-800 pb-8">
-            <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full mb-4">
+            <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-[var(--theme-card-text)] bg-current/[0.06] border border-[var(--theme-card-border)] px-2.5 py-1 rounded-full mb-4">
               {category}
             </span>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight mb-4">
@@ -394,7 +394,7 @@ function BlogWriteContent() {
                   return (
                     <blockquote
                       key={idx}
-                      className="border-l-4 border-emerald-500 pl-4 py-2 italic text-slate-200 bg-emerald-500/5 rounded-r my-4"
+                      className="border-l-4 border-[var(--theme-card-border)] pl-4 py-2 italic text-slate-200 bg-emerald-500/5 rounded-r my-4"
                     >
                       {trimmed.replace(/^>\s+/, '')}
                     </blockquote>
@@ -420,7 +420,7 @@ function BlogWriteContent() {
               {/* Title Input */}
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-                  Article Title <span className="text-emerald-400">*</span>
+                  Article Title <span className="text-[var(--theme-card-text)]">*</span>
                 </label>
                 <input
                   type="text"
@@ -465,7 +465,7 @@ function BlogWriteContent() {
               {/* Summary / Excerpt */}
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-                  Executive Summary / Excerpt <span className="text-emerald-400">*</span>
+                  Executive Summary / Excerpt <span className="text-[var(--theme-card-text)]">*</span>
                 </label>
                 <textarea
                   rows={2}
@@ -480,14 +480,14 @@ function BlogWriteContent() {
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    Article Body (Markdown Supported) <span className="text-emerald-400">*</span>
+                    Article Body (Markdown Supported) <span className="text-[var(--theme-card-text)]">*</span>
                   </label>
                   <span className="text-[11px] text-slate-500">
                     {content.trim().split(/\s+/).filter(Boolean).length} words
                   </span>
                 </div>
 
-                <div className="border border-slate-800 rounded-xl bg-slate-900 overflow-hidden focus-within:border-emerald-500 transition-colors">
+                <div className="border border-slate-800 rounded-xl bg-slate-900 overflow-hidden focus-within:border-[var(--theme-card-border)] transition-colors">
                   {/* Formatting Buttons */}
                   <div className="flex flex-wrap items-center gap-1 p-2 border-b border-slate-800 bg-slate-950/60 text-xs">
                     <button
@@ -565,7 +565,7 @@ function BlogWriteContent() {
                           '\n> [!NOTE]\n> **Terminal Snapshot**: NIFTY 50 15m Fair Value Gap mitigated at 24,180 with heavy institutional volume confirmation.\n\n'
                         )
                       }
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800/80 hover:bg-slate-700 text-emerald-400 font-medium text-[11px] transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-800/80 hover:bg-slate-700 text-[var(--theme-card-text)] font-medium text-[11px] transition-colors"
                     >
                       <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
@@ -591,7 +591,7 @@ function BlogWriteContent() {
               {/* Category Card */}
               <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 backdrop-blur-sm">
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
-                  <svg className="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="w-4 h-4 text-[var(--theme-card-text)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
                   </svg>
                   Classification
@@ -644,7 +644,7 @@ function BlogWriteContent() {
               {/* Cover Image Card */}
               <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 backdrop-blur-sm">
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
-                  <svg className="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="w-4 h-4 text-[var(--theme-card-text)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
                   Cover Image
@@ -673,7 +673,7 @@ function BlogWriteContent() {
                           onClick={() => setCoverImage(preset.url)}
                           className={`text-left p-1.5 rounded-lg border text-[10px] transition-colors truncate ${
                             coverImage === preset.url
-                              ? 'border-emerald-500 bg-emerald-500/10 text-emerald-300'
+                              ? 'border-[var(--theme-card-border)] bg-current/[0.06] text-[var(--theme-card-text)]'
                               : 'border-slate-800 hover:border-slate-700 text-slate-400'
                           }`}
                         >
@@ -697,7 +697,7 @@ function BlogWriteContent() {
               {/* Author Attribution Card */}
               <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 backdrop-blur-sm">
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
-                  <svg className="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="w-4 h-4 text-[var(--theme-card-text)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                   </svg>
                   Author Profile
@@ -739,7 +739,7 @@ function BlogWriteContent() {
               {/* Publication Status Card */}
               <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 backdrop-blur-sm">
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
-                  <svg className="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="w-4 h-4 text-[var(--theme-card-text)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                   Publication State
@@ -750,7 +750,7 @@ function BlogWriteContent() {
                       type="checkbox"
                       checked={isPublished}
                       onChange={(e) => setIsPublished(e.target.checked)}
-                      className="w-4 h-4 rounded text-emerald-500 bg-slate-900 border-slate-700 focus:ring-emerald-500"
+                      className="w-4 h-4 rounded text-[var(--theme-card-text)] bg-slate-900 border-slate-700 focus:ring-current/25"
                     />
                     <div>
                       <div className="text-xs font-medium text-white">
@@ -777,7 +777,7 @@ export default function BlogWritePage() {
       fallback={
         <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
           <div className="text-center">
-            <div className="w-10 h-10 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+            <div className="w-10 h-10 border-2 border-[var(--theme-card-border)] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
             <p className="text-sm text-slate-400">Loading Authoring Studio...</p>
           </div>
         </div>

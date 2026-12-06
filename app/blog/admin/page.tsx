@@ -143,7 +143,7 @@ export default function BlogAdminDashboardPage() {
       <div className="min-h-screen bg-[var(--color-chart-bg)] text-[var(--theme-card-text)] flex items-center justify-center p-4">
         <div className="w-full max-w-md rounded-3xl border border-[var(--theme-card-border)] bg-slate-900/90 backdrop-blur-xl p-8 shadow-2xl">
           <div className="text-center mb-6">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-black text-xl flex items-center justify-center mx-auto mb-3 shadow-md">
+            <div className="w-12 h-12 rounded-2xl bg-current/[0.06] border border-[var(--theme-card-border)] text-[var(--theme-card-text)] font-black text-xl flex items-center justify-center mx-auto mb-3 shadow-md">
               🔐
             </div>
             <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
@@ -184,7 +184,7 @@ export default function BlogAdminDashboardPage() {
             <button
               type="submit"
               disabled={isAuthenticating || !passkey.trim()}
-              className="w-full h-10 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-black text-xs transition-all cursor-pointer shadow-md flex items-center justify-center gap-2"
+              className="w-full h-10 rounded-xl bg-emerald-500 disabled:opacity-50 text-slate-950 font-black text-xs transition-all cursor-pointer shadow-md flex items-center justify-center gap-2"
             >
               {isAuthenticating ? 'Verifying Passkey...' : 'Enter Portal &rarr;'}
             </button>
@@ -212,7 +212,7 @@ export default function BlogAdminDashboardPage() {
   const draftCount = posts.filter((p) => p.status === 'draft').length;
 
   return (
-    <div className="min-h-screen bg-[var(--color-chart-bg)] text-[var(--theme-card-text)] selection:bg-emerald-500/30 selection:text-emerald-400">
+    <div className="min-h-screen bg-[var(--color-chart-bg)] text-[var(--theme-card-text)] selection:bg-emerald-500/30 selection:text-[var(--theme-card-text)]">
       {/* ── Top Portal Navigation Bar ── */}
       <div className="border-b border-[var(--theme-card-border)] bg-slate-950/60 backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
@@ -225,7 +225,7 @@ export default function BlogAdminDashboardPage() {
               <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-black uppercase tracking-wider ${
                 isSuperAdmin
                   ? 'bg-amber-400/20 text-amber-400 border border-amber-400/30'
-                  : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                  : 'bg-current/[0.06] text-[var(--theme-card-text)] border border-[var(--theme-card-border)]'
               }`}>
                 {authLabel}
               </span>
@@ -235,7 +235,7 @@ export default function BlogAdminDashboardPage() {
           <div className="flex items-center gap-2.5">
             <Link
               href="/blog/write"
-              className="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black transition-all cursor-pointer shadow-md flex items-center gap-1.5"
+              className="px-3.5 py-1.5 rounded-xl inst-primary-btn text-xs font-black transition-all cursor-pointer shadow-md flex items-center gap-1.5"
             >
               <span>✍️</span>
               <span>Write Article</span>
@@ -271,7 +271,7 @@ export default function BlogAdminDashboardPage() {
               <div className="text-lg font-black text-white font-mono">{posts.length}</div>
               <div className="text-[10px] font-mono text-[var(--theme-card-text-muted)] uppercase">Total Posts</div>
             </div>
-            <div className="px-3.5 py-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-center">
+            <div className="px-3.5 py-2 rounded-xl border border-[var(--theme-card-border)] bg-current/[0.06] text-center">
               <div className="text-lg font-black text-emerald-400 font-mono">{publishedCount}</div>
               <div className="text-[10px] font-mono text-emerald-300/80 uppercase">Published</div>
             </div>
@@ -286,7 +286,7 @@ export default function BlogAdminDashboardPage() {
         {statusMessage && (
           <div className={`mt-6 p-4 rounded-xl border text-xs font-semibold flex items-center justify-between ${
             statusMessage.ok
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+              ? 'bg-current/[0.06] border-[var(--theme-card-border)] text-[var(--theme-card-text)]'
               : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
           }`}>
             <span>{statusMessage.msg}</span>
@@ -311,7 +311,7 @@ export default function BlogAdminDashboardPage() {
               type="button"
               onClick={loadPosts}
               disabled={loadingPosts}
-              className="text-xs text-emerald-400 hover:underline font-mono font-bold cursor-pointer"
+              className="text-xs text-[var(--theme-card-text)] hover:underline font-mono font-bold cursor-pointer"
             >
               🔄 Refresh List
             </button>
@@ -319,7 +319,7 @@ export default function BlogAdminDashboardPage() {
 
           {loadingPosts && posts.length === 0 ? (
             <div className="py-20 text-center">
-              <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+              <div className="w-8 h-8 border-2 border-[var(--theme-card-border)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
               <div className="text-xs font-mono text-[var(--theme-card-text-muted)]">Loading posts...</div>
             </div>
           ) : posts.length === 0 ? (
@@ -331,7 +331,7 @@ export default function BlogAdminDashboardPage() {
               </p>
               <Link
                 href="/blog/write"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black transition-all shadow-md"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl inst-primary-btn text-xs font-black transition-all shadow-md"
               >
                 <span>Write First Article</span>
                 <span>&rarr;</span>
@@ -371,7 +371,7 @@ export default function BlogAdminDashboardPage() {
 
                         {/* Category */}
                         <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span className="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-mono font-medium text-emerald-400">
+                          <span className="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-mono font-medium text-[var(--theme-card-text)]">
                             {post.category}
                           </span>
                         </td>

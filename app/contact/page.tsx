@@ -59,7 +59,7 @@ export default function ContactPage() {
               </span>
             </div>
             <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight mb-4 page-heading">
-              Contact <span className="font-extrabold text-emerald-600">Synthetix Analytics</span>
+              Contact <span className="font-extrabold text-[var(--theme-card-text)]">Synthetix Analytics</span>
             </h1>
             <p className="text-[17px] sm:text-[19px] max-w-2xl mx-auto leading-relaxed font-medium page-subtitle">
               MARKET INTELLIGENCE - 007 institutional licensing, API integration, quantitative research partnerships, and enterprise deployments.
@@ -80,7 +80,7 @@ export default function ContactPage() {
                   <div className="mb-4">
                     <Icon3D name="shield" size="lg" glowColor="rgba(16, 185, 129, 0.45)" />
                   </div>
-                  <h3 className="font-bold text-emerald-500 text-lg mb-2">Inquiry Received</h3>
+                  <h3 className="font-bold text-[var(--theme-card-text)] text-lg mb-2">Inquiry Received</h3>
                   <p className="inst-card-text-muted text-sm font-medium">
                     Your inquiry has been submitted. A member of the Synthetix Analytics institutional desk will respond within 1–2 business days.
                   </p>
@@ -107,7 +107,7 @@ export default function ContactPage() {
                         value={form.name}
                         onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                         placeholder="Enter full name"
-                        className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2.5 text-[13px] inst-card-text font-semibold placeholder:text-slate-500 outline-none focus:border-current/60 focus:ring-1 focus:ring-emerald-500 transition-all shadow-xs"
+                        className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2.5 text-[13px] inst-card-text font-semibold placeholder:text-slate-500 outline-none focus:border-current/60 focus:ring-1 focus:ring-current/25 transition-all shadow-xs"
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
@@ -120,7 +120,7 @@ export default function ContactPage() {
                         value={form.email}
                         onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
                         placeholder="Enter institutional email"
-                        className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2.5 text-[13px] inst-card-text font-semibold placeholder:text-slate-500 outline-none focus:border-current/60 focus:ring-1 focus:ring-emerald-500 transition-all shadow-xs"
+                        className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2.5 text-[13px] inst-card-text font-semibold placeholder:text-slate-500 outline-none focus:border-current/60 focus:ring-1 focus:ring-current/25 transition-all shadow-xs"
                       />
                     </div>
                   </div>
@@ -135,7 +135,7 @@ export default function ContactPage() {
                         value={form.org}
                         onChange={(e) => setForm((f) => ({ ...f, org: e.target.value }))}
                         placeholder="Organization or fund name"
-                        className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2.5 text-[13px] inst-card-text font-semibold placeholder:text-slate-500 outline-none focus:border-current/60 focus:ring-1 focus:ring-emerald-500 transition-all shadow-xs"
+                        className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2.5 text-[13px] inst-card-text font-semibold placeholder:text-slate-500 outline-none focus:border-current/60 focus:ring-1 focus:ring-current/25 transition-all shadow-xs"
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
@@ -164,7 +164,7 @@ export default function ContactPage() {
                       value={form.message}
                       onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
                       placeholder="Describe your inquiry, integration requirements, or research partnership request..."
-                      className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-3 text-[13px] inst-card-text font-medium placeholder:text-slate-500 outline-none focus:border-current/60 focus:ring-1 focus:ring-emerald-500 transition-all resize-none shadow-xs"
+                      className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-3 text-[13px] inst-card-text font-medium placeholder:text-slate-500 outline-none focus:border-current/60 focus:ring-1 focus:ring-current/25 transition-all resize-none shadow-xs"
                     />
                   </div>
 
@@ -177,7 +177,7 @@ export default function ContactPage() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="flex items-center justify-center gap-2 rounded-lg border border-emerald-600 bg-emerald-600 px-6 py-3 text-[13px] font-bold text-white hover:bg-emerald-500 hover:shadow-md transition-all mono tracking-wide cursor-pointer disabled:opacity-60"
+                    className="flex items-center justify-center gap-2 rounded-lg border border-[var(--theme-card-border)] bg-emerald-600 px-6 py-3 text-[13px] font-bold text-white hover:shadow-md transition-all mono tracking-wide cursor-pointer disabled:opacity-60"
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
                       <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
@@ -271,7 +271,7 @@ export default function ContactPage() {
                 <div className="ml-auto h-2 w-2 rounded-full bg-emerald-500" />
               </div>
               <div className="flex items-center gap-1.5 text-[11px] inst-card-text-muted mono leading-relaxed">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-400 shrink-0">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--theme-card-text)] shrink-0">
                   <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
                   <circle cx="12" cy="10" r="3" />
                 </svg>

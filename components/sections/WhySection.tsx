@@ -83,7 +83,7 @@ const TOKEN_EXPLANATIONS: Record<string, TokenDetail> = {
   'MOMENTUM AI': {
     title: 'Proprietary Quantitative Neural Momentum Score',
     category: 'QUANTITATIVE AI & ARBITRAGE',
-    categoryColor: 'text-emerald-200 border-emerald-500/60 bg-emerald-950/80',
+    categoryColor: 'text-emerald-200 border-[var(--theme-card-border)] bg-emerald-950/80',
     description: 'Deep neural engine processing 40+ sub-second features including tape velocity, order book shape, gamma exposure, and cross-asset beta. Outputs a real-time probabilistic conviction index for multi-timeframe directional price delivery.',
     signal: 'High-confidence bullish vector: 94.2% institutional conviction score.',
     formulaOrRule: 'Model Output: Probability(Upmove_30m > 1.2σ) > 0.85 across 40+ L2/L3 Inputs',
@@ -91,7 +91,7 @@ const TOKEN_EXPLANATIONS: Record<string, TokenDetail> = {
   'SMT DIVERGE': {
     title: 'Smart Money Divergence (Inter-Market SMT)',
     category: 'QUANTITATIVE AI & ARBITRAGE',
-    categoryColor: 'text-emerald-200 border-emerald-500/60 bg-emerald-950/80',
+    categoryColor: 'text-emerald-200 border-[var(--theme-card-border)] bg-emerald-950/80',
     description: 'Inter-market relative strength anomaly detected between highly correlated assets (e.g., NIFTY vs BANK NIFTY, or ES vs NQ). When one index breaks a structural high while the twin index fails to confirm, institutional manipulation and impending reversal are signalled.',
     signal: 'Bearish smart-money cracking: reference benchmark failing to make higher high.',
     formulaOrRule: 'SMT = (Asset_A.High > SwingHigh_A) ∧ (Asset_B.High ≤ SwingHigh_B) at Key HTF Level',
@@ -99,7 +99,7 @@ const TOKEN_EXPLANATIONS: Record<string, TokenDetail> = {
   'ARBITRAGE +42': {
     title: 'Cash-and-Carry Synthetic Futures Basis Spread',
     category: 'QUANTITATIVE AI & ARBITRAGE',
-    categoryColor: 'text-emerald-200 border-emerald-500/60 bg-emerald-950/80',
+    categoryColor: 'text-emerald-200 border-[var(--theme-card-border)] bg-emerald-950/80',
     description: 'Measures the basis premium between the underlying cash index and its near-month futures contract. A +42 bps spread reveals mispriced cost-of-carry yielding risk-free annualized return for algorithmic arbitrage desks.',
     signal: 'Cash-and-carry basis arbitrage window open for sub-millisecond execution.',
     formulaOrRule: 'Basis Spread = [(Futures Price - Cash Index Price) / Cash Index Price] × 10,000 bps',
@@ -107,7 +107,7 @@ const TOKEN_EXPLANATIONS: Record<string, TokenDetail> = {
   'DXY 104.2': {
     title: 'US Dollar Index (DXY) Global Macro Liquidity Vector',
     category: 'QUANTITATIVE AI & ARBITRAGE',
-    categoryColor: 'text-emerald-200 border-emerald-500/60 bg-emerald-950/80',
+    categoryColor: 'text-emerald-200 border-[var(--theme-card-border)] bg-emerald-950/80',
     description: 'Geometric trade-weighted index of the US Dollar against six world reserve currencies (EUR, JPY, GBP, CAD, SEK, CHF). A softening or plateauing DXY relieves global financial conditions, triggering capital allocation into equities and emerging markets.',
     signal: 'Dollar resistance plateau: risk-on liquidity tailwind for domestic and global equities.',
     formulaOrRule: 'DXY = 50.14348112 × EURUSD^-0.576 × USDJPY^0.136 × GBPUSD^-0.119 × USDCAD^0.091',
@@ -115,7 +115,7 @@ const TOKEN_EXPLANATIONS: Record<string, TokenDetail> = {
   'DARK POOL 1.8M': {
     title: 'Alternative Trading System (ATS) Off-Exchange Block Prints',
     category: 'QUANTITATIVE AI & ARBITRAGE',
-    categoryColor: 'text-emerald-200 border-emerald-500/60 bg-emerald-950/80',
+    categoryColor: 'text-emerald-200 border-[var(--theme-card-border)] bg-emerald-950/80',
     description: 'Captures non-displayed institutional block orders executed in dark venues and reported to FINRA/TRF or institutional block reporting facilities. A 1.8M block at the offer confirms heavy institutional position building without moving retail public quotes.',
     signal: 'Institutional accumulation: wholesale block transaction cleared at key benchmark.',
     formulaOrRule: 'Volume_ATS ≥ 50,000 shares ∧ Execution_Price ≈ Inside Spread Benchmark',
@@ -123,7 +123,7 @@ const TOKEN_EXPLANATIONS: Record<string, TokenDetail> = {
   'BULL PINBAR': {
     title: 'High-Timeframe Liquidity Rejection Pinbar',
     category: 'QUANTITATIVE AI & ARBITRAGE',
-    categoryColor: 'text-emerald-200 border-emerald-500/60 bg-emerald-950/80',
+    categoryColor: 'text-emerald-200 border-[var(--theme-card-border)] bg-emerald-950/80',
     description: 'Single-bar price rejection structure where a lower wick is at least 2.5x the height of the real candle body. Indicates that aggressive market sellers pushed price below support but were instantly overwhelmed by massive passive institutional bids.',
     signal: 'Bear trap triggered; aggressive short sellers trapped at the lows and forced to cover.',
     formulaOrRule: 'LowerWick ≥ 2.5 × RealBody ∧ UpperWick ≤ 0.2 × RealBody ∧ Close in Upper 25%',
@@ -131,7 +131,7 @@ const TOKEN_EXPLANATIONS: Record<string, TokenDetail> = {
   'PREMIUM 78.6%': {
     title: 'Fibonacci Optimal Trade Entry (OTE 78.6% Retracement)',
     category: 'QUANTITATIVE AI & ARBITRAGE',
-    categoryColor: 'text-emerald-200 border-emerald-500/60 bg-emerald-950/80',
+    categoryColor: 'text-emerald-200 border-[var(--theme-card-border)] bg-emerald-950/80',
     description: 'High-probability equilibrium retracement zone between the 61.8% golden ratio and 78.6% boundary of the dealing range. Smart money algorithms systematically enter continuation positions in this discount/premium tier to optimize risk-to-reward.',
     signal: 'Optimal Trade Entry reached; deep discount mitigation completed inside macro range.',
     formulaOrRule: 'OTE Level = SwingLow + 0.786 × (SwingHigh - SwingLow); Validation: Volume Reversal',
@@ -139,7 +139,7 @@ const TOKEN_EXPLANATIONS: Record<string, TokenDetail> = {
   'ORDER RATIO 2.4': {
     title: 'Order Book Limit Bid/Ask Depth Imbalance Ratio',
     category: 'QUANTITATIVE AI & ARBITRAGE',
-    categoryColor: 'text-emerald-200 border-emerald-500/60 bg-emerald-950/80',
+    categoryColor: 'text-emerald-200 border-[var(--theme-card-border)] bg-emerald-950/80',
     description: 'Evaluates the cumulative depth of limit buy orders versus limit sell orders within a ±1.5% band of the current mid-market price. A ratio of 2.4 indicates buyers have stacked 140% more resting liquidity than sellers.',
     signal: 'Heavy limit bid cushion; passive institutional support absorbing market sell orders.',
     formulaOrRule: 'Book Ratio = [∑ Resting Bids (±1.5% Mid)] / [∑ Resting Asks (±1.5% Mid)] = 2.40',
@@ -608,14 +608,14 @@ export default function WhySection() {
           transition={{ duration: 0.8 }}
           className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-4 page-heading"
         >
-          Convergence Into a <span className="font-extrabold text-emerald-600">Singular Layer</span>
+          Convergence Into a <span className="font-extrabold text-[var(--theme-card-text)]">Singular Layer</span>
         </motion.h2>
         <p className="text-[17px] sm:text-[19px] font-medium max-w-xl mx-auto leading-relaxed page-subtitle mb-4">
           Where thousands of isolated micro-signals unite into one coherent, institutional-grade perspective.
         </p>
 
         {/* Interactive guidance tag */}
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg border border-emerald-500/30 bg-emerald-950/20 text-emerald-600 text-[11.5px] font-mono font-semibold tracking-wide">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg border border-[var(--theme-card-border)] bg-emerald-950/20 text-[var(--theme-card-text)] text-[11.5px] font-mono font-semibold tracking-wide">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
           <span>Hover or tap any market token below for institutional explanation</span>
         </div>
@@ -647,9 +647,9 @@ export default function WhySection() {
                 onClick={(e) => handleTokenClick(token, e)}
                 className={`w-full h-11 flex items-center justify-center px-1.5 sm:px-2.5 rounded-xl border why-token-chip text-[10.5px] sm:text-[11.5px] lg:text-[12px] font-mono font-bold tracking-tight whitespace-nowrap text-center shadow-xs transition-all cursor-pointer relative group select-none ${
                   isHovered
-                    ? 'ring-2 ring-emerald-400 border-emerald-400 scale-[1.06] shadow-lg shadow-emerald-500/20 z-20'
+                    ? ' border-[var(--theme-card-border)] scale-[1.06] shadow-lg z-20'
                     : isSameCategory
-                    ? 'border-emerald-400/80 bg-emerald-950/35 scale-[1.02] shadow-sm shadow-emerald-500/20 z-10 ring-1 ring-emerald-400/30'
+                    ? 'border-[var(--theme-card-border)] bg-emerald-950/35 scale-[1.02] shadow-sm z-10 '
                     : activeToken
                     ? 'opacity-35 transition-opacity'
                     : 'hover:scale-[1.03] hover:border-current/45 hover:shadow-md'
@@ -681,7 +681,7 @@ export default function WhySection() {
                   : { top: `${activeToken.rect.bottom + 10}px` }),
                 width: `${popoverWidth}px`,
               }}
-              className="pointer-events-auto rounded-xl border border-emerald-500/50 bg-slate-950/95 text-white p-4 shadow-2xl backdrop-blur-xl ring-1 ring-white/20"
+              className="pointer-events-auto rounded-xl border border-[var(--theme-card-border)] bg-slate-950/95 text-white p-4 shadow-2xl backdrop-blur-xl ring-1 ring-white/20"
             >
               {/* Header row: category badge + live indicator */}
               <div className="flex items-center justify-between gap-2 mb-2">
@@ -691,7 +691,7 @@ export default function WhySection() {
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                   {activeDetail.category}
                 </span>
-                <span className="text-[11px] font-mono font-extrabold text-emerald-400 bg-emerald-950/70 border border-emerald-500/40 px-2 py-0.5 rounded">
+                <span className="text-[11px] font-mono font-extrabold text-[var(--theme-card-text)] bg-emerald-950/70 border border-[var(--theme-card-border)] px-2 py-0.5 rounded">
                   {activeToken.text}
                 </span>
               </div>
@@ -708,7 +708,7 @@ export default function WhySection() {
 
               {/* Signal telemetry box */}
               <div className="mt-3 p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
-                <div className="text-[10px] font-mono font-bold tracking-wider text-emerald-400 uppercase flex items-center gap-1.5">
+                <div className="text-[10px] font-mono font-bold tracking-wider text-[var(--theme-card-text)] uppercase flex items-center gap-1.5">
                   <span className="w-1 h-1 rounded-full bg-emerald-400" />
                   Telemetry Signal / Bias
                 </div>
@@ -723,7 +723,7 @@ export default function WhySection() {
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                   <span>Rule:</span>
                 </div>
-                <div className="text-[11px] font-mono font-semibold text-emerald-300/90 bg-slate-900/95 border border-slate-800/90 rounded-lg px-2.5 py-1.5 leading-relaxed break-words whitespace-normal shadow-inner">
+                <div className="text-[11px] font-mono font-semibold text-[var(--theme-card-text)]/90 bg-slate-900/95 border border-slate-800/90 rounded-lg px-2.5 py-1.5 leading-relaxed break-words whitespace-normal shadow-inner">
                   {activeDetail.formulaOrRule}
                 </div>
               </div>
@@ -754,7 +754,7 @@ export default function WhySection() {
             initial={{ opacity: 0, y: 15 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
             transition={{ delay: 1.4, duration: 0.6 }}
-            className="font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-teal-700 to-emerald-500"
+            className="font-black text-transparent bg-clip-text inst-primary-btn"
           >
             One living intelligence system.
           </motion.div>

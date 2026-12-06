@@ -94,7 +94,7 @@ export default function AboutSection() {
               <span>ALGORITHMIC EXECUTION CORRIDOR <span className="hidden sm:inline">// STRUCTURAL PRICE ACTION</span></span>
             </div>
             <div className="flex items-center gap-2 sm:gap-4 font-semibold text-[11px] sm:text-[14px]">
-              <span>SWEEP DEPTH: <strong className="text-emerald-400 font-black">89.4%</strong></span>
+              <span>SWEEP DEPTH: <strong className="text-[var(--theme-card-text)] font-black">89.4%</strong></span>
               <span>|</span>
               <span>VOLATILITY: <strong className="text-amber-400 font-black">OPTIMAL</strong></span>
             </div>
@@ -106,7 +106,7 @@ export default function AboutSection() {
             <div
               onMouseEnter={() => setActiveZone('breakout')}
               onMouseLeave={() => setActiveZone(null)}
-              className="absolute top-[10%] sm:top-[18%] left-[2%] sm:left-[16%] px-2.5 sm:px-4 py-1 sm:py-2 rounded-full border-2 border-emerald-500 highway-callout-tag shadow-md cursor-pointer transition-transform hover:scale-105"
+              className="absolute top-[10%] sm:top-[18%] left-[2%] sm:left-[16%] px-2.5 sm:px-4 py-1 sm:py-2 rounded-full border-2 border-[var(--theme-card-border)] highway-callout-tag shadow-md cursor-pointer transition-transform hover:scale-105"
             >
               <div className="flex items-center gap-1.5 sm:gap-2 mono text-[11px] sm:text-[14px] font-black text-emerald-400">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
@@ -130,7 +130,7 @@ export default function AboutSection() {
             <div
               onMouseEnter={() => setActiveZone('support')}
               onMouseLeave={() => setActiveZone(null)}
-              className="absolute bottom-[16%] sm:bottom-[22%] left-[2%] sm:left-[20%] px-2.5 sm:px-4 py-1 sm:py-2 rounded-full border-2 border-emerald-500 highway-callout-tag shadow-md cursor-pointer transition-transform hover:scale-105"
+              className="absolute bottom-[16%] sm:bottom-[22%] left-[2%] sm:left-[20%] px-2.5 sm:px-4 py-1 sm:py-2 rounded-full border-2 border-[var(--theme-card-border)] highway-callout-tag shadow-md cursor-pointer transition-transform hover:scale-105"
             >
               <div className="flex items-center gap-1.5 sm:gap-2 mono text-[11px] sm:text-[14px] font-black text-emerald-400">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />

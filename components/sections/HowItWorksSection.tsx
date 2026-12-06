@@ -57,14 +57,14 @@ export default function HowItWorksSection() {
             <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 sm:pb-6 border-b border-white/10">
               <div className="flex items-center gap-2.5">
                 <Icon3D name="trend" size="sm" glowColor="rgba(16, 185, 129, 0.4)" />
-                <div className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-full border-2 border-emerald-500 bg-emerald-500/10 text-emerald-400 mono text-[12px] sm:text-[14px] font-bold flex items-center gap-2 shadow-xs">
+                <div className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-full border-2 border-[var(--theme-card-border)] bg-current/[0.06] text-[var(--theme-card-text)] mono text-[12px] sm:text-[14px] font-bold flex items-center gap-2 shadow-xs">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
                   <span>BULL ACCUMULATION // +12.48% ▲</span>
                 </div>
               </div>
               <div className="text-left sm:text-right">
                 <span className="mono text-[11px] sm:text-[13px] opacity-70 font-black block">BUY DELTA</span>
-                <span className="mono text-[15px] sm:text-[17px] text-emerald-400 font-black">+4.8M</span>
+                <span className="mono text-[15px] sm:text-[17px] text-[var(--theme-card-text)] font-black">+4.8M</span>
               </div>
             </div>
 
@@ -77,7 +77,7 @@ export default function HowItWorksSection() {
                 </div>
                 <div className="p-2.5 sm:p-3.5 rounded-xl border quant-metric-box shadow-xs">
                   <span className="text-[11px] sm:text-[13px] mono opacity-70 font-bold block mb-1">IMBALANCE</span>
-                  <span className="text-[14px] sm:text-[17px] font-mono font-bold text-emerald-400">3.8 : 1</span>
+                  <span className="text-[14px] sm:text-[17px] font-mono font-bold text-[var(--theme-card-text)]">3.8 : 1</span>
                 </div>
                 <div className="p-2.5 sm:p-3.5 rounded-xl border quant-metric-box shadow-xs">
                   <span className="text-[11px] sm:text-[13px] mono opacity-70 font-bold block mb-1">VWAP BIAS</span>
@@ -89,7 +89,7 @@ export default function HowItWorksSection() {
               <div className="space-y-1.5 pt-1 sm:pt-2">
                 <div className="flex justify-between text-[12px] sm:text-[14px] mono font-bold">
                   <span className="truncate pr-2">BUY WALL DEPTH (24,800 - 24,840)</span>
-                  <span className="text-emerald-400 font-bold shrink-0">84% ABSORPTION</span>
+                  <span className="text-[var(--theme-card-text)] font-bold shrink-0">84% ABSORPTION</span>
                 </div>
                 <div className="w-full h-2.5 rounded-full bg-black/20 overflow-hidden flex gap-1 p-0.5">
                   <div className="h-full bg-emerald-500 rounded-full w-[84%]" />
@@ -102,7 +102,7 @@ export default function HowItWorksSection() {
             <div className="relative z-10 p-3.5 sm:p-4 rounded-2xl border quant-insight-box shadow-md space-y-2 mt-auto">
               <div className="flex items-center justify-between text-[13px] sm:text-[14px] font-mono">
                 <span className="font-bold opacity-80">SMART MONEY:</span>
-                <span className="text-emerald-400 font-black text-[14px] sm:text-[15px]">96.4% CONVICTION</span>
+                <span className="text-[var(--theme-card-text)] font-black text-[14px] sm:text-[15px]">96.4% CONVICTION</span>
               </div>
               <div className="w-full h-2 rounded-full bg-black/20 overflow-hidden">
                 <div className="h-full bg-emerald-500 w-[96.4%]" />
@@ -195,11 +195,11 @@ export default function HowItWorksSection() {
             <strong className="font-black">NET ORDER FLOW CONVERGENCE</strong>
           </div>
           <div className="flex items-center gap-6 text-[11px] font-bold">
-            <span>DELTA RATIO: <strong className="text-emerald-400">+1.42</strong></span>
+            <span>DELTA RATIO: <strong className="text-[var(--theme-card-text)]">+1.42</strong></span>
             <span>|</span>
             <span>ABSORPTION STATUS: <strong className="text-cyan-400">DEFENDING 24,780</strong></span>
             <span>|</span>
-            <span>EXECUTION RECOMMENDATION: <strong className="text-emerald-400">LONG BIAS</strong></span>
+            <span>EXECUTION RECOMMENDATION: <strong className="text-[var(--theme-card-text)]">LONG BIAS</strong></span>
           </div>
         </div>
       </div>

@@ -196,7 +196,7 @@ export default function HeroSection() {
           <div className="flex items-center flex-wrap sm:flex-nowrap justify-center xl:justify-start gap-3 sm:gap-6 shrink-0 text-center sm:text-left">
             <div className="flex items-center gap-1.5 sm:gap-2">
               <span className="font-extrabold text-[12px] xs:text-[14px] sm:text-[15px] tracking-wide hero-stats-label">BULL MOMENTUM:</span>
-              <strong className="font-mono font-black text-emerald-500 text-[14px] xs:text-[16px] sm:text-[18px]">+{bullDelta}%</strong>
+              <strong className="font-mono font-black text-[var(--theme-card-text)] text-[14px] xs:text-[16px] sm:text-[18px]">+{bullDelta}%</strong>
             </div>
             <span className="hero-stats-pipe font-bold hidden sm:inline text-lg">|</span>
             <div className="flex items-center gap-1.5 sm:gap-2">
@@ -320,7 +320,7 @@ export default function HeroSection() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.38 }}
-          className="mono text-[11px] xs:text-[12px] sm:text-[15px] md:text-[17px] font-extrabold uppercase tracking-[0.16em] xs:tracking-[0.22em] sm:tracking-[0.28em] text-emerald-500 mt-2.5 sm:mt-3.5 mb-3 sm:mb-5"
+          className="mono text-[11px] xs:text-[12px] sm:text-[15px] md:text-[17px] font-extrabold uppercase tracking-[0.16em] xs:tracking-[0.22em] sm:tracking-[0.28em] text-[var(--theme-card-text)] mt-2.5 sm:mt-3.5 mb-3 sm:mb-5"
         >
           Intelligence Beyond the Noise
         </motion.div>
@@ -344,7 +344,7 @@ export default function HeroSection() {
         >
           <Link
             href="/terminal"
-            className="w-full sm:w-auto px-6 sm:px-9 py-3.5 sm:py-4 min-h-[48px] rounded-xl border border-emerald-600 bg-emerald-600 text-white font-mono text-[14px] sm:text-[17px] font-extrabold tracking-widest uppercase shadow-md hover:bg-emerald-500 hover:scale-[1.03] transition-all duration-300 text-center cursor-pointer flex items-center justify-center gap-2 group active:bg-emerald-700"
+            className="w-full sm:w-auto px-6 sm:px-9 py-3.5 sm:py-4 min-h-[48px] rounded-xl border border-[var(--theme-card-border)] inst-primary-btn font-mono text-[14px] sm:text-[17px] font-extrabold tracking-widest uppercase shadow-md hover:scale-[1.03] transition-all duration-300 text-center cursor-pointer flex items-center justify-center gap-2 group active:bg-emerald-700"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" className="text-amber-300">
               <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
