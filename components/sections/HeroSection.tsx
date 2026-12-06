@@ -96,12 +96,12 @@ export default function HeroSection() {
       {/* Subtle Top Radial Ambient Light (Midnight Blue & Emerald) */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[520px] bg-gradient-to-b from-mint-green/[0.07] via-accent-cyan/[0.03] to-transparent blur-3xl pointer-events-none hero-theatre-gutter" />
 
-      {/* ── 1. CINEMATIC HERO VIDEO (CRISP INSTITUTIONAL FRAME) ── */}
-      <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 relative z-20 pointer-events-auto">
+      {/* ── 1. CINEMATIC THEATRE VIDEO (EXACT 1.5-INCH MARGIN LEFT & RIGHT) ── */}
+      <div className="w-full relative z-20 pointer-events-auto hero-theatre-gutter">
         <div
-          className="relative w-full h-[260px] xs:h-[300px] sm:h-[400px] md:h-[460px] lg:h-[520px] overflow-hidden bg-slate-950 group shadow-lg rounded-xl border border-[var(--theme-card-border)]"
+          className="relative w-full h-[250px] xs:h-[300px] sm:h-[420px] md:h-[500px] lg:h-[580px] xl:h-[620px] overflow-hidden bg-slate-950 group shadow-[0_25px_70px_-15px_rgba(0,0,0,0.35)] rounded-[24px] xs:rounded-[32px] sm:rounded-[52px] md:rounded-[68px] lg:rounded-[80px] border border-slate-200/90"
         >
-          {/* Looping Cinematic Video (De-letterboxed full bleed, crisp edges) */}
+          {/* Looping Cinematic Video in Heavily Rounded Rectangle Frame (De-letterboxed full bleed) */}
           <video
             ref={videoRef}
             autoPlay
@@ -109,35 +109,76 @@ export default function HeroSection() {
             muted={isMuted}
             playsInline
             preload="auto"
-            className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none transition-transform duration-500"
+            className="absolute object-cover select-none pointer-events-none transition-transform duration-500"
             style={{
-              filter: 'contrast(1.04) brightness(0.96)',
+              left: '50%',
+              top: '50%',
+              width: 'calc(100% + 24px)',
+              height: 'calc(136% - 75px)',
+              transform: 'translate(calc(-50% - 10px), calc(-50% - 7px))',
+              objectPosition: 'center center',
+              filter: 'contrast(1.06) brightness(0.98) saturate(1.08)',
             }}
           >
             <source src="/Video/Market%20AI.mp4?v=4" type="video/mp4" />
             <source src="/Video/Market AI.mp4?v=4" type="video/mp4" />
           </video>
 
-          {/* Subtle Playback Control Floating on Video Bottom-Right */}
-          <div className="absolute bottom-3 sm:bottom-4 right-3 sm:right-4 z-20 flex items-center gap-2 pointer-events-auto">
+          {/* Interactive Dual-Spectrum Atmospheric Aura (Emerald Left, Crimson Right) */}
+          <div
+            className="absolute inset-0 pointer-events-none transition-all duration-500"
+            style={{
+              background: `
+                radial-gradient(circle at 18% 50%, rgba(0, 255, 136, ${0.16 + Math.max(0, -mouseOffset.x) * 0.25}) 0%, transparent 60%),
+                radial-gradient(circle at 82% 50%, rgba(255, 23, 68, ${0.16 + Math.max(0, mouseOffset.x) * 0.25}) 0%, transparent 60%)
+              `,
+            }}
+          />
+
+
+
+          {/* Video Audio & Playback Controls Floating on Video Bottom-Right */}
+          <div className="absolute bottom-3 sm:bottom-7 right-8 sm:right-14 z-20 flex items-center gap-1.5 sm:gap-2.5 pointer-events-auto">
+            <button
+              onClick={toggleSound}
+              title={isMuted ? 'Unmute Audio' : 'Mute Audio'}
+              className="px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-xl border backdrop-blur-xl text-xs sm:text-sm font-mono font-bold hover:border-[#00FF88] transition-all flex items-center gap-1.5 sm:gap-2 cursor-pointer shadow-xl video-overlay-ctrl min-h-[38px] sm:min-h-[44px]"
+            >
+              <span>
+                {isMuted ? (
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" opacity="0.3" />
+                    <line x1="23" y1="9" x2="17" y2="15" />
+                    <line x1="17" y1="9" x2="23" y2="15" />
+                  </svg>
+                ) : (
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" opacity="0.3" />
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  </svg>
+                )}
+              </span>
+              <span className="text-white tracking-wider font-black hidden sm:inline">{isMuted ? 'SOUND OFF' : 'SOUND ON'}</span>
+            </button>
+
             <button
               onClick={togglePlay}
               title={isPlaying ? 'Pause Video' : 'Play Video'}
-              className="px-3 py-1.5 rounded-md border border-white/20 bg-slate-950/75 backdrop-blur-md text-[11px] font-mono font-semibold text-white hover:bg-slate-900 transition-colors cursor-pointer flex items-center gap-1.5"
+              className="p-1.5 px-2.5 sm:px-4 sm:py-2 rounded-xl border backdrop-blur-xl text-xs sm:text-sm font-mono font-bold hover:border-[#00FF88] transition-all cursor-pointer shadow-xl flex items-center gap-1.5 sm:gap-2 video-overlay-ctrl min-h-[38px] sm:min-h-[44px]"
             >
               <span>
                 {isPlaying ? (
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-                    <rect x="6" y="4" width="4" height="16" rx="1" />
-                    <rect x="14" y="4" width="4" height="16" rx="1" />
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                    <rect x="6" y="4" width="4" height="16" rx="1.5" />
+                    <rect x="14" y="4" width="4" height="16" rx="1.5" />
                   </svg>
                 ) : (
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
                     <polygon points="5 3 19 12 5 21 5 3" />
                   </svg>
                 )}
               </span>
-              <span className="tracking-wider hidden sm:inline">{isPlaying ? 'PAUSE' : 'PLAY'}</span>
+              <span className="text-white tracking-wider font-black hidden sm:inline">{isPlaying ? 'PAUSE' : 'PLAY'}</span>
             </button>
           </div>
         </div>
