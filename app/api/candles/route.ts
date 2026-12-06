@@ -686,7 +686,7 @@ export async function GET(req: NextRequest) {
 
   const cacheKey = `${symbol}|${timeframe}|${market}|${rangeParam || ''}`;
   const ttlMs = getCandleTtlMs(timeframe);
-  const staleWindowMs = ttlMs * 5;
+  const staleWindowMs = Math.max(ttlMs * 5, 15 * 60_000);
   const maxAgeSec = Math.round(ttlMs / 1000);
   const respond = (candles: Candle[], cacheStatus: 'HIT' | 'STALE' | 'MISS') => {
     const out =
