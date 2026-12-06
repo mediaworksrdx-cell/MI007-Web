@@ -3036,36 +3036,7 @@ export function CandlestickCanvas({
         </div>
       )}
 
-      {/* Floating Drawing Quick Actions Bar (hidden when context menu is active) */}
-      {selectedDrawing && quickBarPos && !contextMenuPos && (
-        <DrawingQuickBar
-          drawing={selectedDrawing}
-          position={quickBarPos}
-          containerWidth={size.w}
-          containerHeight={size.h}
-          isAllDrawingsLocked={isAllDrawingsLocked}
-          onUpdateDrawing={(updated) => onUpdateDrawing?.(updated)}
-          onDeleteDrawing={(id) => {
-            if (selectedDrawing.locked || isAllDrawingsLocked) return;
-            onDeleteDrawing?.(id);
-            onSelectDrawing?.(null);
-            setQuickBarPos(null);
-          }}
-          onOpenSettings={() => {
-            if (selectedDrawing.locked || isAllDrawingsLocked) return;
-            setIsSettingsModalOpen(true);
-          }}
-          onOpenContextMenu={(pos) => {
-            setContextMenuDrawing(selectedDrawing);
-            setContextMenuPos(pos);
-            setQuickBarPos(null);
-          }}
-          onClose={() => {
-            onSelectDrawing?.(null);
-            setQuickBarPos(null);
-          }}
-        />
-      )}
+      {/* Floating Drawing Quick Actions Bar removed — all drawing options open on right-click via DrawingContextMenu */}
 
       {/* TradingView Clean Settings Modal (Coordinates / Style / Text / Visibility) */}
       <DrawingSettingsModal
@@ -3102,40 +3073,49 @@ export function CandlestickCanvas({
         }}
       />
 
-      {/* TradingView Context Menu */}
-      {contextMenuDrawing && contextMenuPos && (
-        <DrawingContextMenu
-          isOpen={Boolean(contextMenuPos)}
-          position={contextMenuPos}
-          drawing={contextMenuDrawing}
-          isAllDrawingsLocked={isAllDrawingsLocked}
-          onClose={() => {
-            setContextMenuPos(null);
-            setContextMenuDrawing(null);
-          }}
-          onOpenSettings={() => {
-            if (contextMenuDrawing.locked || isAllDrawingsLocked) return;
-            setIsSettingsModalOpen(true);
-          }}
-          onClone={() => {
-            handleCloneDrawing(contextMenuDrawing);
-          }}
-          onToggleLock={() => {
-            onUpdateDrawing?.({ ...contextMenuDrawing, locked: !contextMenuDrawing.locked });
-          }}
-          onToggleHide={() => {
-            onUpdateDrawing?.({ ...contextMenuDrawing, hidden: !contextMenuDrawing.hidden });
-            onSelectDrawing?.(null);
-          }}
-          onDelete={() => {
-            if (contextMenuDrawing.locked || isAllDrawingsLocked) return;
-            onDeleteDrawing?.(contextMenuDrawing.id);
-            onSelectDrawing?.(null);
-            setQuickBarPos(null);
-          }}
-          onOpenObjectTree={onOpenObjectTree}
-        />
-      )}
+      {/* Right-Click Drawing Context Menu (Color, Width, Style, Settings, Clone, Lock, Hide, Remove) */}
+      {contextMenuDrawing && contextMenuPos && (() => {
+        const liveContextDrawing = drawings.find(d => d.id === contextMenuDrawing.id) || contextMenuDrawing;
+        return (
+          <DrawingContextMenu
+            isOpen={Boolean(contextMenuPos)}
+            position={contextMenuPos}
+            drawing={liveContextDrawing}
+            isAllDrawingsLocked={isAllDrawingsLocked}
+            onUpdateDrawing={(updated) => {
+              onUpdateDrawing?.(updated);
+              setContextMenuDrawing(updated);
+            }}
+            onClose={() => {
+              setContextMenuPos(null);
+              setContextMenuDrawing(null);
+            }}
+            onOpenSettings={() => {
+              if (liveContextDrawing.locked || isAllDrawingsLocked) return;
+              setIsSettingsModalOpen(true);
+            }}
+            onClone={() => {
+              handleCloneDrawing(liveContextDrawing);
+            }}
+            onToggleLock={() => {
+              const next = { ...liveContextDrawing, locked: !liveContextDrawing.locked };
+              onUpdateDrawing?.(next);
+              setContextMenuDrawing(next);
+            }}
+            onToggleHide={() => {
+              onUpdateDrawing?.({ ...liveContextDrawing, hidden: !liveContextDrawing.hidden });
+              onSelectDrawing?.(null);
+            }}
+            onDelete={() => {
+              if (liveContextDrawing.locked || isAllDrawingsLocked) return;
+              onDeleteDrawing?.(liveContextDrawing.id);
+              onSelectDrawing?.(null);
+              setQuickBarPos(null);
+            }}
+            onOpenObjectTree={onOpenObjectTree}
+          />
+        );
+      })()}
       {/* ── Layer 5: In-Chart Floating Text Editor (TradingView Parity) ── */}
       {inlineTextEditor && (
         <div
