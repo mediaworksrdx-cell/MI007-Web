@@ -1635,11 +1635,15 @@ export function ChartContainer({
     }
   }, []);
 
-  // Apply trading strategy corresponding indicators and overlays
+  // Track currently applied strategy so users can toggle / remove it cleanly
+  const [activeStrategyId, setActiveStrategyId] = useState<string | null>(null);
+
+  // Apply trading strategy corresponding indicators and overlays (without hijacking timeframe or leaking old overlays)
   const handleApplyStrategy = useCallback((strategyId: string) => {
     const setup = getStrategyIndicatorSetup(strategyId);
+    setActiveStrategyId(strategyId);
 
-    // Apply indicators
+    // 1. Apply indicators
     if (setup.indicatorConfigs && setup.indicatorConfigs.length > 0) {
       setIndicatorConfigs(setup.indicatorConfigs);
       try {
@@ -1652,35 +1656,61 @@ export function ChartContainer({
       } catch {}
     }
 
-    // Apply overlays
+    // 2. Apply SMC overlay + strategy-specific SMC layer overrides
     if (setup.isSmc) {
       setSmcConfig((prev) => {
-        const next = { ...prev, enabled: true };
+        const next = { ...prev, ...(setup.smcOverrides || {}), enabled: true };
         saveStoredSmcConfig(next);
         return next;
       });
-      if (setup.smcSetupId) {
-        setTargetSetupId(setup.smcSetupId);
-      }
+      setTargetSetupId(setup.smcSetupId || undefined);
     } else {
       setSmcConfig((prev) => {
         const next = { ...prev, enabled: false };
         saveStoredSmcConfig(next);
         return next;
       });
+      setTargetSetupId(undefined);
     }
 
-    if (setup.isVolumeProfile) {
-      setShowVolumeProfile(true);
-    }
+    // 3. Strictly sync VPVR, Orderflow, Golden Flow SMC, Trend Fib, and Volume (no stale overlay leaks)
+    setShowVolumeProfile(Boolean(setup.isVolumeProfile));
 
-    if (setup.isOrderFlow) {
-      setOrderFlowConfig((prev) => ({ ...prev, enabled: true }));
-    }
+    setOrderFlowConfig((prev) => ({
+      ...prev,
+      ...(setup.isOrderFlow && setup.orderFlowOverrides ? setup.orderFlowOverrides : {}),
+      enabled: Boolean(setup.isOrderFlow),
+    }));
 
-    if (setup.timeframe && ['1m', '5m', '15m', '30m', '1H', '4H', '1D', '1W', '1M'].includes(setup.timeframe)) {
-      setTimeframe(setup.timeframe as Timeframe);
+    setMi007Config((prev) => ({
+      ...prev,
+      enabled: Boolean(setup.enableGoldenFlow || setup.isQuantumAi),
+    }));
+
+    setShowTrendFibo(Boolean(setup.enableTrendFibo));
+
+    if (setup.enableVolume) {
+      setShowVolume(true);
     }
+  }, []);
+
+  // Remove the active strategy and cleanly reset all indicators/overlays it enabled
+  const handleRemoveStrategy = useCallback(() => {
+    setActiveStrategyId(null);
+    setIndicatorConfigs([]);
+    try {
+      localStorage.removeItem('mi007_chart_indicators_v2');
+    } catch {}
+    setSmcConfig((prev) => {
+      const next = { ...prev, enabled: false };
+      saveStoredSmcConfig(next);
+      return next;
+    });
+    setTargetSetupId(undefined);
+    setShowVolumeProfile(false);
+    setOrderFlowConfig((prev) => ({ ...prev, enabled: false }));
+    setMi007Config((prev) => ({ ...prev, enabled: false }));
+    setShowTrendFibo(false);
   }, []);
 
   const handleSaveToTemplate = useCallback((slotId: string) => {
@@ -1725,9 +1755,19 @@ export function ChartContainer({
   }, []);
 
   const handleClearAllIndicators = useCallback(() => {
+    setActiveStrategyId(null);
     setIndicatorConfigs([]);
     setShowSmcOverlay(false);
+    setSmcConfig((prev) => {
+      const next = { ...prev, enabled: false };
+      saveStoredSmcConfig(next);
+      return next;
+    });
+    setTargetSetupId(undefined);
     setShowVolumeProfile(false);
+    setOrderFlowConfig((prev) => ({ ...prev, enabled: false }));
+    setMi007Config((prev) => ({ ...prev, enabled: false }));
+    setShowTrendFibo(false);
     try {
       localStorage.removeItem('mi007_chart_indicators_v2');
     } catch {}
@@ -2006,7 +2046,9 @@ export function ChartContainer({
         onSaveChartLayout={handleSaveChartLayout}
         onClearAllIndicators={handleClearAllIndicators}
         onExportSnapshot={handleExportSnapshot}
+        activeStrategyId={activeStrategyId}
         onApplyStrategy={handleApplyStrategy}
+        onRemoveStrategy={handleRemoveStrategy}
       />
 
       {/* ── OHLCV Bar with Symbol context ── */}

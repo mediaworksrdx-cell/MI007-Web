@@ -17,9 +17,14 @@ export interface StrategyIndicatorSetup {
   indicatorConfigs: IndicatorConfig[];
   isSmc: boolean;
   smcSetupId?: string;
+  smcOverrides?: Record<string, boolean>;
   isVolumeProfile: boolean;
   isOrderFlow: boolean;
+  orderFlowOverrides?: Record<string, boolean>;
   isQuantumAi: boolean;
+  enableGoldenFlow?: boolean;
+  enableVolume?: boolean;
+  enableTrendFibo?: boolean;
   timeframe: string;
   badgeLabel: string;
 }
@@ -28,17 +33,18 @@ export const STRATEGY_INDICATOR_MAP: Record<string, StrategyIndicatorSetup> = {
   // ── 1. Flagship Institutional ──
   quantum_ai_smc_resonance: {
     strategyId: 'quantum_ai_smc_resonance',
-    strategyName: 'Quantum AI Multi-Timeframe SMC & Resonance',
+    strategyName: 'MI-007 Golden Flow SMC & Resonance',
     category: 'Flagship Institutional',
-    correspondingIndicators: ['Quantum AI Resonance Engine (0-100% HUD)', 'SMC Structure Overlay', 'Volume Profile (VPVR)'],
+    correspondingIndicators: ['Golden Flow SMC', 'SMC Structure', 'Volume Profile (VPVR)', 'Fibonacci OTE'],
     indicatorKeys: [],
     indicatorConfigs: [],
     isSmc: true,
     isVolumeProfile: true,
     isOrderFlow: false,
     isQuantumAi: true,
+    enableGoldenFlow: true,
     timeframe: '1D',
-    badgeLabel: 'Quantum AI + SMC + Volume Profile',
+    badgeLabel: 'MI-007 Golden Flow SMC + VPVR',
   },
 
   // ── 2. Classic Technical Trend Following ──
@@ -208,6 +214,7 @@ export const STRATEGY_INDICATOR_MAP: Record<string, StrategyIndicatorSetup> = {
     isVolumeProfile: false,
     isOrderFlow: false,
     isQuantumAi: false,
+    enableVolume: true,
     timeframe: '1D',
     badgeLabel: 'Donchian 20 + Volume',
   },
@@ -281,6 +288,7 @@ export const STRATEGY_INDICATOR_MAP: Record<string, StrategyIndicatorSetup> = {
     indicatorConfigs: [],
     isSmc: true,
     smcSetupId: 'smc_eqh_eql',
+    smcOverrides: { showEqualHighLow: true, showLiquidityLevels: true, showSweeps: true },
     isVolumeProfile: false,
     isOrderFlow: false,
     isQuantumAi: false,
@@ -326,6 +334,7 @@ export const STRATEGY_INDICATOR_MAP: Record<string, StrategyIndicatorSetup> = {
     indicatorConfigs: [],
     isSmc: true,
     smcSetupId: 'smc_breaker_block',
+    smcOverrides: { showBreakers: true, showBullishBreakers: true, showBearishBreakers: true },
     isVolumeProfile: false,
     isOrderFlow: false,
     isQuantumAi: false,
@@ -341,6 +350,7 @@ export const STRATEGY_INDICATOR_MAP: Record<string, StrategyIndicatorSetup> = {
     indicatorConfigs: [],
     isSmc: true,
     smcSetupId: 'smc_premium_discount',
+    smcOverrides: { showPremiumDiscount: true, showEquilibrium: true, showOte: true },
     isVolumeProfile: false,
     isOrderFlow: false,
     isQuantumAi: false,
@@ -461,6 +471,7 @@ export const STRATEGY_INDICATOR_MAP: Record<string, StrategyIndicatorSetup> = {
     indicatorConfigs: [],
     isSmc: true,
     smcSetupId: 'smc_ifvg',
+    smcOverrides: { showBullishIfvg: true, showBearishIfvg: true, showBullishFvg: true, showBearishFvg: true },
     isVolumeProfile: false,
     isOrderFlow: false,
     isQuantumAi: false,
@@ -476,9 +487,11 @@ export const STRATEGY_INDICATOR_MAP: Record<string, StrategyIndicatorSetup> = {
     indicatorConfigs: [],
     isSmc: true,
     smcSetupId: 'smc_fibonacci',
+    smcOverrides: { showPremiumDiscount: true, showEquilibrium: true, showOte: true },
     isVolumeProfile: false,
     isOrderFlow: false,
     isQuantumAi: false,
+    enableTrendFibo: true,
     timeframe: '1D',
     badgeLabel: 'SMC + Fibonacci OTE (0.618)',
   },
@@ -502,8 +515,10 @@ export const STRATEGY_INDICATOR_MAP: Record<string, StrategyIndicatorSetup> = {
     strategyName: 'SMC + Pivot Points Confluence Strategy',
     category: 'Smart Money Concepts',
     correspondingIndicators: ['SMC Structure Overlay', 'Camarilla & Floor Pivots (P, S1-S3, R1-R3)'],
-    indicatorKeys: [],
-    indicatorConfigs: [],
+    indicatorKeys: ['pivot_points'],
+    indicatorConfigs: [
+      { ...INDICATOR_DEFAULTS.PIVOT_POINTS, type: 'PIVOT_POINTS', id: 'pivot_points_15', period: 15, color: '#EAB308', enabled: true },
+    ],
     isSmc: true,
     smcSetupId: 'smc_pivot_points',
     isVolumeProfile: false,
@@ -524,6 +539,7 @@ export const STRATEGY_INDICATOR_MAP: Record<string, StrategyIndicatorSetup> = {
     isSmc: false,
     isVolumeProfile: false,
     isOrderFlow: true,
+    orderFlowOverrides: { showAbsorption: true, showImbalances: true, showDeltaSummary: true, showSignals: true },
     isQuantumAi: false,
     timeframe: '15m',
     badgeLabel: 'Order Flow Absorption Low',
@@ -538,6 +554,7 @@ export const STRATEGY_INDICATOR_MAP: Record<string, StrategyIndicatorSetup> = {
     isSmc: false,
     isVolumeProfile: false,
     isOrderFlow: true,
+    orderFlowOverrides: { showAbsorption: true, showImbalances: true, showDeltaSummary: true, showSignals: true },
     isQuantumAi: false,
     timeframe: '15m',
     badgeLabel: 'Order Flow Absorption High',
@@ -552,6 +569,7 @@ export const STRATEGY_INDICATOR_MAP: Record<string, StrategyIndicatorSetup> = {
     isSmc: false,
     isVolumeProfile: false,
     isOrderFlow: true,
+    orderFlowOverrides: { showStackedImbalances: true, showImbalances: true, showOrderFlowZones: true, showSignals: true },
     isQuantumAi: false,
     timeframe: '15m',
     badgeLabel: 'Order Flow Stacked Buy Imbalance',
@@ -566,6 +584,7 @@ export const STRATEGY_INDICATOR_MAP: Record<string, StrategyIndicatorSetup> = {
     isSmc: false,
     isVolumeProfile: false,
     isOrderFlow: true,
+    orderFlowOverrides: { showStackedImbalances: true, showImbalances: true, showOrderFlowZones: true, showSignals: true },
     isQuantumAi: false,
     timeframe: '15m',
     badgeLabel: 'Order Flow Stacked Sell Imbalance',
@@ -575,11 +594,14 @@ export const STRATEGY_INDICATOR_MAP: Record<string, StrategyIndicatorSetup> = {
     strategyName: 'Order Flow: CVD Bullish Divergence',
     category: 'Order Flow Footprint',
     correspondingIndicators: ['Order Flow Footprint', 'Cumulative Volume Delta (CVD) Bullish Divergence'],
-    indicatorKeys: [],
-    indicatorConfigs: [],
+    indicatorKeys: ['cvd'],
+    indicatorConfigs: [
+      { ...INDICATOR_DEFAULTS.CVD, type: 'CVD', id: 'cvd_default', color: '#10B981', enabled: true },
+    ],
     isSmc: false,
     isVolumeProfile: false,
     isOrderFlow: true,
+    orderFlowOverrides: { showDeltaSummary: true, showSignals: true },
     isQuantumAi: false,
     timeframe: '15m',
     badgeLabel: 'Order Flow CVD Bullish Divergence',
@@ -589,11 +611,14 @@ export const STRATEGY_INDICATOR_MAP: Record<string, StrategyIndicatorSetup> = {
     strategyName: 'Order Flow: CVD Bearish Divergence',
     category: 'Order Flow Footprint',
     correspondingIndicators: ['Order Flow Footprint', 'Cumulative Volume Delta (CVD) Bearish Divergence'],
-    indicatorKeys: [],
-    indicatorConfigs: [],
+    indicatorKeys: ['cvd'],
+    indicatorConfigs: [
+      { ...INDICATOR_DEFAULTS.CVD, type: 'CVD', id: 'cvd_default', color: '#EF4444', enabled: true },
+    ],
     isSmc: false,
     isVolumeProfile: false,
     isOrderFlow: true,
+    orderFlowOverrides: { showDeltaSummary: true, showSignals: true },
     isQuantumAi: false,
     timeframe: '15m',
     badgeLabel: 'Order Flow CVD Bearish Divergence',
@@ -608,6 +633,7 @@ export const STRATEGY_INDICATOR_MAP: Record<string, StrategyIndicatorSetup> = {
     isSmc: false,
     isVolumeProfile: false,
     isOrderFlow: true,
+    orderFlowOverrides: { showExhaustion: true, showPoc: true, showValueArea: true, showOrderFlowZones: true, showSignals: true },
     isQuantumAi: false,
     timeframe: '15m',
     badgeLabel: 'Order Flow Unfinished Business',
