@@ -979,166 +979,112 @@ export function ChartToolbar({
                     {/* 1. SMC (hover opens full SMC toggles flyout) */}
                     <div
                       onMouseEnter={() => setHoveredMi007Sub('SMC')}
+                      onClick={() => setHoveredMi007Sub('SMC')}
                       className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg transition-colors cursor-pointer ${
                         hoveredMi007Sub === 'SMC'
                           ? 'bg-emerald-50/80 dark:bg-emerald-500/10'
                           : 'hover:bg-slate-50 dark:hover:bg-slate-900/70'
                       }`}
                     >
-                      <button
-                        type="button"
-                        onClick={() => handleUpdateSmc({ enabled: !activeSmcConfig.enabled })}
-                        className="flex-1 text-left cursor-pointer min-w-0"
-                      >
-                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">SMC</div>
+                      <div className="flex-1 text-left min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">SMC</span>
+                          {activeSmcConfig.enabled && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" title="Active" />
+                          )}
+                        </div>
                         <div className="text-[10px] text-slate-400 dark:text-slate-500 truncate">
                           BOS, CHoCH, Order Blocks, FVG &amp; Sweeps
                         </div>
-                      </button>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleUpdateSmc({ enabled: !activeSmcConfig.enabled });
-                          }}
-                          className={`w-8 h-4.5 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-                            activeSmcConfig.enabled ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
-                          }`}
-                        >
-                          <span
-                            className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white transition-transform ${
-                              activeSmcConfig.enabled ? 'translate-x-3.5' : 'translate-x-0'
-                            }`}
-                          />
-                        </button>
-                        <span
-                          onClick={() => setHoveredMi007Sub('SMC')}
-                          className={`text-sm font-bold leading-none select-none transition-colors ${
-                            hoveredMi007Sub === 'SMC' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'
-                          }`}
-                        >
-                          ›
-                        </span>
                       </div>
+                      <span
+                        className={`text-sm font-bold leading-none select-none shrink-0 transition-colors ${
+                          hoveredMi007Sub === 'SMC' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'
+                        }`}
+                      >
+                        ›
+                      </span>
                     </div>
 
                     {/* 2. Orderflow (hover opens full Orderflow toggles flyout) */}
                     <div
                       onMouseEnter={() => setHoveredMi007Sub('ORDER_FLOW')}
+                      onClick={() => setHoveredMi007Sub('ORDER_FLOW')}
                       className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg transition-colors cursor-pointer ${
                         hoveredMi007Sub === 'ORDER_FLOW'
                           ? 'bg-emerald-50/80 dark:bg-emerald-500/10'
                           : 'hover:bg-slate-50 dark:hover:bg-slate-900/70'
                       }`}
                     >
-                      <button
-                        type="button"
-                        onClick={() => onOrderFlowConfigChange?.({ ...activeOfConfig, enabled: !activeOfConfig.enabled })}
-                        className="flex-1 text-left cursor-pointer min-w-0"
-                      >
-                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">Orderflow</div>
+                      <div className="flex-1 text-left min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">Orderflow</span>
+                          {activeOfConfig.enabled && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" title="Active" />
+                          )}
+                        </div>
                         <div className="text-[10px] text-slate-400 dark:text-slate-500 truncate">
                           Footprint Bid × Ask volume &amp; imbalances
                         </div>
-                      </button>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onOrderFlowConfigChange?.({ ...activeOfConfig, enabled: !activeOfConfig.enabled });
-                          }}
-                          className={`w-8 h-4.5 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-                            activeOfConfig.enabled ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
-                          }`}
-                        >
-                          <span
-                            className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white transition-transform ${
-                              activeOfConfig.enabled ? 'translate-x-3.5' : 'translate-x-0'
-                            }`}
-                          />
-                        </button>
-                        <span
-                          onClick={() => setHoveredMi007Sub('ORDER_FLOW')}
-                          className={`text-sm font-bold leading-none select-none transition-colors ${
-                            hoveredMi007Sub === 'ORDER_FLOW' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'
-                          }`}
-                        >
-                          ›
-                        </span>
                       </div>
+                      <span
+                        className={`text-sm font-bold leading-none select-none shrink-0 transition-colors ${
+                          hoveredMi007Sub === 'ORDER_FLOW' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'
+                        }`}
+                      >
+                        ›
+                      </span>
                     </div>
 
                     {/* 3. Golden Flow SMC (hover opens Golden Flow SMC layers flyout) */}
                     <div
                       onMouseEnter={() => setHoveredMi007Sub('GOLDEN')}
+                      onClick={() => setHoveredMi007Sub('GOLDEN')}
                       className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg transition-colors cursor-pointer ${
                         hoveredMi007Sub === 'GOLDEN'
                           ? 'bg-emerald-50/80 dark:bg-emerald-500/10'
                           : 'hover:bg-slate-50 dark:hover:bg-slate-900/70'
                       }`}
                     >
-                      <button
-                        type="button"
-                        onClick={() => updateMi007({ enabled: !activeMi007.enabled })}
-                        className="flex-1 text-left cursor-pointer min-w-0"
-                      >
-                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">Golden Flow SMC</div>
+                      <div className="flex-1 text-left min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">Golden Flow SMC</span>
+                          {activeMi007.enabled && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" title="Active" />
+                          )}
+                        </div>
                         <div className="text-[10px] text-slate-400 dark:text-slate-500 truncate">
                           SMC + Volume Profile + Fibonacci strategy
                         </div>
-                      </button>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            updateMi007({ enabled: !activeMi007.enabled });
-                          }}
-                          className={`w-8 h-4.5 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-                            activeMi007.enabled ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
-                          }`}
-                        >
-                          <span
-                            className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white transition-transform ${
-                              activeMi007.enabled ? 'translate-x-3.5' : 'translate-x-0'
-                            }`}
-                          />
-                        </button>
-                        <span
-                          onClick={() => setHoveredMi007Sub('GOLDEN')}
-                          className={`text-sm font-bold leading-none select-none transition-colors ${
-                            hoveredMi007Sub === 'GOLDEN' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'
-                          }`}
-                        >
-                          ›
-                        </span>
                       </div>
+                      <span
+                        className={`text-sm font-bold leading-none select-none shrink-0 transition-colors ${
+                          hoveredMi007Sub === 'GOLDEN' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'
+                        }`}
+                      >
+                        ›
+                      </span>
                     </div>
 
                     {/* 4. Fibo Extn */}
                     <div
                       onMouseEnter={() => setHoveredMi007Sub(null)}
+                      onClick={() => onToggleTrendFibo?.()}
                       className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-900/70 transition-colors cursor-pointer"
                     >
-                      <button
-                        type="button"
-                        onClick={onToggleTrendFibo}
-                        className="flex-1 text-left cursor-pointer min-w-0"
-                      >
+                      <div className="flex-1 text-left min-w-0">
                         <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">Fibo Extn</div>
                         <div className="text-[10px] text-slate-400 dark:text-slate-500 truncate">
                           3-pt A-B-C trend extension (0.618–1.414)
                         </div>
-                      </button>
+                      </div>
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           onToggleTrendFibo?.();
                         }}
-                        className={`w-8 h-4.5 rounded-full transition-colors relative cursor-pointer shrink-0 mr-3.5 ${
+                        className={`w-8 h-4.5 rounded-full transition-colors relative cursor-pointer shrink-0 ${
                           showTrendFibo ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
                         }`}
                       >
