@@ -941,8 +941,14 @@ export function ChartContainer({
           setIsLoadingCandles(false);
         }
 
-        // 2. Fetch latest exact exchange candles from API
-        const rawEngine = await fetchCandles(selectedSymbol, timeframe, undefined, undefined, effectiveMarket);
+        // 2. Fetch latest exact exchange candles from API (with one automatic retry on transient failure)
+        let rawEngine = await fetchCandles(selectedSymbol, timeframe, undefined, undefined, effectiveMarket);
+        if ((!rawEngine || rawEngine.length === 0) && !isCancelled) {
+          await new Promise((r) => setTimeout(r, 1200));
+          if (!isCancelled) {
+            rawEngine = await fetchCandles(selectedSymbol, timeframe, undefined, undefined, effectiveMarket);
+          }
+        }
         let cleanEngine = validateAndCleanCandles(rawEngine || [], timeframe).filter(c => c.openTime <= Date.now() + 300_000);
         if (isArtificialLinearStaircase(cleanEngine)) {
           console.warn(`[ChartContainer] Auto-rejecting artificial staircase from engine for ${selectedSymbol}`);
@@ -963,7 +969,12 @@ export function ChartContainer({
             saveStoredCandles(selectedSymbol, timeframe, cleanMerged);
           } else if (cleanCached.length === 0) {
             // Fallback to mock data ONLY in-memory (never pollute persistent storage with mock candles)
-            const fallback = getMockCandles(effectiveMarket, selectedSymbol, timeframe, 800);
+            let fallback = getMockCandles(effectiveMarket, selectedSymbol, timeframe, 800);
+            const liveAnchor = getSymbolPrice(selectedSymbol)?.price;
+            if (liveAnchor && liveAnchor > 0 && fallback.length > 0 && fallback[fallback.length - 1].close > 0) {
+              const ratio = liveAnchor / fallback[fallback.length - 1].close;
+              fallback = rescaleCandleArray(fallback, ratio, liveAnchor, selectedSymbol);
+            }
             const cleanFallback = validateAndCleanCandles(fallback, timeframe);
             setCandles(cleanFallback);
             setCurrentPrice(cleanFallback[cleanFallback.length - 1]?.close);

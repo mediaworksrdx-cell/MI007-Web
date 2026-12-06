@@ -527,11 +527,16 @@ async function fetchYahooFinanceCandles(symbol: string, timeframe: string, marke
 
   for (const host of hosts) {
     const url = `https://${host}/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=${interval}&range=${range}`;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 4500);
     try {
       const res = await fetch(url, {
-        headers: { 'User-Agent': 'Mozilla/5.0' },
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          'Accept': 'application/json,text/plain,*/*',
+        },
         cache: 'no-store',
-        signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(4500) : undefined,
+        signal: controller.signal,
       });
       if (!res.ok) continue;
 
@@ -623,6 +628,8 @@ async function fetchYahooFinanceCandles(symbol: string, timeframe: string, marke
       if (candles.length > 0) return candles;
     } catch {
       continue;
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
   return null;
@@ -634,9 +641,14 @@ interface ServerCandleCacheEntry {
   candles: Candle[];
   fetchedAt: number;
 }
+interface InFlightCandleEntry {
+  promise: Promise<Candle[] | null>;
+  startedAt: number;
+}
 const serverCandleCache = new Map<string, ServerCandleCacheEntry>();
-const inFlightCandleFetches = new Map<string, Promise<Candle[] | null>>();
+const inFlightCandleFetches = new Map<string, InFlightCandleEntry>();
 const MAX_SERVER_CANDLE_CACHE = 400;
+const IN_FLIGHT_HARD_TIMEOUT_MS = 9_500;
 
 function getCandleTtlMs(timeframe: string): number {
   switch (timeframe) {
@@ -702,33 +714,50 @@ export async function GET(req: NextRequest) {
   };
 
   const startCandleRefresh = (): Promise<Candle[] | null> => {
-    let fetchPromise = inFlightCandleFetches.get(cacheKey);
-    if (!fetchPromise) {
-      fetchPromise = (async (): Promise<Candle[] | null> => {
-        // 1. Crypto -> Direct Binance Spot Exchange Klines (matches live Binance ticker & WebSocket)
-        if (isCrypto) {
-          const binanceCandles = await fetchBinanceCandles(symbol, timeframe);
-          if (binanceCandles && binanceCandles.length > 0) {
-            return binanceCandles;
-          }
-        }
+    const existing = inFlightCandleFetches.get(cacheKey);
+    if (existing && Date.now() - existing.startedAt < IN_FLIGHT_HARD_TIMEOUT_MS + 1_500) {
+      return existing.promise;
+    }
+    if (existing) {
+      // Evict any stale/stalled in-flight promise so a cacheKey can never deadlock
+      inFlightCandleFetches.delete(cacheKey);
+    }
 
-        // 2. All Markets (US, India, UAE, Forex, Commodities, & Crypto fallback) -> Direct Yahoo Finance Exchange OHLCV
-        const yahooCandles = await fetchYahooFinanceCandles(symbol, timeframe, market, rangeParam);
-        if (yahooCandles && yahooCandles.length > 0) {
-          return yahooCandles;
+    const rawFetchPromise = (async (): Promise<Candle[] | null> => {
+      // 1. Crypto -> Direct Binance Spot Exchange Klines (matches live Binance ticker & WebSocket)
+      if (isCrypto) {
+        const binanceCandles = await fetchBinanceCandles(symbol, timeframe);
+        if (binanceCandles && binanceCandles.length > 0) {
+          return binanceCandles;
         }
+      }
 
-        // 3. Offline fallback ONLY for 5Y/1D if Yahoo Finance is unreachable
-        if (timeframe === '1D' || rangeParam === '5y') {
-          const precomputed = loadPrecomputed5YrHistory(cleanSym);
-          if (precomputed && precomputed.length > 0) {
-            return precomputed;
-          }
+      // 2. All Markets (US, India, UAE, Forex, Commodities, & Crypto fallback) -> Direct Yahoo Finance Exchange OHLCV
+      const yahooCandles = await fetchYahooFinanceCandles(symbol, timeframe, market, rangeParam);
+      if (yahooCandles && yahooCandles.length > 0) {
+        return yahooCandles;
+      }
+
+      // 3. Offline fallback ONLY for 5Y/1D if Yahoo Finance is unreachable
+      if (timeframe === '1D' || rangeParam === '5y') {
+        const precomputed = loadPrecomputed5YrHistory(cleanSym);
+        if (precomputed && precomputed.length > 0) {
+          return precomputed;
         }
+      }
 
-        return null;
-      })()
+      return null;
+    })();
+
+    let hardTimeoutId: ReturnType<typeof setTimeout> | null = null;
+    const timeoutPromise = new Promise<null>((resolve) => {
+      hardTimeoutId = setTimeout(() => resolve(null), IN_FLIGHT_HARD_TIMEOUT_MS);
+    });
+
+    const entry: InFlightCandleEntry = {
+      startedAt: Date.now(),
+      promise: Promise.race([rawFetchPromise, timeoutPromise])
+        .catch(() => null)
         .then((resolved) => {
           if (resolved && resolved.length > 0) {
             if (serverCandleCache.size >= MAX_SERVER_CANDLE_CACHE) {
@@ -740,11 +769,15 @@ export async function GET(req: NextRequest) {
           return resolved;
         })
         .finally(() => {
-          inFlightCandleFetches.delete(cacheKey);
-        });
-      inFlightCandleFetches.set(cacheKey, fetchPromise);
-    }
-    return fetchPromise;
+          if (hardTimeoutId) clearTimeout(hardTimeoutId);
+          if (inFlightCandleFetches.get(cacheKey) === entry) {
+            inFlightCandleFetches.delete(cacheKey);
+          }
+        }),
+    };
+
+    inFlightCandleFetches.set(cacheKey, entry);
+    return entry.promise;
   };
 
   const cached = serverCandleCache.get(cacheKey);

@@ -1018,7 +1018,7 @@ export function ChartToolbar({
                   }
                 }}
                 title="MI-007"
-                className={`h-7 flex items-center gap-1.5 px-2.5 rounded-md border text-xs font-semibold transition-colors cursor-pointer ${
+                className={`h-7 flex items-center gap-1.5 px-2.5 rounded-md border text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   isHubMenuOpen || activeCount > 0
                     ? 'border-slate-900 dark:border-slate-200 bg-white dark:bg-slate-900 text-slate-900 dark:text-white'
                     : 'border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -1538,7 +1538,7 @@ export function ChartToolbar({
               }
               setOpenMenu(nextOpen);
             }}
-            className={`h-7 flex items-center gap-1.5 px-2.5 border text-xs font-medium transition-colors cursor-pointer ${
+            className={`h-7 flex items-center gap-1.5 px-2.5 border text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               isGoToActive ? 'rounded-l-md border-r-0' : 'rounded-md'
             } ${
               openMenu === 'GOTO' || isGoToActive
@@ -1572,16 +1572,7 @@ export function ChartToolbar({
           )}
 
           {openMenu === 'GOTO' && (() => {
-            const toDateStr = (ms: number) => {
-              const d = new Date(ms);
-              const y = d.getFullYear();
-              const m = String(d.getMonth() + 1).padStart(2, '0');
-              const day = String(d.getDate()).padStart(2, '0');
-              return `${y}-${m}-${day}`;
-            };
             const isDailyOrHigher = timeframe === '1D' || timeframe === '1W' || timeframe === '1M';
-            const minDateStr = candleRangeMs ? toDateStr(candleRangeMs.minMs) : undefined;
-            const maxDateStr = candleRangeMs ? toDateStr(candleRangeMs.maxMs) : undefined;
             const fmtShort = (ms: number) => {
               const d = new Date(ms);
               return isDailyOrHigher
@@ -1591,36 +1582,55 @@ export function ChartToolbar({
 
             const handleApplyGoTo = (e?: React.FormEvent) => {
               if (e) e.preventDefault();
-              if (!goToDateFrom) {
-                setGoToError('Please select Date From.');
+              const cleanFrom = goToDateFrom.trim();
+              if (!cleanFrom) {
+                setGoToError('Please enter Date From.');
                 return;
               }
-              const tillDate = goToDateTill || goToDateFrom;
+              let tillDate = goToDateTill.trim() || cleanFrom;
+              // If user typed a newer Date From without updating Date Till, auto-sync Till = From
+              if (tillDate < cleanFrom) {
+                tillDate = cleanFrom;
+                setGoToDateTill(cleanFrom);
+              }
               const fromT = isDailyOrHigher ? '00:00' : (goToTimeFrom || '00:00');
               const tillT = isDailyOrHigher ? '23:59' : (goToTimeTill || '23:59');
-              let fromMs = new Date(`${goToDateFrom}T${fromT}:00`).getTime();
+              let fromMs = new Date(`${cleanFrom}T${fromT}:00`).getTime();
               let toMs = new Date(`${tillDate}T${tillT}:59.999`).getTime();
               if (Number.isNaN(fromMs) || Number.isNaN(toMs)) {
-                setGoToError('Invalid date or time.');
+                setGoToError('Please finish typing a valid date.');
                 return;
               }
               if (toMs < fromMs) {
-                setGoToError('Till date/time must be after From.');
-                return;
+                // Same day with Time Till earlier than Time From: treat as full day up to 23:59
+                toMs = new Date(`${tillDate}T23:59:59.999`).getTime();
               }
               if (candleRangeMs) {
-                if (toMs < candleRangeMs.minMs || fromMs > candleRangeMs.maxMs) {
+                const WEEKEND_GRACE_MS = 7 * 86_400_000;
+                if (fromMs > candleRangeMs.maxMs) {
+                  if (fromMs - candleRangeMs.maxMs <= WEEKEND_GRACE_MS) {
+                    // User typed today/weekend date shortly after last market close: snap to latest session
+                    fromMs = Math.max(candleRangeMs.minMs, candleRangeMs.maxMs - 24 * 3600_000);
+                    toMs = candleRangeMs.maxMs;
+                  } else {
+                    setGoToError(
+                      `Future date selected. Latest loaded bar is ${fmtShort(candleRangeMs.maxMs)}.`
+                    );
+                    return;
+                  }
+                } else if (toMs < candleRangeMs.minMs) {
                   setGoToError(
-                    `Outside loaded history (${fmtShort(candleRangeMs.minMs)} – ${fmtShort(candleRangeMs.maxMs)}). Switch to 4H or 1D for older dates.`
+                    `Outside loaded ${timeframe} history (${fmtShort(candleRangeMs.minMs)} – ${fmtShort(candleRangeMs.maxMs)}). Switch to 1D for older dates.`
                   );
                   return;
+                } else {
+                  fromMs = Math.max(fromMs, candleRangeMs.minMs);
+                  toMs = Math.min(toMs, candleRangeMs.maxMs);
                 }
-                fromMs = Math.max(fromMs, candleRangeMs.minMs);
-                toMs = Math.min(toMs, candleRangeMs.maxMs);
               }
               const label = isDailyOrHigher
-                ? `${goToDateFrom} → ${tillDate}`
-                : `${goToDateFrom} ${fromT} → ${tillDate} ${tillT}`;
+                ? `${cleanFrom} → ${tillDate}`
+                : `${cleanFrom} ${fromT} → ${tillDate} ${tillT}`;
               onGoToRange?.({ fromMs, toMs, label });
               setGoToError(null);
               setOpenMenu(null);
@@ -1629,6 +1639,7 @@ export function ChartToolbar({
             return (
               <form
                 onSubmit={handleApplyGoTo}
+                noValidate
                 className="absolute top-full right-0 mt-1 w-76 max-w-[calc(100vw-1.5rem)] rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B0F19] shadow-xl p-3 z-[100] animate-in fade-in duration-75 select-text"
               >
                 <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-100 dark:border-slate-800">
@@ -1659,10 +1670,15 @@ export function ChartToolbar({
                       </label>
                       <input
                         type="date"
-                        min={minDateStr}
-                        max={maxDateStr}
                         value={goToDateFrom}
-                        onChange={(e) => { setGoToDateFrom(e.target.value); setGoToError(null); }}
+                        onChange={(e) => {
+                          const nextFrom = e.target.value;
+                          setGoToDateFrom(nextFrom);
+                          if (nextFrom && goToDateTill && goToDateTill < nextFrom) {
+                            setGoToDateTill(nextFrom);
+                          }
+                          setGoToError(null);
+                        }}
                         className="w-full h-7 px-2 rounded border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900 text-[11px] font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:border-slate-900 dark:focus:border-slate-300"
                       />
                     </div>
@@ -1672,8 +1688,6 @@ export function ChartToolbar({
                       </label>
                       <input
                         type="date"
-                        min={minDateStr}
-                        max={maxDateStr}
                         value={goToDateTill}
                         onChange={(e) => { setGoToDateTill(e.target.value); setGoToError(null); }}
                         className="w-full h-7 px-2 rounded border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900 text-[11px] font-mono text-slate-800 dark:text-slate-100 focus:outline-none focus:border-slate-900 dark:focus:border-slate-300"
@@ -1719,8 +1733,20 @@ export function ChartToolbar({
                   )}
 
                   {goToError && (
-                    <div className="text-[10px] font-semibold text-rose-600 dark:text-rose-400 leading-snug">
-                      {goToError}
+                    <div className="flex flex-col gap-1.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400 leading-snug">
+                      <span>{goToError}</span>
+                      {!isDailyOrHigher && goToError.includes('Switch to 1D') && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onTimeframeChange('1D');
+                            setGoToError(null);
+                          }}
+                          className="self-start px-2 py-0.5 rounded bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 text-[10px] font-semibold cursor-pointer hover:opacity-90"
+                        >
+                          Switch to 1D (10Y History)
+                        </button>
+                      )}
                     </div>
                   )}
 
