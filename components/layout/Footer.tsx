@@ -140,22 +140,26 @@ export function Footer() {
             </h4>
             <ul className="flex flex-col gap-1.5">
               <li>
-                <Link
-                  href="/terminal"
+                <a
+                  href="https://fingeniq.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-[13px] sm:text-[13.5px] font-semibold footer-link text-white transition-colors"
                   style={{ color: '#FFFFFF' }}
                 >
-                  Fingen IQ
-                </Link>
+                  Fingen IQ ↗
+                </a>
               </li>
               <li>
-                <Link
-                  href="/academy"
+                <a
+                  href="https://aarka-ai.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-[13px] sm:text-[13.5px] font-semibold footer-link text-white transition-colors"
                   style={{ color: '#FFFFFF' }}
                 >
-                  Aarka AI
-                </Link>
+                  Aarka AI ↗
+                </a>
               </li>
             </ul>
           </div>
