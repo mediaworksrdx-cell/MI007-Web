@@ -555,20 +555,20 @@ export function ChartToolbar({
           <button
             type="button"
             onClick={() => setOpenMenu(openMenu === 'INDICATORS' ? null : 'INDICATORS')}
-            className={`h-7 flex items-center gap-1.5 px-2.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+            className={`h-7 flex items-center gap-1.5 px-2.5 rounded-md border text-xs font-medium transition-colors cursor-pointer ${
               openMenu === 'INDICATORS' || (indicators ? indicators.length > 0 : activeIndicators.length > 0)
-                ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-bold'
-                : 'border-slate-200 dark:border-slate-700 hover:border-emerald-500/60 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800'
+                ? 'border-slate-900 dark:border-slate-200 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold'
+                : 'border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
-            <span className="font-mono font-black text-xs px-1 rounded bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400">ƒx</span>
-            <span className="hidden xs:inline">Indicators & Strategies</span>
+            <span className="font-mono font-bold text-xs text-slate-800 dark:text-slate-100">ƒx</span>
+            <span className="hidden xs:inline">Indicators</span>
             {((indicators && indicators.length > 0) || activeIndicators.length > 0) && (
-              <span className="h-4 px-1.5 rounded-full bg-emerald-600 text-white font-mono text-[10px] font-bold flex items-center justify-center">
-                {indicators ? indicators.length : activeIndicators.length}
+              <span className="text-[10px] font-mono font-semibold text-slate-500 dark:text-slate-400">
+                ({indicators ? indicators.length : activeIndicators.length})
               </span>
             )}
-            <span className="text-[9px] text-slate-400 dark:text-slate-500">▼</span>
+            <span className="text-[9px] text-slate-400 dark:text-slate-500">▾</span>
           </button>
 
           {openMenu === 'INDICATORS' && (
@@ -907,7 +907,7 @@ export function ChartToolbar({
 
         <div className="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5" />
 
-        {/* 4. Unified MI-007 Suite Dropdown (SMC Analysis, SMC Orderflow, Golden Flow SMC, Fibo Extn) */}
+        {/* 4. Option 2 — Institutional Monochrome MI-007 Dropdown with 2-Column Hover Flyout */}
         {(() => {
           const activeMi007: Mi007Config = mi007Config || { ...DEFAULT_MI007_CONFIG, enabled: showMi007 };
           const updateMi007 = (partial: Partial<Mi007Config>) => {
@@ -924,6 +924,57 @@ export function ChartToolbar({
             (showTrendFibo ? 1 : 0);
           const isHubMenuOpen = openMenu === 'MI007_HUB';
 
+          const MonoCheck = ({
+            label,
+            checked,
+            onChange,
+          }: {
+            label: string;
+            checked: boolean;
+            onChange: (next: boolean) => void;
+          }) => (
+            <button
+              type="button"
+              onClick={() => onChange(!checked)}
+              className="flex items-center gap-2 w-full px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800/80 text-left transition-colors cursor-pointer"
+            >
+              <span
+                className={`w-3.5 h-3.5 rounded-[3px] border flex items-center justify-center text-[10px] leading-none shrink-0 transition-colors ${
+                  checked
+                    ? 'bg-slate-900 dark:bg-slate-100 border-slate-900 dark:border-slate-100 text-white dark:text-slate-950'
+                    : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600 text-transparent'
+                }`}
+              >
+                ✓
+              </span>
+              <span className="text-[11.5px] font-medium text-slate-800 dark:text-slate-200 truncate">{label}</span>
+            </button>
+          );
+
+          const MonoSwitch = ({
+            checked,
+            onToggle,
+          }: {
+            checked: boolean;
+            onToggle: (e: React.MouseEvent) => void;
+          }) => (
+            <button
+              type="button"
+              onClick={onToggle}
+              className={`w-7 h-4 rounded-full transition-colors relative cursor-pointer shrink-0 ${
+                checked ? 'bg-slate-900 dark:bg-slate-100' : 'bg-slate-200 dark:bg-slate-700'
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 left-0.5 w-3 h-3 rounded-full transition-transform ${
+                  checked
+                    ? 'translate-x-3 bg-white dark:bg-slate-950'
+                    : 'translate-x-0 bg-white dark:bg-slate-300'
+                }`}
+              />
+            </button>
+          );
+
           return (
             <div className="relative flex items-center">
               <button
@@ -937,431 +988,259 @@ export function ChartToolbar({
                     setHoveredMi007Sub(null);
                   }
                 }}
-                title="MI-007 Suite: SMC, Orderflow, Golden Flow SMC, Fibo Extn"
-                className={`h-7 flex items-center gap-1.5 px-2.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                title="MI-007"
+                className={`h-7 flex items-center gap-1.5 px-2.5 rounded-md border text-xs font-semibold transition-colors cursor-pointer ${
                   isHubMenuOpen || activeCount > 0
-                    ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                    : 'border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800'
+                    ? 'border-slate-900 dark:border-slate-200 bg-white dark:bg-slate-900 text-slate-900 dark:text-white'
+                    : 'border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
                 }`}
               >
-                <span className="font-mono font-bold tracking-tight">MI-007</span>
-                {activeCount > 0 && (
-                  <span className="text-[10px] font-mono font-bold opacity-80">({activeCount})</span>
-                )}
-                <span className="text-[9px] opacity-70">▼</span>
+                <span className="tracking-tight font-bold">MI-007</span>
+                <span className="text-[9px] text-slate-400 dark:text-slate-500">▾</span>
               </button>
 
-              {/* Main MI-007 Cascading Hover Dropdown */}
+              {/* Main Institutional Dropdown (Strict Monochrome, Simple Words) */}
               {openMenu === 'MI007_HUB' && (
                 <div
-                  className="absolute top-full left-0 mt-1.5 w-68 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B0F19] shadow-2xl z-[100] overflow-visible animate-in fade-in duration-75"
+                  className="absolute top-full left-0 mt-1 w-48 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B0F19] shadow-xl z-[100] py-1 overflow-visible animate-in fade-in duration-75"
                   onClick={(e) => e.stopPropagation()}
                   onMouseLeave={() => setHoveredMi007Sub(null)}
                 >
-                  <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/80 dark:bg-slate-900/80 rounded-t-xl">
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100 tracking-wide">
-                      MI-007
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOpenMenu(null);
-                        setHoveredMi007Sub(null);
+                  {/* 1. SMC */}
+                  <div
+                    onMouseEnter={() => setHoveredMi007Sub('SMC')}
+                    onClick={() => setHoveredMi007Sub('SMC')}
+                    className={`flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                      hoveredMi007Sub === 'SMC'
+                        ? 'bg-slate-100 dark:bg-slate-800/80 text-slate-950 dark:text-white'
+                        : 'text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span>SMC</span>
+                      {activeSmcConfig.enabled && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-slate-900 dark:bg-slate-100" />
+                      )}
+                    </div>
+                    <span className="text-slate-400 text-sm leading-none">›</span>
+                  </div>
+
+                  {/* 2. Orderflow */}
+                  <div
+                    onMouseEnter={() => setHoveredMi007Sub('ORDER_FLOW')}
+                    onClick={() => setHoveredMi007Sub('ORDER_FLOW')}
+                    className={`flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                      hoveredMi007Sub === 'ORDER_FLOW'
+                        ? 'bg-slate-100 dark:bg-slate-800/80 text-slate-950 dark:text-white'
+                        : 'text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span>Orderflow</span>
+                      {activeOfConfig.enabled && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-slate-900 dark:bg-slate-100" />
+                      )}
+                    </div>
+                    <span className="text-slate-400 text-sm leading-none">›</span>
+                  </div>
+
+                  {/* 3. Golden Flow SMC */}
+                  <div
+                    onMouseEnter={() => setHoveredMi007Sub('GOLDEN')}
+                    onClick={() => setHoveredMi007Sub('GOLDEN')}
+                    className={`flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                      hoveredMi007Sub === 'GOLDEN'
+                        ? 'bg-slate-100 dark:bg-slate-800/80 text-slate-950 dark:text-white'
+                        : 'text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span>Golden Flow SMC</span>
+                      {activeMi007.enabled && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-slate-900 dark:bg-slate-100" />
+                      )}
+                    </div>
+                    <span className="text-slate-400 text-sm leading-none">›</span>
+                  </div>
+
+                  <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+
+                  {/* 4. Fibo Extn (Direct Monochrome Switch) */}
+                  <div
+                    onMouseEnter={() => setHoveredMi007Sub(null)}
+                    onClick={() => onToggleTrendFibo?.()}
+                    className="flex items-center justify-between px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer"
+                  >
+                    <span>Fibo Extn</span>
+                    <MonoSwitch
+                      checked={Boolean(showTrendFibo)}
+                      onToggle={(e) => {
+                        e.stopPropagation();
+                        onToggleTrendFibo?.();
                       }}
-                      title="Close MI-007 menu"
-                      className="w-5 h-5 rounded flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white text-xs cursor-pointer"
-                    >
-                      ✕
-                    </button>
+                    />
                   </div>
 
-                  <div className="p-1.5 space-y-0.5">
-                    {/* 1. SMC (hover opens full SMC toggles flyout) */}
-                    <div
-                      onMouseEnter={() => setHoveredMi007Sub('SMC')}
-                      onClick={() => setHoveredMi007Sub('SMC')}
-                      className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg transition-colors cursor-pointer ${
-                        hoveredMi007Sub === 'SMC'
-                          ? 'bg-emerald-50/80 dark:bg-emerald-500/10'
-                          : 'hover:bg-slate-50 dark:hover:bg-slate-900/70'
-                      }`}
-                    >
-                      <div className="flex-1 text-left min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">SMC</span>
-                          {activeSmcConfig.enabled && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" title="Active" />
-                          )}
-                        </div>
-                        <div className="text-[10px] text-slate-400 dark:text-slate-500 truncate">
-                          BOS, CHoCH, Order Blocks, FVG &amp; Sweeps
-                        </div>
-                      </div>
-                      <span
-                        className={`text-sm font-bold leading-none select-none shrink-0 transition-colors ${
-                          hoveredMi007Sub === 'SMC' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'
-                        }`}
-                      >
-                        ›
-                      </span>
-                    </div>
-
-                    {/* 2. Orderflow (hover opens full Orderflow toggles flyout) */}
-                    <div
-                      onMouseEnter={() => setHoveredMi007Sub('ORDER_FLOW')}
-                      onClick={() => setHoveredMi007Sub('ORDER_FLOW')}
-                      className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg transition-colors cursor-pointer ${
-                        hoveredMi007Sub === 'ORDER_FLOW'
-                          ? 'bg-emerald-50/80 dark:bg-emerald-500/10'
-                          : 'hover:bg-slate-50 dark:hover:bg-slate-900/70'
-                      }`}
-                    >
-                      <div className="flex-1 text-left min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">Orderflow</span>
-                          {activeOfConfig.enabled && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" title="Active" />
-                          )}
-                        </div>
-                        <div className="text-[10px] text-slate-400 dark:text-slate-500 truncate">
-                          Footprint Bid × Ask volume &amp; imbalances
-                        </div>
-                      </div>
-                      <span
-                        className={`text-sm font-bold leading-none select-none shrink-0 transition-colors ${
-                          hoveredMi007Sub === 'ORDER_FLOW' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'
-                        }`}
-                      >
-                        ›
-                      </span>
-                    </div>
-
-                    {/* 3. Golden Flow SMC (hover opens Golden Flow SMC layers flyout) */}
-                    <div
-                      onMouseEnter={() => setHoveredMi007Sub('GOLDEN')}
-                      onClick={() => setHoveredMi007Sub('GOLDEN')}
-                      className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg transition-colors cursor-pointer ${
-                        hoveredMi007Sub === 'GOLDEN'
-                          ? 'bg-emerald-50/80 dark:bg-emerald-500/10'
-                          : 'hover:bg-slate-50 dark:hover:bg-slate-900/70'
-                      }`}
-                    >
-                      <div className="flex-1 text-left min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">Golden Flow SMC</span>
-                          {activeMi007.enabled && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" title="Active" />
-                          )}
-                        </div>
-                        <div className="text-[10px] text-slate-400 dark:text-slate-500 truncate">
-                          SMC + Volume Profile + Fibonacci strategy
-                        </div>
-                      </div>
-                      <span
-                        className={`text-sm font-bold leading-none select-none shrink-0 transition-colors ${
-                          hoveredMi007Sub === 'GOLDEN' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'
-                        }`}
-                      >
-                        ›
-                      </span>
-                    </div>
-
-                    {/* 4. Fibo Extn */}
-                    <div
-                      onMouseEnter={() => setHoveredMi007Sub(null)}
-                      onClick={() => onToggleTrendFibo?.()}
-                      className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-900/70 transition-colors cursor-pointer"
-                    >
-                      <div className="flex-1 text-left min-w-0">
-                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">Fibo Extn</div>
-                        <div className="text-[10px] text-slate-400 dark:text-slate-500 truncate">
-                          3-pt A-B-C trend extension (0.618–1.414)
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onToggleTrendFibo?.();
-                        }}
-                        className={`w-8 h-4.5 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-                          showTrendFibo ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
-                        }`}
-                      >
-                        <span
-                          className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white transition-transform ${
-                            showTrendFibo ? 'translate-x-3.5' : 'translate-x-0'
-                          }`}
-                        />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Right-Side Hover Flyout: SMC */}
+                  {/* Flyout 1: SMC — 2-Column Institutional Grid (Zero Scrolling) */}
                   {hoveredMi007Sub === 'SMC' && (
                     <div
                       className="absolute top-0 left-full pl-1.5 z-[110]"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="w-80 sm:w-96 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B0F19] shadow-2xl max-h-[min(520px,calc(100vh-140px))] flex flex-col animate-in fade-in duration-75 overflow-hidden">
-                        {/* Header */}
-                        <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 shrink-0">
-                          <span className="text-xs font-bold text-slate-800 dark:text-slate-100">SMC — Smart Money Concepts</span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenMenu(null);
-                              setHoveredMi007Sub(null);
-                            }}
-                            title="Close SMC menu"
-                            className="w-6 h-6 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer font-bold text-sm"
-                          >
-                            ✕
-                          </button>
-                        </div>
-
-                        {/* Master Switch */}
-                        <div
-                          onClick={() => handleUpdateSmc({ enabled: !activeSmcConfig.enabled })}
-                          className="px-3.5 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between hover:bg-slate-50/60 dark:hover:bg-slate-900/40 cursor-pointer select-none shrink-0"
-                        >
-                          <div>
-                            <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">Enable SMC Overlays</div>
-                            <div className="text-[10px] text-slate-400 dark:text-slate-500">Master switch for all SMC chart elements</div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={(e) => {
+                      <div className="w-[330px] rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B0F19] shadow-xl overflow-hidden animate-in fade-in duration-75">
+                        {/* Header with Master Switch */}
+                        <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 dark:border-slate-800">
+                          <span className="text-xs font-semibold text-slate-900 dark:text-white">SMC</span>
+                          <MonoSwitch
+                            checked={activeSmcConfig.enabled}
+                            onToggle={(e) => {
                               e.stopPropagation();
                               handleUpdateSmc({ enabled: !activeSmcConfig.enabled });
                             }}
-                            className={`w-8 h-4.5 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-                              activeSmcConfig.enabled ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
-                            }`}
-                          >
-                            <span
-                              className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white transition-transform ${
-                                activeSmcConfig.enabled ? 'translate-x-3.5' : 'translate-x-0'
-                              }`}
-                            />
-                          </button>
+                          />
                         </div>
 
-                        {/* Quick Presets Bar */}
-                        <div className="px-3 py-1.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/30 flex items-center gap-1.5 flex-wrap shrink-0">
-                          <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mr-0.5 shrink-0">Quick:</span>
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateSmc({
-                              enabled: true,
-                              visualizationMode: 'clean',
-                              enableCollisionControl: true,
-                              enableHistoricalFading: true,
-                              showMajorStructureOnly: true,
-                              showInternalStructure: false,
-                              showBos: true,
-                              showChoch: true,
-                              showBullishStructure: true,
-                              showBearishStructure: true,
-                              showBullishOb: true,
-                              showBearishOb: true,
-                              showBullishFvg: true,
-                              showBearishFvg: true,
-                              showSweeps: true,
-                              showSslSweeps: true,
-                              showBslSweeps: true,
-                              showEqualHighLow: false,
-                              showLiquidityLevels: false,
-                              showPremiumDiscount: true,
-                              showEquilibrium: true,
-                              showOte: true,
-                              showBreakers: false,
-                              showBullishBreakers: false,
-                              showBearishBreakers: false,
-                              showBullishIfvg: false,
-                              showBearishIfvg: false,
-                              showMitigatedOb: false,
-                              showMitigatedFvg: false,
-                              showFvgMidpoint: false,
-                              showSwings: false,
-                              showPdhPdl: false,
-                              showPwhPwl: false,
-                              showBullishConfluence: false,
-                              showBearishConfluence: false,
-                            })}
-                            className="px-2 py-0.5 text-[10.5px] font-semibold rounded-md border bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 cursor-pointer transition-colors"
-                          >
-                            Core 6
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleSetPreset('all')}
-                            className="px-2 py-0.5 text-[10.5px] font-semibold rounded-md border bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-colors"
-                          >
-                            All On
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateSmc({
-                              enabled: true,
-                              visualizationMode: 'clean',
-                              showBos: false,
-                              showChoch: false,
-                              showBullishStructure: true,
-                              showBearishStructure: true,
-                              showSwings: false,
-                              showSweeps: false,
-                              showSslSweeps: false,
-                              showBslSweeps: false,
-                              showEqualHighLow: false,
-                              showLiquidityLevels: false,
-                              showBullishOb: false,
-                              showBearishOb: false,
-                              showMitigatedOb: false,
-                              showBreakers: false,
-                              showBullishBreakers: false,
-                              showBearishBreakers: false,
-                              showBullishFvg: false,
-                              showBearishFvg: false,
-                              showBullishIfvg: false,
-                              showBearishIfvg: false,
-                              showMitigatedFvg: false,
-                              showFvgMidpoint: false,
-                              showPremiumDiscount: false,
-                              showEquilibrium: false,
-                              showOte: false,
-                              showPdhPdl: false,
-                              showPwhPwl: false,
-                              showBullishConfluence: false,
-                              showBearishConfluence: false,
-                            })}
-                            className="px-2 py-0.5 text-[10.5px] font-semibold rounded-md border bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-colors"
-                          >
-                            None
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleSetPreset('reset')}
-                            className="px-2 py-0.5 text-[10.5px] font-semibold rounded-md border bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-colors"
-                          >
-                            Reset
-                          </button>
+                        {/* 2-Column Checkbox Grid */}
+                        <div
+                          className={`p-2 grid grid-cols-2 gap-x-2 gap-y-0.5 ${
+                            !activeSmcConfig.enabled ? 'opacity-40 pointer-events-none' : ''
+                          }`}
+                        >
+                          <MonoCheck
+                            label="BOS"
+                            checked={activeSmcConfig.showBos === true}
+                            onChange={(v) => {
+                              const anyStruct = v || activeSmcConfig.showChoch === true;
+                              handleUpdateSmc({ showBos: v, showBullishStructure: anyStruct, showBearishStructure: anyStruct });
+                            }}
+                          />
+                          <MonoCheck
+                            label="Premium / Discount"
+                            checked={Boolean(activeSmcConfig.showPremiumDiscount || activeSmcConfig.showEquilibrium || activeSmcConfig.showOte)}
+                            onChange={(v) => handleUpdateSmc({ showPremiumDiscount: v, showEquilibrium: v, showOte: v })}
+                          />
+                          <MonoCheck
+                            label="CHoCH"
+                            checked={activeSmcConfig.showChoch === true}
+                            onChange={(v) => {
+                              const anyStruct = v || activeSmcConfig.showBos === true;
+                              handleUpdateSmc({ showChoch: v, showBullishStructure: anyStruct, showBearishStructure: anyStruct });
+                            }}
+                          />
+                          <MonoCheck
+                            label="Breakers"
+                            checked={Boolean(activeSmcConfig.showBreakers || activeSmcConfig.showBullishIfvg || activeSmcConfig.showBearishIfvg)}
+                            onChange={(v) => handleUpdateSmc({ showBreakers: v, showBullishBreakers: v, showBearishBreakers: v, showBullishIfvg: v, showBearishIfvg: v })}
+                          />
+                          <MonoCheck
+                            label="Order Blocks"
+                            checked={Boolean(activeSmcConfig.showBullishOb || activeSmcConfig.showBearishOb)}
+                            onChange={(v) => handleUpdateSmc({ showBullishOb: v, showBearishOb: v, showMitigatedOb: false })}
+                          />
+                          <MonoCheck
+                            label="PDH / PDL"
+                            checked={Boolean(activeSmcConfig.showPdhPdl)}
+                            onChange={(v) => handleUpdateSmc({ showPdhPdl: v })}
+                          />
+                          <MonoCheck
+                            label="FVG"
+                            checked={Boolean(activeSmcConfig.showBullishFvg || activeSmcConfig.showBearishFvg)}
+                            onChange={(v) => handleUpdateSmc({ showBullishFvg: v, showBearishFvg: v, showMitigatedFvg: false })}
+                          />
+                          <MonoCheck
+                            label="Swings"
+                            checked={Boolean(activeSmcConfig.showSwings)}
+                            onChange={(v) => handleUpdateSmc({ showSwings: v })}
+                          />
+                          <MonoCheck
+                            label="Sweeps"
+                            checked={Boolean(activeSmcConfig.showSweeps)}
+                            onChange={(v) => handleUpdateSmc({ showSweeps: v, showSslSweeps: v, showBslSweeps: v, showLiquidityLevels: false, showEqualHighLow: false })}
+                          />
+                          <MonoCheck
+                            label="Trade Brackets"
+                            checked={Boolean(activeSmcConfig.showBullishConfluence || activeSmcConfig.showBearishConfluence)}
+                            onChange={(v) => handleUpdateSmc({ showBullishConfluence: v, showBearishConfluence: v })}
+                          />
                         </div>
 
-                        {/* Simplified 2-Group SMC Menu */}
-                        <div className={`flex-1 min-h-0 overflow-y-auto px-2 py-2 pb-6 space-y-3 text-xs ${!activeSmcConfig.enabled ? 'opacity-40 pointer-events-none' : ''}`}>
-                          {/* 1. Core SMC (Most Important) */}
-                          <div>
-                            <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-1 px-1.5">
-                              1. Core SMC (Recommended)
-                            </div>
-                            <div className="space-y-0.5">
-                              <SmcToggleRow
-                                label="Break of Structure (BOS)"
-                                sublabel="Confirms trend continuation"
-                                checked={activeSmcConfig.showBos === true}
-                                onChange={(v) => {
-                                  const anyStruct = v || activeSmcConfig.showChoch === true;
-                                  handleUpdateSmc({ showBos: v, showBullishStructure: anyStruct, showBearishStructure: anyStruct });
-                                }}
-                                badge="BOS"
-                              />
-                              <SmcToggleRow
-                                label="Change of Character (CHoCH)"
-                                sublabel="Early trend reversal shift"
-                                checked={activeSmcConfig.showChoch === true}
-                                onChange={(v) => {
-                                  const anyStruct = v || activeSmcConfig.showBos === true;
-                                  handleUpdateSmc({ showChoch: v, showBullishStructure: anyStruct, showBearishStructure: anyStruct });
-                                }}
-                                badge="CHoCH"
-                              />
-                              <SmcToggleRow
-                                label="Order Blocks (Buy & Sell)"
-                                sublabel="Key institutional demand & supply zones"
-                                checked={Boolean(activeSmcConfig.showBullishOb || activeSmcConfig.showBearishOb)}
-                                onChange={(v) => handleUpdateSmc({ showBullishOb: v, showBearishOb: v, showMitigatedOb: false })}
-                                badge="OB"
-                              />
-                              <SmcToggleRow
-                                label="Fair Value Gaps (FVG)"
-                                sublabel="3-candle price imbalance zones"
-                                checked={Boolean(activeSmcConfig.showBullishFvg || activeSmcConfig.showBearishFvg)}
-                                onChange={(v) => handleUpdateSmc({ showBullishFvg: v, showBearishFvg: v, showMitigatedFvg: false })}
-                                badge="FVG"
-                              />
-                              <SmcToggleRow
-                                label="Liquidity Sweeps"
-                                sublabel="Stop-hunt wicks beyond highs & lows"
-                                checked={Boolean(activeSmcConfig.showSweeps)}
-                                onChange={(v) => handleUpdateSmc({ showSweeps: v, showSslSweeps: v, showBslSweeps: v, showLiquidityLevels: false, showEqualHighLow: false })}
-                              />
-                              <SmcToggleRow
-                                label="Premium / Discount & OTE"
-                                sublabel="Dealing range, 50% EQ & 62–79% OTE"
-                                checked={Boolean(activeSmcConfig.showPremiumDiscount || activeSmcConfig.showEquilibrium || activeSmcConfig.showOte)}
-                                onChange={(v) => handleUpdateSmc({ showPremiumDiscount: v, showEquilibrium: v, showOte: v })}
-                              />
-                            </div>
+                        {/* Minimal Footer: Core 6 · All · Clear | Scanner ↗ */}
+                        <div className="px-3 py-1.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleUpdateSmc({
+                                  enabled: true,
+                                  visualizationMode: 'clean',
+                                  enableCollisionControl: true,
+                                  enableHistoricalFading: true,
+                                  showMajorStructureOnly: true,
+                                  showInternalStructure: false,
+                                  showBos: true,
+                                  showChoch: true,
+                                  showBullishStructure: true,
+                                  showBearishStructure: true,
+                                  showBullishOb: true,
+                                  showBearishOb: true,
+                                  showBullishFvg: true,
+                                  showBearishFvg: true,
+                                  showSweeps: true,
+                                  showSslSweeps: true,
+                                  showBslSweeps: true,
+                                  showEqualHighLow: false,
+                                  showLiquidityLevels: false,
+                                  showPremiumDiscount: true,
+                                  showEquilibrium: true,
+                                  showOte: true,
+                                  showBreakers: false,
+                                  showBullishBreakers: false,
+                                  showBearishBreakers: false,
+                                  showBullishIfvg: false,
+                                  showBearishIfvg: false,
+                                  showMitigatedOb: false,
+                                  showMitigatedFvg: false,
+                                  showFvgMidpoint: false,
+                                  showSwings: false,
+                                  showPdhPdl: false,
+                                  showPwhPwl: false,
+                                  showBullishConfluence: false,
+                                  showBearishConfluence: false,
+                                })
+                              }
+                              className="hover:text-slate-900 dark:hover:text-white font-medium cursor-pointer"
+                            >
+                              Core 6
+                            </button>
+                            <span className="opacity-40">·</span>
+                            <button
+                              type="button"
+                              onClick={() => handleSetPreset('all')}
+                              className="hover:text-slate-900 dark:hover:text-white font-medium cursor-pointer"
+                            >
+                              All
+                            </button>
+                            <span className="opacity-40">·</span>
+                            <button
+                              type="button"
+                              onClick={() => handleSetPreset('reset')}
+                              className="hover:text-slate-900 dark:hover:text-white font-medium cursor-pointer"
+                            >
+                              Clear
+                            </button>
                           </div>
-
-                          {/* 2. Optional (Turn On When Needed) */}
-                          <div>
-                            <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1 px-1.5">
-                              2. Optional (As Needed)
-                            </div>
-                            <div className="space-y-0.5">
-                              <SmcToggleRow
-                                label="Breakers & Inverse FVG"
-                                sublabel="Flipped support/resistance reversal zones"
-                                checked={Boolean(activeSmcConfig.showBreakers || activeSmcConfig.showBullishIfvg || activeSmcConfig.showBearishIfvg)}
-                                onChange={(v) => handleUpdateSmc({ showBreakers: v, showBullishBreakers: v, showBearishBreakers: v, showBullishIfvg: v, showBearishIfvg: v })}
-                              />
-                              <SmcToggleRow
-                                label="Previous Day High / Low"
-                                sublabel="Key intraday PDH / PDL levels"
-                                checked={Boolean(activeSmcConfig.showPdhPdl)}
-                                onChange={(v) => handleUpdateSmc({ showPdhPdl: v })}
-                                badge="PDH/L"
-                              />
-                              <SmcToggleRow
-                                label="Swing Points (HH / HL / LH / LL)"
-                                sublabel="Pivot high and low structure labels"
-                                checked={Boolean(activeSmcConfig.showSwings)}
-                                onChange={(v) => handleUpdateSmc({ showSwings: v })}
-                              />
-                              <SmcToggleRow
-                                label="SMC Trade Brackets"
-                                sublabel="Auto Entry, SL & TP boxes (hidden when Golden Flow SMC is ON)"
-                                checked={Boolean(activeSmcConfig.showBullishConfluence || activeSmcConfig.showBearishConfluence)}
-                                onChange={(v) => handleUpdateSmc({ showBullishConfluence: v, showBearishConfluence: v })}
-                              />
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Clean Simple Footer */}
-                        <div className="px-3.5 py-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/60 shrink-0 flex items-center justify-between">
                           <a
                             href="/terminal/screener?tab=smcScanner"
-                            className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors flex items-center gap-1"
+                            className="hover:text-slate-900 dark:hover:text-white font-medium"
                           >
-                            <span>Open SMC Scanner</span>
-                            <span className="text-[11px]">↗</span>
+                            Scanner ↗
                           </a>
-                          <button
-                            type="button"
-                            onClick={() => handleSetPreset('reset')}
-                            className="text-xs text-slate-400 hover:text-rose-500 transition-colors cursor-pointer"
-                          >
-                            Reset Defaults
-                          </button>
                         </div>
                       </div>
                     </div>
                   )}
 
-                  {/* Right-Side Hover Flyout: Orderflow */}
+                  {/* Flyout 2: Orderflow */}
                   {hoveredMi007Sub === 'ORDER_FLOW' && (
                     <div
                       className="absolute top-0 left-full pl-1.5 z-[110]"
@@ -1385,65 +1264,42 @@ export function ChartToolbar({
                     </div>
                   )}
 
-                  {/* Right-Side Hover Flyout: Golden Flow SMC */}
+                  {/* Flyout 3: Golden Flow SMC */}
                   {hoveredMi007Sub === 'GOLDEN' && (
                     <div
                       className="absolute top-0 left-full pl-1.5 z-[110]"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="w-64 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B0F19] shadow-2xl overflow-hidden animate-in fade-in duration-75">
-                        <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/80 dark:bg-slate-900/80">
-                          <span className="text-xs font-bold text-slate-800 dark:text-slate-100">Golden Flow SMC</span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenMenu(null);
-                              setHoveredMi007Sub(null);
-                            }}
-                            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs cursor-pointer"
-                          >
-                            ✕
-                          </button>
-                        </div>
-
-                        {/* 1 Main Toggle */}
-                        <div className="px-2 py-2 border-b border-slate-100 dark:border-slate-800">
-                          <SmcToggleRow
-                            label="Enable Golden Flow SMC"
-                            sublabel="Master switch for strategy"
+                      <div className="w-52 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B0F19] shadow-xl overflow-hidden animate-in fade-in duration-75">
+                        <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 dark:border-slate-800">
+                          <span className="text-xs font-semibold text-slate-900 dark:text-white">Golden Flow SMC</span>
+                          <MonoSwitch
                             checked={activeMi007.enabled}
-                            onChange={(v) => updateMi007({ enabled: v })}
+                            onToggle={(e) => {
+                              e.stopPropagation();
+                              updateMi007({ enabled: !activeMi007.enabled });
+                            }}
                           />
                         </div>
-
-                        {/* 3 Sub Toggles: SMC, Vol Pro, Fibo */}
-                        <div className={`px-2 py-2 space-y-0.5 ${!activeMi007.enabled ? 'opacity-40 pointer-events-none' : ''}`}>
-                          <SmcToggleRow
+                        <div className={`p-1.5 space-y-0.5 ${!activeMi007.enabled ? 'opacity-40 pointer-events-none' : ''}`}>
+                          <MonoCheck
                             label="SMC"
-                            sublabel="Structure, setup bracket & checklist"
                             checked={activeMi007.showSmc}
                             onChange={(v) => updateMi007({ showSmc: v })}
                           />
-                          <SmcToggleRow
+                          <MonoCheck
                             label="Vol Pro"
-                            sublabel="Volume Profile, POC, VAH & VAL"
                             checked={activeMi007.showVolPro}
                             onChange={(v) => updateMi007({ showVolPro: v })}
                           />
-                          <SmcToggleRow
+                          <MonoCheck
                             label="Fibo"
-                            sublabel="Major-swing OTE & extension levels"
                             checked={activeMi007.showFibo}
                             onChange={(v) => updateMi007({ showFibo: v })}
                           />
-                        </div>
-
-                        {/* Display settings */}
-                        <div className={`px-2 py-2 border-t border-slate-100 dark:border-slate-800 ${!activeMi007.enabled ? 'opacity-40 pointer-events-none' : ''}`}>
-                          <div className="px-1 pb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">Display</div>
-                          <SmcToggleRow
+                          <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                          <MonoCheck
                             label="HUD Card"
-                            sublabel="Confirmation checklist card"
                             checked={Boolean(activeMi007.showHud)}
                             onChange={(v) => updateMi007({ showHud: v })}
                           />
