@@ -41,8 +41,8 @@
   --color-bear-red: var(--color-bear-red);
   --color-glass-white: var(--color-glass-white);
 
-  --font-sans: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "JetBrains Mono", "Roboto Mono", Menlo, monospace;
+  --font-sans: var(--font-ibm-plex-sans), "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", Menlo, monospace;
   --font-marker: "Permanent Marker", cursive, sans-serif;
   --font-caveat: "Berkshire Swash", "Playwrite US Trad", "Caveat", cursive, sans-serif;
 
@@ -295,7 +295,7 @@ html {
 body {
   background-color: var(--theme-page-bg, #F8FAFC);
   color: var(--theme-page-text, #0F172A);
-  font-family: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-ibm-plex-sans), "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;
@@ -804,7 +804,15 @@ html[data-theme="techno"] .navbar-brand-badge {
 }
 
 .navbar-brand-title {
-  font-family: var(--font-plus-jakarta), 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-ibm-plex-sans), 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+}
+
+.mono,
+.font-mono,
+table,
+td,
+th {
+  font-variant-numeric: tabular-nums;
 }
 
 .navbar-brand-subtitle {
@@ -962,7 +970,7 @@ footer .footer-brand-title,
 html footer .footer-brand-title,
 html[data-theme] footer .footer-brand-title,
 html[data-theme] footer span.footer-brand-title {
-  font-family: var(--font-plus-jakarta), 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-ibm-plex-sans), 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
 }
 
 .footer-brand-subtitle,
@@ -1170,7 +1178,7 @@ button, a, input, select, textarea {
 
 /* ── Monospace & Tabular Financial Numbers ───────────────────────────────── */
 .mono {
-  font-family: "JetBrains Mono", "Roboto Mono", Menlo, monospace;
+  font-family: var(--font-ibm-plex-mono), "IBM Plex Mono", Menlo, monospace;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
 }
