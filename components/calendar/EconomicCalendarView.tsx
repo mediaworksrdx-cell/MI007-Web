@@ -138,7 +138,7 @@ export function EconomicCalendarView() {
         {/* Row 1: Date Horizons & Live Status */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           {/* Date Segmented Tabs */}
-          <div className="inline-flex items-center p-0.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] shadow-2xs gap-0.5">
+          <div className="inline-flex items-center p-0.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] gap-0.5">
             {(['today', 'tomorrow', 'week', 'all'] as const).map((r) => {
               const labels = {
                 today: 'Today',
@@ -152,10 +152,10 @@ export function EconomicCalendarView() {
                   key={r}
                   type="button"
                   onClick={() => setRange(r)}
-                  className={`px-2.5 py-1 rounded-md mono text-[11px] font-bold transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md mono text-[11px] font-semibold transition-colors cursor-pointer ${
                     active
-                      ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
-                      : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-white/5'
+                      ? 'inst-primary-btn font-bold'
+                      : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
                   {labels[r]}
@@ -173,17 +173,17 @@ export function EconomicCalendarView() {
               const active = impact === imp;
               const labels = {
                 ALL: 'All Impact',
-                HIGH: '🔴 High',
-                MEDIUM: '🟡 Med+',
+                HIGH: 'High',
+                MEDIUM: 'Med+',
               };
               return (
                 <button
                   key={imp}
                   type="button"
                   onClick={() => setImpact(imp)}
-                  className={`px-2 py-0.5 rounded-md text-[10.5px] mono font-bold border transition-all cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-md text-[10.5px] mono font-semibold border transition-colors cursor-pointer ${
                     active
-                      ? 'border-emerald-500 bg-emerald-500/15 text-emerald-400 font-black'
+                      ? 'border-current/40 bg-current/[0.08] text-[var(--theme-card-text)] font-bold'
                       : 'border-transparent text-[var(--theme-card-text-muted)] hover:border-[var(--theme-card-border)]'
                   }`}
                 >
@@ -201,11 +201,11 @@ export function EconomicCalendarView() {
             {(
               [
                 { id: 'ALL', label: 'All Regions' },
-                { id: 'INDIA', label: '🇮🇳 India' },
-                { id: 'USA', label: '🇺🇸 USA' },
-                { id: 'EUROPE', label: '🇪🇺 Eurozone' },
-                { id: 'UAE', label: '🇦🇪 UAE' },
-                { id: 'GLOBAL', label: '🌐 Global' },
+                { id: 'INDIA', label: 'India' },
+                { id: 'USA', label: 'USA' },
+                { id: 'EUROPE', label: 'Eurozone' },
+                { id: 'UAE', label: 'UAE' },
+                { id: 'GLOBAL', label: 'Global' },
               ] as const
             ).map((reg) => {
               const active = region === reg.id;
@@ -214,10 +214,10 @@ export function EconomicCalendarView() {
                   key={reg.id}
                   type="button"
                   onClick={() => setRegion(reg.id)}
-                  className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold transition-colors cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold border transition-colors cursor-pointer ${
                     active
-                      ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                      : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-white/5'
+                      ? 'border-current/40 bg-current/[0.08] text-[var(--theme-card-text)] font-bold'
+                      : 'border-transparent text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
                   {reg.label}

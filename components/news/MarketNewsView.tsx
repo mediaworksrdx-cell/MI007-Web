@@ -84,13 +84,12 @@ export function MarketNewsView() {
     <div className="w-full flex flex-col gap-6">
       {/* ── Breaking News Marquee Banner ── */}
       {breakingNews.length > 0 && (
-        <div className="p-3 sm:p-4 rounded-2xl border border-rose-500/40 bg-gradient-to-r from-rose-500/15 via-rose-500/5 to-transparent flex items-center gap-3 overflow-hidden shadow-xs">
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-rose-500 text-white mono text-[10px] font-black uppercase tracking-wider shrink-0 shadow-xs animate-pulse">
-            <span>⚡</span>
-            <span>BREAKING NEWS</span>
+        <div className="p-3 sm:p-3.5 rounded-lg border border-rose-500/35 bg-rose-500/[0.06] flex items-center gap-3 overflow-hidden">
+          <div className="flex items-center px-2 py-0.5 rounded bg-rose-600 text-white mono text-[10px] font-bold uppercase tracking-wider shrink-0">
+            <span>BREAKING</span>
           </div>
           <div className="flex-1 overflow-hidden">
-            <div className="truncate text-xs sm:text-sm font-bold text-[var(--theme-card-text)]">
+            <div className="truncate text-xs sm:text-sm font-semibold text-[var(--theme-card-text)]">
               {breakingNews[0].title} —{' '}
               <span className="opacity-70 font-normal">{breakingNews[0].summary}</span>
             </div>
@@ -99,18 +98,18 @@ export function MarketNewsView() {
       )}
 
       {/* ── Controls & Filter Header ── */}
-      <div className="p-4 sm:p-5 rounded-2xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] shadow-md flex flex-col gap-4">
+      <div className="p-4 sm:p-5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] shadow-sm flex flex-col gap-4">
         {/* Category Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
                 { id: 'ALL', label: 'All Intelligence' },
-                { id: 'EQUITIES', label: '📈 Equities (NSE/BSE/US)' },
-                { id: 'COMMODITIES', label: '🛢️ Commodities' },
-                { id: 'FOREX', label: '💱 Forex & Rates' },
-                { id: 'CRYPTO', label: '🪙 Crypto' },
-                { id: 'MACRO', label: '🏛️ Macro' },
+                { id: 'EQUITIES', label: 'Equities (NSE/BSE/US)' },
+                { id: 'COMMODITIES', label: 'Commodities' },
+                { id: 'FOREX', label: 'Forex & Rates' },
+                { id: 'CRYPTO', label: 'Crypto' },
+                { id: 'MACRO', label: 'Macro' },
               ] as const
             ).map((cat) => {
               const active = category === cat.id;
@@ -122,10 +121,10 @@ export function MarketNewsView() {
                     setCategory(cat.id);
                     setSelectedTicker('');
                   }}
-                  className={`px-3 py-1.5 rounded-lg mono text-[12px] font-bold transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-md mono text-[11.5px] font-semibold transition-colors cursor-pointer ${
                     active
-                      ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
-                      : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-white/5'
+                      ? 'inst-primary-btn font-bold'
+                      : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
                   {cat.label}
@@ -142,18 +141,18 @@ export function MarketNewsView() {
             {(['ALL', 'BULLISH', 'BEARISH'] as const).map((sent) => {
               const active = sentimentFilter === sent;
               const labels = {
-                ALL: 'All Sentiment',
-                BULLISH: '🟢 Bullish',
-                BEARISH: '🔴 Bearish',
+                ALL: 'All',
+                BULLISH: 'Bullish',
+                BEARISH: 'Bearish',
               };
               return (
                 <button
                   key={sent}
                   type="button"
                   onClick={() => setSentimentFilter(sent)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] mono font-bold border transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md text-[11px] mono font-semibold border transition-colors cursor-pointer ${
                     active
-                      ? 'border-emerald-500 bg-emerald-500/15 text-emerald-400 font-black'
+                      ? 'border-current/40 bg-current/[0.08] text-[var(--theme-card-text)] font-bold'
                       : 'border-transparent text-[var(--theme-card-text-muted)] hover:border-[var(--theme-card-border)]'
                   }`}
                 >
@@ -171,11 +170,11 @@ export function MarketNewsView() {
           </span>
           {(
             [
-              { id: 'ALL', label: '🌐 All Markets' },
-              { id: 'INDIA', label: '🇮🇳 India' },
-              { id: 'USA', label: '🇺🇸 USA' },
-              { id: 'UAE', label: '🇦🇪 UAE' },
-              { id: 'GLOBAL', label: '🌍 Global' },
+              { id: 'ALL', label: 'All Markets' },
+              { id: 'INDIA', label: 'India' },
+              { id: 'USA', label: 'USA' },
+              { id: 'UAE', label: 'UAE' },
+              { id: 'GLOBAL', label: 'Global' },
             ] as const
           ).map((mkt) => {
             const active = market === mkt.id;
@@ -184,9 +183,9 @@ export function MarketNewsView() {
                 key={mkt.id}
                 type="button"
                 onClick={() => setMarket(mkt.id)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] mono font-bold border transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md text-[11px] mono font-semibold border transition-colors cursor-pointer ${
                   active
-                    ? 'border-emerald-500 bg-emerald-500/15 text-emerald-400 font-black'
+                    ? 'border-current/40 bg-current/[0.08] text-[var(--theme-card-text)] font-bold'
                     : 'border-transparent text-[var(--theme-card-text-muted)] hover:border-[var(--theme-card-border)]'
                 }`}
               >
@@ -200,12 +199,12 @@ export function MarketNewsView() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[var(--theme-card-border)]/60">
           <div className="flex items-center gap-2.5 flex-wrap">
             {selectedTicker && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-[11px] mono font-black">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-current/[0.08] text-[var(--theme-card-text)] border border-current/25 text-[11px] mono font-bold">
                 <span>Filter: ${selectedTicker}</span>
                 <button
                   type="button"
                   onClick={() => setSelectedTicker('')}
-                  className="hover:text-white cursor-pointer"
+                  className="opacity-70 hover:opacity-100 cursor-pointer"
                 >
                   ×
                 </button>

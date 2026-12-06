@@ -60,7 +60,7 @@ export function TopToolbar({
   ];
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border-2 terminal-page-panel p-4 sm:p-5 bg-[var(--theme-card-bg)] shadow-xl relative z-10">
+    <div className="flex flex-col gap-3 rounded-xl border terminal-page-panel p-4 sm:p-5 bg-[var(--theme-card-bg)] shadow-sm relative z-10">
       {/* Top Controls Row */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--theme-card-border)]">
         {/* Title & Direct Country Selector */}
@@ -76,10 +76,10 @@ export function TopToolbar({
           <button
             type="button"
             onClick={onOpenSearchModal}
-            className="flex-1 min-w-[180px] max-w-xs sm:max-w-sm md:max-w-md h-9 px-4 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] mono text-[12.5px] font-bold hover:border-emerald-500 transition-all flex items-center justify-between gap-3 shadow-xs group cursor-pointer"
+            className="flex-1 min-w-[180px] max-w-xs sm:max-w-sm md:max-w-md h-9 px-3.5 rounded-md border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] mono text-[12px] font-semibold hover:border-current/45 transition-colors flex items-center justify-between gap-3 group cursor-pointer"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <svg className="w-3.5 h-3.5 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <svg className="w-3.5 h-3.5 opacity-60 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="11" cy="11" r="8" />
                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
               </svg>
@@ -87,7 +87,7 @@ export function TopToolbar({
                 {market === 'INDIA' ? 'Search 3,800+ Stocks...' : 'Search Companies...'}
               </span>
             </div>
-            <span className="text-[10px] px-2 py-0.5 rounded border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text-muted)] shrink-0 font-mono font-semibold">
+            <span className="text-[10px] px-1.5 py-0.5 rounded border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text-muted)] shrink-0 font-mono font-semibold">
               /
             </span>
           </button>
@@ -97,7 +97,7 @@ export function TopToolbar({
             <select
               value={indexFilter || 'ALL'}
               onChange={(e) => onChangeIndexFilter(e.target.value)}
-              className="h-9 px-3 rounded-xl mono text-[12.5px] font-bold border border-blue-500/40 bg-[var(--theme-card-surface)] text-blue-400 focus:outline-none focus:border-blue-500 max-w-44"
+              className="h-9 px-3 rounded-md mono text-[12px] font-semibold border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-current/50 max-w-44"
               title="Filter by US Benchmark Index"
             >
               <option value="ALL">All 3 Indices (517)</option>
@@ -111,7 +111,7 @@ export function TopToolbar({
           <select
             value={sector}
             onChange={(e) => onChangeSector(e.target.value)}
-            className="h-9 px-3 rounded-xl mono text-[12.5px] font-bold border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-emerald-500 max-w-44"
+            className="h-9 px-3 rounded-md mono text-[12px] font-semibold border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-current/50 max-w-44"
           >
             <option value="ALL">All {market === 'INDIA' ? 'India' : market === 'USA' ? 'US' : 'UAE'} Sectors</option>
             {availableSectors.map((s) => (
@@ -128,7 +128,7 @@ export function TopToolbar({
               const found = marketScreens.find((s) => s.id === e.target.value);
               if (found) onSelectSavedScreen(found);
             }}
-            className="h-9 px-3 rounded-xl mono text-[12.5px] font-bold border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-emerald-500 max-w-48"
+            className="h-9 px-3 rounded-md mono text-[12px] font-semibold border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-current/50 max-w-48"
           >
             <option value="">Load {market === 'INDIA' ? 'India' : market === 'USA' ? 'US' : 'UAE'} Preset...</option>
             {marketScreens.map((s) => (
@@ -140,7 +140,7 @@ export function TopToolbar({
         </div>
       </div>
 
-      {/* 8 Main Workspace Tabs Navigation */}
+      {/* Main Workspace Tabs Navigation (Institutional Monochrome) */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id || (tab.id === 'technicalScreener' && activeTab === 'backtesting');
@@ -149,10 +149,10 @@ export function TopToolbar({
               key={tab.id}
               type="button"
               onClick={() => onChangeTab(tab.id)}
-              className={`px-3 py-1.5 rounded-xl mono text-[12px] sm:text-[12.5px] font-bold whitespace-nowrap transition-all select-none ${
+              className={`px-3 py-1.5 rounded-md mono text-[11.5px] sm:text-[12px] font-semibold whitespace-nowrap transition-colors select-none cursor-pointer ${
                 isActive
-                  ? 'bg-emerald-500 text-slate-950 font-black shadow-sm'
-                  : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:border-emerald-500'
+                  ? 'inst-primary-btn font-bold'
+                  : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:border-current/40'
               }`}
             >
               {tab.label}

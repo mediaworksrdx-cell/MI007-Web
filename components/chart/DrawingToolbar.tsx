@@ -268,13 +268,13 @@ export function DrawingToolbar({
           }}
           title="Cursor Tool (Arrow / Pointer) - Click to select, inspect or move drawings"
           aria-label="Cursor tool"
-          className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer mb-1 ${
+          className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer mb-1 ${
             isCursorActive && cursorMode === 'arrow'
-              ? 'bg-[#089981] text-white shadow-md font-bold'
+              ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 font-semibold'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
             <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z" />
             <path d="M13 13l6 6" />
           </svg>
@@ -298,9 +298,9 @@ export function DrawingToolbar({
             }}
             title="Crosshair Tool (Inspect prices & time coordinates) - Click to activate, click again or ▾ for cursor options"
             aria-label="Crosshair tool"
-            className={`w-full h-full rounded-lg flex items-center justify-center transition-all cursor-pointer ${
+            className={`w-full h-full rounded-md flex items-center justify-center transition-colors cursor-pointer ${
               isCursorActive && (cursorMode === 'crosshair' || cursorMode === 'dot' || cursorMode === 'eraser')
-                ? 'bg-[#089981] text-white shadow-md font-bold'
+                ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 font-semibold'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
@@ -309,7 +309,7 @@ export function DrawingToolbar({
             ) : cursorMode === 'eraser' ? (
               <span className="text-xs font-mono font-bold">⌫</span>
             ) : (
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="9" />
                 <line x1="12" y1="3" x2="12" y2="7" />
                 <line x1="12" y1="17" x2="12" y2="21" />
@@ -330,7 +330,7 @@ export function DrawingToolbar({
             aria-label="Crosshair modes"
             className={`absolute bottom-0 right-0 w-3 h-3 flex items-center justify-center text-[8px] font-bold rounded-tl transition-colors cursor-pointer select-none ${
               isCursorActive && (cursorMode === 'crosshair' || cursorMode === 'dot' || cursorMode === 'eraser')
-                ? 'text-white/80 hover:text-white hover:bg-white/20'
+                ? 'text-white/75 dark:text-slate-950/75 hover:text-white dark:hover:text-slate-950'
                 : 'text-slate-400 dark:text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700'
             }`}
           >
@@ -347,15 +347,15 @@ export function DrawingToolbar({
             setOpenGroupId(null);
             setMenuPos(null);
           }}
-          title="Pan Tool (Hand ✋) - Drag chart freely to scroll history"
+          title="Pan Tool - Drag chart freely to scroll history"
           aria-label="Pan tool"
-          className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer mb-1 ${
+          className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer mb-1 ${
             isCursorActive && cursorMode === 'pan'
-              ? 'bg-[#089981] text-white shadow-md font-bold'
+              ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 font-semibold'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
             <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v5" />
             <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8" />
             <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8" />
@@ -380,7 +380,6 @@ export function DrawingToolbar({
                   type="button"
                   onClick={(e) => {
                     if (isGroupActive) {
-                      // Already active in this group: toggling opens options to pick another tool
                       openGroupMenu(group.id, e.currentTarget);
                     } else {
                       onDrawingToolChange(currentTool.id);
@@ -391,9 +390,9 @@ export function DrawingToolbar({
                     openGroupMenu(group.id, e.currentTarget);
                   }}
                   title={`${group.title}: ${currentTool.label} (Click to select, click again or ▾ for all ${group.tools.length} tools)`}
-                  className={`w-full h-full rounded-lg flex items-center justify-center transition-all cursor-pointer font-mono text-sm ${
+                  className={`w-full h-full rounded-md flex items-center justify-center transition-colors cursor-pointer font-mono text-sm ${
                     isGroupActive
-                      ? 'bg-[#089981] text-white font-bold shadow-md'
+                      ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 font-semibold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
@@ -412,7 +411,7 @@ export function DrawingToolbar({
                   aria-label={`${group.title} options`}
                   className={`absolute bottom-0 right-0 w-3 h-3 flex items-center justify-center text-[8px] font-bold rounded-tl transition-colors cursor-pointer select-none ${
                     isGroupActive
-                      ? 'text-white/80 hover:text-white hover:bg-white/20'
+                      ? 'text-white/75 dark:text-slate-950/75 hover:text-white dark:hover:text-slate-950'
                       : 'text-slate-400 dark:text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >
@@ -430,21 +429,18 @@ export function DrawingToolbar({
           type="button"
           onClick={() => onToggleMagnet?.()}
           title={isMagnetActive ? 'Magnet Mode ON (Snapping to OHLC wicks) [Hold Shift]' : 'Magnet Mode OFF (Hold Shift to snap to wicks)'}
-          className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer mb-1 ${
+          className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer mb-1 ${
             isMagnetActive
-              ? 'bg-rose-500/20 text-rose-500 border border-rose-500/40 shadow-xs'
+              ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none">
-            <path
-              d="M5 11V6a7 7 0 0 1 14 0v5"
-              stroke="#F43F5E"
-              strokeWidth="3.2"
-              strokeLinecap="round"
-            />
-            <rect x="3.4" y="11" width="3.2" height="4.5" rx="0.5" fill="#94A3B8" />
-            <rect x="17.4" y="11" width="3.2" height="4.5" rx="0.5" fill="#94A3B8" />
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 15V9a6 6 0 0 1 12 0v6" />
+            <line x1="6" y1="15" x2="6" y2="18" />
+            <line x1="18" y1="15" x2="18" y2="18" />
+            <line x1="4" y1="14" x2="8" y2="14" />
+            <line x1="16" y1="14" x2="20" y2="14" />
           </svg>
         </button>
 
@@ -453,13 +449,16 @@ export function DrawingToolbar({
           type="button"
           onClick={() => onToggleDrawingModeLock?.()}
           title={isDrawingModeLocked ? 'Stay in Drawing Mode: ON (Tool remains selected after drawing)' : 'Stay in Drawing Mode: OFF'}
-          className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer mb-1 text-xs ${
+          className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer mb-1 ${
             isDrawingModeLocked
-              ? 'bg-amber-500/20 text-amber-500 border border-amber-500/40 shadow-xs'
+              ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          <span className="font-mono font-bold leading-none">✏️</span>
+          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+          </svg>
         </button>
 
         {/* ── 7. Lock All Drawings (Padlock toggle) ── */}
@@ -467,13 +466,13 @@ export function DrawingToolbar({
           type="button"
           onClick={() => onToggleLockAllDrawings?.()}
           title={isAllDrawingsLocked ? 'Lock All Drawings: LOCKED (Drawings cannot be modified)' : 'Lock All Drawings: UNLOCKED'}
-          className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer mb-1 ${
+          className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer mb-1 ${
             isAllDrawingsLocked
-              ? 'bg-[#089981] text-white shadow-md'
+              ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
             {isAllDrawingsLocked ? (
               <>
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
@@ -493,13 +492,13 @@ export function DrawingToolbar({
           type="button"
           onClick={() => onToggleHideAllDrawings?.()}
           title={isAllDrawingsHidden ? 'Show All Drawings' : 'Hide All Drawings'}
-          className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all cursor-pointer mb-1 ${
+          className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer mb-1 ${
             isAllDrawingsHidden
-              ? 'bg-rose-500/20 text-rose-500 border border-rose-500/40 shadow-xs'
+              ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
-          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
             {isAllDrawingsHidden ? (
               <>
                 <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
@@ -519,15 +518,15 @@ export function DrawingToolbar({
           type="button"
           onClick={() => handleOpenManager?.()}
           title={`Drawings Manager (${drawingsCount} active object${drawingsCount === 1 ? '' : 's'})`}
-          className="relative w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer mb-1"
+          className="relative w-8 h-8 rounded-md flex items-center justify-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer mb-1"
         >
-          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <polygon points="12 2 2 7 12 12 22 7 12 2" />
             <polyline points="2 17 12 22 22 17" />
             <polyline points="2 12 12 17 22 12" />
           </svg>
           {drawingsCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#089981] text-white font-mono text-[9px] font-black flex items-center justify-center">
+            <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 font-mono text-[9px] font-bold flex items-center justify-center">
               {drawingsCount}
             </span>
           )}
@@ -539,9 +538,9 @@ export function DrawingToolbar({
             type="button"
             onClick={() => onUndoDrawing()}
             title="Undo Last Drawing (Ctrl+Z)"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer mb-1"
+            className="w-8 h-8 rounded-md flex items-center justify-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer mb-1"
           >
-            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="1 4 1 10 7 10" />
               <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
             </svg>
@@ -557,9 +556,9 @@ export function DrawingToolbar({
             }
           }}
           title="Clear All Drawings from Chart"
-          className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all cursor-pointer mt-auto"
+          className="w-8 h-8 rounded-md flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer mt-auto"
         >
-          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="3 6 5 6 21 6" />
             <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
           </svg>
@@ -576,7 +575,7 @@ export function DrawingToolbar({
             top: `${menuPos.top}px`,
             zIndex: 99999,
           }}
-          className="w-64 max-h-[min(480px,calc(100vh-80px))] overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0E131F] shadow-2xl py-1 animate-in fade-in zoom-in-95 duration-100"
+          className="w-64 max-h-[min(480px,calc(100vh-80px))] overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0E131F] shadow-2xl py-1 animate-in fade-in zoom-in-95 duration-100"
         >
           <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800 sticky top-0 bg-white dark:bg-[#0E131F] z-10 flex items-center justify-between">
             <span>Cursor Modes</span>
@@ -596,8 +595,8 @@ export function DrawingToolbar({
               }}
               className={`flex items-start gap-2.5 w-full px-3 py-2 text-left transition-colors cursor-pointer ${
                 cursorMode === opt.id && isCursorActive
-                  ? 'bg-[#089981]/15 text-[#089981] dark:text-[#089981] font-bold'
-                  : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-semibold'
+                  : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'
               }`}
             >
               <span className="font-mono text-base w-5 text-center mt-0.5">{opt.icon}</span>
@@ -608,7 +607,7 @@ export function DrawingToolbar({
                 </div>
               </div>
               {cursorMode === opt.id && isCursorActive && (
-                <span className="text-[#089981] font-bold text-xs mt-0.5">✓</span>
+                <span className="text-slate-900 dark:text-slate-100 font-bold text-xs mt-0.5">✓</span>
               )}
             </button>
           ))}
@@ -624,7 +623,7 @@ export function DrawingToolbar({
             top: `${menuPos.top}px`,
             zIndex: 99999,
           }}
-          className="w-72 max-h-[min(480px,calc(100vh-80px))] overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0E131F] shadow-2xl py-1 animate-in fade-in zoom-in-95 duration-100"
+          className="w-72 max-h-[min(480px,calc(100vh-80px))] overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0E131F] shadow-2xl py-1 animate-in fade-in zoom-in-95 duration-100"
         >
           <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800 sticky top-0 bg-white dark:bg-[#0E131F] z-10 flex items-center justify-between">
             <span>{openGroup.title}</span>
@@ -646,8 +645,8 @@ export function DrawingToolbar({
                 }}
                 className={`flex items-start gap-2.5 w-full px-3 py-2 text-left transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-[#089981]/15 text-[#089981] dark:text-[#089981] font-bold'
-                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-semibold'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60'
                 }`}
               >
                 <span className="font-mono text-base w-5 text-center mt-0.5">{tool.icon}</span>
@@ -658,7 +657,7 @@ export function DrawingToolbar({
                   </div>
                 </div>
                 {isSelected && (
-                  <span className="text-[#089981] font-bold text-xs mt-0.5">✓</span>
+                  <span className="text-slate-900 dark:text-slate-100 font-bold text-xs mt-0.5">✓</span>
                 )}
               </button>
             );

@@ -33,20 +33,20 @@ export function AcademyWorkspace() {
     <div className="space-y-7">
       {/* Tab Selector Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--theme-card-border)] pb-4">
-        <div className="flex items-center gap-2 font-mono text-[13px] font-bold">
+        <div className="flex items-center gap-2 font-mono text-[12.5px] font-semibold">
           <button
             type="button"
             onClick={(e) => {
               e.preventDefault();
               setSelectedTab('LIBRARY');
             }}
-            className={`px-4 py-2 rounded-xl transition-all cursor-pointer ${
+            className={`px-4 py-1.5 rounded-md transition-colors cursor-pointer ${
               selectedTab === 'LIBRARY'
-                ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
+                ? 'inst-primary-btn font-bold'
                 : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] opacity-75 hover:opacity-100'
             }`}
           >
-            📚 Learning Library
+            Learning Library
           </button>
 
           <button
@@ -55,14 +55,13 @@ export function AcademyWorkspace() {
               e.preventDefault();
               setSelectedTab('MENTOR');
             }}
-            className={`px-4 py-2 rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
+            className={`px-4 py-1.5 rounded-md transition-colors cursor-pointer flex items-center gap-2 ${
               selectedTab === 'MENTOR'
-                ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
+                ? 'inst-primary-btn font-bold'
                 : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] opacity-75 hover:opacity-100'
             }`}
           >
-            <span>🧠 Ask Aarka Mentor</span>
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span>Ask Aarka Mentor</span>
           </button>
         </div>
       </div>

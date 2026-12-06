@@ -46,7 +46,7 @@ const PLAN_CARDS: PlanCardConfig[] = [
     tagline: 'Full strategy builder & multi-channel alerts for serious traders',
     monthlyInr: 999,
     popular: true,
-    accent: 'border-emerald-500 ring-2 ring-emerald-500/20',
+    accent: 'border-slate-900 ring-1 ring-slate-900/15',
     features: [
       'Everything in Market Pulse',
       'Full Strategy Builder & custom screeners',
@@ -60,7 +60,7 @@ const PLAN_CARDS: PlanCardConfig[] = [
     name: 'Market Master Pro',
     tagline: 'Institutional desk suite with unlimited backtesting & options algo',
     monthlyInr: 1299,
-    accent: 'border-indigo-400',
+    accent: 'border-slate-300',
     features: [
       'Everything in Market Pro',
       'Unlimited backtesting engine',
@@ -292,7 +292,7 @@ export default function PricingPage() {
       <main className="mx-auto max-w-6xl px-4 pb-20 pt-28 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3.5 py-1 text-xs font-semibold tracking-wide text-emerald-700 ring-1 ring-emerald-200">
+          <span className="inline-flex items-center gap-2 rounded-md bg-slate-100 px-3 py-1 font-mono text-[11px] font-semibold tracking-wider text-slate-700 border border-slate-200">
             LAUNCH OFFER · 10% OFF ALL PLANS
           </span>
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl">
@@ -303,13 +303,13 @@ export default function PricingPage() {
           </p>
 
           {/* Billing Cycle Switch */}
-          <div className="mt-8 inline-flex items-center rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-200">
+          <div className="mt-8 inline-flex items-center rounded-lg bg-white p-1 border border-slate-200">
             <button
               type="button"
               onClick={() => setBillingCycle('MONTHLY')}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+              className={`rounded-md px-4 py-1.5 text-sm font-semibold transition-colors cursor-pointer ${
                 billingCycle === 'MONTHLY'
-                  ? 'bg-slate-900 text-white shadow'
+                  ? 'bg-slate-900 text-white'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -318,9 +318,9 @@ export default function PricingPage() {
             <button
               type="button"
               onClick={() => setBillingCycle('ANNUAL')}
-              className={`flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+              className={`flex items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-semibold transition-colors cursor-pointer ${
                 billingCycle === 'ANNUAL'
-                  ? 'bg-emerald-600 text-white shadow'
+                  ? 'bg-slate-900 text-white'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -380,9 +380,9 @@ export default function PricingPage() {
 
         {/* Free Trial Strip */}
         {(!access || !access.hasClaimedTrial) && (
-          <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-white to-teal-50 p-6 shadow-sm sm:flex-row sm:items-center">
+          <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:flex-row sm:items-center">
             <div>
-              <div className="text-sm font-bold text-emerald-800">
+              <div className="text-sm font-bold text-slate-900">
                 Start with a 15-Day Free Look-In Trial
               </div>
               <p className="mt-1 text-xs text-slate-600">
@@ -393,7 +393,7 @@ export default function PricingPage() {
               type="button"
               disabled={busyPlan !== null}
               onClick={handleClaimTrial}
-              className="shrink-0 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+              className="shrink-0 rounded-md bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer transition-colors"
             >
               {busyPlan === 'TRIAL' ? 'Activating...' : 'Activate 15-Day Free Trial'}
             </button>
@@ -409,10 +409,10 @@ export default function PricingPage() {
             return (
               <div
                 key={plan.id}
-                className={`relative flex flex-col justify-between rounded-2xl border bg-white p-6 shadow-sm ${plan.accent}`}
+                className={`relative flex flex-col justify-between rounded-xl border bg-white p-6 shadow-xs ${plan.accent}`}
               >
                 {plan.popular && (
-                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-emerald-600 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white shadow">
+                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-md bg-slate-900 px-3 py-0.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-white">
                     Most Popular
                   </span>
                 )}
@@ -421,7 +421,7 @@ export default function PricingPage() {
                   <div className="flex items-center justify-between">
                     <h2 className="text-lg font-bold text-slate-900">{plan.name}</h2>
                     {isCurrent && (
-                      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                      <span className="rounded-md bg-slate-100 border border-slate-200 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-slate-800">
                         Active
                       </span>
                     )}
@@ -430,11 +430,11 @@ export default function PricingPage() {
 
                   <div className="mt-5">
                     <div className="flex items-baseline gap-2">
-                      <span className="text-3xl font-extrabold text-slate-900">
+                      <span className="text-3xl font-extrabold text-slate-900 font-mono tabular-nums">
                         ₹{price.effectiveMonthly.toLocaleString('en-IN')}
                       </span>
                       <span className="text-xs font-medium text-slate-500">/ month + GST</span>
-                      <span className="text-xs text-slate-400 line-through">
+                      <span className="text-xs text-slate-400 line-through font-mono">
                         ₹{plan.monthlyInr.toLocaleString('en-IN')}
                       </span>
                     </div>
@@ -452,7 +452,7 @@ export default function PricingPage() {
                   <ul className="mt-6 space-y-2.5 text-sm text-slate-700">
                     {plan.features.map((feat) => (
                       <li key={feat} className="flex items-start gap-2">
-                        <span className="mt-0.5 text-emerald-600">✓</span>
+                        <span className="mt-0.5 text-slate-900 font-bold">✓</span>
                         <span>{feat}</span>
                       </li>
                     ))}
@@ -463,12 +463,10 @@ export default function PricingPage() {
                   type="button"
                   disabled={busyPlan !== null}
                   onClick={() => handleSubscribe(plan)}
-                  className={`mt-8 w-full rounded-xl px-4 py-3 text-sm font-bold transition disabled:opacity-50 shadow-sm ${
-                    plan.id === 'PULSE'
-                      ? 'bg-gradient-to-r from-[#9A5B25] via-[#B87333] to-[#7C4418] text-white hover:brightness-110'
-                      : plan.id === 'PRO'
-                      ? 'bg-gradient-to-r from-[#E2E8F0] via-[#CBD5E1] to-[#94A3B8] text-slate-900 border border-slate-300 hover:brightness-105'
-                      : 'bg-gradient-to-r from-[#FBBF24] via-[#F59E0B] to-[#D97706] text-slate-950 hover:brightness-105'
+                  className={`mt-8 w-full rounded-md px-4 py-2.5 text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer ${
+                    plan.popular
+                      ? 'bg-slate-900 text-white hover:bg-slate-800'
+                      : 'border border-slate-300 bg-white text-slate-900 hover:bg-slate-900 hover:text-white hover:border-slate-900'
                   }`}
                 >
                   {busyPlan === plan.id

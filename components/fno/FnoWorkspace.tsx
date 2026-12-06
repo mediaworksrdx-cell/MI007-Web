@@ -280,31 +280,28 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
   };
 
   const WORKSPACE_TABS = [
-    { id: 'overview' as const, label: 'OVERVIEW', icon: '⚡' },
-    { id: 'chain' as const, label: 'OPTION CHAIN', icon: '⛓️' },
-    { id: 'buildup' as const, label: 'BUILDUP SCANNER', icon: '📡' },
-    { id: 'analytics' as const, label: 'ANALYTICS', icon: '📊' },
-    { id: 'builder' as const, label: 'STRATEGY BUILDER', icon: '🛠️' },
-    { id: 'strategies' as const, label: 'SAVED STRATEGIES', icon: '💼' },
+    { id: 'overview' as const, label: 'OVERVIEW' },
+    { id: 'chain' as const, label: 'OPTION CHAIN' },
+    { id: 'buildup' as const, label: 'BUILDUP SCANNER' },
+    { id: 'analytics' as const, label: 'ANALYTICS' },
+    { id: 'builder' as const, label: 'STRATEGY BUILDER' },
+    { id: 'strategies' as const, label: 'SAVED STRATEGIES' },
   ];
 
   return (
     <div className="mx-auto max-w-[1700px] px-3 sm:px-4 lg:px-6 relative z-20 isolate">
-      <div className="relative rounded-2xl border-2 terminal-page-panel shadow-xl p-3.5 sm:p-6 lg:p-8 overflow-hidden">
-        {/* Top Outer Hairline Accent */}
-        <div className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-emerald-500 via-cyan-500 to-emerald-600 pointer-events-none" />
-
+      <div className="relative rounded-xl border terminal-page-panel shadow-sm p-3.5 sm:p-6 lg:p-8 overflow-hidden">
         {/* ── Outer Bezel Header ── */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5 sm:mb-6 pb-4 sm:pb-5 border-b border-[var(--theme-card-border)] relative z-30">
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
             <Link
               href="/terminal"
-              className="px-2.5 sm:px-3 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-emerald-500 hover:text-emerald-400 transition-colors flex items-center gap-1.5 sm:gap-2 mono text-[11px] sm:text-[12px] font-bold shadow-xs shrink-0 group cursor-pointer"
+              className="px-2.5 sm:px-3 py-1.5 rounded-md border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-current/40 transition-colors flex items-center gap-1.5 sm:gap-2 mono text-[11px] sm:text-[11.5px] font-semibold shrink-0 group cursor-pointer"
               title="Return to Dashboard"
             >
-              <span className="group-hover:-translate-x-0.5 transition-transform">←</span>
-              <span className="font-black hidden xs:inline">BACK TO DASHBOARD</span>
-              <span className="font-black xs:hidden">DASHBOARD</span>
+              <span className="opacity-70 group-hover:-translate-x-0.5 transition-transform">←</span>
+              <span className="hidden xs:inline">BACK TO DASHBOARD</span>
+              <span className="xs:hidden">DASHBOARD</span>
             </Link>
 
             <div className="flex h-[42px] w-[42px] sm:h-[55px] sm:w-[55px] items-center justify-center flex-shrink-0 overflow-visible">
@@ -320,7 +317,7 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
               <h1 className="mono text-[16px] sm:text-[21px] md:text-[23px] font-black inst-card-text tracking-wider uppercase truncate">
                 F&amp;O INTELLIGENCE HUB
               </h1>
-              <p className="mono text-[10px] sm:text-[12px] font-bold text-[var(--theme-card-subtitle)] tracking-wide uppercase truncate">
+              <p className="mono text-[10px] sm:text-[12px] font-semibold text-[var(--theme-card-subtitle)] tracking-wide uppercase truncate">
                 Derivatives Analytics Terminal · Modelled Options &amp; Strategy Sandbox
               </p>
             </div>
@@ -331,9 +328,9 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
           </div>
         </div>
 
-        {/* ── Centered Segmented Module Tabs (Institutional Style) ── */}
+        {/* ── Centered Segmented Module Tabs (Institutional Monochrome) ── */}
         <div className="flex justify-center mb-6 overflow-x-auto no-scrollbar max-w-full">
-          <div className="w-full sm:w-fit inline-flex flex-wrap sm:flex-nowrap items-center justify-center gap-1 sm:gap-2 p-1 sm:p-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] shadow-xs">
+          <div className="w-full sm:w-fit inline-flex flex-wrap sm:flex-nowrap items-center justify-center gap-1 p-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)]">
             {WORKSPACE_TABS.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
@@ -341,13 +338,12 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg mono text-[11px] sm:text-[13px] tracking-wide text-center transition-all flex items-center justify-center gap-1.5 sm:gap-2 shrink-0 cursor-pointer ${
+                  className={`px-3 sm:px-4 py-1.5 rounded-md mono text-[11px] sm:text-[12px] tracking-wider text-center transition-colors flex items-center justify-center shrink-0 cursor-pointer ${
                     isActive
-                      ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
-                      : 'font-bold text-[var(--theme-card-text-muted)] hover:text-emerald-400 hover:bg-slate-200/50 dark:hover:bg-white/5'
+                      ? 'inst-primary-btn font-bold'
+                      : 'font-semibold text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
-                  <span className="text-[12px] sm:text-[14px]">{tab.icon}</span>
                   <span className="whitespace-nowrap">{tab.label}</span>
                 </button>
               );

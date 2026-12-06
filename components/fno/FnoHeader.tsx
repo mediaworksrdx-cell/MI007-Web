@@ -124,10 +124,10 @@ export function FnoHeader({
               <button
                 key={inst.symbol}
                 onClick={() => onSelectInstrument(inst)}
-                className={`px-3 py-1.5 rounded-lg text-[11px] mono font-bold transition-all shrink-0 cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md text-[11px] mono font-semibold transition-colors shrink-0 cursor-pointer ${
                   isSelected
-                    ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
-                    : 'bg-[var(--theme-card-subsurface)] text-[var(--theme-card-text)] border border-[var(--theme-card-border)] hover:border-emerald-500/40 hover:text-emerald-400'
+                    ? 'inst-primary-btn font-bold'
+                    : 'bg-[var(--theme-card-subsurface)] text-[var(--theme-card-text)] border border-[var(--theme-card-border)] hover:border-current/40'
                 }`}
               >
                 {inst.symbol}
@@ -139,9 +139,18 @@ export function FnoHeader({
         {/* Real-time Integrated Search Bar */}
         <div className="flex items-center gap-2.5 relative flex-1 sm:flex-initial" ref={searchRef}>
           <div className="relative w-full sm:w-72 md:w-80">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[12px] text-[var(--theme-card-subtitle)] pointer-events-none">
-              🔍
-            </span>
+            <svg
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--theme-card-subtitle)] pointer-events-none"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
             <input
               ref={inputRef}
               type="text"
@@ -156,7 +165,7 @@ export function FnoHeader({
                 setSearchOpen(true);
               }}
               onFocus={() => setSearchOpen(true)}
-              className="w-full pl-8 pr-16 py-1.5 rounded-xl bg-[var(--theme-card-subsurface)] border border-[var(--theme-card-border)] hover:border-emerald-500/50 focus:border-emerald-500 text-[11.5px] mono font-bold text-[var(--theme-card-text)] placeholder-[var(--theme-card-subtitle)] focus:outline-hidden transition-all shadow-xs"
+              className="w-full pl-8 pr-16 py-1.5 rounded-md bg-[var(--theme-card-subsurface)] border border-[var(--theme-card-border)] hover:border-current/40 focus:border-current/60 text-[11.5px] mono font-semibold text-[var(--theme-card-text)] placeholder-[var(--theme-card-subtitle)] focus:outline-hidden transition-colors"
             />
             {searchQuery ? (
               <button
@@ -177,7 +186,7 @@ export function FnoHeader({
 
             {/* Autocomplete Dropdown */}
             {searchOpen && (
-              <div className="absolute right-0 top-10 w-full sm:w-88 max-h-80 bg-[var(--theme-card-surface)] border border-[var(--theme-card-border)] rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-1 backdrop-blur-md">
+              <div className="absolute right-0 top-10 w-full sm:w-88 max-h-80 bg-[var(--theme-card-surface)] border border-[var(--theme-card-border)] rounded-lg shadow-2xl p-1.5 z-50 flex flex-col gap-1 backdrop-blur-md">
                 <div className="px-2 py-1 text-[9.5px] mono font-bold text-[var(--theme-card-subtitle)] uppercase border-b border-[var(--theme-card-border)] flex items-center justify-between">
                   <span>
                     {selectedInstrument.market === 'INDIA'
@@ -203,10 +212,10 @@ export function FnoHeader({
                             setSearchOpen(false);
                             setSearchQuery('');
                           }}
-                          className={`w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between text-[11.5px] mono transition-colors cursor-pointer ${
+                          className={`w-full text-left px-2.5 py-1.5 rounded-md flex items-center justify-between text-[11.5px] mono transition-colors cursor-pointer ${
                             isItemActive
-                              ? 'bg-emerald-500/20 text-emerald-400 font-black'
-                              : 'hover:bg-emerald-500/10 text-[var(--theme-card-text)]'
+                              ? 'bg-current/[0.1] font-bold'
+                              : 'hover:bg-current/[0.06] text-[var(--theme-card-text)]'
                           }`}
                         >
                           <div>
@@ -216,7 +225,7 @@ export function FnoHeader({
                                 {item.exchange} · Lot {item.lotSize}{item.lotSizeEstimated ? ' (Est.)' : ''}
                               </span>
                               {item.isZerodha && (
-                                <span className="text-[8.5px] px-1 py-0.2 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30 font-semibold tracking-wide">
+                                <span className="text-[8.5px] px-1 py-0.2 rounded border border-[var(--theme-card-border)] bg-[var(--theme-card-subsurface)] text-[var(--theme-card-subtitle)] font-semibold tracking-wide">
                                   KITE
                                 </span>
                               )}
@@ -226,12 +235,12 @@ export function FnoHeader({
                             </div>
                           </div>
                           <div className="text-right">
-                            <div className="text-[11px] font-bold text-emerald-400">
+                            <div className="text-[11px] font-bold text-[var(--theme-card-text)] tabular-nums">
                               {item.market === 'USA' ? '$' : item.market === 'UAE' ? 'AED ' : '₹'}{item.spotPrice.toLocaleString(item.market === 'INDIA' ? 'en-IN' : 'en-US')}
                             </div>
                             <div
-                              className={`text-[9.5px] font-bold ${
-                                item.changePct >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                              className={`text-[9.5px] font-bold tabular-nums ${
+                                item.changePct >= 0 ? 'text-emerald-500' : 'text-rose-500'
                               }`}
                             >
                               {item.changePct >= 0 ? '+' : ''}{item.changePct.toFixed(2)}%

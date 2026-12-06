@@ -1461,20 +1461,17 @@ export default function TerminalPage() {
       <main className="min-h-screen pt-[86px] sm:pt-[92px] relative z-20 bg-transparent pb-10">
         {/* ── Master Dashboard Layer (Standard 1600px container matching Navbar & Screener) ── */}
         <div className="mx-auto max-w-[1600px] w-full px-2.5 xs:px-4 sm:px-6 lg:px-8 py-2.5 sm:py-4 relative z-20 isolate">
-          <div className="relative rounded-2xl border-2 terminal-page-panel shadow-xl p-2.5 xs:p-3.5 sm:p-5 lg:p-6 overflow-hidden">
-            {/* Top Outer Hairline Accent */}
-            <div className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 pointer-events-none" />
-
+          <div className="relative rounded-xl border terminal-page-panel shadow-sm p-2.5 xs:p-3.5 sm:p-5 lg:p-6 overflow-hidden">
             {/* ── Outer Bezel Header ── */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5 sm:mb-6 pb-4 sm:pb-5 border-b border-[var(--theme-card-border)] relative z-[100]">
               <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
                 <Link
                   href="/"
-                  className="px-2.5 sm:px-3 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-emerald-500 hover:text-emerald-400 transition-colors flex items-center gap-1.5 sm:gap-2 mono text-[11px] sm:text-[12px] font-bold shadow-xs shrink-0 group"
+                  className="px-2.5 sm:px-3 py-1.5 rounded-md border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-current/45 transition-colors flex items-center gap-1.5 sm:gap-2 mono text-[11px] sm:text-[11.5px] font-semibold shrink-0 group"
                   title="Return to Home"
                 >
-                  <span className="group-hover:-translate-x-0.5 transition-transform">←</span>
-                  <span className="font-black">HOME</span>
+                  <span className="opacity-70 group-hover:-translate-x-0.5 transition-transform">←</span>
+                  <span>HOME</span>
                 </Link>
 
                 <div className="flex h-[42px] w-[42px] sm:h-[55px] sm:w-[55px] items-center justify-center flex-shrink-0 overflow-visible">
@@ -1491,14 +1488,12 @@ export default function TerminalPage() {
                   <h1 className="text-[14px] xs:text-[15.5px] sm:text-[17px] md:text-[19px] uppercase whitespace-nowrap flex items-center gap-1.5 sm:gap-2 truncate">
                     <span className="brand-title-dark font-medium tracking-[0.13em]">Market</span>
                     <span className="brand-title-dark font-black tracking-[0.06em]">Intelligence</span>
-                    <span className="h-3.5 w-[1.5px] bg-gradient-to-b from-amber-400 via-emerald-500 to-teal-400 rounded-full opacity-90 shrink-0" />
-                    <span className="font-mono font-black text-[12px] sm:text-[13px] px-2 py-0.5 rounded-md border border-emerald-500/40 bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-amber-500/15 tracking-[0.16em] shadow-[0_0_12px_rgba(16,185,129,0.18)] shrink-0">
-                      <span className="bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-500 bg-clip-text text-transparent">
-                        007
-                      </span>
+                    <span className="h-3.5 w-[1px] bg-current opacity-30 shrink-0" />
+                    <span className="font-mono font-bold text-[12px] sm:text-[13px] px-2 py-0.5 rounded border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] tracking-[0.16em] shrink-0">
+                      007
                     </span>
                   </h1>
-                  <p className="text-[10px] sm:text-[11px] tracking-[0.18em] uppercase font-mono font-bold inst-card-text-muted mt-0.5 truncate">
+                  <p className="text-[10px] sm:text-[11px] tracking-[0.18em] uppercase font-mono font-semibold inst-card-text-muted mt-0.5 truncate">
                     Intelligence Beyond the Noise
                   </p>
                 </div>
@@ -1509,93 +1504,85 @@ export default function TerminalPage() {
               </div>
             </div>
 
-            {/* ── Module Tabs: Centered segmented bar with no unwanted box space ── */}
+            {/* ── Module Tabs: Centered Institutional Monochrome Segmented Bar ── */}
             <div className="flex justify-center mb-6 overflow-x-auto no-scrollbar max-w-full">
-              <div className="w-full sm:w-fit inline-flex flex-wrap sm:flex-nowrap items-center justify-center gap-1 sm:gap-2 p-1 sm:p-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] shadow-xs">
+              <div className="w-full sm:w-fit inline-flex flex-wrap sm:flex-nowrap items-center justify-center gap-1 p-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)]">
                 <button
                   type="button"
                   onClick={() => selectTab('all')}
-                  className={`px-4 py-2 rounded-lg mono text-[13px] tracking-wide text-center transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-md mono text-[12px] tracking-wider text-center transition-colors flex items-center justify-center cursor-pointer ${
                     activeTab === 'all'
-                      ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
-                      : 'font-bold text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-slate-200/50 dark:hover:bg-white/5'
+                      ? 'inst-primary-btn font-bold'
+                      : 'font-semibold text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
-                  <span>⚡</span>
                   <span>DASHBOARD</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => selectTab('commodities')}
-                  className={`px-4 py-2 rounded-lg mono text-[13px] tracking-wide text-center transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-md mono text-[12px] tracking-wider text-center transition-colors flex items-center justify-center cursor-pointer ${
                     activeTab === 'commodities'
-                      ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
-                      : 'font-bold text-[var(--theme-card-text-muted)] hover:text-emerald-400 hover:bg-slate-200/50 dark:hover:bg-white/5'
+                      ? 'inst-primary-btn font-bold'
+                      : 'font-semibold text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
-                  <span>🛢️</span>
                   <span>COMMODITIES</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => selectTab('forex')}
-                  className={`px-4 py-2 rounded-lg mono text-[13px] tracking-wide text-center transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-md mono text-[12px] tracking-wider text-center transition-colors flex items-center justify-center cursor-pointer ${
                     activeTab === 'forex'
-                      ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
-                      : 'font-bold text-[var(--theme-card-text-muted)] hover:text-emerald-400 hover:bg-slate-200/50 dark:hover:bg-white/5'
+                      ? 'inst-primary-btn font-bold'
+                      : 'font-semibold text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
-                  <span>💱</span>
                   <span>FOREX</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => selectTab('crypto')}
-                  className={`px-4 py-2 rounded-lg mono text-[13px] tracking-wide text-center transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-md mono text-[12px] tracking-wider text-center transition-colors flex items-center justify-center cursor-pointer ${
                     activeTab === 'crypto'
-                      ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
-                      : 'font-bold text-[var(--theme-card-text-muted)] hover:text-emerald-400 hover:bg-slate-200/50 dark:hover:bg-white/5'
+                      ? 'inst-primary-btn font-bold'
+                      : 'font-semibold text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
-                  <span>🪙</span>
                   <span>CRYPTO</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => selectTab('charts')}
-                  className={`px-4 py-2 rounded-lg mono text-[13px] tracking-wide text-center transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-md mono text-[12px] tracking-wider text-center transition-colors flex items-center justify-center cursor-pointer ${
                     activeTab === 'charts'
-                      ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
-                      : 'font-bold text-[var(--theme-card-text-muted)] hover:text-emerald-400 hover:bg-slate-200/50 dark:hover:bg-white/5'
+                      ? 'inst-primary-btn font-bold'
+                      : 'font-semibold text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
-                  <span>📈</span>
                   <span>CHARTS</span>
                 </button>
                 <Link
                   href="/terminal/screener"
-                  className="px-4 py-2 rounded-lg mono text-[13px] font-bold tracking-wide text-center transition-all text-[var(--theme-card-text-muted)] hover:text-emerald-400 hover:bg-slate-200/50 dark:hover:bg-white/5 flex items-center justify-center gap-2"
+                  className="px-3.5 py-1.5 rounded-md mono text-[12px] font-semibold tracking-wider text-center transition-colors text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06] flex items-center justify-center"
                 >
-                  <span>🔍</span>
                   <span>SCREENERS</span>
                 </Link>
                 <Link
                   href="/terminal/fno"
-                  className="px-4 py-2 rounded-lg mono text-[13px] font-bold tracking-wide text-center transition-all text-[var(--theme-card-text-muted)] hover:text-emerald-400 hover:bg-slate-200/50 dark:hover:bg-white/5 flex items-center justify-center gap-2"
+                  className="px-3.5 py-1.5 rounded-md mono text-[12px] font-semibold tracking-wider text-center transition-colors text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06] flex items-center justify-center"
                 >
-                  <span>🎯</span>
                   <span>F&amp;O</span>
                 </Link>
                 <button
                   type="button"
                   onClick={() => selectTab('alerts')}
-                  className={`px-4 py-2 rounded-lg mono text-[13px] tracking-wide text-center transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-md mono text-[12px] tracking-wider text-center transition-colors flex items-center justify-center cursor-pointer ${
                     activeTab === 'alerts'
-                      ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
-                      : 'font-bold text-[var(--theme-card-text-muted)] hover:text-emerald-400 hover:bg-slate-200/50 dark:hover:bg-white/5'
+                      ? 'inst-primary-btn font-bold'
+                      : 'font-semibold text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
-                  <span>🔔</span>
                   <span>ALERTS</span>
                 </button>
               </div>
