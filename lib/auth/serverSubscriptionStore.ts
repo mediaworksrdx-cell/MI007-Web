@@ -406,12 +406,40 @@ export function findOrderById(orderId: string): StoredPaymentOrder | null {
   return store.orders[orderId] || null;
 }
 
+const USER_ORDERS_CACHE = new Map<string, { value: StoredPaymentOrder[]; expiresAt: number }>();
+const USER_ORDERS_CACHE_TTL_MS = 15_000;
+
 export function listOrdersForUser(userId: string, limit = 20): StoredPaymentOrder[] {
-  const store = loadStore();
-  return Object.values(store.orders)
-    .filter((o) => o.userId === userId)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, limit);
+  const cacheKey = `${userId}:${limit}`;
+  const now = Date.now();
+  const cached = USER_ORDERS_CACHE.get(cacheKey);
+  if (cached && now < cached.expiresAt) {
+    return cached.value;
+  }
+
+  let orders: StoredPaymentOrder[] = [];
+  try {
+    const rows = getAppDb()
+      .prepare(
+        `SELECT data_json FROM payment_orders WHERE user_id = ? ORDER BY created_at DESC LIMIT ?`
+      )
+      .all(userId, limit);
+    for (const r of rows) {
+      try {
+        orders.push(JSON.parse(String(r.data_json)) as StoredPaymentOrder);
+      } catch {}
+    }
+  } catch {
+    const store = loadStore();
+    orders = Object.values(store.orders)
+      .filter((o) => o.userId === userId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, limit);
+  }
+
+  if (USER_ORDERS_CACHE.size > 10_000) USER_ORDERS_CACHE.clear();
+  USER_ORDERS_CACHE.set(cacheKey, { value: orders, expiresAt: now + USER_ORDERS_CACHE_TTL_MS });
+  return orders;
 }
 
 export interface ActivatePaidOrderResult {
@@ -655,8 +683,12 @@ const SUB_ACCESS_CACHE_TTL_MS = 15_000;
 export function invalidateSubscriptionAccessCache(userId?: string): void {
   if (!userId) {
     SUB_ACCESS_CACHE.clear();
+    USER_ORDERS_CACHE.clear();
   } else {
     SUB_ACCESS_CACHE.delete(userId);
+    for (const k of USER_ORDERS_CACHE.keys()) {
+      if (k.startsWith(`${userId}:`)) USER_ORDERS_CACHE.delete(k);
+    }
   }
 }
 
