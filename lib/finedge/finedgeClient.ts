@@ -130,24 +130,32 @@ function toFiniteNumber(v: unknown, fallback = 0): number {
 
 function parseQuoteRecord(symbol: string, rec: Record<string, unknown>): FinEdgeQuote | null {
   const price = toFiniteNumber(
-    rec.price ?? rec.last_price ?? rec.ltp ?? rec.close ?? rec.c ?? rec.lastPrice,
+    rec.current_price ?? rec.price ?? rec.last_price ?? rec.ltp ?? rec.close ?? rec.c ?? rec.lastPrice,
     0
   );
   if (price <= 0) return null;
 
-  const open = toFiniteNumber(rec.open ?? rec.o, price);
-  const high = toFiniteNumber(rec.high ?? rec.h, price);
-  const low = toFiniteNumber(rec.low ?? rec.l, price);
+  const open = toFiniteNumber(rec.open_price ?? rec.open ?? rec.o, price);
+  const high = toFiniteNumber(rec.high_price ?? rec.high ?? rec.h, price);
+  const low = toFiniteNumber(rec.low_price ?? rec.low ?? rec.l, price);
   const prevClose = toFiniteNumber(rec.prev_close ?? rec.previousClose ?? rec.pc, open);
-  const change = toFiniteNumber(rec.change ?? rec.chg, price - prevClose);
-  const changePct = toFiniteNumber(
-    rec.change_percent ?? rec.changePercent ?? rec.pChange,
-    prevClose > 0 ? ((price - prevClose) / prevClose) * 100 : 0
-  );
+
+  const rawChangeStr = typeof rec.change === 'string' ? rec.change.trim() : '';
+  const isPctChange = rawChangeStr.endsWith('%');
+  const changePct = isPctChange
+    ? toFiniteNumber(rawChangeStr.replace('%', ''), 0)
+    : toFiniteNumber(
+        rec.change_percent ?? rec.changePercent ?? rec.pChange,
+        prevClose > 0 ? ((price - prevClose) / prevClose) * 100 : 0
+      );
+  const change = isPctChange
+    ? (price * changePct) / (100 + changePct)
+    : toFiniteNumber(rec.change ?? rec.chg, price - prevClose);
+
   // Strict zero-fabrication rule: only record volume actually reported by FinEdge.
   const cumVolume = Math.max(0, toFiniteNumber(rec.volume ?? rec.vol ?? rec.v ?? rec.totalTradedVolume, 0));
 
-  const rawTs = rec.timestamp ?? rec.time ?? rec.updated_at ?? rec.last_updated;
+  const rawTs = rec.tradetime ?? rec.timestamp ?? rec.time ?? rec.updated_at ?? rec.last_updated;
   let timestampMs = Date.now();
   if (typeof rawTs === 'number' && Number.isFinite(rawTs)) {
     timestampMs = rawTs > 1e12 ? rawTs : rawTs * 1000;
@@ -197,58 +205,22 @@ export async function fetchFinEdgeQuote(symbol: string): Promise<FinEdgeQuote | 
 }
 
 /**
- * Fetches quotes for multiple symbols. Attempts a comma-separated batch call first;
- * if FinEdge returns only a single/unsupported response, falls back to throttled
- * per-symbol calls within our 240 req/min budget.
+ * Fetches quotes for multiple symbols via throttled per-symbol calls
+ * (respecting our 240 req/min safety ceiling under FinEdge's 300 req/min limit).
  */
 export async function fetchFinEdgeBatchQuotes(symbols: string[]): Promise<FinEdgeQuote[]> {
   if (!isFinEdgeConfigured() || symbols.length === 0) return [];
   const normalized = Array.from(new Set(symbols.map(normalizeFinEdgeSymbol)));
   const results: FinEdgeQuote[] = [];
 
-  // Try batching in chunks of 25 symbols first
-  const chunkSize = 25;
-  let batchSupported = true;
-
-  for (let i = 0; i < normalized.length; i += chunkSize) {
-    const chunk = normalized.slice(i, i + chunkSize);
-    if (batchSupported && chunk.length > 1) {
-      const batchResp = await finedgeGet<unknown>(`/quote`, { symbol: chunk.join(',') });
-      if (batchResp && typeof batchResp === 'object') {
-        const parsedBatch: FinEdgeQuote[] = [];
-        if (Array.isArray(batchResp)) {
-          for (const item of batchResp) {
-            if (item && typeof item === 'object') {
-              const q = parseQuoteRecord(chunk[0], item as Record<string, unknown>);
-              if (q) parsedBatch.push(q);
-            }
-          }
-        } else {
-          const mapObj = batchResp as Record<string, unknown>;
-          for (const sym of chunk) {
-            const entry = mapObj[sym];
-            if (entry && typeof entry === 'object') {
-              const q = parseQuoteRecord(sym, entry as Record<string, unknown>);
-              if (q) parsedBatch.push(q);
-            }
-          }
-        }
-        if (parsedBatch.length > 1) {
-          results.push(...parsedBatch);
-          continue;
-        }
-      }
-      batchSupported = false;
-    }
-
-    // Fallback: individual throttled calls
-    for (const sym of chunk) {
-      try {
-        const q = await fetchFinEdgeQuote(sym);
-        if (q) results.push(q);
-      } catch {
-        // Stop early if rate ceiling hit
-        break;
+  // Process in small concurrent batches of 5 to stay fast while respecting rate limits
+  const concurrency = 5;
+  for (let i = 0; i < normalized.length; i += concurrency) {
+    const slice = normalized.slice(i, i + concurrency);
+    const settled = await Promise.allSettled(slice.map((sym) => fetchFinEdgeQuote(sym)));
+    for (const item of settled) {
+      if (item.status === 'fulfilled' && item.value) {
+        results.push(item.value);
       }
     }
   }
@@ -318,9 +290,9 @@ export async function fetchFinEdgeFundamentals(symbol: string): Promise<FinEdgeF
 
   const [profile, ratios, financials, shareholding] = await Promise.all([
     finedgeGet(`/company-profile/${enc}`),
-    finedgeGet(`/ratios/${enc}`),
-    finedgeGet(`/financials/${enc}`, { statement_type: 'c', period: 'annual' }),
-    finedgeGet(`/shareholdings/summary/${enc}`),
+    finedgeGet(`/ratios/${enc}`, { statement_type: 'c', ratio_type: 'pr' }),
+    finedgeGet(`/financials/${enc}`, { statement_type: 'c', statement_code: 'pl', period: 'annual' }),
+    finedgeGet(`/shareholdings/summary/${enc}`, { period: 'quarterly' }),
   ]);
 
   if (!profile && !ratios && !financials && !shareholding) return null;
