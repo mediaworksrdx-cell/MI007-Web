@@ -28,6 +28,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.temporal.TemporalAdjusters
 import java.util.TreeMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -420,7 +421,12 @@ object FinEdgeClient {
 
         if (tf.equals("1D", ignoreCase = true) || tf.equals("1W", ignoreCase = true) || tf == "1M") {
             val daily = fetchDailyOhlcCached(symbol)
-            val slice = daily.takeLast(safeLimit)
+            val resultCandles = when {
+                tf.equals("1W", ignoreCase = true) -> aggregateDailyToWeekly(symbol, daily)
+                tf == "1M" -> aggregateDailyToMonthly(symbol, daily)
+                else -> daily
+            }
+            val slice = resultCandles.takeLast(safeLimit)
             return FinEdgeCandlesResponseDto(
                 ok = true,
                 source = "FINEDGE_DAILY_QUOTES",
@@ -502,12 +508,72 @@ object FinEdgeClient {
         )
     }
 
+    private fun aggregateDailyToWeekly(symbol: String, daily: List<Candle>): List<Candle> {
+        if (daily.isEmpty()) return emptyList()
+        val nowMs = System.currentTimeMillis()
+        val buckets = TreeMap<Long, Candle>()
+        for (c in daily) {
+            val date = Instant.ofEpochMilli(c.openTime).atZone(istZone).toLocalDate()
+            val monday = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            val weekStartMs = monday.atStartOfDay(istZone).toInstant().toEpochMilli()
+            val weekEndMs = monday.plusDays(7).atStartOfDay(istZone).toInstant().toEpochMilli()
+            val prev = buckets[weekStartMs]
+            if (prev == null) {
+                buckets[weekStartMs] = c.copy(
+                    symbol = symbol,
+                    timeframe = "1W",
+                    openTime = weekStartMs,
+                    closeTime = weekEndMs,
+                    isClosed = weekEndMs <= nowMs
+                )
+            } else {
+                buckets[weekStartMs] = prev.copy(
+                    high = max(prev.high, c.high),
+                    low = min(prev.low, c.low),
+                    close = c.close,
+                    volume = prev.volume + c.volume
+                )
+            }
+        }
+        return buckets.values.toList()
+    }
+
+    private fun aggregateDailyToMonthly(symbol: String, daily: List<Candle>): List<Candle> {
+        if (daily.isEmpty()) return emptyList()
+        val nowMs = System.currentTimeMillis()
+        val buckets = TreeMap<Long, Candle>()
+        for (c in daily) {
+            val date = Instant.ofEpochMilli(c.openTime).atZone(istZone).toLocalDate()
+            val firstOfMonth = date.withDayOfMonth(1)
+            val monthStartMs = firstOfMonth.atStartOfDay(istZone).toInstant().toEpochMilli()
+            val monthEndMs = firstOfMonth.plusMonths(1).atStartOfDay(istZone).toInstant().toEpochMilli()
+            val prev = buckets[monthStartMs]
+            if (prev == null) {
+                buckets[monthStartMs] = c.copy(
+                    symbol = symbol,
+                    timeframe = "1M",
+                    openTime = monthStartMs,
+                    closeTime = monthEndMs,
+                    isClosed = monthEndMs <= nowMs
+                )
+            } else {
+                buckets[monthStartMs] = prev.copy(
+                    high = max(prev.high, c.high),
+                    low = min(prev.low, c.low),
+                    close = c.close,
+                    volume = prev.volume + c.volume
+                )
+            }
+        }
+        return buckets.values.toList()
+    }
+
     private fun fetchDailyOhlcCached(symbol: String): List<Candle> {
         dailyOhlcCache.getIfPresent(symbol)?.let { return it }
         if (!isConfigured()) return emptyList()
 
         val currentYear = LocalDate.now(istZone).year
-        val fromYear = (currentYear - 3).toString()
+        val fromYear = (currentYear - 10).toString()
         val toYear = currentYear.toString()
         val isIndex = symbol in INDEX_SYMBOL_MAP.values
 
