@@ -288,13 +288,13 @@ export function ChartToolbar({
         showBreakers: true,
         showBullishBreakers: true,
         showBearishBreakers: true,
-        showMitigatedOb: false,
+        showMitigatedOb: true,
         showBullishFvg: true,
         showBearishFvg: true,
         showBullishIfvg: true,
         showBearishIfvg: true,
-        showFvgMidpoint: false,
-        showMitigatedFvg: false,
+        showFvgMidpoint: true,
+        showMitigatedFvg: true,
         showBullishConfluence: true,
         showBearishConfluence: true,
         showPremiumDiscount: true,
@@ -1117,16 +1117,77 @@ export function ChartToolbar({
                       onClick={(e) => e.stopPropagation()}
                     >
                       <div className="w-[330px] rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B0F19] shadow-xl overflow-hidden animate-in fade-in duration-75">
-                        {/* Header with Master Switch */}
-                        <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 dark:border-slate-800">
+                        {/* Header with Master Switch + Direction Filter Pills (Both / Bullish / Bearish) */}
+                        <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 dark:border-slate-800 gap-2">
                           <span className="text-xs font-semibold text-slate-900 dark:text-white">SMC</span>
-                          <MonoSwitch
-                            checked={activeSmcConfig.enabled}
-                            onToggle={(e) => {
-                              e.stopPropagation();
-                              handleUpdateSmc({ enabled: !activeSmcConfig.enabled });
-                            }}
-                          />
+                          <div className="flex items-center gap-1">
+                            {(() => {
+                              const isBullOn = activeSmcConfig.showBullishSetups !== false;
+                              const isBearOn = activeSmcConfig.showBearishSetups !== false;
+                              const applyDir = (bull: boolean, bear: boolean) => {
+                                const anyStruct = activeSmcConfig.showBos === true || activeSmcConfig.showChoch === true;
+                                const obOn = Boolean(activeSmcConfig.showBullishOb || activeSmcConfig.showBearishOb);
+                                const fvgOn = Boolean(activeSmcConfig.showBullishFvg || activeSmcConfig.showBearishFvg);
+                                const brkOn = Boolean(activeSmcConfig.showBreakers);
+                                const ifvgOn = Boolean(activeSmcConfig.showBullishIfvg || activeSmcConfig.showBearishIfvg);
+                                const sweepOn = Boolean(activeSmcConfig.showSweeps);
+                                const confOn = Boolean(activeSmcConfig.showBullishConfluence || activeSmcConfig.showBearishConfluence);
+                                handleUpdateSmc({
+                                  showBullishSetups: bull,
+                                  showBearishSetups: bear,
+                                  showBullishStructure: anyStruct && bull,
+                                  showBearishStructure: anyStruct && bear,
+                                  showBullishOb: obOn && bull,
+                                  showBearishOb: obOn && bear,
+                                  showBullishFvg: fvgOn && bull,
+                                  showBearishFvg: fvgOn && bear,
+                                  showBullishBreakers: brkOn && bull,
+                                  showBearishBreakers: brkOn && bear,
+                                  showBullishIfvg: ifvgOn && bull,
+                                  showBearishIfvg: ifvgOn && bear,
+                                  showSslSweeps: sweepOn && bull,
+                                  showBslSweeps: sweepOn && bear,
+                                  showBullishConfluence: confOn && bull,
+                                  showBearishConfluence: confOn && bear,
+                                });
+                              };
+                              return (
+                                <div className="flex items-center rounded border border-slate-200 dark:border-slate-700 overflow-hidden text-[10px] font-semibold">
+                                  <button
+                                    type="button"
+                                    onClick={() => applyDir(!isBullOn || !isBearOn ? true : false, isBearOn || !isBullOn)}
+                                    className={`px-1.5 py-0.5 transition-colors cursor-pointer ${
+                                      isBullOn
+                                        ? 'bg-emerald-600 text-white'
+                                        : 'bg-white dark:bg-slate-900 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+                                    }`}
+                                    title="Toggle Bullish SMC elements"
+                                  >
+                                    Bull
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => applyDir(isBullOn || !isBearOn, !isBearOn || !isBullOn ? true : false)}
+                                    className={`px-1.5 py-0.5 border-l border-slate-200 dark:border-slate-700 transition-colors cursor-pointer ${
+                                      isBearOn
+                                        ? 'bg-rose-600 text-white'
+                                        : 'bg-white dark:bg-slate-900 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+                                    }`}
+                                    title="Toggle Bearish SMC elements"
+                                  >
+                                    Bear
+                                  </button>
+                                </div>
+                              );
+                            })()}
+                            <MonoSwitch
+                              checked={activeSmcConfig.enabled}
+                              onToggle={(e) => {
+                                e.stopPropagation();
+                                handleUpdateSmc({ enabled: !activeSmcConfig.enabled });
+                              }}
+                            />
+                          </div>
                         </div>
 
                         {/* 2-Column Checkbox Grid */}
@@ -1140,7 +1201,11 @@ export function ChartToolbar({
                             checked={activeSmcConfig.showBos === true}
                             onChange={(v) => {
                               const anyStruct = v || activeSmcConfig.showChoch === true;
-                              handleUpdateSmc({ showBos: v, showBullishStructure: anyStruct, showBearishStructure: anyStruct });
+                              handleUpdateSmc({
+                                showBos: v,
+                                showBullishStructure: anyStruct && activeSmcConfig.showBullishSetups !== false,
+                                showBearishStructure: anyStruct && activeSmcConfig.showBearishSetups !== false,
+                              });
                             }}
                           />
                           <MonoCheck
@@ -1153,28 +1218,75 @@ export function ChartToolbar({
                             checked={activeSmcConfig.showChoch === true}
                             onChange={(v) => {
                               const anyStruct = v || activeSmcConfig.showBos === true;
-                              handleUpdateSmc({ showChoch: v, showBullishStructure: anyStruct, showBearishStructure: anyStruct });
+                              handleUpdateSmc({
+                                showChoch: v,
+                                showBullishStructure: anyStruct && activeSmcConfig.showBullishSetups !== false,
+                                showBearishStructure: anyStruct && activeSmcConfig.showBearishSetups !== false,
+                              });
                             }}
                           />
                           <MonoCheck
-                            label="Breakers"
+                            label="Breakers & IFVG"
                             checked={Boolean(activeSmcConfig.showBreakers || activeSmcConfig.showBullishIfvg || activeSmcConfig.showBearishIfvg)}
-                            onChange={(v) => handleUpdateSmc({ showBreakers: v, showBullishBreakers: v, showBearishBreakers: v, showBullishIfvg: v, showBearishIfvg: v })}
+                            onChange={(v) =>
+                              handleUpdateSmc({
+                                showBreakers: v,
+                                showBullishBreakers: v && activeSmcConfig.showBullishSetups !== false,
+                                showBearishBreakers: v && activeSmcConfig.showBearishSetups !== false,
+                                showBullishIfvg: v && activeSmcConfig.showBullishSetups !== false,
+                                showBearishIfvg: v && activeSmcConfig.showBearishSetups !== false,
+                              })
+                            }
                           />
                           <MonoCheck
                             label="Order Blocks"
                             checked={Boolean(activeSmcConfig.showBullishOb || activeSmcConfig.showBearishOb)}
-                            onChange={(v) => handleUpdateSmc({ showBullishOb: v, showBearishOb: v, showMitigatedOb: false })}
+                            onChange={(v) =>
+                              handleUpdateSmc({
+                                showBullishOb: v && activeSmcConfig.showBullishSetups !== false,
+                                showBearishOb: v && activeSmcConfig.showBearishSetups !== false,
+                              })
+                            }
                           />
                           <MonoCheck
-                            label="PDH / PDL"
-                            checked={Boolean(activeSmcConfig.showPdhPdl)}
-                            onChange={(v) => handleUpdateSmc({ showPdhPdl: v })}
+                            label="Mitigated OB"
+                            checked={Boolean(activeSmcConfig.showMitigatedOb)}
+                            onChange={(v) =>
+                              handleUpdateSmc({
+                                showMitigatedOb: v,
+                                ...(v && !activeSmcConfig.showBullishOb && !activeSmcConfig.showBearishOb
+                                  ? {
+                                      showBullishOb: activeSmcConfig.showBullishSetups !== false,
+                                      showBearishOb: activeSmcConfig.showBearishSetups !== false,
+                                    }
+                                  : {}),
+                              })
+                            }
                           />
                           <MonoCheck
                             label="FVG"
                             checked={Boolean(activeSmcConfig.showBullishFvg || activeSmcConfig.showBearishFvg)}
-                            onChange={(v) => handleUpdateSmc({ showBullishFvg: v, showBearishFvg: v, showMitigatedFvg: false })}
+                            onChange={(v) =>
+                              handleUpdateSmc({
+                                showBullishFvg: v && activeSmcConfig.showBullishSetups !== false,
+                                showBearishFvg: v && activeSmcConfig.showBearishSetups !== false,
+                              })
+                            }
+                          />
+                          <MonoCheck
+                            label="Mitigated FVG"
+                            checked={Boolean(activeSmcConfig.showMitigatedFvg)}
+                            onChange={(v) =>
+                              handleUpdateSmc({
+                                showMitigatedFvg: v,
+                                ...(v && !activeSmcConfig.showBullishFvg && !activeSmcConfig.showBearishFvg
+                                  ? {
+                                      showBullishFvg: activeSmcConfig.showBullishSetups !== false,
+                                      showBearishFvg: activeSmcConfig.showBearishSetups !== false,
+                                    }
+                                  : {}),
+                              })
+                            }
                           />
                           <MonoCheck
                             label="Swings"
@@ -1182,14 +1294,32 @@ export function ChartToolbar({
                             onChange={(v) => handleUpdateSmc({ showSwings: v })}
                           />
                           <MonoCheck
+                            label="PDH / PDL"
+                            checked={Boolean(activeSmcConfig.showPdhPdl)}
+                            onChange={(v) => handleUpdateSmc({ showPdhPdl: v })}
+                          />
+                          <MonoCheck
                             label="Sweeps"
                             checked={Boolean(activeSmcConfig.showSweeps)}
-                            onChange={(v) => handleUpdateSmc({ showSweeps: v, showSslSweeps: v, showBslSweeps: v, showLiquidityLevels: false, showEqualHighLow: false })}
+                            onChange={(v) =>
+                              handleUpdateSmc({
+                                showSweeps: v,
+                                showSslSweeps: v && activeSmcConfig.showBullishSetups !== false,
+                                showBslSweeps: v && activeSmcConfig.showBearishSetups !== false,
+                                showLiquidityLevels: false,
+                                showEqualHighLow: false,
+                              })
+                            }
                           />
                           <MonoCheck
                             label="Trade Brackets"
                             checked={Boolean(activeSmcConfig.showBullishConfluence || activeSmcConfig.showBearishConfluence)}
-                            onChange={(v) => handleUpdateSmc({ showBullishConfluence: v, showBearishConfluence: v })}
+                            onChange={(v) =>
+                              handleUpdateSmc({
+                                showBullishConfluence: v && activeSmcConfig.showBullishSetups !== false,
+                                showBearishConfluence: v && activeSmcConfig.showBearishSetups !== false,
+                              })
+                            }
                           />
                         </div>
 
