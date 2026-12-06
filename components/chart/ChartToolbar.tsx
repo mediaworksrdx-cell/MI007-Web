@@ -1070,30 +1070,28 @@ export function ChartToolbar({
                     <div
                       onMouseEnter={() => setHoveredMi007Sub(null)}
                       onClick={() => onToggleTrendFibo?.()}
-                      className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-900/70 transition-colors cursor-pointer"
+                      className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg transition-colors cursor-pointer ${
+                        showTrendFibo
+                          ? 'bg-emerald-50/70 dark:bg-emerald-500/10'
+                          : 'hover:bg-slate-50 dark:hover:bg-slate-900/70'
+                      }`}
                     >
                       <div className="flex-1 text-left min-w-0">
-                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">Fibo Extn</div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">Fibo Extn</span>
+                          {showTrendFibo && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" title="Active" />
+                          )}
+                        </div>
                         <div className="text-[10px] text-slate-400 dark:text-slate-500 truncate">
                           3-pt A-B-C trend extension (0.618–1.414)
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onToggleTrendFibo?.();
-                        }}
-                        className={`w-8 h-4.5 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-                          showTrendFibo ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
-                        }`}
-                      >
-                        <span
-                          className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white transition-transform ${
-                            showTrendFibo ? 'translate-x-3.5' : 'translate-x-0'
-                          }`}
-                        />
-                      </button>
+                      {showTrendFibo && (
+                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 shrink-0 select-none">
+                          ✓
+                        </span>
+                      )}
                     </div>
                   </div>
 
