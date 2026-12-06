@@ -929,7 +929,7 @@ export function ChartToolbar({
               <button
                 type="button"
                 onClick={() => setOpenMenu(isHubMenuOpen ? null : 'MI007_HUB')}
-                title="MI-007 Suite: SMC Analysis, SMC Orderflow, Golden Flow SMC, Fibo Extn"
+                title="MI-007 Suite: SMC, Orderflow, Golden Flow SMC, Fibo Extn"
                 className={`h-7 flex items-center gap-1.5 px-2.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                   isHubMenuOpen || activeCount > 0
                     ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
@@ -964,14 +964,14 @@ export function ChartToolbar({
                   </div>
 
                   <div className="p-2 space-y-1">
-                    {/* 1. SMC Analysis */}
+                    {/* 1. SMC */}
                     <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-900/70 transition-colors">
                       <button
                         type="button"
                         onClick={() => handleUpdateSmc({ enabled: !activeSmcConfig.enabled })}
                         className="flex-1 text-left cursor-pointer min-w-0"
                       >
-                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">SMC Analysis</div>
+                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">SMC</div>
                         <div className="text-[10px] text-slate-400 dark:text-slate-500 truncate">
                           BOS, CHoCH, Order Blocks, FVG &amp; Sweeps
                         </div>
@@ -980,7 +980,7 @@ export function ChartToolbar({
                         <button
                           type="button"
                           onClick={() => setOpenMenu('SMC')}
-                          title="SMC Analysis settings"
+                          title="SMC settings"
                           className="px-1.5 py-0.5 rounded text-[11px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
                         >
                           ⚙
@@ -1001,14 +1001,14 @@ export function ChartToolbar({
                       </div>
                     </div>
 
-                    {/* 2. SMC Orderflow */}
+                    {/* 2. Orderflow */}
                     <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-900/70 transition-colors">
                       <button
                         type="button"
                         onClick={() => onOrderFlowConfigChange?.({ ...activeOfConfig, enabled: !activeOfConfig.enabled })}
                         className="flex-1 text-left cursor-pointer min-w-0"
                       >
-                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">SMC Orderflow</div>
+                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">Orderflow</div>
                         <div className="text-[10px] text-slate-400 dark:text-slate-500 truncate">
                           Footprint Bid × Ask volume &amp; imbalances
                         </div>
@@ -1017,7 +1017,7 @@ export function ChartToolbar({
                         <button
                           type="button"
                           onClick={() => setOpenMenu('ORDER_FLOW')}
-                          title="SMC Orderflow settings"
+                          title="Orderflow settings"
                           className="px-1.5 py-0.5 rounded text-[11px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
                         >
                           ⚙
@@ -1123,7 +1123,7 @@ export function ChartToolbar({
                         ← MI-007
                       </button>
                       <span className="text-slate-300 dark:text-slate-700">/</span>
-                      <span className="text-xs font-bold text-slate-800 dark:text-slate-100">SMC Analysis</span>
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-100">SMC</span>
                     </div>
                     <button
                       type="button"
