@@ -2940,48 +2940,7 @@ export function CandlestickCanvas({
         </div>
       )}
 
-      {/* Go-To Date & Time Active Jump Pill (chart stays unlocked for free panning/zooming) */}
-      {lockedRangeInfo && (
-        <div className="absolute top-3 right-20 z-40 flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-950/92 border border-emerald-500/60 text-emerald-100 shadow-xl backdrop-blur-md pointer-events-auto">
-          <span className="text-xs select-none">📅</span>
-          <div className="text-[10px] font-mono leading-tight">
-            <span className="font-bold text-emerald-300">GO TO:</span>{' '}
-            <span>{lockedRangeInfo.label || `${new Date(lockedRangeInfo.fromTime).toLocaleDateString()} – ${new Date(lockedRangeInfo.toTime).toLocaleDateString()}`}</span>{' '}
-            <span className="text-emerald-300/80">
-              ({lockedRangeInfo.barCount} {lockedRangeInfo.barCount === 1 ? 'bar' : 'bars'}
-              {lockedRangeInfo.isNearestFallback ? ' · nearest' : ''})
-            </span>
-          </div>
-          <div className="flex items-center gap-1 ml-1">
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.max(0.15, +(z / 1.25).toFixed(2)))}
-              className="px-1.5 py-0.5 rounded bg-emerald-900/80 hover:bg-emerald-700 text-white font-mono text-[11px] font-bold transition-colors cursor-pointer"
-              title="Zoom Out (-)"
-              aria-label="Zoom Out on Selected Date"
-            >
-              −
-            </button>
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.min(18.0, +(z * 1.25).toFixed(2)))}
-              className="px-1.5 py-0.5 rounded bg-emerald-900/80 hover:bg-emerald-700 text-white font-mono text-[11px] font-bold transition-colors cursor-pointer"
-              title="Zoom In (+)"
-              aria-label="Zoom In on Selected Date"
-            >
-              +
-            </button>
-            <button
-              type="button"
-              onClick={() => onClearGoToRange?.()}
- className="px-2 py-0.5 rounded bg-slate-700 hover:inst-primary-btn font-mono text-[10px] font-bold transition-colors cursor-pointer"
-              title="Reset zoom & return to latest live candles"
-            >
-              Reset
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Floating GO TO banner removed — Go to active state & Reset live cleanly in the top ChartToolbar */}
 
       {Math.abs(scrollOffset) > 5 && (
         <button
