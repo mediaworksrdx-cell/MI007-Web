@@ -14,6 +14,7 @@ import {
 interface OrderFlowToolbarMenuProps {
   isOpen: boolean;
   onClose: () => void;
+  onBack?: () => void;
   config: OrderFlowConfig;
   onChangeConfig: (updates: Partial<OrderFlowConfig>) => void;
   onOpenSignalsModal?: () => void;
@@ -23,6 +24,7 @@ interface OrderFlowToolbarMenuProps {
 export function OrderFlowToolbarMenu({
   isOpen,
   onClose,
+  onBack,
   config,
   onChangeConfig,
   onOpenSignalsModal,
@@ -39,11 +41,21 @@ export function OrderFlowToolbarMenu({
     >
       {/* ── 1. Header ── */}
       <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 shrink-0">
-        <div className="flex items-center gap-1.5">
-          <span className="font-mono font-black text-xs px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-400">
-            OF
-          </span>
-          <span className="text-xs font-bold text-slate-800 dark:text-slate-100">Order Flow Footprint</span>
+        <div className="flex items-center gap-2">
+          {onBack && (
+            <>
+              <button
+                type="button"
+                onClick={onBack}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                title="Back to MI-007 menu"
+              >
+                ← MI-007
+              </button>
+              <span className="text-slate-300 dark:text-slate-700">/</span>
+            </>
+          )}
+          <span className="text-xs font-bold text-slate-800 dark:text-slate-100">Orderflow</span>
         </div>
         <button
           type="button"

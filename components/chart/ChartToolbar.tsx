@@ -979,14 +979,6 @@ export function ChartToolbar({
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
-                          onClick={() => setOpenMenu('SMC')}
-                          title="SMC settings"
-                          className="px-1.5 py-0.5 rounded text-[11px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
-                        >
-                          ⚙
-                        </button>
-                        <button
-                          type="button"
                           onClick={() => handleUpdateSmc({ enabled: !activeSmcConfig.enabled })}
                           className={`w-8 h-4.5 rounded-full transition-colors relative cursor-pointer shrink-0 ${
                             activeSmcConfig.enabled ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
@@ -997,6 +989,14 @@ export function ChartToolbar({
                               activeSmcConfig.enabled ? 'translate-x-3.5' : 'translate-x-0'
                             }`}
                           />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setOpenMenu('SMC')}
+                          title="Open all SMC toggles"
+                          className="w-6 h-6 rounded-md border border-slate-200 dark:border-slate-700 flex items-center justify-center text-sm font-bold text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-500/60 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-colors cursor-pointer"
+                        >
+                          ›
                         </button>
                       </div>
                     </div>
@@ -1016,14 +1016,6 @@ export function ChartToolbar({
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
-                          onClick={() => setOpenMenu('ORDER_FLOW')}
-                          title="Orderflow settings"
-                          className="px-1.5 py-0.5 rounded text-[11px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
-                        >
-                          ⚙
-                        </button>
-                        <button
-                          type="button"
                           onClick={() => onOrderFlowConfigChange?.({ ...activeOfConfig, enabled: !activeOfConfig.enabled })}
                           className={`w-8 h-4.5 rounded-full transition-colors relative cursor-pointer shrink-0 ${
                             activeOfConfig.enabled ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
@@ -1034,6 +1026,14 @@ export function ChartToolbar({
                               activeOfConfig.enabled ? 'translate-x-3.5' : 'translate-x-0'
                             }`}
                           />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setOpenMenu('ORDER_FLOW')}
+                          title="Open all Orderflow toggles"
+                          className="w-6 h-6 rounded-md border border-slate-200 dark:border-slate-700 flex items-center justify-center text-sm font-bold text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-500/60 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-colors cursor-pointer"
+                        >
+                          ›
                         </button>
                       </div>
                     </div>
@@ -1053,14 +1053,6 @@ export function ChartToolbar({
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
-                          onClick={() => setOpenMenu('MI007')}
-                          title="Golden Flow SMC layers"
-                          className="px-1.5 py-0.5 rounded text-[11px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 cursor-pointer"
-                        >
-                          ⚙
-                        </button>
-                        <button
-                          type="button"
                           onClick={() => updateMi007({ enabled: !activeMi007.enabled })}
                           className={`w-8 h-4.5 rounded-full transition-colors relative cursor-pointer shrink-0 ${
                             activeMi007.enabled ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700'
@@ -1071,6 +1063,14 @@ export function ChartToolbar({
                               activeMi007.enabled ? 'translate-x-3.5' : 'translate-x-0'
                             }`}
                           />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setOpenMenu('MI007')}
+                          title="Open Golden Flow SMC layers"
+                          className="w-6 h-6 rounded-md border border-slate-200 dark:border-slate-700 flex items-center justify-center text-sm font-bold text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-500/60 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-colors cursor-pointer"
+                        >
+                          ›
                         </button>
                       </div>
                     </div>
@@ -1378,10 +1378,11 @@ export function ChartToolbar({
                 </div>
               )}
 
-              {/* Sub-panel 2: SMC Orderflow Settings */}
+              {/* Sub-panel 2: Orderflow Settings */}
               <OrderFlowToolbarMenu
                 isOpen={openMenu === 'ORDER_FLOW'}
                 onClose={() => setOpenMenu(null)}
+                onBack={() => setOpenMenu('MI007_HUB')}
                 config={activeOfConfig}
                 onChangeConfig={(updates) => {
                   const updated = { ...activeOfConfig, ...updates };
