@@ -92,7 +92,7 @@ export function Footer() {
           </div>
 
           {/* 2. Platform Column */}
-          <div className="sm:col-span-1 lg:col-span-2 flex flex-col">
+          <div className="sm:col-span-1 lg:col-span-1 flex flex-col">
             <h4
               className="text-[12.5px] font-black tracking-widest uppercase mb-2 footer-heading text-white"
               style={{ color: '#FFFFFF' }}
@@ -161,32 +161,37 @@ export function Footer() {
           </div>
 
           {/* 4. Coverage Column */}
-          <div className="sm:col-span-1 lg:col-span-2 flex flex-col">
+          <div className="sm:col-span-2 lg:col-span-3 flex flex-col">
             <h4
               className="text-[12.5px] font-black tracking-widest uppercase mb-2 footer-heading text-white"
               style={{ color: '#FFFFFF' }}
             >
               Coverage
             </h4>
-            <ul className="flex flex-col gap-1.5 text-[12px] sm:text-[12.5px] font-medium font-mono footer-list text-white">
-              <li>
-                <span style={{ color: '#F1F5F9' }}>US · S&P 500 · NASDAQ 100 · DOW</span>
+            <ul className="flex flex-col gap-1.5 text-[11.5px] font-medium font-mono footer-list text-white">
+              <li className="flex items-center gap-2 whitespace-nowrap">
+                <span className="w-5 shrink-0 opacity-60">US</span>
+                <span style={{ color: '#F1F5F9' }}>S&amp;P 500 · NASDAQ 100 · DOW</span>
               </li>
-              <li>
-                <span style={{ color: '#F1F5F9' }}>IN · NIFTY 50 · BANKNIFTY · SENSEX</span>
+              <li className="flex items-center gap-2 whitespace-nowrap">
+                <span className="w-5 shrink-0 opacity-60">IN</span>
+                <span style={{ color: '#F1F5F9' }}>NIFTY 50 · BANKNIFTY · SENSEX</span>
               </li>
-              <li>
-                <span style={{ color: '#F1F5F9' }}>AE · DFMGI · ADXGI · FTSE ADX 15</span>
+              <li className="flex items-center gap-2 whitespace-nowrap">
+                <span className="w-5 shrink-0 opacity-60">AE</span>
+                <span style={{ color: '#F1F5F9' }}>DFMGI · ADXGI · FTSE ADX 15</span>
               </li>
-              <li className="flex items-center gap-2 flex-wrap">
-                <span style={{ color: '#F1F5F9' }}>EU · DAX · FTSE 100 · CAC 40</span>
-                <span className="footer-coming-soon text-[9px] mono font-semibold px-1.5 py-0.2 rounded">
+              <li className="flex items-center gap-2 whitespace-nowrap">
+                <span className="w-5 shrink-0 opacity-60">EU</span>
+                <span style={{ color: '#F1F5F9' }}>DAX · FTSE 100 · CAC 40</span>
+                <span className="footer-coming-soon text-[8.5px] mono font-semibold px-1.5 py-0.2 rounded shrink-0">
                   SOON
                 </span>
               </li>
-              <li className="flex items-center gap-2 flex-wrap">
-                <span style={{ color: '#F1F5F9' }}>AU · ASX 200 · SPI 200</span>
-                <span className="footer-coming-soon text-[9px] mono font-semibold px-1.5 py-0.2 rounded">
+              <li className="flex items-center gap-2 whitespace-nowrap">
+                <span className="w-5 shrink-0 opacity-60">AU</span>
+                <span style={{ color: '#F1F5F9' }}>ASX 200 · SPI 200</span>
+                <span className="footer-coming-soon text-[8.5px] mono font-semibold px-1.5 py-0.2 rounded shrink-0">
                   SOON
                 </span>
               </li>
