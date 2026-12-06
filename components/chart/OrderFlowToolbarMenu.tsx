@@ -42,7 +42,7 @@ export function OrderFlowToolbarMenu({
         asFlyout
           ? 'w-84 sm:w-96'
           : 'absolute top-full left-0 mt-1 w-84 sm:w-96 z-[100]'
-      } rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B0F19] shadow-2xl max-h-[min(520px,calc(100vh-140px))] flex flex-col animate-in fade-in duration-75 overflow-hidden`}
+      } rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B0F19] shadow-xl max-h-[min(520px,calc(100vh-140px))] flex flex-col animate-in fade-in duration-75 overflow-hidden`}
       onClick={(e) => e.stopPropagation()}
     >
       {/* ── 1. Header ── */}
@@ -88,13 +88,13 @@ export function OrderFlowToolbarMenu({
             e.stopPropagation();
             onChangeConfig({ enabled: !config.enabled });
           }}
-          className={`w-8 h-4.5 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-            config.enabled ? 'bg-blue-600 dark:bg-blue-500' : 'bg-slate-200 dark:bg-slate-700'
+          className={`w-7 h-4 rounded-full transition-colors relative cursor-pointer shrink-0 ${
+            config.enabled ? 'bg-slate-900 dark:bg-slate-100' : 'bg-slate-200 dark:bg-slate-700'
           }`}
         >
           <span
-            className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full bg-white transition-transform ${
-              config.enabled ? 'translate-x-3.5' : 'translate-x-0'
+            className={`absolute top-0.5 left-0.5 w-3 h-3 rounded-full transition-transform ${
+              config.enabled ? 'translate-x-3 bg-white dark:bg-slate-950' : 'translate-x-0 bg-white dark:bg-slate-300'
             }`}
           />
         </button>
@@ -139,10 +139,10 @@ export function OrderFlowToolbarMenu({
                 key={mode.id}
                 type="button"
                 onClick={() => onChangeConfig({ viewMode: mode.id as FootprintViewMode })}
-                className={`py-1 text-center font-mono text-[10px] font-bold rounded border transition-colors cursor-pointer ${
+                className={`py-1 text-center font-mono text-[10px] font-semibold rounded border transition-colors cursor-pointer ${
                   config.viewMode === mode.id
-                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-400 font-black'
-                    : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 text-slate-600 dark:text-slate-400'
+                    ? 'border-slate-900 dark:border-slate-100 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950'
+                    : 'border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 text-slate-600 dark:text-slate-400'
                 }`}
               >
                 {mode.label}
@@ -165,9 +165,9 @@ export function OrderFlowToolbarMenu({
                   key={ratio}
                   type="button"
                   onClick={() => onChangeConfig({ imbalanceRatio: ratio })}
-                  className={`px-2 py-0.5 rounded border transition-colors cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-md border transition-colors cursor-pointer ${
                     config.imbalanceRatio === ratio
-                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 font-bold'
+                      ? 'border-slate-900 dark:border-slate-200 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 font-semibold'
                       : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
@@ -185,9 +185,9 @@ export function OrderFlowToolbarMenu({
                   key={vol}
                   type="button"
                   onClick={() => onChangeConfig({ minImbalanceVolume: vol })}
-                  className={`px-2 py-0.5 rounded border transition-colors cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-md border transition-colors cursor-pointer ${
                     config.minImbalanceVolume === vol
-                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 font-bold'
+                      ? 'border-slate-900 dark:border-slate-200 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 font-semibold'
                       : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
@@ -212,9 +212,9 @@ export function OrderFlowToolbarMenu({
                   key={pct}
                   type="button"
                   onClick={() => onChangeConfig({ valueAreaPct: pct })}
-                  className={`px-2 py-0.5 rounded border transition-colors cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-md border transition-colors cursor-pointer ${
                     config.valueAreaPct === pct
-                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 font-bold'
+                      ? 'border-slate-900 dark:border-slate-200 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 font-semibold'
                       : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
@@ -235,9 +235,9 @@ export function OrderFlowToolbarMenu({
                   key={s.id}
                   type="button"
                   onClick={() => onChangeConfig({ sessionReset: s.id as 'DAILY' | 'NONE' })}
-                  className={`px-2 py-0.5 rounded border transition-colors cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-md border transition-colors cursor-pointer ${
                     config.sessionReset === s.id
-                      ? 'border-blue-500 bg-blue-50 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 font-bold'
+                      ? 'border-slate-900 dark:border-slate-200 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 font-semibold'
                       : 'border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
@@ -306,11 +306,11 @@ export function OrderFlowToolbarMenu({
       </div>
 
       {/* ── 5. Footer Quick Actions ── */}
-      <div className="p-2.5 bg-slate-50/90 dark:bg-slate-900/90 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+      <div className="p-2.5 bg-slate-50/90 dark:bg-slate-900/90 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
         <button
           type="button"
           onClick={() => onChangeConfig(DEFAULT_ORDER_FLOW_CONFIG)}
-          className="text-[11px] font-mono text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
+          className="text-[11px] font-mono text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 transition-colors cursor-pointer"
         >
           Reset Defaults
         </button>
@@ -319,11 +319,11 @@ export function OrderFlowToolbarMenu({
           <button
             type="button"
             onClick={onOpenSignalsModal}
-            className="px-2.5 py-1 rounded bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 font-mono text-[11px] font-bold border border-blue-200 dark:border-blue-500/40 hover:bg-blue-100 dark:hover:bg-blue-500/30 transition-colors cursor-pointer flex items-center gap-1"
+            className="px-2.5 py-1 rounded-md bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 font-mono text-[11px] font-semibold border border-slate-900 dark:border-slate-200 hover:bg-slate-800 dark:hover:bg-white transition-colors cursor-pointer flex items-center gap-1.5"
           >
-            <span>⚡ Setups</span>
+            <span>Setups</span>
             {signalsCount > 0 && (
-              <span className="px-1 py-0.2 rounded-full bg-blue-600 text-white text-[9px]">
+              <span className="px-1.5 py-0.2 rounded bg-white/20 dark:bg-slate-900/15 text-[9px] font-mono tabular-nums">
                 {signalsCount}
               </span>
             )}
@@ -348,7 +348,7 @@ function ToggleRow({
   return (
     <div
       onClick={() => onChange(!checked)}
-      className="flex items-center justify-between py-1 px-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer select-none transition-colors"
+      className="flex items-center justify-between py-1 px-1.5 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer select-none transition-colors"
     >
       <div className="min-w-0 pr-2">
         <div className="text-[11px] font-medium text-slate-700 dark:text-slate-200 leading-tight">
@@ -365,12 +365,12 @@ function ToggleRow({
           onChange(!checked);
         }}
         className={`w-7 h-4 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-          checked ? 'bg-blue-600 dark:bg-blue-500' : 'bg-slate-200 dark:bg-slate-700'
+          checked ? 'bg-slate-900 dark:bg-slate-100' : 'bg-slate-200 dark:bg-slate-700'
         }`}
       >
         <span
-          className={`absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-white transition-transform ${
-            checked ? 'translate-x-3' : 'translate-x-0'
+          className={`absolute top-0.5 left-0.5 w-3 h-3 rounded-full transition-transform ${
+            checked ? 'translate-x-3 bg-white dark:bg-slate-950' : 'translate-x-0 bg-white'
           }`}
         />
       </button>
