@@ -68,9 +68,9 @@ export function TickerTape({ market: propMarket, currency: propCurrency }: Ticke
     <div
       className="w-full overflow-hidden border-b select-none relative z-40 flex items-center ticker-tape-container"
       style={{
-        height: '30px',
-        maxHeight: '30px',
-        minHeight: '30px',
+        height: '42px',
+        maxHeight: '42px',
+        minHeight: '42px',
       }}
     >
       {/* Strict inline CSS: guaranteed non-wrapping horizontal ribbon marquee */}
@@ -117,15 +117,15 @@ export function TickerTape({ market: propMarket, currency: propCurrency }: Ticke
               <Link
                 key={`${item.symbol}-${idx}`}
                 href={isMacro ? '#' : href}
-                className={`inline-flex items-center gap-1.5 px-2.5 text-[11.5px] font-mono tabular-nums shrink-0 whitespace-nowrap transition-opacity py-0.5 ticker-tape-item ${
-                  isMacro ? 'cursor-default' : 'cursor-pointer hover:opacity-75'
+                className={`inline-flex items-center gap-2 px-3.5 text-[15.5px] font-mono tabular-nums shrink-0 whitespace-nowrap transition-opacity py-1 ticker-tape-item ${
+                  isMacro ? 'cursor-default' : 'cursor-pointer hover:opacity-80'
                 }`}
               >
-                <span className="font-semibold tracking-wide opacity-75 ticker-tape-sym">
+                <span className="font-bold tracking-wide ticker-tape-sym">
                   {item.symbol}
                 </span>
 
-                <span className="font-medium ticker-tape-val">
+                <span className="font-bold ticker-tape-val">
                   {displayVal
                     ? displayVal
                     : `${currency}${item.price.toLocaleString(undefined, {
@@ -136,15 +136,15 @@ export function TickerTape({ market: propMarket, currency: propCurrency }: Ticke
 
                 {!isMacro && (
                   <span
-                    className={`font-medium flex items-center gap-0.5 ${
+                    className={`font-bold flex items-center gap-0.5 ${
                       isUp ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
                     }`}
                   >
-                    {isUp ? '+' : '-'}
+                    {isUp ? '▲' : '▼'}
                     {Math.abs(item.changePct).toFixed(2)}%
                   </span>
                 )}
-                <span className="ticker-tape-pipe ml-2 opacity-25 font-normal">|</span>
+                <span className="ticker-tape-pipe ml-2.5 opacity-35 font-normal">|</span>
               </Link>
             );
           })}
