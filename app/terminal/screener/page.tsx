@@ -29,7 +29,7 @@ export default function ScreenerTerminalPage() {
               <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
                 <Link
                   href="/terminal"
-                  className="px-2.5 sm:px-3 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-emerald-500 hover:text-emerald-400 transition-colors flex items-center gap-1.5 sm:gap-2 mono text-[11px] sm:text-[12px] font-bold shadow-xs shrink-0 group"
+                  className="px-2.5 sm:px-3 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-current/45 hover:underline transition-colors flex items-center gap-1.5 sm:gap-2 mono text-[11px] sm:text-[12px] font-bold shadow-xs shrink-0 group"
                   title="Return to Dashboard"
                 >
                   <span className="group-hover:-translate-x-0.5 transition-transform">←</span>
@@ -81,28 +81,28 @@ export default function ScreenerTerminalPage() {
                 </Link>
                 <Link
                   href="/terminal?view=commodities"
-                  className="px-4 py-2 rounded-lg mono text-[13px] font-bold tracking-wide text-center transition-all text-[var(--theme-card-text-muted)] hover:text-emerald-400 hover:bg-slate-200/50 dark:hover:bg-white/5 flex items-center justify-center gap-2"
+                  className="px-4 py-2 rounded-lg mono text-[13px] font-bold tracking-wide text-center transition-all text-[var(--theme-card-text-muted)] hover:underline hover:bg-slate-200/50 dark:hover:bg-white/5 flex items-center justify-center gap-2"
                 >
                   <span>🛢️</span>
                   <span>COMMODITIES</span>
                 </Link>
                 <Link
                   href="/terminal?view=forex"
-                  className="px-4 py-2 rounded-lg mono text-[13px] font-bold tracking-wide text-center transition-all text-[var(--theme-card-text-muted)] hover:text-emerald-400 hover:bg-slate-200/50 dark:hover:bg-white/5 flex items-center justify-center gap-2"
+                  className="px-4 py-2 rounded-lg mono text-[13px] font-bold tracking-wide text-center transition-all text-[var(--theme-card-text-muted)] hover:underline hover:bg-slate-200/50 dark:hover:bg-white/5 flex items-center justify-center gap-2"
                 >
                   <span>💱</span>
                   <span>FOREX</span>
                 </Link>
                 <Link
                   href="/terminal?view=crypto"
-                  className="px-4 py-2 rounded-lg mono text-[13px] font-bold tracking-wide text-center transition-all text-[var(--theme-card-text-muted)] hover:text-emerald-400 hover:bg-slate-200/50 dark:hover:bg-white/5 flex items-center justify-center gap-2"
+                  className="px-4 py-2 rounded-lg mono text-[13px] font-bold tracking-wide text-center transition-all text-[var(--theme-card-text-muted)] hover:underline hover:bg-slate-200/50 dark:hover:bg-white/5 flex items-center justify-center gap-2"
                 >
                   <span>🪙</span>
                   <span>CRYPTO</span>
                 </Link>
                 <Link
                   href="/terminal?view=charts"
-                  className="px-4 py-2 rounded-lg mono text-[13px] font-bold tracking-wide text-center transition-all text-[var(--theme-card-text-muted)] hover:text-emerald-400 hover:bg-slate-200/50 dark:hover:bg-white/5 flex items-center justify-center gap-2 border border-transparent hover:border-emerald-500/30"
+                  className="px-4 py-2 rounded-lg mono text-[13px] font-bold tracking-wide text-center transition-all text-[var(--theme-card-text-muted)] hover:underline hover:bg-slate-200/50 dark:hover:bg-white/5 flex items-center justify-center gap-2 border border-transparent hover:border-current/45"
                 >
                   <span>📈</span>
                   <span>CHARTS</span>
@@ -116,14 +116,14 @@ export default function ScreenerTerminalPage() {
                 </Link>
                 <Link
                   href="/terminal/fno"
-                  className="px-4 py-2 rounded-lg mono text-[13px] font-bold tracking-wide text-center transition-all text-[var(--theme-card-text-muted)] hover:text-emerald-400 hover:bg-slate-200/50 dark:hover:bg-white/5 flex items-center justify-center gap-2"
+                  className="px-4 py-2 rounded-lg mono text-[13px] font-bold tracking-wide text-center transition-all text-[var(--theme-card-text-muted)] hover:underline hover:bg-slate-200/50 dark:hover:bg-white/5 flex items-center justify-center gap-2"
                 >
                   <span>🎯</span>
                   <span>F&amp;O</span>
                 </Link>
                 <Link
                   href="/terminal?tab=alerts"
-                  className="px-4 py-2 rounded-lg mono text-[13px] font-bold tracking-wide text-center transition-all text-[var(--theme-card-text-muted)] hover:text-emerald-400 hover:bg-slate-200/50 dark:hover:bg-white/5 flex items-center justify-center gap-2"
+                  className="px-4 py-2 rounded-lg mono text-[13px] font-bold tracking-wide text-center transition-all text-[var(--theme-card-text-muted)] hover:underline hover:bg-slate-200/50 dark:hover:bg-white/5 flex items-center justify-center gap-2"
                 >
                   <span>🔔</span>
                   <span>ALERTS</span>

@@ -324,7 +324,7 @@ export function ResultsTable({
                 setTableSearch(e.target.value);
                 setPage(1);
               }}
-              className="px-3 py-1.5 rounded-xl text-[12.5px] mono border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] placeholder-slate-400 focus:outline-none focus:border-emerald-500 w-40 sm:w-48"
+              className="px-3 py-1.5 rounded-xl text-[12.5px] mono border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] placeholder-slate-400 focus:outline-none focus:border-current/60 w-40 sm:w-48"
             />
           </div>
 
@@ -332,7 +332,7 @@ export function ResultsTable({
           <button
             type="button"
             onClick={onOpenColumnSelector}
-            className="px-3 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] mono text-[12px] font-bold hover:border-emerald-500 hover:text-emerald-400 transition-all flex items-center gap-1.5 shadow-xs"
+            className="px-3 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] mono text-[12px] font-bold hover:border-current/45 hover:underline transition-all flex items-center gap-1.5 shadow-xs"
           >
             <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <rect x="3" y="3" width="7" height="7" />
@@ -347,7 +347,7 @@ export function ResultsTable({
           <button
             type="button"
             onClick={exportCSV}
-            className="px-3 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] mono text-[12px] font-bold hover:border-emerald-500 hover:text-emerald-400 transition-all flex items-center gap-1.5 shadow-xs"
+            className="px-3 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] mono text-[12px] font-bold hover:border-current/45 hover:underline transition-all flex items-center gap-1.5 shadow-xs"
             title="Export results table to CSV"
           >
             <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -381,7 +381,7 @@ export function ResultsTable({
                   <th
                     key={colKey}
                     onClick={() => onSort(colKey)}
-                    className="px-2 py-2 mono text-[10.5px] font-black text-[var(--theme-card-text-muted)] uppercase tracking-wider whitespace-nowrap cursor-pointer hover:text-emerald-400 transition-colors text-right select-none"
+                    className="px-2 py-2 mono text-[10.5px] font-black text-[var(--theme-card-text-muted)] uppercase tracking-wider whitespace-nowrap cursor-pointer hover:underline transition-colors text-right select-none"
                   >
                     <div className="flex items-center justify-end gap-1">
                       <span>{def?.label || colKey}</span>
@@ -431,7 +431,7 @@ export function ResultsTable({
                         <button
                           type="button"
                           onClick={() => onSelectCompany(comp.symbol)}
-                          className="font-black text-[13px] text-[var(--theme-card-text)] group-hover:text-emerald-400 transition-colors hover:underline text-left flex items-center gap-1.5"
+                          className="font-black text-[13px] text-[var(--theme-card-text)] group-hover:underline transition-colors hover:underline text-left flex items-center gap-1.5"
                         >
                           <span>{comp.symbol}</span>
                           {(comp as any).isLiveTick && (
@@ -577,7 +577,7 @@ export function ResultsTable({
                         <button
                           type="button"
                           onClick={() => onSelectCompany(comp.symbol)}
-                          className="px-2 py-0.5 rounded border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-emerald-500 text-emerald-400 text-[11px] font-bold transition-all"
+                          className="px-2 py-0.5 rounded border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-current/45 text-emerald-400 text-[11px] font-bold transition-all"
                           title="Open Company Financial Analysis"
                         >
                           Analyze
@@ -607,7 +607,7 @@ export function ResultsTable({
                               sessionStorage.setItem('mi007_return_tab', 'screener');
                             }
                           }}
-                          className="px-2 py-0.5 rounded border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-emerald-500 text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] text-[11px] font-bold transition-all"
+                          className="px-2 py-0.5 rounded border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-current/45 text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] text-[11px] font-bold transition-all"
                           title="View Interactive Price Chart"
                         >
                           Chart ↗
@@ -654,7 +654,7 @@ export function ResultsTable({
               disabled={safePage <= 1}
               onClick={() => setPage(1)}
               title="First Page"
-              className="px-2 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] disabled:opacity-30 hover:border-emerald-500 transition-colors cursor-pointer text-[11px]"
+              className="px-2 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] disabled:opacity-30 hover:border-current/45 transition-colors cursor-pointer text-[11px]"
             >
               « First
             </button>
@@ -662,7 +662,7 @@ export function ResultsTable({
               type="button"
               disabled={safePage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="px-2.5 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] disabled:opacity-30 hover:border-emerald-500 transition-colors cursor-pointer text-[11px]"
+              className="px-2.5 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] disabled:opacity-30 hover:border-current/45 transition-colors cursor-pointer text-[11px]"
             >
               ‹ Previous
             </button>
@@ -673,7 +673,7 @@ export function ResultsTable({
               type="button"
               disabled={safePage >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="px-2.5 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] disabled:opacity-30 hover:border-emerald-500 transition-colors cursor-pointer text-[11px]"
+              className="px-2.5 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] disabled:opacity-30 hover:border-current/45 transition-colors cursor-pointer text-[11px]"
             >
               Next ›
             </button>
@@ -682,7 +682,7 @@ export function ResultsTable({
               disabled={safePage >= totalPages}
               onClick={() => setPage(totalPages)}
               title="Last Page"
-              className="px-2 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] disabled:opacity-30 hover:border-emerald-500 transition-colors cursor-pointer text-[11px]"
+              className="px-2 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] disabled:opacity-30 hover:border-current/45 transition-colors cursor-pointer text-[11px]"
             >
               Last »
             </button>

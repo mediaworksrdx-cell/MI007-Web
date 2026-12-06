@@ -114,7 +114,7 @@ export function IndicatorsModal({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search indicators by name or keyword (e.g. EMA, RSI, Pivot, Vol)..."
               autoFocus
-              className="w-full px-3.5 py-2 pl-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+              className="w-full px-3.5 py-2 pl-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-current/60 focus:ring-1 focus:ring-emerald-500"
             />
             <span className="absolute left-3 top-2.5 text-slate-400 text-xs">🔍</span>
           </div>
@@ -229,7 +229,7 @@ export function IndicatorsModal({
                       className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                         isActive
                           ? 'bg-emerald-500 text-slate-950 shadow-xs'
-                          : 'border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-emerald-500'
+                          : 'border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-current/45'
                       }`}
                     >
                       {isActive ? '✓ Active' : '+ Add'}

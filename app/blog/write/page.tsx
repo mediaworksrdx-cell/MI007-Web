@@ -427,7 +427,7 @@ function BlogWriteContent() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Institutional Order Flow Analysis: Decoding Smart Money Sweeps"
-                  className="w-full px-4 py-3 bg-slate-900 border border-slate-800 rounded-xl text-lg font-bold text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500 transition-colors"
+                  className="w-full px-4 py-3 bg-slate-900 border border-slate-800 rounded-xl text-lg font-bold text-white placeholder-slate-600 focus:outline-none focus:border-current/60 transition-colors"
                 />
               </div>
 
@@ -446,7 +446,7 @@ function BlogWriteContent() {
                       setSlugManuallyEdited(true);
                     }}
                     placeholder="post-url-slug"
-                    className="w-full px-3.5 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs font-mono text-slate-200 focus:outline-none focus:border-emerald-500"
+                    className="w-full px-3.5 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs font-mono text-slate-200 focus:outline-none focus:border-current/60"
                   />
                 </div>
                 <div>
@@ -472,7 +472,7 @@ function BlogWriteContent() {
                   value={summary}
                   onChange={(e) => setSummary(e.target.value)}
                   placeholder="A concise 2-3 sentence overview that appears in search engines, social cards, and post listings..."
-                  className="w-full px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-emerald-500 transition-colors"
+                  className="w-full px-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-current/60 transition-colors"
                 />
               </div>
 
@@ -602,7 +602,7 @@ function BlogWriteContent() {
                     <select
                       value={category}
                       onChange={(e) => setCategory(e.target.value as BlogCategory)}
-                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-emerald-500"
+                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-current/60"
                     >
                       {CATEGORIES.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -621,7 +621,7 @@ function BlogWriteContent() {
                       value={tagsInput}
                       onChange={(e) => setTagsInput(e.target.value)}
                       placeholder="NIFTY, Gold, Liquidity, SMC"
-                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-emerald-500"
+                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-current/60"
                     />
                     <div className="flex flex-wrap gap-1.5 mt-2">
                       {tagsInput
@@ -657,7 +657,7 @@ function BlogWriteContent() {
                       value={coverImage}
                       onChange={(e) => setCoverImage(e.target.value)}
                       placeholder="https://..."
-                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
+                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-current/60 font-mono"
                     />
                   </div>
 
@@ -710,7 +710,7 @@ function BlogWriteContent() {
                       value={authorName}
                       onChange={(e) => setAuthorName(e.target.value)}
                       placeholder="e.g. Alex Vance, CFA"
-                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-emerald-500"
+                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-current/60"
                     />
                   </div>
                   <div>
@@ -720,7 +720,7 @@ function BlogWriteContent() {
                       value={authorRole}
                       onChange={(e) => setAuthorRole(e.target.value)}
                       placeholder="e.g. Senior Order Flow Specialist"
-                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-emerald-500"
+                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-current/60"
                     />
                   </div>
                   <div>
@@ -730,7 +730,7 @@ function BlogWriteContent() {
                       value={authorBio}
                       onChange={(e) => setAuthorBio(e.target.value)}
                       placeholder="Short 1-line analyst bio..."
-                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-emerald-500"
+                      className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-current/60"
                     />
                   </div>
                 </div>

@@ -535,7 +535,7 @@ export function FnoCandlestickChartTab({
               <select
                 value={selectedStrike}
                 onChange={(e) => setSelectedStrike(Number(e.target.value))}
-                className="px-2.5 py-1 rounded-lg bg-[var(--theme-card-subsurface)] border border-[var(--theme-card-border)] text-xs mono font-black text-[var(--theme-card-text)] focus:outline-hidden focus:border-emerald-500 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-[var(--theme-card-subsurface)] border border-[var(--theme-card-border)] text-xs mono font-black text-[var(--theme-card-text)] focus:outline-hidden focus:border-current/60 cursor-pointer"
               >
                 {chainData.strikes.map((s) => {
                   const isAtm = Math.abs(s.strike - liveSpot) < (instrument.strikeStep || 50) / 2;
@@ -573,7 +573,7 @@ export function FnoCandlestickChartTab({
             <select
               value={selectedExpiry}
               onChange={(e) => onSelectExpiry(e.target.value)}
-              className="px-2 py-1 rounded-lg bg-[var(--theme-card-subsurface)] border border-[var(--theme-card-border)] text-xs mono font-bold text-[var(--theme-card-text)] focus:outline-hidden focus:border-emerald-500 cursor-pointer"
+              className="px-2 py-1 rounded-lg bg-[var(--theme-card-subsurface)] border border-[var(--theme-card-border)] text-xs mono font-bold text-[var(--theme-card-text)] focus:outline-hidden focus:border-current/60 cursor-pointer"
             >
               {instrument.expiries.map((exp) => (
                 <option key={exp} value={exp} className="bg-[var(--theme-card-surface)]">

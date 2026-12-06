@@ -76,7 +76,7 @@ export function StrategyPositionsList({
                   <button
                     type="button"
                     onClick={onRenameStrategy}
-                    className="text-slate-400 hover:text-emerald-400 p-0.5 cursor-pointer text-xs shrink-0"
+                    className="text-slate-400 hover:underline p-0.5 cursor-pointer text-xs shrink-0"
                     title="Rename strategy"
                   >
                     ✏️

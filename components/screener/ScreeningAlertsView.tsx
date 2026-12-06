@@ -249,7 +249,7 @@ export function ScreeningAlertsView({
                   placeholder="e.g. High ROCE Outlier Alert"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl mono text-[13px] border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-emerald-500"
+                  className="w-full px-3.5 py-2 rounded-xl mono text-[13px] border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-current/60"
                 />
               </div>
 
@@ -260,7 +260,7 @@ export function ScreeningAlertsView({
                 <select
                   value={triggerType}
                   onChange={(e) => setTriggerType(e.target.value as any)}
-                  className="w-full px-3.5 py-2 rounded-xl mono text-[13px] border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-emerald-500"
+                  className="w-full px-3.5 py-2 rounded-xl mono text-[13px] border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-current/60"
                 >
                   <option value="SCREEN_ENTRY_EXIT">When Company Enters/Exits a Screen</option>
                   <option value="METRIC_CROSS">When Metric Crosses Threshold</option>
@@ -305,7 +305,7 @@ export function ScreeningAlertsView({
                 <select
                   value={frequency}
                   onChange={(e) => setFrequency(e.target.value as any)}
-                  className="w-full px-3.5 py-2 rounded-xl mono text-[13px] border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-emerald-500"
+                  className="w-full px-3.5 py-2 rounded-xl mono text-[13px] border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-current/60"
                 >
                   <option value="STATEMENT_RELEASE">On Quarterly / Annual Statement Release</option>
                   <option value="DAILY">Daily Market Close</option>

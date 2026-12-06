@@ -486,7 +486,7 @@ export function BacktestingView({
           <button
             type="button"
             onClick={() => setIsSavedModalOpen(true)}
-            className="px-3.5 py-2 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-emerald-500 hover:text-emerald-400 mono text-[12px] font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5 active:scale-95"
+            className="px-3.5 py-2 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-current/45 hover:underline mono text-[12px] font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5 active:scale-95"
             title="View saved portfolios"
           >
             <span>📁 SAVED ({savedPortfolios.length})</span>
@@ -496,7 +496,7 @@ export function BacktestingView({
           <button
             type="button"
             onClick={() => exportPortfolioCSV()}
-            className="px-3.5 py-2 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-emerald-500 hover:text-emerald-400 mono text-[12px] font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5 active:scale-95"
+            className="px-3.5 py-2 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-current/45 hover:underline mono text-[12px] font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5 active:scale-95"
             title="Export portfolio trades to CSV"
           >
             <span>Export CSV</span>
@@ -582,7 +582,7 @@ export function BacktestingView({
             <select
               value={symbol}
               onChange={(e) => setSymbol(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] mono text-[12px] font-bold focus:outline-none focus:border-emerald-500"
+              className="w-full px-2.5 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] mono text-[12px] font-bold focus:outline-none focus:border-current/60"
             >
               {!companies.some((c) => c.symbol.toUpperCase() === symbol.toUpperCase()) && (
                 <option value={symbol} className="bg-[var(--theme-card-surface)] text-[var(--theme-card-text)]">
@@ -605,7 +605,7 @@ export function BacktestingView({
             <select
               value={strategyId}
               onChange={(e) => setStrategyId(e.target.value as StrategyId)}
-              className="w-full px-2.5 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] mono text-[12px] font-bold focus:outline-none focus:border-emerald-500"
+              className="w-full px-2.5 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] mono text-[12px] font-bold focus:outline-none focus:border-current/60"
             >
               {COMBINED_STRATEGY_DEFINITIONS.map((s) => (
                 <option key={s.id} value={s.id} className="bg-[var(--theme-card-surface)] text-[var(--theme-card-text)]">
@@ -626,7 +626,7 @@ export function BacktestingView({
               placeholder="100000"
               onChange={(e) => setInitialCapital(e.target.value === '' ? ('' as any) : Number(e.target.value))}
               step={10000}
-              className="w-full px-2.5 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] mono text-[12px] font-bold focus:outline-none focus:border-emerald-500"
+              className="w-full px-2.5 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] mono text-[12px] font-bold focus:outline-none focus:border-current/60"
             />
           </div>
 
@@ -641,7 +641,7 @@ export function BacktestingView({
               placeholder="10"
               onChange={(e) => setTakeProfitPct(e.target.value === '' ? ('' as any) : Number(e.target.value))}
               step={1}
-              className="w-full px-2.5 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] mono text-[12px] font-bold focus:outline-none focus:border-emerald-500"
+              className="w-full px-2.5 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] mono text-[12px] font-bold focus:outline-none focus:border-current/60"
             />
           </div>
 
@@ -656,7 +656,7 @@ export function BacktestingView({
               placeholder="5"
               onChange={(e) => setStopLossPct(e.target.value === '' ? ('' as any) : Number(e.target.value))}
               step={1}
-              className="w-full px-2.5 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] mono text-[12px] font-bold focus:outline-none focus:border-emerald-500"
+              className="w-full px-2.5 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] mono text-[12px] font-bold focus:outline-none focus:border-current/60"
             />
           </div>
 
@@ -671,7 +671,7 @@ export function BacktestingView({
               placeholder="30"
               onChange={(e) => setMaxHoldingDays(e.target.value === '' ? ('' as any) : Number(e.target.value))}
               step={5}
-              className="w-full px-2.5 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] mono text-[12px] font-bold focus:outline-none focus:border-emerald-500"
+              className="w-full px-2.5 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] mono text-[12px] font-bold focus:outline-none focus:border-current/60"
             />
           </div>
         </div>
@@ -851,7 +851,7 @@ export function BacktestingView({
                 className={`px-3 py-1.5 rounded-lg mono text-[11.5px] font-black transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 ${
                   portfolioViewTab === 'trades'
                     ? 'bg-emerald-500 text-slate-950 shadow-sm border border-emerald-400'
-                    : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-emerald-500/10 border border-transparent'
+                    : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.08] border border-transparent'
                 }`}
               >
                 <span>📊</span>
@@ -863,7 +863,7 @@ export function BacktestingView({
                 className={`px-3 py-1.5 rounded-lg mono text-[11.5px] font-black transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 ${
                   portfolioViewTab === 'holdings'
                     ? 'bg-emerald-500 text-slate-950 shadow-sm border border-emerald-400'
-                    : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-emerald-500/10 border border-transparent'
+                    : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.08] border border-transparent'
                 }`}
               >
                 <span>💼</span>
@@ -907,7 +907,7 @@ export function BacktestingView({
             <button
               type="button"
               onClick={() => setIsSavedModalOpen(true)}
-              className="px-3 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-emerald-500 hover:text-emerald-400 mono text-[11.5px] font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5 active:scale-95"
+              className="px-3 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-current/45 hover:underline mono text-[11.5px] font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5 active:scale-95"
               title="View all saved portfolios"
             >
               <span>📁 SAVED ({savedPortfolios.length})</span>
@@ -948,7 +948,7 @@ export function BacktestingView({
                   URL.revokeObjectURL(url);
                 }
               }}
-              className="px-3 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] hover:border-emerald-500 hover:text-emerald-400 mono text-[11.5px] font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1"
+              className="px-3 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] hover:border-current/45 hover:underline mono text-[11.5px] font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1"
               title="Export portfolio to CSV"
             >
               <span>Export CSV ↓</span>
@@ -1201,7 +1201,7 @@ export function BacktestingView({
             <button
               type="button"
               onClick={() => setIsSavedModalOpen(true)}
-              className="px-3.5 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] hover:border-emerald-500 hover:text-emerald-400 mono text-[11.5px] font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5 active:scale-95"
+              className="px-3.5 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] hover:border-current/45 hover:underline mono text-[11.5px] font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5 active:scale-95"
             >
               <span>📁 SAVED ({savedPortfolios.length})</span>
             </button>
@@ -1253,7 +1253,7 @@ export function BacktestingView({
                 savedPortfolios.map((pf) => (
                   <div
                     key={pf.id}
-                    className="p-4 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-emerald-500/50 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+                    className="p-4 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-current/45 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -1295,7 +1295,7 @@ export function BacktestingView({
                       <button
                         type="button"
                         onClick={() => exportPortfolioCSV(pf.trades, `MI007_Portfolio_${pf.symbol}_${pf.strategyId}.csv`)}
-                        className="px-2.5 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] hover:text-emerald-400 mono text-[11px] font-bold transition-colors cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] hover:underline mono text-[11px] font-bold transition-colors cursor-pointer"
                         title="Export CSV"
                       >
                         ↓
@@ -1322,7 +1322,7 @@ export function BacktestingView({
               <button
                 type="button"
                 onClick={() => setIsSavedModalOpen(false)}
-                className="px-4 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] hover:text-emerald-400 mono text-[12px] font-bold transition-colors cursor-pointer"
+                className="px-4 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] hover:underline mono text-[12px] font-bold transition-colors cursor-pointer"
               >
                 Close
               </button>

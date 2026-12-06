@@ -662,35 +662,30 @@ html[data-theme="champagne"],
 html[data-theme="arctic"],
 html[data-theme="lightblue"],
 html[data-theme="quartz"] {
-  /* Green & Emerald Accents: Deep Rich Forest / Excel Green */
+  /* Green & Emerald Accents (exact classes only — never match hover:/group-hover: prefixes) */
   .text-emerald-400,
   .text-emerald-300,
   .text-green-400,
   .text-green-300,
-  .text-mint-green,
-  [class*="text-emerald-400"],
-  [class*="text-emerald-300"] {
+  .text-mint-green {
     color: #047857 !important;
   }
 
-  /* Teal & Cyan Accents: Deep Ocean Blue / Rich Teal */
+  /* Teal & Cyan Accents (exact classes only) */
   .text-cyan-400,
   .text-cyan-300,
   .text-teal-400,
   .text-teal-300,
   .text-sky-300,
-  .text-accent-cyan,
-  [class*="text-cyan-400"],
-  [class*="text-teal-400"] {
+  .text-accent-cyan {
     color: #0369A1 !important;
   }
 
-  /* Amber & Gold Accents: Deep Warm Amber */
+  /* Amber & Gold Accents (exact classes only) */
   .text-amber-400,
   .text-amber-300,
   .text-yellow-400,
-  .text-yellow-300,
-  [class*="text-amber-400"] {
+  .text-yellow-300 {
     color: #B45309 !important;
   }
 

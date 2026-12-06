@@ -211,7 +211,7 @@ export function TradingStrategiesView({
             placeholder="Search strategies or symbols..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-9 px-3 rounded-xl mono text-[12px] font-bold border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:border-emerald-500 outline-none w-52 sm:w-64"
+            className="h-9 px-3 rounded-xl mono text-[12px] font-bold border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:border-current/60 outline-none w-52 sm:w-64"
           />
         </div>
       </div>
@@ -331,7 +331,7 @@ export function TradingStrategiesView({
               className={`p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
                 isSelected
                   ? 'border-emerald-500 bg-emerald-500/10 shadow-md ring-1 ring-emerald-500'
-                  : 'border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] hover:border-emerald-500/50 hover:bg-[var(--theme-card-surface)]/60'
+                  : 'border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] hover:border-current/45 hover:bg-[var(--theme-card-surface)]/60'
               }`}
             >
               <div>

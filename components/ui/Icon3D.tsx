@@ -47,7 +47,7 @@ export function Icon3D({ name, size = 'md', className = '' }: Icon3DProps) {
         border border-[var(--theme-card-border,rgba(255,255,255,0.15))]
         shadow-[0_4px_16px_-2px_rgba(0,0,0,0.3),inset_0_1px_1px_rgba(255,255,255,0.15)]
         backdrop-blur-md
-        hover:border-emerald-500/40
+        hover:border-current/45
         hover:shadow-md
         ${className}`}
       style={{

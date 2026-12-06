@@ -433,7 +433,7 @@ export function DerivativesAnalyticsTab({
           className={`relative overflow-hidden p-4 rounded-2xl border transition-all cursor-pointer group min-w-0 ${
             activePillar === 'PCR'
               ? 'border-emerald-400 bg-emerald-500/10 ring-1 ring-emerald-400/30 shadow-lg shadow-emerald-500/5'
-              : 'border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-emerald-400/60'
+              : 'border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-current/45'
           }`}
         >
           <div className="absolute top-0 inset-x-0 h-[2.5px] bg-gradient-to-r from-rose-500 via-emerald-400 to-emerald-600" />
@@ -581,7 +581,7 @@ export function DerivativesAnalyticsTab({
                 className={`px-3 py-1.5 rounded-lg text-xs mono font-bold transition-all shrink-0 flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                   isActive
                     ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
-                    : 'bg-[var(--theme-card-subsurface)] text-[var(--theme-card-text)] border border-[var(--theme-card-border)] hover:border-emerald-500/50'
+                    : 'bg-[var(--theme-card-subsurface)] text-[var(--theme-card-text)] border border-[var(--theme-card-border)] hover:border-current/45'
                 }`}
               >
                 <span>{p.icon}</span>

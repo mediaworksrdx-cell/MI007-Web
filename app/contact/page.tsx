@@ -89,7 +89,7 @@ export default function ContactPage() {
                       setSubmitted(false);
                       setForm({ name: '', email: '', org: '', marketFocus: 'INDIA', message: '' });
                     }}
-                    className="mt-6 rounded-md border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2 text-[12px] font-bold inst-card-text hover:border-emerald-500 transition-all shadow-xs cursor-pointer"
+                    className="mt-6 rounded-md border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2 text-[12px] font-bold inst-card-text hover:border-current/45 transition-all shadow-xs cursor-pointer"
                   >
                     Send Another Message
                   </button>
@@ -107,7 +107,7 @@ export default function ContactPage() {
                         value={form.name}
                         onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                         placeholder="Enter full name"
-                        className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2.5 text-[13px] inst-card-text font-semibold placeholder:text-slate-500 outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all shadow-xs"
+                        className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2.5 text-[13px] inst-card-text font-semibold placeholder:text-slate-500 outline-none focus:border-current/60 focus:ring-1 focus:ring-emerald-500 transition-all shadow-xs"
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
@@ -120,7 +120,7 @@ export default function ContactPage() {
                         value={form.email}
                         onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
                         placeholder="Enter institutional email"
-                        className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2.5 text-[13px] inst-card-text font-semibold placeholder:text-slate-500 outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all shadow-xs"
+                        className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2.5 text-[13px] inst-card-text font-semibold placeholder:text-slate-500 outline-none focus:border-current/60 focus:ring-1 focus:ring-emerald-500 transition-all shadow-xs"
                       />
                     </div>
                   </div>
@@ -135,7 +135,7 @@ export default function ContactPage() {
                         value={form.org}
                         onChange={(e) => setForm((f) => ({ ...f, org: e.target.value }))}
                         placeholder="Organization or fund name"
-                        className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2.5 text-[13px] inst-card-text font-semibold placeholder:text-slate-500 outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all shadow-xs"
+                        className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2.5 text-[13px] inst-card-text font-semibold placeholder:text-slate-500 outline-none focus:border-current/60 focus:ring-1 focus:ring-emerald-500 transition-all shadow-xs"
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
@@ -145,7 +145,7 @@ export default function ContactPage() {
                       <select
                         value={form.marketFocus}
                         onChange={(e) => setForm((f) => ({ ...f, marketFocus: e.target.value }))}
-                        className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2.5 text-[13px] inst-card-text font-semibold outline-none focus:border-emerald-500 transition-all shadow-xs"
+                        className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2.5 text-[13px] inst-card-text font-semibold outline-none focus:border-current/60 transition-all shadow-xs"
                       >
                         <option value="INDIA">🇮🇳 India — NSE / BSE (HQ)</option>
                         <option value="USA">🇺🇸 USA — NYSE / NASDAQ</option>
@@ -164,7 +164,7 @@ export default function ContactPage() {
                       value={form.message}
                       onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
                       placeholder="Describe your inquiry, integration requirements, or research partnership request..."
-                      className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-3 text-[13px] inst-card-text font-medium placeholder:text-slate-500 outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all resize-none shadow-xs"
+                      className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-3 text-[13px] inst-card-text font-medium placeholder:text-slate-500 outline-none focus:border-current/60 focus:ring-1 focus:ring-emerald-500 transition-all resize-none shadow-xs"
                     />
                   </div>
 
@@ -236,13 +236,13 @@ export default function ContactPage() {
                 <div className="flex flex-col gap-1">
                   <a
                     href="mailto:care@synthetixanalytics.com"
-                    className="text-[15px] sm:text-[17px] font-bold inst-card-text hover:text-emerald-500 transition-colors break-all"
+                    className="text-[15px] sm:text-[17px] font-bold inst-card-text hover:underline transition-colors break-all"
                   >
                     care@synthetixanalytics.com
                   </a>
                   <a
                     href="tel:+918838202279"
-                    className="text-[15px] sm:text-[17px] font-bold inst-card-text hover:text-emerald-500 transition-colors"
+                    className="text-[15px] sm:text-[17px] font-bold inst-card-text hover:underline transition-colors"
                   >
                     +91 8838202279
                   </a>

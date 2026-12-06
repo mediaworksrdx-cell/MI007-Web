@@ -66,7 +66,7 @@ export function VisualFilterBuilder({
           <button
             type="button"
             onClick={addFilter}
-            className="px-3 py-1 rounded-lg border border-emerald-500/50 bg-emerald-500/10 text-emerald-400 mono text-[12px] font-bold hover:bg-emerald-500/20 transition-all flex items-center gap-1.5"
+            className="px-3 py-1 rounded-lg border border-emerald-500/50 bg-emerald-500/10 text-emerald-400 mono text-[12px] font-bold hover:bg-current/[0.08] transition-all flex items-center gap-1.5"
           >
             <span>+</span>
             <span>Add Condition</span>
@@ -110,7 +110,7 @@ export function VisualFilterBuilder({
                       value2: undefined,
                     });
                   }}
-                  className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] mono text-[13px] font-bold focus:outline-none focus:border-emerald-500 min-w-44 flex-1"
+                  className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] mono text-[13px] font-bold focus:outline-none focus:border-current/60 min-w-44 flex-1"
                 >
                   {QUERY_BUILDER_METRICS.map((m) => (
                     <option key={m.key} value={m.key}>
@@ -128,7 +128,7 @@ export function VisualFilterBuilder({
                       value2: e.target.value === 'BETWEEN' ? (filter.value || 0) + 10 : undefined,
                     })
                   }
-                  className="px-2.5 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-emerald-400 mono text-[13px] font-bold focus:outline-none focus:border-emerald-500"
+                  className="px-2.5 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-emerald-400 mono text-[13px] font-bold focus:outline-none focus:border-current/60"
                 >
                   {OPERATORS.map((op) => (
                     <option key={op.op} value={op.op}>
@@ -143,7 +143,7 @@ export function VisualFilterBuilder({
                   step="any"
                   value={filter.value}
                   onChange={(e) => updateFilter(index, { value: parseFloat(e.target.value) || 0 })}
-                  className="w-24 px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] mono text-[13px] font-bold focus:outline-none focus:border-emerald-500 text-right"
+                  className="w-24 px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] mono text-[13px] font-bold focus:outline-none focus:border-current/60 text-right"
                 />
 
                 {/* Range Value 2 if BETWEEN */}
@@ -157,7 +157,7 @@ export function VisualFilterBuilder({
                       onChange={(e) =>
                         updateFilter(index, { value2: parseFloat(e.target.value) || 0 })
                       }
-                      className="w-24 px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] mono text-[13px] font-bold focus:outline-none focus:border-emerald-500 text-right"
+                      className="w-24 px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] mono text-[13px] font-bold focus:outline-none focus:border-current/60 text-right"
                     />
                   </>
                 )}

@@ -549,7 +549,7 @@ export function PayoffDiagram({
                 <button
                   type="button"
                   onClick={onRenameStrategy}
-                  className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-500/10 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-400 border border-[var(--theme-card-border)] hover:border-emerald-500/40 transition-all cursor-pointer flex items-center gap-1"
+                  className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-500/10 hover:bg-current/[0.08] text-slate-300 hover:underline border border-[var(--theme-card-border)] hover:border-current/45 transition-all cursor-pointer flex items-center gap-1"
                   title="Rename active strategy"
                 >
                   <span>✏️</span>

@@ -149,7 +149,7 @@ export function SavedStrategiesTab({
               return (
                 <div
                   key={strat.id}
-                  className="bg-[var(--theme-card-subsurface)] border border-[var(--theme-card-border)] hover:border-emerald-500/40 rounded-xl p-4 transition-all shadow-xs space-y-3"
+                  className="bg-[var(--theme-card-subsurface)] border border-[var(--theme-card-border)] hover:border-current/45 rounded-xl p-4 transition-all shadow-xs space-y-3"
                 >
                   {/* Card Header */}
                   <div className="flex items-start justify-between gap-2">
@@ -214,7 +214,7 @@ export function SavedStrategiesTab({
                           <button
                             type="button"
                             onClick={() => handleStartRename(strat)}
-                            className="text-slate-400 hover:text-emerald-400 opacity-70 group-hover:opacity-100 transition-opacity p-0.5 cursor-pointer text-xs"
+                            className="text-slate-400 hover:underline opacity-70 group-hover:opacity-100 transition-opacity p-0.5 cursor-pointer text-xs"
                             title="Rename strategy"
                           >
                             ✏️
@@ -290,7 +290,7 @@ export function SavedStrategiesTab({
                     <button
                       type="button"
                       onClick={() => handleStartRename(strat)}
-                      className="px-2.5 py-1 rounded text-[10px] mono font-bold text-slate-300 hover:text-emerald-400 hover:bg-emerald-500/10 border border-[var(--theme-card-border)] hover:border-emerald-500/30 transition-colors cursor-pointer flex items-center gap-1"
+                      className="px-2.5 py-1 rounded text-[10px] mono font-bold text-slate-300 hover:underline hover:bg-current/[0.08] border border-[var(--theme-card-border)] hover:border-current/45 transition-colors cursor-pointer flex items-center gap-1"
                       title="Rename this strategy"
                     >
                       <span>✏️</span>

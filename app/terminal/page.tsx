@@ -432,14 +432,14 @@ const IndexTile = React.memo(function IndexTile({
     <div className="relative group">
       <Link
         href={`/chart/${encodeURIComponent(symbol)}?market=${market}`}
-        className={`rounded-xl border inst-subcard p-3.5 flex flex-col gap-1.5 hover:border-emerald-500 hover:shadow-md transition-all shadow-sm group block min-h-[96px] ${
+        className={`rounded-xl border inst-subcard p-3.5 flex flex-col gap-1.5 hover:border-current/45 hover:shadow-md transition-all shadow-sm group block min-h-[96px] ${
           flash === 'up' ? 'mi-tick-up' : flash === 'down' ? 'mi-tick-down' : ''
         }`}
       >
         <div className="flex items-start justify-between">
           <div className="min-w-0 pr-4">
             <div className="flex items-center gap-1.5">
-              <span className="mono text-[16px] font-black inst-card-text group-hover:text-emerald-500 transition-colors tracking-wide truncate block">
+              <span className="mono text-[16px] font-black inst-card-text group-hover:underline transition-colors tracking-wide truncate block">
                 {symbol}
               </span>
               <span className={`mono text-[9px] px-1.5 py-0.2 rounded font-black tracking-wider uppercase shrink-0 ${
@@ -528,15 +528,15 @@ const WatchlistRow = React.memo(function WatchlistRow({
     <div className="relative group">
       <Link
         href={`/chart/${encodeURIComponent(symbol)}?market=${market}`}
-        className="flex items-center gap-2 sm:gap-3.5 px-2.5 sm:px-4 py-2 sm:py-3 rounded-xl border inst-subcard hover:border-emerald-500 hover:shadow-md transition-all shadow-sm group min-w-0"
+        className="flex items-center gap-2 sm:gap-3.5 px-2.5 sm:px-4 py-2 sm:py-3 rounded-xl border inst-subcard hover:border-current/45 hover:shadow-md transition-all shadow-sm group min-w-0"
       >
         <div className="flex h-8 w-8 sm:h-9 sm:w-9 flex-shrink-0 items-center justify-center rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] shadow-xs">
-          <span className="mono text-[12px] sm:text-[13px] font-black inst-card-text group-hover:text-emerald-500 transition-colors">{symbol.slice(0, 3)}</span>
+          <span className="mono text-[12px] sm:text-[13px] font-black inst-card-text group-hover:underline transition-colors">{symbol.slice(0, 3)}</span>
         </div>
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <span className="mono text-[14px] sm:text-[16px] font-black inst-card-text group-hover:text-emerald-500 transition-colors truncate block">{symbol}</span>
+            <span className="mono text-[14px] sm:text-[16px] font-black inst-card-text group-hover:underline transition-colors truncate block">{symbol}</span>
             <span className={`mono text-[8.5px] px-1.5 py-0.2 rounded font-black uppercase tracking-wider ${
               isLiveStreaming
                 ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
@@ -569,7 +569,7 @@ const WatchlistRow = React.memo(function WatchlistRow({
           <Sparkline symbol={symbol} up={up} changePct={currentPct} />
         </div>
 
-        <div className="flex-shrink-0 inst-card-text group-hover:text-emerald-500 transition-colors text-base font-black pl-0.5">›</div>
+        <div className="flex-shrink-0 inst-card-text group-hover:underline transition-colors text-base font-black pl-0.5">›</div>
       </Link>
       {isEditing && onDelete && (
         <button
@@ -615,12 +615,12 @@ const CryptoTile = React.memo(function CryptoTile({
     <div className="relative group">
       <Link
         href={`/chart/${encodeURIComponent(item.symbol)}`}
-        className="rounded-xl border inst-subcard p-3 hover:border-emerald-500 transition-all shadow-sm flex flex-col gap-1 group block min-h-[88px]"
+        className="rounded-xl border inst-subcard p-3 hover:border-current/45 transition-all shadow-sm flex flex-col gap-1 group block min-h-[88px]"
       >
         <div className="flex items-start justify-between gap-1">
           <div className="min-w-0 flex-1 pr-1">
             <div className="flex items-center gap-1.5 flex-nowrap">
-              <span className="mono text-[13px] font-black inst-card-text group-hover:text-emerald-500 transition-colors whitespace-nowrap block">
+              <span className="mono text-[13px] font-black inst-card-text group-hover:underline transition-colors whitespace-nowrap block">
                 {item.symbol}
               </span>
               <span className={`mono text-[8px] px-1 py-0.2 rounded font-black tracking-wider uppercase shrink-0 ${
@@ -697,13 +697,13 @@ const CommodityTile = React.memo(function CommodityTile({
     <div className="relative group">
       <Link
         href={`/chart/${encodeURIComponent(item.symbol)}?market=USA`}
-        className="rounded-xl border inst-subcard p-3 hover:border-emerald-500 transition-all shadow-sm flex flex-col gap-1 group block min-h-[96px]"
+        className="rounded-xl border inst-subcard p-3 hover:border-current/45 transition-all shadow-sm flex flex-col gap-1 group block min-h-[96px]"
         title={`Open ${item.name} Interactive Chart`}
       >
         <div className="flex items-start justify-between gap-1">
           <div className="min-w-0 flex-1 pr-1">
             <div className="flex items-center gap-1.5 flex-nowrap">
-              <span className="mono text-[13px] font-black inst-card-text group-hover:text-emerald-500 transition-colors whitespace-nowrap">
+              <span className="mono text-[13px] font-black inst-card-text group-hover:underline transition-colors whitespace-nowrap">
                 {item.symbol}
               </span>
               <span className={`mono text-[8px] px-1 py-0.2 rounded font-black tracking-wider uppercase shrink-0 ${
@@ -789,13 +789,13 @@ const ForexTile = React.memo(function ForexTile({
     <div className="relative group">
       <Link
         href={`/chart/${encodeURIComponent(item.symbol)}?market=USA`}
-        className="rounded-xl border inst-subcard p-3 hover:border-emerald-500 transition-all shadow-sm flex flex-col gap-1 group block min-h-[96px]"
+        className="rounded-xl border inst-subcard p-3 hover:border-current/45 transition-all shadow-sm flex flex-col gap-1 group block min-h-[96px]"
         title={`Open ${item.name} Interactive Chart`}
       >
         <div className="flex items-start justify-between gap-1">
           <div className="min-w-0 flex-1 pr-1">
             <div className="flex items-center gap-1.5 flex-nowrap">
-              <span className="mono text-[13px] font-black inst-card-text group-hover:text-emerald-500 transition-colors whitespace-nowrap">
+              <span className="mono text-[13px] font-black inst-card-text group-hover:underline transition-colors whitespace-nowrap">
                 {item.pair ? item.pair.replace(/\s+/g, '') : item.symbol.replace(/(\w{3})(\w{3})/, '$1/$2')}
               </span>
               <span className={`mono text-[8px] px-1 py-0.2 rounded font-black tracking-wider uppercase shrink-0 ${
@@ -889,7 +889,7 @@ function SectionHeader({
           className={`px-3 py-1 rounded-lg text-[12px] sm:text-[13px] mono font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs ${
             isEditing
               ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400 ring-2 ring-emerald-400/50'
-              : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-emerald-500 hover:text-emerald-500 dark:hover:text-emerald-400'
+              : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-current/45 hover:underline'
           }`}
           title={isEditing ? 'Save and exit edit mode' : 'Edit Dashboard: Add or Remove Items'}
         >
@@ -1656,7 +1656,7 @@ export default function TerminalPage() {
                           ? 'Search from 3,800+ Indian stocks, indices, or crypto...'
                           : 'Search stocks, indices, or crypto...'
                       }
-                      className="w-full px-4 py-2.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] placeholder-slate-400 mono text-[13px] font-medium focus:outline-none focus:border-emerald-500 shadow-inner"
+                      className="w-full px-4 py-2.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] placeholder-slate-400 mono text-[13px] font-medium focus:outline-none focus:border-current/60 shadow-inner"
                     />
                     {searchQuery && (
                       <button
@@ -1701,7 +1701,7 @@ export default function TerminalPage() {
                         <div
                           key={`${item.category}-${item.symbol}`}
                           onClick={() => handleAddInstrument(item)}
-                          className="px-4 py-2.5 flex items-center justify-between hover:bg-emerald-500/10 cursor-pointer transition-colors group"
+                          className="px-4 py-2.5 flex items-center justify-between hover:bg-current/[0.08] cursor-pointer transition-colors group"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <span className="mono text-[13px] font-black text-emerald-500 dark:text-emerald-400 group-hover:underline">

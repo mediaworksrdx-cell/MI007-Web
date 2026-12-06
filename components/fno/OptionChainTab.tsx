@@ -161,7 +161,7 @@ export function OptionChainTab({
               className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[10.5px] sm:text-[11px] mono font-bold transition-all shrink-0 cursor-pointer ${
                 viewMode === m.id
                   ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
-                  : 'text-[var(--theme-card-text)] hover:text-emerald-400 hover:bg-[var(--theme-card-border)]/40'
+                  : 'text-[var(--theme-card-text)] hover:underline hover:bg-[var(--theme-card-border)]/40'
               }`}
             >
               {m.label}
@@ -205,7 +205,7 @@ export function OptionChainTab({
             placeholder="Strike..."
             value={searchStrike}
             onChange={(e) => setSearchStrike(e.target.value)}
-            className="w-20 sm:w-24 px-2 py-1 rounded-lg bg-[var(--theme-card-subsurface)] border border-[var(--theme-card-border)] text-[11px] mono text-[var(--theme-card-text)] focus:outline-hidden focus:border-emerald-500"
+            className="w-20 sm:w-24 px-2 py-1 rounded-lg bg-[var(--theme-card-subsurface)] border border-[var(--theme-card-border)] text-[11px] mono text-[var(--theme-card-text)] focus:outline-hidden focus:border-current/60"
           />
         </div>
       </div>

@@ -149,12 +149,12 @@ export function LiveTrainingTabView({
               <div
                 key={sig.symbol}
                 onClick={() => onOpenScannerSignal(sig)}
-                className="p-4 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-emerald-500/60 transition-all cursor-pointer flex flex-col justify-between group select-none shadow-xs"
+                className="p-4 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-current/45 transition-all cursor-pointer flex flex-col justify-between group select-none shadow-xs"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2 font-mono">
                     <div className="flex items-center gap-2">
-                      <span className="font-black text-sm text-[var(--theme-card-text)] group-hover:text-emerald-400 transition-colors">
+                      <span className="font-black text-sm text-[var(--theme-card-text)] group-hover:underline transition-colors">
                         {sig.symbol}
                       </span>
                       <span className="px-1.5 py-0.2 rounded text-[10px] bg-[var(--theme-card-bg)] border border-[var(--theme-card-border)] opacity-75">

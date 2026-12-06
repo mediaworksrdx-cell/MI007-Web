@@ -130,7 +130,7 @@ export function ColumnSelectorModal({
               placeholder="Search financial metrics (e.g. Market Cap, PE, ROCE, Free Cash Flow, Debt)..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-9 py-2.5 rounded-xl text-[13px] mono border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder-[var(--theme-card-text-muted)] focus:outline-none focus:border-emerald-500 transition-colors"
+              className="w-full pl-9 pr-9 py-2.5 rounded-xl text-[13px] mono border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder-[var(--theme-card-text-muted)] focus:outline-none focus:border-current/60 transition-colors"
             />
             {search && (
               <button
@@ -155,7 +155,7 @@ export function ColumnSelectorModal({
                   className={`px-3 py-1.5 rounded-lg text-[11.5px] mono font-bold whitespace-nowrap transition-all cursor-pointer ${
                     isActive
                       ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
-                      : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:border-emerald-500/50'
+                      : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:border-current/45'
                   }`}
                 >
                   {cat.label}
@@ -221,7 +221,7 @@ export function ColumnSelectorModal({
           <button
             type="button"
             onClick={onResetDefault}
-            className="mono text-[12px] font-bold text-[var(--theme-card-text-muted)] hover:text-emerald-400 transition-colors cursor-pointer"
+            className="mono text-[12px] font-bold text-[var(--theme-card-text-muted)] hover:underline transition-colors cursor-pointer"
           >
             Reset to System Defaults
           </button>

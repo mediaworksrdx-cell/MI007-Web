@@ -28,7 +28,7 @@ function CopyButton({ text }: { text: string }) {
     <button
       type="button"
       onClick={handleCopy}
-      className="px-2 py-0.5 rounded text-[10px] font-mono font-medium transition-all bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 active:scale-95 cursor-pointer"
+      className="px-2 py-0.5 rounded text-[10px] font-mono font-medium transition-all bg-emerald-500/10 hover:bg-current/[0.08] text-emerald-400 border border-emerald-500/30 active:scale-95 cursor-pointer"
       title="Copy to clipboard"
     >
       {copied ? '✓ Copied' : 'Copy'}
@@ -648,7 +648,7 @@ export function AskMentorTabView({ initialQuery, niftySpot = 22687.65 }: AskMent
             type="button"
             onClick={() => handleSend(q)}
             disabled={isTyping}
-            className="px-2.5 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-emerald-500/50 hover:text-emerald-600 text-[var(--theme-card-text)] transition-all shrink-0 cursor-pointer disabled:opacity-40"
+            className="px-2.5 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-current/45 hover:underline text-[var(--theme-card-text)] transition-all shrink-0 cursor-pointer disabled:opacity-40"
           >
             {q}
           </button>

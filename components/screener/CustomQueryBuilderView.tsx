@@ -373,7 +373,7 @@ export function CustomQueryBuilderView({
                   <select
                     value={selectedScreenId}
                     onChange={(e) => handleSelectSavedScreen(e.target.value)}
-                    className="px-2.5 py-1 rounded-xl mono text-[11.5px] font-bold border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-emerald-500 max-w-56 truncate"
+                    className="px-2.5 py-1 rounded-xl mono text-[11.5px] font-bold border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-current/60 max-w-56 truncate"
                   >
                     <option value="">Load Strategy Preset...</option>
                     <optgroup label="My Saved Strategies">
@@ -407,7 +407,7 @@ export function CustomQueryBuilderView({
                 setSaveFeedback(null);
               }}
               placeholder="Type screening conditions (e.g. ROCE > 20 AND Debt to Equity < 0.5)..."
-              className="w-full font-mono text-[14px] leading-relaxed p-4 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder:italic placeholder:font-normal placeholder:opacity-50 placeholder-[var(--theme-card-text-muted)] focus:outline-none focus:border-emerald-500 font-bold resize-y flex-1"
+              className="w-full font-mono text-[14px] leading-relaxed p-4 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder:italic placeholder:font-normal placeholder:opacity-50 placeholder-[var(--theme-card-text-muted)] focus:outline-none focus:border-current/60 font-bold resize-y flex-1"
               spellCheck={false}
             />
 
@@ -500,7 +500,7 @@ export function CustomQueryBuilderView({
             placeholder="Search metrics library..."
             value={metricFilter}
             onChange={(e) => setMetricFilter(e.target.value)}
-            className="w-full px-3 py-2 rounded-xl text-[12.5px] mono border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder-slate-400 focus:outline-none focus:border-emerald-500 mb-3"
+            className="w-full px-3 py-2 rounded-xl text-[12.5px] mono border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder-slate-400 focus:outline-none focus:border-current/60 mb-3"
           />
 
           <div className="flex-1 overflow-y-auto divide-y divide-[var(--theme-card-border)]/50 pr-1">
@@ -586,14 +586,14 @@ export function CustomQueryBuilderView({
               placeholder="Filter test stocks..."
               value={resultsSearch}
               onChange={(e) => setResultsSearch(e.target.value)}
-              className="px-3 py-1.5 rounded-xl mono text-[12px] border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder-slate-400 focus:outline-none focus:border-emerald-500 w-44 sm:w-56"
+              className="px-3 py-1.5 rounded-xl mono text-[12px] border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder-slate-400 focus:outline-none focus:border-current/60 w-44 sm:w-56"
             />
 
             {/* Re-Run Test button */}
             <button
               type="button"
               onClick={() => runTestInTab()}
-              className="px-3 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 mono text-[12px] font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1"
+              className="px-3 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-current/45 hover:underline mono text-[12px] font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1"
               title="Refresh and re-run test"
             >
               <span>↻</span>
@@ -722,7 +722,7 @@ export function CustomQueryBuilderView({
                         <button
                           type="button"
                           onClick={() => onSelectCompany(c.symbol)}
-                          className="px-2 py-0.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 mono text-[10.5px] font-bold transition-all cursor-pointer"
+                          className="px-2 py-0.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-current/45 hover:underline mono text-[10.5px] font-bold transition-all cursor-pointer"
                         >
                           Inspect ↗
                         </button>
@@ -769,7 +769,7 @@ export function CustomQueryBuilderView({
                   placeholder="e.g. Quality Compounders Under 25 PE"
                   value={strategyName}
                   onChange={(e) => setStrategyName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-[14px] mono border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder-slate-400 focus:outline-none focus:border-emerald-500 font-bold"
+                  className="w-full px-3.5 py-2.5 rounded-xl text-[14px] mono border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder-slate-400 focus:outline-none focus:border-current/60 font-bold"
                   autoFocus
                 />
               </div>
@@ -783,7 +783,7 @@ export function CustomQueryBuilderView({
                   placeholder="e.g. Filters companies with ROCE > 20% and net debt below 0.3 for quality compounding."
                   value={strategyDescription}
                   onChange={(e) => setStrategyDescription(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-[13px] mono border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder-slate-400 focus:outline-none focus:border-emerald-500 resize-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl text-[13px] mono border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder-slate-400 focus:outline-none focus:border-current/60 resize-none"
                 />
               </div>
 
@@ -794,7 +794,7 @@ export function CustomQueryBuilderView({
                 <select
                   value={strategyCategory}
                   onChange={(e) => setStrategyCategory(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-[13px] mono border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-emerald-500 font-bold"
+                  className="w-full px-3.5 py-2.5 rounded-xl text-[13px] mono border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-current/60 font-bold"
                 >
                   <option value="Custom">Custom Research</option>
                   <option value="Quality">Quality & Moats</option>

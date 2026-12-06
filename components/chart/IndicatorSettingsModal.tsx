@@ -187,7 +187,7 @@ export function IndicatorSettingsModal({ indicator, isOpen, onClose, onSave }: I
                 value={period}
                 placeholder={String(defaultMeta.period || 14)}
                 onChange={e => setPeriod(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 text-sm font-mono font-bold focus:outline-hidden focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-800 transition-all shadow-xs"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 text-sm font-mono font-bold focus:outline-hidden focus:border-current/60 focus:bg-white dark:focus:bg-slate-800 transition-all shadow-xs"
               />
             </div>
           )}
@@ -205,7 +205,7 @@ export function IndicatorSettingsModal({ indicator, isOpen, onClose, onSave }: I
                 value={secondaryPeriod}
                 placeholder={String(defaultMeta.secondaryPeriod || 26)}
                 onChange={e => setSecondaryPeriod(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 text-sm font-mono font-bold focus:outline-hidden focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-800 transition-all shadow-xs"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 text-sm font-mono font-bold focus:outline-hidden focus:border-current/60 focus:bg-white dark:focus:bg-slate-800 transition-all shadow-xs"
               />
             </div>
           )}
@@ -223,7 +223,7 @@ export function IndicatorSettingsModal({ indicator, isOpen, onClose, onSave }: I
                 value={tertiaryPeriod}
                 placeholder={String(defaultMeta.tertiaryPeriod || 9)}
                 onChange={e => setTertiaryPeriod(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 text-sm font-mono font-bold focus:outline-hidden focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-800 transition-all shadow-xs"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 text-sm font-mono font-bold focus:outline-hidden focus:border-current/60 focus:bg-white dark:focus:bg-slate-800 transition-all shadow-xs"
               />
             </div>
           )}
@@ -242,7 +242,7 @@ export function IndicatorSettingsModal({ indicator, isOpen, onClose, onSave }: I
                 value={multiplier}
                 placeholder={String(defaultMeta.multiplier ?? 2)}
                 onChange={e => setMultiplier(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 text-sm font-mono font-bold focus:outline-hidden focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-800 transition-all shadow-xs"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 text-sm font-mono font-bold focus:outline-hidden focus:border-current/60 focus:bg-white dark:focus:bg-slate-800 transition-all shadow-xs"
               />
             </div>
           )}
@@ -262,7 +262,7 @@ export function IndicatorSettingsModal({ indicator, isOpen, onClose, onSave }: I
                   value={step}
                   placeholder="0.02"
                   onChange={e => setStep(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 text-sm font-mono font-bold focus:outline-hidden focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-800 transition-all shadow-xs"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 text-sm font-mono font-bold focus:outline-hidden focus:border-current/60 focus:bg-white dark:focus:bg-slate-800 transition-all shadow-xs"
                 />
               </div>
               <div>
@@ -277,7 +277,7 @@ export function IndicatorSettingsModal({ indicator, isOpen, onClose, onSave }: I
                   value={maxAf}
                   placeholder="0.20"
                   onChange={e => setMaxAf(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 text-sm font-mono font-bold focus:outline-hidden focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-800 transition-all shadow-xs"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 text-sm font-mono font-bold focus:outline-hidden focus:border-current/60 focus:bg-white dark:focus:bg-slate-800 transition-all shadow-xs"
                 />
               </div>
             </>

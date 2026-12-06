@@ -118,7 +118,7 @@ export function CustomRatioModal({
                   setName(e.target.value);
                   if (!code) setCode(e.target.value.toUpperCase().replace(/\s+/g, '_'));
                 }}
-                className="w-full px-3.5 py-2.5 rounded-xl text-[13.5px] mono border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder-slate-400 focus:outline-none focus:border-emerald-500"
+                className="w-full px-3.5 py-2.5 rounded-xl text-[13.5px] mono border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder-slate-400 focus:outline-none focus:border-current/60"
               />
             </div>
             <div>
@@ -159,7 +159,7 @@ export function CustomRatioModal({
               placeholder="e.g. Free Cash Flow / Market Capitalization * 100"
               value={formula}
               onChange={(e) => setFormula(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl text-[14px] mono border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder-[var(--theme-card-text-muted)] focus:outline-none focus:border-emerald-500 font-bold resize-none"
+              className="w-full px-3.5 py-2.5 rounded-xl text-[14px] mono border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder-[var(--theme-card-text-muted)] focus:outline-none focus:border-current/60 font-bold resize-none"
             />
             {/* Validation Feedback */}
             <div className="mt-1 flex items-center justify-between text-[11.5px] mono">
@@ -186,7 +186,7 @@ export function CustomRatioModal({
                   key={op}
                   type="button"
                   onClick={() => insertOperator(op)}
-                  className="px-2.5 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] mono text-[12px] font-black text-emerald-400 hover:border-emerald-500 transition-colors"
+                  className="px-2.5 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] mono text-[12px] font-black text-emerald-400 hover:border-current/45 transition-colors"
                 >
                   {op}
                 </button>

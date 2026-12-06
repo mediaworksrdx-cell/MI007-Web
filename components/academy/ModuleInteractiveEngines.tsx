@@ -203,7 +203,7 @@ export function NiftyDynamicsInteractiveContent({
             onClick={() => onToggleBias(item.name)}
             className={`p-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between select-none ${
               item.isSimulatedBullish
-                ? 'bg-emerald-500/10 border-emerald-500/40 hover:border-emerald-500'
+                ? 'bg-emerald-500/10 border-emerald-500/40 hover:border-current/45'
                 : 'bg-rose-500/10 border-rose-500/40 hover:border-rose-500'
             }`}
           >

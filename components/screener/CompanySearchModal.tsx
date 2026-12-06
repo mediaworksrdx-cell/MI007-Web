@@ -249,7 +249,7 @@ export function CompanySearchModal({
           <button
             onClick={handlePullFromZerodha}
             disabled={syncing}
-            className="px-2.5 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 font-bold mono text-[11px] transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="px-2.5 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-current/[0.08] text-emerald-400 font-bold mono text-[11px] transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             title="Sync fresh stock instruments from exchange directory"
           >
             <span className={syncing ? 'animate-spin' : ''}>⚡</span>
@@ -281,7 +281,7 @@ export function CompanySearchModal({
                       onSelectCompany(comp.symbol);
                       onClose();
                     }}
-                    className="flex items-center justify-between p-3 rounded-xl hover:bg-emerald-500/10 cursor-pointer transition-colors group"
+                    className="flex items-center justify-between p-3 rounded-xl hover:bg-current/[0.08] cursor-pointer transition-colors group"
                   >
                     <div className="flex items-center gap-3 min-w-0 flex-1 pr-4">
                       <div className="w-9 h-9 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] flex items-center justify-center mono text-[12px] font-black text-emerald-400 shrink-0">
@@ -289,7 +289,7 @@ export function CompanySearchModal({
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="mono text-[14px] font-black text-[var(--theme-card-text)] group-hover:text-emerald-400 transition-colors">
+                          <span className="mono text-[14px] font-black text-[var(--theme-card-text)] group-hover:underline transition-colors">
                             {comp.symbol}
                           </span>
                           <span className="mono text-[10.5px] font-bold px-1.5 py-0.5 rounded border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text-muted)] inline-flex items-center leading-none">
@@ -325,7 +325,7 @@ export function CompanySearchModal({
                       onSelectCompany(z.symbol);
                       onClose();
                     }}
-                    className="flex items-center justify-between p-3 rounded-xl hover:bg-emerald-500/10 cursor-pointer transition-colors group"
+                    className="flex items-center justify-between p-3 rounded-xl hover:bg-current/[0.08] cursor-pointer transition-colors group"
                   >
                     <div className="flex items-center gap-3 min-w-0 flex-1 pr-4">
                       <div className="w-9 h-9 rounded-lg border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-center mono text-[12px] font-black text-emerald-400 shrink-0">
@@ -333,7 +333,7 @@ export function CompanySearchModal({
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="mono text-[14px] font-black text-[var(--theme-card-text)] group-hover:text-emerald-400 transition-colors">
+                          <span className="mono text-[14px] font-black text-[var(--theme-card-text)] group-hover:underline transition-colors">
                             {z.symbol}
                           </span>
                           <span className="mono text-[10.5px] font-bold px-1.5 py-0.5 rounded border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 inline-flex items-center leading-none">
@@ -350,7 +350,7 @@ export function CompanySearchModal({
                     </div>
 
                     <div className="text-right shrink-0 min-w-[100px]">
-                      <span className="mono text-[11px] font-bold px-2 py-1 rounded bg-[var(--theme-card-surface)] border border-[var(--theme-card-border)] text-emerald-400 group-hover:border-emerald-500 transition-colors">
+                      <span className="mono text-[11px] font-bold px-2 py-1 rounded bg-[var(--theme-card-surface)] border border-[var(--theme-card-border)] text-emerald-400 group-hover:border-current/45 transition-colors">
                         Analyze →
                       </span>
                     </div>

@@ -92,7 +92,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   };
 
   const selectClass =
-    'min-w-[190px] sm:min-w-[220px] px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-xs font-semibold focus:outline-none focus:border-emerald-500 cursor-pointer';
+    'min-w-[190px] sm:min-w-[220px] px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-xs font-semibold focus:outline-none focus:border-current/60 cursor-pointer';
 
   return createPortal(
     <div
@@ -256,20 +256,20 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               <Link
                 href="/account/billing"
                 onClick={onClose}
-                className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-emerald-500/50 text-xs font-semibold transition-colors"
+                className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-current/45 text-xs font-semibold transition-colors"
               >
                 💳 Billing &amp; Invoices
               </Link>
               <Link
                 href="/pricing"
                 onClick={onClose}
-                className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-emerald-500/50 text-xs font-semibold transition-colors"
+                className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-current/45 text-xs font-semibold transition-colors"
               >
                 ⚡ Plans &amp; Pricing
               </Link>
               <a
                 href="/api/v1/user/export"
-                className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-emerald-500/50 text-xs font-semibold transition-colors"
+                className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-current/45 text-xs font-semibold transition-colors"
               >
                 📦 Export Data (JSON)
               </a>

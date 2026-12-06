@@ -416,7 +416,7 @@ export function CompanyAnalysisView({
               <button
                 type="button"
                 onClick={() => onOpenPeerComparison(company.symbol)}
-                className="px-3.5 py-2 rounded-xl mono text-[12.5px] font-bold border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-emerald-500 hover:text-emerald-400 transition-all shadow-xs"
+                className="px-3.5 py-2 rounded-xl mono text-[12.5px] font-bold border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-current/45 hover:underline transition-all shadow-xs"
               >
                 Peer Matrix ⇄
               </button>
@@ -425,7 +425,7 @@ export function CompanyAnalysisView({
             <button
               type="button"
               onClick={exportFinancialsCSV}
-              className="px-3 py-2 rounded-xl mono text-[12px] font-bold border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text-muted)] hover:text-emerald-400 hover:border-emerald-500 transition-all shadow-xs cursor-pointer"
+              className="px-3 py-2 rounded-xl mono text-[12px] font-bold border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text-muted)] hover:underline hover:border-current/45 transition-all shadow-xs cursor-pointer"
               title="Export Company Tear Sheet & Financials to CSV"
             >
               Export CSV ↓
@@ -884,7 +884,7 @@ export function CompanyAnalysisView({
                 className={`px-3.5 py-1.5 rounded-xl mono text-[12.5px] font-bold whitespace-nowrap transition-all ${
                   activeTab === tab.id
                     ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
-                    : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:border-emerald-500'
+                    : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:border-current/45'
                 }`}
               >
                 {tab.label}
@@ -1036,7 +1036,7 @@ export function CompanyAnalysisView({
                   <td className="py-2 px-3 text-[var(--theme-card-text-muted)]">Raw PDF</td>
                   {activeFinancials.quarterly.map((q) => (
                     <td key={q.quarter} className="py-2 px-3 text-right">
-                      <span className="mono text-[11px] font-bold px-2 py-0.5 rounded border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-emerald-400 hover:border-emerald-500 cursor-pointer inline-flex items-center gap-1">
+                      <span className="mono text-[11px] font-bold px-2 py-0.5 rounded border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-emerald-400 hover:border-current/45 cursor-pointer inline-flex items-center gap-1">
                         <span>PDF</span>
                         <span>↗</span>
                       </span>

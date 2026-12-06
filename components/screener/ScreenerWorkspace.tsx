@@ -753,7 +753,7 @@ export function ScreenerWorkspace() {
                 <button
                   key={comp.id}
                   onClick={() => handleOpenCompanyAnalysis(comp.symbol)}
-                  className="px-3.5 py-2 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-emerald-500 hover:text-emerald-400 transition-all flex items-center gap-2 mono text-[13px] font-bold cursor-pointer group shadow-xs"
+                  className="px-3.5 py-2 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-current/45 hover:underline transition-all flex items-center gap-2 mono text-[13px] font-bold cursor-pointer group shadow-xs"
                 >
                   <span className="text-emerald-400 font-black">{comp.symbol}</span>
                   <span className="text-[12px] text-[var(--theme-card-text-muted)] group-hover:text-[var(--theme-card-text)] truncate max-w-[140px]">{comp.name}</span>

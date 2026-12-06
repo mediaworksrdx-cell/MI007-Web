@@ -2986,7 +2986,7 @@ export function CandlestickCanvas({
       {Math.abs(scrollOffset) > 5 && (
         <button
           onClick={() => setScrollOffset(0)}
-          className="absolute bottom-8 right-20 rounded-full border border-slate-300 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 px-3 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:text-emerald-600 hover:border-emerald-500 transition-all font-mono shadow-md cursor-pointer z-20"
+          className="absolute bottom-8 right-20 rounded-full border border-slate-300 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 px-3 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:underline hover:border-current/45 transition-all font-mono shadow-md cursor-pointer z-20"
         >
           »» LATEST
         </button>
@@ -3008,7 +3008,7 @@ export function CandlestickCanvas({
             onClick={() => setZoom((z) => Math.max(0.15, +(z / 1.25).toFixed(2)))}
             title="Zoom Out (-)"
             aria-label="Zoom Out"
-            className="px-2.5 py-1 text-xs font-mono font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-emerald-500 transition-colors cursor-pointer"
+            className="px-2.5 py-1 text-xs font-mono font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:underline transition-colors cursor-pointer"
           >
             −
           </button>
@@ -3029,7 +3029,7 @@ export function CandlestickCanvas({
             onClick={() => setZoom((z) => Math.min(18.0, +(z * 1.25).toFixed(2)))}
             title="Zoom In (+)"
             aria-label="Zoom In"
-            className="px-2.5 py-1 text-xs font-mono font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-emerald-500 transition-colors cursor-pointer"
+            className="px-2.5 py-1 text-xs font-mono font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:underline transition-colors cursor-pointer"
           >
             +
           </button>
@@ -3171,7 +3171,7 @@ export function CandlestickCanvas({
             }}
             placeholder="Type your note inside the chart..."
             rows={2}
-            className="w-full resize-none text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 p-2 font-sans focus:outline-hidden focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-950 placeholder-slate-400"
+            className="w-full resize-none text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 p-2 font-sans focus:outline-hidden focus:border-current/60 focus:bg-white dark:focus:bg-slate-950 placeholder-slate-400"
           />
 
           <div className="flex items-center justify-between gap-2 pt-0.5">

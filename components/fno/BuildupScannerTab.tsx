@@ -232,7 +232,7 @@ export function BuildupScannerTab({
               className={`px-3.5 py-1.5 rounded-lg text-[11px] mono font-bold transition-all whitespace-nowrap cursor-pointer ${
                 activeTab === tab.id
                   ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
-                  : 'text-[var(--theme-card-text)] hover:text-emerald-400 hover:bg-[var(--theme-card-border)]/40'
+                  : 'text-[var(--theme-card-text)] hover:underline hover:bg-[var(--theme-card-border)]/40'
               }`}
             >
               {tab.label}
@@ -247,7 +247,7 @@ export function BuildupScannerTab({
             placeholder="Search stock or sector..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-48 sm:w-60 px-3 py-1.5 rounded-lg bg-[var(--theme-card-subsurface)] border border-[var(--theme-card-border)] text-[11px] mono text-[var(--theme-card-text)] focus:outline-hidden focus:border-emerald-500"
+            className="w-48 sm:w-60 px-3 py-1.5 rounded-lg bg-[var(--theme-card-subsurface)] border border-[var(--theme-card-border)] text-[11px] mono text-[var(--theme-card-text)] focus:outline-hidden focus:border-current/60"
           />
           <span className="mono text-[11px] text-[var(--theme-card-subtitle)]">
             Showing <span className="font-bold text-[var(--theme-card-text)]">{filteredRecords.length}</span> stocks
@@ -267,7 +267,7 @@ export function BuildupScannerTab({
                     setSortField('priceChangePct');
                     setSortAsc(!sortAsc);
                   }}
-                  className="py-2.5 px-3 text-right cursor-pointer hover:text-emerald-400"
+                  className="py-2.5 px-3 text-right cursor-pointer hover:underline"
                 >
                   Spot ({curr.trim()}) · % Chg {sortField === 'priceChangePct' && (sortAsc ? '▲' : '▼')}
                 </th>
@@ -276,7 +276,7 @@ export function BuildupScannerTab({
                     setSortField('oiChangePct');
                     setSortAsc(!sortAsc);
                   }}
-                  className="py-2.5 px-3 text-right cursor-pointer hover:text-emerald-400"
+                  className="py-2.5 px-3 text-right cursor-pointer hover:underline"
                 >
                   OI Change (%) {sortField === 'oiChangePct' && (sortAsc ? '▲' : '▼')}
                 </th>
@@ -285,7 +285,7 @@ export function BuildupScannerTab({
                     setSortField('openInterest');
                     setSortAsc(!sortAsc);
                   }}
-                  className="py-2.5 px-3 text-right cursor-pointer hover:text-emerald-400"
+                  className="py-2.5 px-3 text-right cursor-pointer hover:underline"
                 >
                   Total OI (Contracts) {sortField === 'openInterest' && (sortAsc ? '▲' : '▼')}
                 </th>
@@ -307,7 +307,7 @@ export function BuildupScannerTab({
                   >
                     {/* Symbol */}
                     <td className="py-3 px-3">
-                      <div className="font-black text-[var(--theme-card-text)] text-[13px] group-hover:text-emerald-400 transition-colors">
+                      <div className="font-black text-[var(--theme-card-text)] text-[13px] group-hover:underline transition-colors">
                         {r.symbol}
                       </div>
                       <div className="text-[10px] text-[var(--theme-card-subtitle)] truncate max-w-[160px]">

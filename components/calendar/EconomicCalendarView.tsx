@@ -234,7 +234,7 @@ export function EconomicCalendarView() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Filter by indicator (CPI, GDP)..."
-                className="w-full px-2.5 py-1 pl-7 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[11.5px] mono text-[var(--theme-card-text)] placeholder-[var(--theme-card-text-muted)] focus:outline-none focus:border-emerald-500"
+                className="w-full px-2.5 py-1 pl-7 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[11.5px] mono text-[var(--theme-card-text)] placeholder-[var(--theme-card-text-muted)] focus:outline-none focus:border-current/60"
               />
               <span className="absolute left-2 top-1.5 text-[11px] opacity-50">🔍</span>
               {search && (
@@ -378,7 +378,7 @@ export function EconomicCalendarView() {
                         {/* Event Name (absorbs remaining width, never awkwardly wrapped) */}
                         <td className="py-2 px-3 align-middle">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-bold text-[12.5px] text-[var(--theme-card-text)] group-hover:text-emerald-400 transition-colors leading-snug">
+                            <span className="font-bold text-[12.5px] text-[var(--theme-card-text)] group-hover:underline transition-colors leading-snug">
                               {title}
                             </span>
                             {periodTag && (

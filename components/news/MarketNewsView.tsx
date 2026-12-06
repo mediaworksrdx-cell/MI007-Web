@@ -221,7 +221,7 @@ export function MarketNewsView() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search news by ticker or keyword..."
-              className="w-full px-3 py-1.5 pl-8 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-xs mono text-[var(--theme-card-text)] placeholder-[var(--theme-card-text-muted)] focus:outline-none focus:border-emerald-500"
+              className="w-full px-3 py-1.5 pl-8 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-xs mono text-[var(--theme-card-text)] placeholder-[var(--theme-card-text-muted)] focus:outline-none focus:border-current/60"
             />
             <span className="absolute left-2.5 top-2 text-xs opacity-50">🔍</span>
             {search && (
@@ -252,7 +252,7 @@ export function MarketNewsView() {
           {filteredNews.map((item) => (
             <div
               key={item.id}
-              className="p-4 sm:p-5 rounded-2xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] hover:border-emerald-500/50 hover:shadow-md transition-all flex flex-col justify-between gap-3.5 group"
+              className="p-4 sm:p-5 rounded-2xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] hover:border-current/45 hover:shadow-md transition-all flex flex-col justify-between gap-3.5 group"
             >
               <div>
                 {/* Meta Row: Source, Time, Sentiment */}
@@ -283,7 +283,7 @@ export function MarketNewsView() {
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-black text-[15px] sm:text-[16px] leading-snug group-hover:text-emerald-400 transition-colors block"
+                  className="font-black text-[15px] sm:text-[16px] leading-snug group-hover:underline transition-colors block"
                 >
                   {item.title}
                 </a>
@@ -302,7 +302,7 @@ export function MarketNewsView() {
                     <Link
                       key={sym}
                       href={`/chart/${sym}`}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:bg-emerald-500/20 hover:border-emerald-500/40 hover:text-emerald-400 text-[11px] mono font-black transition-colors"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:bg-current/[0.08] hover:border-current/45 hover:underline text-[11px] mono font-black transition-colors"
                       title={`Open interactive chart for ${sym}`}
                     >
                       <span>${sym}</span>
@@ -316,7 +316,7 @@ export function MarketNewsView() {
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mono text-[11px] font-bold opacity-60 hover:opacity-100 hover:text-emerald-400 transition-colors shrink-0 flex items-center gap-1"
+                  className="mono text-[11px] font-bold opacity-60 hover:opacity-100 hover:underline transition-colors shrink-0 flex items-center gap-1"
                 >
                   <span>Read Story</span>
                   <span>↗</span>

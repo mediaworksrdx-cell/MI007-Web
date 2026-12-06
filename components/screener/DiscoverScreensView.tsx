@@ -94,8 +94,8 @@ export function DiscoverScreensView({
         key={screen.id}
         className={`p-5 rounded-2xl border transition-all shadow-sm flex flex-col justify-between group ${
           isCustom
-            ? 'border-emerald-500/60 bg-[var(--theme-card-bg)] hover:border-emerald-500 shadow-emerald-500/5'
-            : 'border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] hover:border-emerald-500/70'
+            ? 'border-emerald-500/60 bg-[var(--theme-card-bg)] hover:border-current/45 shadow-emerald-500/5'
+            : 'border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] hover:border-current/45'
         }`}
       >
         <div>
@@ -123,7 +123,7 @@ export function DiscoverScreensView({
           </div>
 
           {/* Title */}
-          <h3 className="mono text-[16px] font-black text-[var(--theme-card-text)] group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors leading-snug">
+          <h3 className="mono text-[16px] font-black text-[var(--theme-card-text)] group-hover:underline transition-colors leading-snug">
             {screen.name}
           </h3>
 
@@ -159,7 +159,7 @@ export function DiscoverScreensView({
           <button
             type="button"
             onClick={() => handleEdit(screen)}
-            className="px-3 py-2 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] mono text-[11.5px] font-bold text-[var(--theme-card-text)] hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+            className="px-3 py-2 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] mono text-[11.5px] font-bold text-[var(--theme-card-text)] hover:border-current/45 hover:underline transition-colors cursor-pointer"
             title="Open in Query Builder"
           >
             {isCustom ? 'Edit ✏️' : 'Customize'}
@@ -169,7 +169,7 @@ export function DiscoverScreensView({
             <button
               type="button"
               onClick={() => onDuplicateScreen(screen)}
-              className="px-2.5 py-2 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] mono text-[11.5px] font-bold text-[var(--theme-card-text)] hover:border-emerald-500 transition-colors cursor-pointer"
+              className="px-2.5 py-2 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] mono text-[11.5px] font-bold text-[var(--theme-card-text)] hover:border-current/45 transition-colors cursor-pointer"
               title="Duplicate strategy"
             >
               Clone
@@ -179,7 +179,7 @@ export function DiscoverScreensView({
           <button
             type="button"
             onClick={() => exportScreenJson(screen)}
-            className="px-2 py-2 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] mono text-[11px] font-bold text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:border-emerald-500 transition-colors cursor-pointer"
+            className="px-2 py-2 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] mono text-[11px] font-bold text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:border-current/45 transition-colors cursor-pointer"
             title="Export JSON definition"
           >
             Export
@@ -251,7 +251,7 @@ export function DiscoverScreensView({
               placeholder="Search strategies (e.g. GARP, High ROCE)..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl text-[13px] mono border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder-slate-400 focus:outline-none focus:border-emerald-500"
+              className="w-full px-3.5 py-2.5 rounded-xl text-[13px] mono border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder-slate-400 focus:outline-none focus:border-current/60"
             />
           </div>
         </div>

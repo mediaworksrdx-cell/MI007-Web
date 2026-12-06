@@ -170,7 +170,7 @@ export default function BlogAdminDashboardPage() {
                 placeholder="Enter Super Admin or Author key..."
                 value={passkey}
                 onChange={(e) => setPasskey(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl border border-[var(--theme-card-border)] bg-slate-950 text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full h-10 px-3.5 rounded-xl border border-[var(--theme-card-border)] bg-slate-950 text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-current/60 transition-colors"
                 autoFocus
               />
             </div>
@@ -311,7 +311,7 @@ export default function BlogAdminDashboardPage() {
               type="button"
               onClick={loadPosts}
               disabled={loadingPosts}
-              className="text-xs text-emerald-400 hover:text-emerald-300 font-mono font-bold cursor-pointer"
+              className="text-xs text-emerald-400 hover:underline font-mono font-bold cursor-pointer"
             >
               🔄 Refresh List
             </button>
@@ -360,7 +360,7 @@ export default function BlogAdminDashboardPage() {
                         <td className="py-3.5 px-4 max-w-xs sm:max-w-md">
                           <Link
                             href={`/blog/${post.slug}`}
-                            className="font-bold text-white hover:text-emerald-400 transition-colors line-clamp-1 text-[13px]"
+                            className="font-bold text-white hover:underline transition-colors line-clamp-1 text-[13px]"
                           >
                             {post.title}
                           </Link>
@@ -416,7 +416,7 @@ export default function BlogAdminDashboardPage() {
                               <>
                                 <Link
                                   href={`/blog/write?edit=${encodeURIComponent(post.id)}`}
-                                  className="px-2 py-1 rounded bg-slate-800 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-400 text-[11px] font-bold transition-colors"
+                                  className="px-2 py-1 rounded bg-slate-800 hover:bg-current/[0.08] text-slate-300 hover:underline text-[11px] font-bold transition-colors"
                                   title="Edit article"
                                 >
                                   Edit

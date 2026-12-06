@@ -118,7 +118,7 @@ export default function BlogPostReaderPage() {
           <div className="flex items-center gap-2">
             <Link
               href="/blog/admin"
-              className="px-2.5 py-1 rounded-md border border-[var(--theme-card-border)] hover:border-emerald-500/50 bg-slate-900 text-[11px] font-bold text-slate-300 hover:text-white transition-colors"
+              className="px-2.5 py-1 rounded-md border border-[var(--theme-card-border)] hover:border-current/45 bg-slate-900 text-[11px] font-bold text-slate-300 hover:text-white transition-colors"
             >
               Author Portal
             </Link>
@@ -174,7 +174,7 @@ export default function BlogPostReaderPage() {
             <button
               type="button"
               onClick={handleCopyLink}
-              className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] hover:border-emerald-500/50 bg-slate-900/80 hover:bg-slate-800 text-xs font-mono font-bold text-slate-300 transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] hover:border-current/45 bg-slate-900/80 hover:bg-slate-800 text-xs font-mono font-bold text-slate-300 transition-colors flex items-center gap-1.5 cursor-pointer"
               title="Copy article link"
             >
               <span>{copied ? '✓ Copied' : '🔗 Copy'}</span>
@@ -191,7 +191,7 @@ export default function BlogPostReaderPage() {
               href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`${post.title} — ${shareUrl}`)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] hover:border-emerald-500/50 bg-slate-900/80 hover:bg-slate-800 text-xs font-mono font-bold text-slate-300 hover:text-emerald-400 transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] hover:border-current/45 bg-slate-900/80 hover:bg-slate-800 text-xs font-mono font-bold text-slate-300 hover:underline transition-colors cursor-pointer"
             >
               WhatsApp
             </a>
@@ -277,7 +277,7 @@ export default function BlogPostReaderPage() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-center justify-between mb-8">
               <h3 className="text-lg sm:text-xl font-black text-white">More Market Intelligence Research</h3>
-              <Link href="/blog" className="text-xs font-bold text-emerald-400 hover:text-emerald-300 transition-colors">
+              <Link href="/blog" className="text-xs font-bold text-emerald-400 hover:underline transition-colors">
                 View All Articles &rarr;
               </Link>
             </div>
@@ -287,12 +287,12 @@ export default function BlogPostReaderPage() {
                 <Link
                   key={mp.id}
                   href={`/blog/${mp.slug}`}
-                  className="group rounded-2xl border border-[var(--theme-card-border)] bg-slate-900/60 hover:border-emerald-500/50 p-5 transition-all duration-200 block shadow-md hover:shadow-xl"
+                  className="group rounded-2xl border border-[var(--theme-card-border)] bg-slate-900/60 hover:border-current/45 p-5 transition-all duration-200 block shadow-md hover:shadow-xl"
                 >
                   <span className="text-[10px] font-mono font-bold text-emerald-400 uppercase tracking-wider block mb-1">
                     {mp.category}
                   </span>
-                  <h4 className="text-sm font-bold text-white group-hover:text-emerald-400 transition-colors line-clamp-2 leading-snug">
+                  <h4 className="text-sm font-bold text-white group-hover:underline transition-colors line-clamp-2 leading-snug">
                     {mp.title}
                   </h4>
                   <p className="mt-2 text-xs text-[var(--theme-card-text-muted)] line-clamp-2 leading-relaxed">

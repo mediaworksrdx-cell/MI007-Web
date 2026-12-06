@@ -90,7 +90,7 @@ export default function BlogIndexPage() {
             <div className="flex items-center gap-3 shrink-0">
               <Link
                 href="/blog/admin"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--theme-card-border)] hover:border-emerald-500/60 bg-slate-900/80 hover:bg-slate-800 text-xs font-bold text-slate-200 transition-all cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--theme-card-border)] hover:border-current/45 bg-slate-900/80 hover:bg-slate-800 text-xs font-bold text-slate-200 transition-all cursor-pointer shadow-xs"
               >
                 <span>🔐</span>
                 <span>Author &amp; Admin Portal</span>
@@ -131,7 +131,7 @@ export default function BlogIndexPage() {
                 placeholder="Search articles, tags, authors..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-9 pl-9 pr-3 rounded-lg border border-[var(--theme-card-border)] bg-slate-900/90 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full h-9 pl-9 pr-3 rounded-lg border border-[var(--theme-card-border)] bg-slate-900/90 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-current/60 transition-colors"
               />
               <span className="absolute left-3 top-2.5 text-xs text-slate-500">🔍</span>
               {searchQuery && (
@@ -178,7 +178,7 @@ export default function BlogIndexPage() {
           <div className="space-y-10">
             {/* ── Featured Hero Card ── */}
             {featuredPost && (
-              <article className="group relative rounded-3xl border border-[var(--theme-card-border)] bg-slate-900/60 hover:border-emerald-500/50 overflow-hidden transition-all duration-300 shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-0">
+              <article className="group relative rounded-3xl border border-[var(--theme-card-border)] bg-slate-900/60 hover:border-current/45 overflow-hidden transition-all duration-300 shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-0">
                 {featuredPost.coverImage && (
                   <div className="lg:col-span-7 relative h-64 sm:h-80 lg:h-full min-h-[280px] overflow-hidden bg-slate-950">
                     <img
@@ -207,7 +207,7 @@ export default function BlogIndexPage() {
                     </div>
 
                     <Link href={`/blog/${featuredPost.slug}`}>
-                      <h2 className="text-xl sm:text-2xl font-black text-white hover:text-emerald-400 transition-colors leading-snug">
+                      <h2 className="text-xl sm:text-2xl font-black text-white hover:underline transition-colors leading-snug">
                         {featuredPost.title}
                       </h2>
                     </Link>
@@ -251,7 +251,7 @@ export default function BlogIndexPage() {
 
                     <Link
                       href={`/blog/${featuredPost.slug}`}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-emerald-400 hover:text-emerald-300 transition-colors"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-emerald-400 hover:underline transition-colors"
                     >
                       <span>Read Article</span>
                       <span>&rarr;</span>
@@ -267,7 +267,7 @@ export default function BlogIndexPage() {
                 {regularPosts.map((post) => (
                   <article
                     key={post.id}
-                    className="group rounded-2xl border border-[var(--theme-card-border)] bg-slate-900/60 hover:border-emerald-500/50 flex flex-col justify-between overflow-hidden transition-all duration-200 shadow-md hover:shadow-xl"
+                    className="group rounded-2xl border border-[var(--theme-card-border)] bg-slate-900/60 hover:border-current/45 flex flex-col justify-between overflow-hidden transition-all duration-200 shadow-md hover:shadow-xl"
                   >
                     <div>
                       {post.coverImage && (
@@ -293,7 +293,7 @@ export default function BlogIndexPage() {
                         </div>
 
                         <Link href={`/blog/${post.slug}`}>
-                          <h3 className="text-base font-bold text-white hover:text-emerald-400 transition-colors leading-snug line-clamp-2">
+                          <h3 className="text-base font-bold text-white hover:underline transition-colors leading-snug line-clamp-2">
                             {post.title}
                           </h3>
                         </Link>
@@ -336,7 +336,7 @@ export default function BlogIndexPage() {
 
                       <Link
                         href={`/blog/${post.slug}`}
-                        className="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 transition-colors flex items-center gap-1"
+                        className="text-[11px] font-bold text-emerald-400 hover:underline transition-colors flex items-center gap-1"
                       >
                         <span>Read</span>
                         <span>&rarr;</span>

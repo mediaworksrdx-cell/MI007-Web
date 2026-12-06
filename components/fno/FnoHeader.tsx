@@ -306,7 +306,7 @@ export function FnoHeader({
           <select
             value={selectedExpiry}
             onChange={(e) => onSelectExpiry(e.target.value)}
-            className="mt-1 w-full px-2 py-1.5 rounded-lg bg-[var(--theme-card-subsurface)] border border-[var(--theme-card-border)] text-[12px] mono font-bold text-[var(--theme-card-text)] focus:outline-hidden focus:border-emerald-500 cursor-pointer"
+            className="mt-1 w-full px-2 py-1.5 rounded-lg bg-[var(--theme-card-subsurface)] border border-[var(--theme-card-border)] text-[12px] mono font-bold text-[var(--theme-card-text)] focus:outline-hidden focus:border-current/60 cursor-pointer"
           >
             {selectedInstrument.expiries.map((exp, idx) => {
               let tag = '';

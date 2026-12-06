@@ -652,7 +652,7 @@ export default function WhySection() {
                     ? 'border-emerald-400/80 bg-emerald-950/35 scale-[1.02] shadow-sm shadow-emerald-500/20 z-10 ring-1 ring-emerald-400/30'
                     : activeToken
                     ? 'opacity-35 transition-opacity'
-                    : 'hover:scale-[1.03] hover:border-emerald-500/60 hover:shadow-md'
+                    : 'hover:scale-[1.03] hover:border-current/45 hover:shadow-md'
                 }`}
               >
                 <span className={token.color}>{token.text}</span>

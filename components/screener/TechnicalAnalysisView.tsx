@@ -163,7 +163,7 @@ export function TechnicalAnalysisView({
           <select
             value={company.symbol}
             onChange={(e) => onSelectCompany(e.target.value)}
-            className="px-3 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] mono text-[12.5px] font-bold focus:outline-none focus:border-emerald-500"
+            className="px-3 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] mono text-[12.5px] font-bold focus:outline-none focus:border-current/60"
           >
             {allCompanies.map((c) => (
               <option key={c.symbol} value={c.symbol}>

@@ -684,7 +684,7 @@ export function SmcAlertsTabView() {
             <button
               type="button"
               onClick={() => setShowChannelsConfig((v) => !v)}
-              className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] hover:border-emerald-500/50 text-xs font-bold transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] hover:border-current/45 text-xs font-bold transition-colors cursor-pointer"
             >
               ⚙️ {showChannelsConfig ? 'Hide' : 'Configure'} Browser / WhatsApp / Gmail
             </button>
@@ -755,7 +755,7 @@ export function SmcAlertsTabView() {
               <button
                 type="button"
                 onClick={() => handleSendTest('browser')}
-                className="flex-1 px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] hover:border-emerald-500/50 text-xs font-bold cursor-pointer"
+                className="flex-1 px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] hover:border-current/45 text-xs font-bold cursor-pointer"
               >
                 🧪 Test Browser
               </button>
@@ -870,7 +870,7 @@ export function SmcAlertsTabView() {
                             setSettings((s) => ({ ...s, whatsappPhone: e.target.value }));
                             setOtpVerified(false);
                           }}
-                          className="w-full px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] text-xs font-mono focus:outline-none focus:border-emerald-500/60"
+                          className="w-full px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] text-xs font-mono focus:outline-none focus:border-current/60/60"
                         />
                         {otpSent ? (
                           <div className="flex gap-1.5">
@@ -919,7 +919,7 @@ export function SmcAlertsTabView() {
                         setOtpSent(false);
                         setTestFeedback(null);
                       }}
-                      className="text-[11px] text-emerald-400 hover:text-emerald-300 font-medium underline cursor-pointer"
+                      className="text-[11px] text-emerald-400 hover:underline font-medium underline cursor-pointer"
                     >
                       {isSignInMode ? 'Need an account? Register' : 'Already have account? Sign In'}
                     </button>
@@ -935,7 +935,7 @@ export function SmcAlertsTabView() {
                         placeholder="e.g. Darshan"
                         value={regName}
                         onChange={(e) => setRegName(e.target.value)}
-                        className="w-full px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] text-xs focus:outline-none focus:border-emerald-500/60"
+                        className="w-full px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] text-xs focus:outline-none focus:border-current/60/60"
                       />
                     </div>
                   )}
@@ -953,7 +953,7 @@ export function SmcAlertsTabView() {
                         if (otpVerified) setOtpVerified(false);
                         if (otpSent) setOtpSent(false);
                       }}
-                      className="w-full px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] text-xs font-mono focus:outline-none focus:border-emerald-500/60"
+                      className="w-full px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] text-xs font-mono focus:outline-none focus:border-current/60/60"
                     />
                   </div>
 
@@ -967,7 +967,7 @@ export function SmcAlertsTabView() {
                         placeholder="you@domain.com"
                         value={regEmail}
                         onChange={(e) => setRegEmail(e.target.value)}
-                        className="w-full px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] text-xs focus:outline-none focus:border-emerald-500/60"
+                        className="w-full px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] text-xs focus:outline-none focus:border-current/60/60"
                       />
                     </div>
                   )}
@@ -987,7 +987,7 @@ export function SmcAlertsTabView() {
                           placeholder="● ● ● ● ● ●"
                           value={otpInput}
                           onChange={(e) => setOtpInput(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
-                          className="w-36 text-center px-3 py-1.5 rounded-lg bg-[var(--theme-card-bg)] border border-[var(--theme-card-border)] text-[var(--theme-card-text)] text-base font-mono font-bold tracking-widest focus:outline-none focus:border-emerald-500"
+                          className="w-36 text-center px-3 py-1.5 rounded-lg bg-[var(--theme-card-bg)] border border-[var(--theme-card-border)] text-[var(--theme-card-text)] text-base font-mono font-bold tracking-widest focus:outline-none focus:border-current/60"
                         />
                         <button
                           type="button"
@@ -1057,7 +1057,7 @@ export function SmcAlertsTabView() {
             <button
               type="button"
               onClick={() => handleSendTest('whatsapp')}
-              className="w-full px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] hover:border-emerald-500/50 hover:bg-white/5 text-[var(--theme-card-text)] text-xs font-bold cursor-pointer transition-all mt-2"
+              className="w-full px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] hover:border-current/45 hover:bg-white/5 text-[var(--theme-card-text)] text-xs font-bold cursor-pointer transition-all mt-2"
             >
               Send Test WhatsApp Alert
             </button>
@@ -1116,7 +1116,7 @@ export function SmcAlertsTabView() {
                         setSettings((s) => ({ ...s, gmailTo: e.target.value }));
                         setRegEmail(e.target.value);
                       }}
-                      className="w-full px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] text-xs focus:outline-none focus:border-emerald-500/60"
+                      className="w-full px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] text-xs focus:outline-none focus:border-current/60/60"
                     />
                   </div>
                   <p className="text-[11px] text-[var(--theme-card-text-muted)] leading-relaxed">
@@ -1133,7 +1133,7 @@ export function SmcAlertsTabView() {
             <button
               type="button"
               onClick={() => handleSendTest('gmail')}
-              className="w-full px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] hover:border-emerald-500/50 hover:bg-white/5 text-[var(--theme-card-text)] text-xs font-bold cursor-pointer transition-all mt-2"
+              className="w-full px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] hover:border-current/45 hover:bg-white/5 text-[var(--theme-card-text)] text-xs font-bold cursor-pointer transition-all mt-2"
             >
               Send Test Gmail
             </button>
@@ -1176,7 +1176,7 @@ export function SmcAlertsTabView() {
                 className={`px-2 py-0.5 rounded-md text-[10px] font-bold border cursor-pointer transition-colors ${
                   quickFilter === cat
                     ? 'bg-emerald-500 text-slate-950 border-emerald-500'
-                    : 'border-[var(--theme-card-border)] text-[var(--theme-card-text-muted)] hover:text-emerald-400'
+                    : 'border-[var(--theme-card-border)] text-[var(--theme-card-text-muted)] hover:underline'
                 }`}
               >
                 {cat}
@@ -1200,7 +1200,7 @@ export function SmcAlertsTabView() {
               className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold mono cursor-pointer transition-all ${
                 symbolInput.toUpperCase() === q.symbol
                   ? 'bg-emerald-500/20 border-emerald-500 text-emerald-500'
-                  : 'border-[var(--theme-card-border)] hover:border-emerald-500/40 text-[var(--theme-card-text-muted)]'
+                  : 'border-[var(--theme-card-border)] hover:border-current/45 text-[var(--theme-card-text-muted)]'
               }`}
             >
               {q.symbol}
@@ -1476,7 +1476,7 @@ export function SmcAlertsTabView() {
                     <div className="flex items-center gap-1.5">
                       <Link
                         href={`/chart/${encodeURIComponent(item.symbol)}?market=${encodeURIComponent(item.market)}`}
-                        className="px-2 py-1 rounded-md border border-[var(--theme-card-border)] hover:border-emerald-500 text-[10px] font-bold"
+                        className="px-2 py-1 rounded-md border border-[var(--theme-card-border)] hover:border-current/45 text-[10px] font-bold"
                       >
                         Chart ↗
                       </Link>
@@ -1575,7 +1575,7 @@ export function SmcAlertsTabView() {
                       </div>
                       <Link
                         href={`/chart/${encodeURIComponent(al.symbol)}?market=${encodeURIComponent(al.market)}`}
-                        className="px-2 py-0.5 rounded-md border border-[var(--theme-card-border)] hover:border-emerald-500 text-[10px] font-bold"
+                        className="px-2 py-0.5 rounded-md border border-[var(--theme-card-border)] hover:border-current/45 text-[10px] font-bold"
                       >
                         Open Chart ↗
                       </Link>

@@ -177,7 +177,7 @@ export function LiveSignalDetailModal({
                   setSimPnl(prev => prev + 1850);
                   setSimMsg('Protective Put Hedge Deployed. Gamma risk reduced by 64%.');
                 }}
-                className="py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:bg-emerald-500/10 text-emerald-400 font-bold cursor-pointer"
+                className="py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:bg-current/[0.08] text-emerald-400 font-bold cursor-pointer"
               >
                 Hedge Risk
               </button>
@@ -221,7 +221,7 @@ export function LiveSignalDetailModal({
               onAskMentor(q);
               onClose();
             }}
-            className="flex-1 py-2.5 rounded-xl border border-emerald-500/50 hover:bg-emerald-500/10 text-emerald-400 font-mono text-[12px] font-bold text-center transition-all cursor-pointer"
+            className="flex-1 py-2.5 rounded-xl border border-emerald-500/50 hover:bg-current/[0.08] text-emerald-400 font-mono text-[12px] font-bold text-center transition-all cursor-pointer"
           >
             💬 Consult AI Mentor About Setup
           </button>

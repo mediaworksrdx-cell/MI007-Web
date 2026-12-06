@@ -109,7 +109,7 @@ export function PresetConfigModal({
                   key={vIdx}
                   type="button"
                   onClick={() => setOffsets([...v.offsets])}
-                  className="px-2 py-1 rounded text-[9.5px] font-bold border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 cursor-pointer transition"
+                  className="px-2 py-1 rounded text-[9.5px] font-bold border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-current/[0.08] cursor-pointer transition"
                   title={v.description}
                 >
                   {v.label}

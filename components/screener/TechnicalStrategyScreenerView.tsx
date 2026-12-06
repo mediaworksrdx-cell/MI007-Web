@@ -362,7 +362,7 @@ export function TechnicalStrategyScreenerView({
               placeholder="Search symbol or strategy..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="px-3 py-1.5 rounded-xl text-[12px] mono border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder-slate-400 focus:outline-none focus:border-emerald-500 w-48 sm:w-60"
+              className="px-3 py-1.5 rounded-xl text-[12px] mono border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder-slate-400 focus:outline-none focus:border-current/60 w-48 sm:w-60"
             />
           </div>
         </div>
@@ -427,7 +427,7 @@ export function TechnicalStrategyScreenerView({
                           <button
                             type="button"
                             onClick={() => onSelectCompany(res.symbol)}
-                            className="font-black text-[12.5px] text-[var(--theme-card-text)] hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors hover:underline text-left cursor-pointer"
+                            className="font-black text-[12.5px] text-[var(--theme-card-text)] hover:underline transition-colors hover:underline text-left cursor-pointer"
                           >
                             {res.symbol}
                           </button>
@@ -543,7 +543,7 @@ export function TechnicalStrategyScreenerView({
                   setPageSize(Number(e.target.value));
                   setPage(1);
                 }}
-                className="px-2 py-0.5 rounded border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] mono font-bold text-[11px] focus:outline-none focus:border-emerald-500"
+                className="px-2 py-0.5 rounded border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] mono font-bold text-[11px] focus:outline-none focus:border-current/60"
               >
                 <option value={25}>25</option>
                 <option value={50}>50</option>
@@ -558,7 +558,7 @@ export function TechnicalStrategyScreenerView({
               type="button"
               disabled={safePage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="px-2.5 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] disabled:opacity-40 disabled:cursor-not-allowed hover:border-emerald-500 font-bold transition-colors cursor-pointer"
+              className="px-2.5 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] disabled:opacity-40 disabled:cursor-not-allowed hover:border-current/45 font-bold transition-colors cursor-pointer"
             >
               ← Prev
             </button>
@@ -569,7 +569,7 @@ export function TechnicalStrategyScreenerView({
               type="button"
               disabled={safePage >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="px-2.5 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] disabled:opacity-40 disabled:cursor-not-allowed hover:border-emerald-500 font-bold transition-colors cursor-pointer"
+              className="px-2.5 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] disabled:opacity-40 disabled:cursor-not-allowed hover:border-current/45 font-bold transition-colors cursor-pointer"
             >
               Next →
             </button>

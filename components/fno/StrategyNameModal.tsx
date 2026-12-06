@@ -119,7 +119,7 @@ export function StrategyNameModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={`e.g. ${symbol} Custom Strategy`}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-sm font-mono font-bold text-[var(--theme-card-text)] focus:outline-emerald-500 focus:border-emerald-500 transition-all placeholder:text-slate-500"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-sm font-mono font-bold text-[var(--theme-card-text)] focus:outline-emerald-500 focus:border-current/60 transition-all placeholder:text-slate-500"
               maxLength={80}
               required
             />
@@ -137,7 +137,7 @@ export function StrategyNameModal({
                     key={idx}
                     type="button"
                     onClick={() => setName(chip)}
-                    className="px-2 py-0.5 rounded-md text-[10px] mono font-medium border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] hover:border-emerald-500/40 hover:text-emerald-400 transition-colors cursor-pointer text-slate-300"
+                    className="px-2 py-0.5 rounded-md text-[10px] mono font-medium border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] hover:border-current/45 hover:underline transition-colors cursor-pointer text-slate-300"
                   >
                     {chip}
                   </button>

@@ -178,7 +178,7 @@ export function QueryEditor({
           value={query}
           onChange={handleTextChange}
           placeholder="Type conditions here (e.g. Market Cap > 5000 AND ROCE > 20) or click metric chips below..."
-          className="w-full font-mono text-[14px] leading-relaxed p-3.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder:italic placeholder:font-normal placeholder:opacity-50 placeholder-[var(--theme-card-text-muted)] focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/50 resize-y shadow-inner"
+          className="w-full font-mono text-[14px] leading-relaxed p-3.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder:italic placeholder:font-normal placeholder:opacity-50 placeholder-[var(--theme-card-text-muted)] focus:outline-none focus:border-current/60 focus:ring-1 focus:ring-emerald-500/50 resize-y shadow-inner"
           spellCheck={false}
         />
 
@@ -201,7 +201,7 @@ export function QueryEditor({
               key={chip.label}
               type="button"
               onClick={() => insertSnippet(chip.snippet)}
-              className="px-2.5 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] mono text-[11.5px] font-bold text-[var(--theme-card-text-muted)] hover:text-emerald-400 hover:border-emerald-500 transition-colors cursor-pointer"
+              className="px-2.5 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] mono text-[11.5px] font-bold text-[var(--theme-card-text-muted)] hover:underline hover:border-current/45 transition-colors cursor-pointer"
             >
               + {chip.label}
             </button>
@@ -215,7 +215,7 @@ export function QueryEditor({
             className={`px-2.5 py-1 rounded-lg border mono text-[11.5px] font-bold transition-all flex items-center gap-1 cursor-pointer ${
               metricHelperOpen
                 ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50 shadow-xs'
-                : 'border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text-muted)] hover:text-emerald-400 hover:border-emerald-500'
+                : 'border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text-muted)] hover:underline hover:border-current/45'
             }`}
           >
             <span>{metricHelperOpen ? '✕ Close Helper' : '🔍 Browse 60+ Financial Metrics'}</span>
@@ -252,7 +252,7 @@ export function QueryEditor({
               value={helperSearch}
               onChange={(e) => setHelperSearch(e.target.value)}
               placeholder="Search metrics (e.g. Sales, Debt, Margins, Cash Flow)..."
-              className="w-full px-3 py-2 mb-2.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] mono text-[12.5px] focus:outline-none focus:border-emerald-500"
+              className="w-full px-3 py-2 mb-2.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] mono text-[12.5px] focus:outline-none focus:border-current/60"
               autoFocus
             />
 
@@ -263,7 +263,7 @@ export function QueryEditor({
                   key={m.key}
                   type="button"
                   onClick={() => insertMetric(m)}
-                  className="p-2 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] hover:border-emerald-500 hover:bg-emerald-500/10 transition-all text-left flex flex-col gap-0.5 cursor-pointer group"
+                  className="p-2 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] hover:border-current/45 hover:bg-current/[0.08] transition-all text-left flex flex-col gap-0.5 cursor-pointer group"
                 >
                   <div className="flex items-center justify-between">
                     <span className="mono text-[12px] font-black text-emerald-400 group-hover:underline truncate">
@@ -304,7 +304,7 @@ export function QueryEditor({
           <button
             type="button"
             onClick={handleLoadExample}
-            className="mono text-[12px] font-bold text-[var(--theme-card-text-muted)] hover:text-emerald-400 px-2.5 py-1 rounded-lg border border-[var(--theme-card-border)] hover:border-emerald-500/40 bg-[var(--theme-card-bg)] transition-colors cursor-pointer"
+            className="mono text-[12px] font-bold text-[var(--theme-card-text-muted)] hover:underline px-2.5 py-1 rounded-lg border border-[var(--theme-card-border)] hover:border-current/45 bg-[var(--theme-card-bg)] transition-colors cursor-pointer"
             title="Load default compounder example conditions"
           >
             Load Example
@@ -322,7 +322,7 @@ export function QueryEditor({
             <button
               type="button"
               onClick={handleShareScreenLink}
-              className="px-3.5 py-2 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text-muted)] hover:text-emerald-400 hover:border-emerald-500/50 mono text-[12px] font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+              className="px-3.5 py-2 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text-muted)] hover:underline hover:border-current/45 mono text-[12px] font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
               title="Copy shareable deep-link URL for this exact query"
             >
               <span>{copiedLink ? '✓' : '🔗'}</span>

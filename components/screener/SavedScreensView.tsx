@@ -80,7 +80,7 @@ export function SavedScreensView({
                 <tr key={screen.id} className="hover:bg-emerald-500/5 transition-colors group">
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-[var(--theme-card-text)] group-hover:text-emerald-400 transition-colors">
+                      <span className="font-bold text-[var(--theme-card-text)] group-hover:underline transition-colors">
                         {screen.name}
                       </span>
                       {screen.isPredefined && (
@@ -127,7 +127,7 @@ export function SavedScreensView({
                       <button
                         type="button"
                         onClick={() => onEditScreen(screen)}
-                        className="px-2 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-emerald-500 text-[11.5px] font-bold transition-all"
+                        className="px-2 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-current/45 text-[11.5px] font-bold transition-all"
                         title="Edit Screen"
                       >
                         Edit
@@ -136,7 +136,7 @@ export function SavedScreensView({
                       <button
                         type="button"
                         onClick={() => onDuplicateScreen(screen)}
-                        className="px-2 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-emerald-500 text-[11.5px] font-bold transition-all"
+                        className="px-2 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-current/45 text-[11.5px] font-bold transition-all"
                         title="Duplicate Screen"
                       >
                         Clone
@@ -145,7 +145,7 @@ export function SavedScreensView({
                       <button
                         type="button"
                         onClick={() => exportScreenJson(screen)}
-                        className="px-2 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-emerald-500 text-[11.5px] font-bold transition-all"
+                        className="px-2 py-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-current/45 text-[11.5px] font-bold transition-all"
                         title="Export JSON"
                       >
                         Export

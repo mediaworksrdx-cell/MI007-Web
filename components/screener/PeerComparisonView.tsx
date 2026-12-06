@@ -288,7 +288,7 @@ export function PeerComparisonView({
                   setSelectedIndustry(e.target.value);
                 }
               }}
-              className="px-3.5 py-2 rounded-xl mono text-[13px] font-bold border border-emerald-500/40 bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-emerald-500 cursor-pointer shadow-xs min-w-[220px]"
+              className="px-3.5 py-2 rounded-xl mono text-[13px] font-bold border border-emerald-500/40 bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-current/60 cursor-pointer shadow-xs min-w-[220px]"
             >
               <option value="" disabled>
                 + Add industry to compare
@@ -324,7 +324,7 @@ export function PeerComparisonView({
             className={`px-3 py-1 rounded-xl mono text-[12px] font-bold transition-all cursor-pointer ${
               selectedIndustry.toLowerCase() === ind.toLowerCase()
                 ? 'bg-emerald-500 text-slate-950 shadow-xs'
-                : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:border-emerald-500/50'
+                : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:border-current/45'
             }`}
           >
             {ind}
@@ -354,67 +354,67 @@ export function PeerComparisonView({
               <tr className="border-b border-[var(--theme-card-border)] bg-[var(--theme-card-surface)]/60 text-[var(--theme-card-text-muted)] text-[10.5px] font-black uppercase tracking-wider">
                 <th
                   onClick={() => handleSort('sno')}
-                  className="py-2 px-2 text-center cursor-pointer hover:text-emerald-400 select-none w-10"
+                  className="py-2 px-2 text-center cursor-pointer hover:underline select-none w-10"
                 >
                   No
                 </th>
                 <th
                   onClick={() => handleSort('symbol')}
-                  className="py-2 px-2.5 cursor-pointer hover:text-emerald-400 select-none min-w-[170px]"
+                  className="py-2 px-2.5 cursor-pointer hover:underline select-none min-w-[170px]"
                 >
                   Company {sortField === 'symbol' && (sortDirection === 'asc' ? '↑' : '↓')}
                 </th>
                 <th
                   onClick={() => handleSort('currentPrice')}
-                  className="py-2 px-2.5 text-right cursor-pointer hover:text-emerald-400 select-none whitespace-nowrap"
+                  className="py-2 px-2.5 text-right cursor-pointer hover:underline select-none whitespace-nowrap"
                 >
                   Price {sortField === 'currentPrice' && (sortDirection === 'asc' ? '↑' : '↓')}
                 </th>
                 <th
                   onClick={() => handleSort('pe')}
-                  className="py-2 px-2.5 text-right cursor-pointer hover:text-emerald-400 select-none whitespace-nowrap"
+                  className="py-2 px-2.5 text-right cursor-pointer hover:underline select-none whitespace-nowrap"
                 >
                   P/E {sortField === 'pe' && (sortDirection === 'asc' ? '↑' : '↓')}
                 </th>
                 <th
                   onClick={() => handleSort('marketCap')}
-                  className="py-2 px-2.5 text-right cursor-pointer hover:text-emerald-400 select-none whitespace-nowrap"
+                  className="py-2 px-2.5 text-right cursor-pointer hover:underline select-none whitespace-nowrap"
                 >
                   Market Cap {sortField === 'marketCap' && (sortDirection === 'asc' ? '↑' : '↓')}
                 </th>
                 <th
                   onClick={() => handleSort('dividendYield')}
-                  className="py-2 px-2.5 text-right cursor-pointer hover:text-emerald-400 select-none whitespace-nowrap"
+                  className="py-2 px-2.5 text-right cursor-pointer hover:underline select-none whitespace-nowrap"
                 >
                   Div Yield {sortField === 'dividendYield' && (sortDirection === 'asc' ? '↑' : '↓')}
                 </th>
                 <th
                   onClick={() => handleSort('netProfit')}
-                  className="py-2 px-2.5 text-right cursor-pointer hover:text-emerald-400 select-none whitespace-nowrap"
+                  className="py-2 px-2.5 text-right cursor-pointer hover:underline select-none whitespace-nowrap"
                 >
                   NP Qtr {sortField === 'netProfit' && (sortDirection === 'asc' ? '↑' : '↓')}
                 </th>
                 <th
                   onClick={() => handleSort('qtrProfitGrowthYoY')}
-                  className="py-2 px-2.5 text-right cursor-pointer hover:text-emerald-400 select-none whitespace-nowrap"
+                  className="py-2 px-2.5 text-right cursor-pointer hover:underline select-none whitespace-nowrap"
                 >
                   Profit % {sortField === 'qtrProfitGrowthYoY' && (sortDirection === 'asc' ? '↑' : '↓')}
                 </th>
                 <th
                   onClick={() => handleSort('sales')}
-                  className="py-2 px-2.5 text-right cursor-pointer hover:text-emerald-400 select-none whitespace-nowrap"
+                  className="py-2 px-2.5 text-right cursor-pointer hover:underline select-none whitespace-nowrap"
                 >
                   Sales Qtr {sortField === 'sales' && (sortDirection === 'asc' ? '↑' : '↓')}
                 </th>
                 <th
                   onClick={() => handleSort('qtrSalesGrowthYoY')}
-                  className="py-2 px-2.5 text-right cursor-pointer hover:text-emerald-400 select-none whitespace-nowrap"
+                  className="py-2 px-2.5 text-right cursor-pointer hover:underline select-none whitespace-nowrap"
                 >
                   Sales % {sortField === 'qtrSalesGrowthYoY' && (sortDirection === 'asc' ? '↑' : '↓')}
                 </th>
                 <th
                   onClick={() => handleSort('roce')}
-                  className="py-2 px-2.5 text-right cursor-pointer hover:text-emerald-400 select-none whitespace-nowrap"
+                  className="py-2 px-2.5 text-right cursor-pointer hover:underline select-none whitespace-nowrap"
                 >
                   ROCE {sortField === 'roce' && (sortDirection === 'asc' ? '↑' : '↓')}
                 </th>
@@ -453,7 +453,7 @@ export function PeerComparisonView({
                       </td>
                       <td className="py-1.5 px-2.5 font-bold">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[12.5px] text-[var(--theme-card-text)] hover:text-emerald-400 transition-colors">
+                          <span className="text-[12.5px] text-[var(--theme-card-text)] hover:underline transition-colors">
                             {c.name}
                           </span>
                           <span className="px-1 py-0.2 rounded text-[9.5px] font-black bg-[var(--theme-card-surface)] border border-[var(--theme-card-border)] text-emerald-400">
@@ -651,7 +651,7 @@ export function PeerComparisonView({
                 className={`px-2.5 py-1 rounded-lg mono text-[11px] font-bold transition-all shrink-0 cursor-pointer ${
                   activeCompany.symbol === p.symbol
                     ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
-                    : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:border-emerald-500/40'
+                    : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:border-current/45'
                 }`}
               >
                 {p.symbol}
@@ -796,7 +796,7 @@ export function PeerComparisonView({
                           href={`https://www.bseindia.com/xml-data/corpfiling/AttachLive/${activeCompany.symbol}_${q.quarter.replace(/\s+/g, '_')}.pdf`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 hover:underline font-bold"
+                          className="inline-flex items-center gap-1 text-emerald-400 hover:underline font-bold"
                           title={`Download official quarterly filing for ${q.quarter}`}
                         >
                           <span>PDF</span>

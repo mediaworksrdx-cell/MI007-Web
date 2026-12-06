@@ -127,7 +127,7 @@ export function InvestmentStrategiesView({
           <select
             value={selectedStrategyId}
             onChange={(e) => setSelectedStrategyId(e.target.value)}
-            className="h-8 px-2.5 rounded-lg mono text-[11.5px] font-bold border border-emerald-500/50 bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:border-emerald-500 outline-none cursor-pointer max-w-[240px] sm:max-w-[280px]"
+            className="h-8 px-2.5 rounded-lg mono text-[11.5px] font-bold border border-emerald-500/50 bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:border-current/60 outline-none cursor-pointer max-w-[240px] sm:max-w-[280px]"
           >
             {visibleStrategies.map((s) => (
               <option key={s.id} value={s.id}>
@@ -141,7 +141,7 @@ export function InvestmentStrategiesView({
             placeholder="Search stocks or models..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-8 px-2.5 rounded-lg mono text-[11.5px] font-bold border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:border-emerald-500 outline-none w-44 sm:w-56"
+            className="h-8 px-2.5 rounded-lg mono text-[11.5px] font-bold border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:border-current/60 outline-none w-44 sm:w-56"
           />
 
           <button
@@ -223,7 +223,7 @@ export function InvestmentStrategiesView({
                 className={`p-2.5 rounded-lg border cursor-pointer transition-all flex flex-col justify-between ${
                   isSelected
                     ? 'border-emerald-500 bg-emerald-500/15 shadow-xs ring-1 ring-emerald-500'
-                    : 'border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] hover:border-emerald-500/50 hover:bg-[var(--theme-card-surface)]/60'
+                    : 'border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] hover:border-current/45 hover:bg-[var(--theme-card-surface)]/60'
                 }`}
               >
                 <div>

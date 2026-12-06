@@ -216,7 +216,7 @@ export function WatchlistsView({
             <button
               type="button"
               onClick={() => onOpenPeerComparison(watchlistCompanies.map((c) => c.symbol))}
-              className="px-3.5 py-2 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] mono text-[12.5px] font-bold text-[var(--theme-card-text)] hover:border-emerald-500 hover:text-emerald-400 transition-all shadow-xs cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] mono text-[12.5px] font-bold text-[var(--theme-card-text)] hover:border-current/45 hover:underline transition-all shadow-xs cursor-pointer"
             >
               Compare All Watchlist ⇄
             </button>
@@ -241,7 +241,7 @@ export function WatchlistsView({
             className={`px-4 py-2 rounded-xl text-[12.5px] mono font-bold whitespace-nowrap transition-all cursor-pointer ${
               activeWatchlist?.id === wl.id
                 ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
-                : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:border-emerald-500'
+                : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:border-current/45'
             }`}
           >
             {wl.name} ({wl.symbols.length})
@@ -274,7 +274,7 @@ export function WatchlistsView({
                   }
                 }}
                 placeholder={`Search stock (e.g. INFY, TATAMOTORS, NVDA, AAPL) to add to "${activeWatchlist?.name || 'Watchlist'}"...`}
-                className="w-full h-10 pl-10 pr-9 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] mono text-[13px] font-bold placeholder:italic placeholder:font-normal placeholder:opacity-50 placeholder-[var(--theme-card-text-muted)] focus:outline-none focus:border-emerald-500 shadow-inner"
+                className="w-full h-10 pl-10 pr-9 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] mono text-[13px] font-bold placeholder:italic placeholder:font-normal placeholder:opacity-50 placeholder-[var(--theme-card-text-muted)] focus:outline-none focus:border-current/60 shadow-inner"
               />
               <svg
                 className="w-4 h-4 text-emerald-400 absolute left-3.5 top-3 shrink-0"
@@ -332,7 +332,7 @@ export function WatchlistsView({
                 return (
                   <div
                     key={comp.id}
-                    className="p-2.5 px-3 hover:bg-emerald-500/10 flex items-center justify-between gap-3 transition-colors"
+                    className="p-2.5 px-3 hover:bg-current/[0.08] flex items-center justify-between gap-3 transition-colors"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
@@ -378,7 +378,7 @@ export function WatchlistsView({
                 return (
                   <div
                     key={z.token || z.symbol}
-                    className="p-2.5 px-3 hover:bg-emerald-500/10 flex items-center justify-between gap-3 transition-colors"
+                    className="p-2.5 px-3 hover:bg-current/[0.08] flex items-center justify-between gap-3 transition-colors"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
@@ -504,7 +504,7 @@ export function WatchlistsView({
                           <button
                             type="button"
                             onClick={() => onSelectCompany(comp.symbol)}
-                            className="font-black text-[13px] text-[var(--theme-card-text)] group-hover:text-emerald-400 hover:underline transition-colors text-left flex items-center gap-1.5 cursor-pointer"
+                            className="font-black text-[13px] text-[var(--theme-card-text)] group-hover:underline transition-colors text-left flex items-center gap-1.5 cursor-pointer"
                           >
                             <span>{comp.symbol}</span>
                             {live && (
@@ -618,7 +618,7 @@ export function WatchlistsView({
                   placeholder="e.g. Turnaround Radar"
                   value={newWlName}
                   onChange={(e) => setNewWlName(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl mono text-[13px] border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-emerald-500"
+                  className="w-full px-3.5 py-2 rounded-xl mono text-[13px] border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-current/60"
                 />
               </div>
 
@@ -631,7 +631,7 @@ export function WatchlistsView({
                   placeholder="e.g. Companies under recovery observation"
                   value={newWlDesc}
                   onChange={(e) => setNewWlDesc(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl mono text-[13px] border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-emerald-500"
+                  className="w-full px-3.5 py-2 rounded-xl mono text-[13px] border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] focus:outline-none focus:border-current/60"
                 />
               </div>
 

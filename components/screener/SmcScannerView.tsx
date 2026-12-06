@@ -502,7 +502,7 @@ export function SmcScannerView({
             <button
               type="button"
               onClick={onBackToScreener}
-              className="px-3 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-emerald-500 text-xs font-bold transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-current/45 text-xs font-bold transition-colors cursor-pointer"
             >
               ← Back to Main Screener
             </button>
