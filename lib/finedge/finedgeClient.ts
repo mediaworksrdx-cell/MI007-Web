@@ -92,7 +92,10 @@ export function getFinEdgeRateStatus() {
   };
 }
 
-async function finedgeGet<T = unknown>(endpointPath: string, params: Record<string, string> = {}): Promise<T | null> {
+async function finedgeGet<T = unknown>(
+  endpointPath: string,
+  params: Record<string, string | string[]> = {}
+): Promise<T | null> {
   const apiKey = getFinEdgeApiKey();
   if (!apiKey) return null;
   if (!canConsumeToken()) {
@@ -102,7 +105,13 @@ async function finedgeGet<T = unknown>(endpointPath: string, params: Record<stri
   const url = new URL(`${getFinEdgeBaseUrl()}${endpointPath.startsWith('/') ? endpointPath : `/${endpointPath}`}`);
   url.searchParams.set('token', apiKey);
   for (const [k, v] of Object.entries(params)) {
-    if (v !== undefined && v !== '') url.searchParams.set(k, v);
+    if (Array.isArray(v)) {
+      for (const item of v) {
+        if (item !== undefined && item !== '') url.searchParams.append(k, item);
+      }
+    } else if (v !== undefined && v !== '') {
+      url.searchParams.set(k, v);
+    }
   }
 
   const controller = new AbortController();
@@ -205,22 +214,99 @@ export async function fetchFinEdgeQuote(symbol: string): Promise<FinEdgeQuote | 
 }
 
 /**
- * Fetches quotes for multiple symbols via throttled per-symbol calls
- * (respecting our 240 req/min safety ceiling under FinEdge's 300 req/min limit).
+ * Fetches all NSE/BSE index quotes in 1 call via official `/api/v1/index/market-price/daily-feed`.
+ */
+export async function fetchFinEdgeIndexQuotes(): Promise<FinEdgeQuote[]> {
+  if (!isFinEdgeConfigured()) return [];
+  const data = await finedgeGet<unknown>('/index/market-price/daily-feed');
+  const rows = Array.isArray(data)
+    ? data
+    : data && typeof data === 'object' && Array.isArray((data as Record<string, unknown>).data)
+      ? ((data as Record<string, unknown>).data as unknown[])
+      : [];
+
+  const quotes: FinEdgeQuote[] = [];
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue;
+    const r = row as Record<string, unknown>;
+    const sym = String(r.index_symbol ?? r.index_name ?? '').trim();
+    if (!sym) continue;
+    const price = toFiniteNumber(r.close_price ?? r.current_price ?? r.price, 0);
+    if (price <= 0) continue;
+    quotes.push({
+      symbol: normalizeFinEdgeSymbol(sym),
+      price,
+      open: toFiniteNumber(r.open_price, price),
+      high: toFiniteNumber(r.high_price, price),
+      low: toFiniteNumber(r.low_price, price),
+      change: toFiniteNumber(r.points_change, 0),
+      changePct: toFiniteNumber(r.change_pct, 0),
+      cumVolume: Math.max(0, toFiniteNumber(r.volume, 0)),
+      timestampMs: Date.now(),
+      raw: r,
+    });
+  }
+  return quotes;
+}
+
+/**
+ * Fetches quotes for multiple symbols using official repeated-param batching
+ * (`?symbol=RELIANCE&symbol=TCS`, up to 100 symbols/request), plus index daily-feed.
+ * Falls back cleanly to per-symbol calls if a free/restricted key rejects a batch.
  */
 export async function fetchFinEdgeBatchQuotes(symbols: string[]): Promise<FinEdgeQuote[]> {
   if (!isFinEdgeConfigured() || symbols.length === 0) return [];
   const normalized = Array.from(new Set(symbols.map(normalizeFinEdgeSymbol)));
   const results: FinEdgeQuote[] = [];
+  const seen = new Set<string>();
 
-  // Process in small concurrent batches of 5 to stay fast while respecting rate limits
-  const concurrency = 5;
-  for (let i = 0; i < normalized.length; i += concurrency) {
-    const slice = normalized.slice(i, i + concurrency);
-    const settled = await Promise.allSettled(slice.map((sym) => fetchFinEdgeQuote(sym)));
-    for (const item of settled) {
-      if (item.status === 'fulfilled' && item.value) {
-        results.push(item.value);
+  // Separate known index names from equity symbols
+  const indexNames = new Set(Object.values(INDEX_SYMBOL_MAP));
+  const wantedIndices = normalized.filter((s) => indexNames.has(s));
+  const wantedEquities = normalized.filter((s) => !indexNames.has(s));
+
+  if (wantedIndices.length > 0) {
+    const idxQuotes = await fetchFinEdgeIndexQuotes();
+    for (const q of idxQuotes) {
+      if (wantedIndices.includes(q.symbol) && !seen.has(q.symbol)) {
+        seen.add(q.symbol);
+        results.push(q);
+      }
+    }
+  }
+
+  // Official batch call: repeated `?symbol=...&symbol=...` (max 100 per request)
+  for (let i = 0; i < wantedEquities.length; i += 100) {
+    const chunk = wantedEquities.slice(i, i + 100);
+    const batchResp = await finedgeGet<unknown>('/quote', { symbol: chunk });
+    let batchCount = 0;
+    if (batchResp && typeof batchResp === 'object' && !Array.isArray(batchResp)) {
+      const mapObj = batchResp as Record<string, unknown>;
+      for (const sym of chunk) {
+        const entry = mapObj[sym];
+        if (entry && typeof entry === 'object') {
+          const q = parseQuoteRecord(sym, entry as Record<string, unknown>);
+          if (q && !seen.has(q.symbol)) {
+            seen.add(q.symbol);
+            results.push(q);
+            batchCount++;
+          }
+        }
+      }
+    }
+
+    // Fallback for free/evaluation keys where 1 restricted symbol rejects the batch
+    if (batchCount === 0) {
+      const concurrency = 5;
+      for (let j = 0; j < chunk.length; j += concurrency) {
+        const slice = chunk.slice(j, j + concurrency);
+        const settled = await Promise.allSettled(slice.map((sym) => fetchFinEdgeQuote(sym)));
+        for (const item of settled) {
+          if (item.status === 'fulfilled' && item.value && !seen.has(item.value.symbol)) {
+            seen.add(item.value.symbol);
+            results.push(item.value);
+          }
+        }
       }
     }
   }
@@ -229,38 +315,56 @@ export async function fetchFinEdgeBatchQuotes(symbols: string[]): Promise<FinEdg
 }
 
 /**
- * Fetches Daily (1D) OHLC history from FinEdge.
+ * Fetches Daily (1D) adjusted OHLC history via official `/api/v1/daily-quotes/{symbol}`
+ * (and `/api/v1/index/market-price/historical` for indices).
  */
 export async function fetchFinEdgeDailyOhlc(
   symbol: string,
-  fromDate?: string,
-  toDate?: string
+  fromYear?: string,
+  toYear?: string
 ): Promise<Candle[]> {
   if (!isFinEdgeConfigured()) return [];
   const mapped = normalizeFinEdgeSymbol(symbol);
-  const params: Record<string, string> = {};
-  if (fromDate) params.from_date = fromDate;
-  if (toDate) params.to_date = toDate;
+  const currentYear = String(new Date().getUTCFullYear());
+  const from = fromYear || String(Number(currentYear) - 3);
+  const to = toYear || currentYear;
 
-  const data = await finedgeGet<unknown>(`/stock-price/${encodeURIComponent(mapped)}`, params);
-  const rows = Array.isArray(data)
-    ? data
-    : data && typeof data === 'object' && Array.isArray((data as Record<string, unknown>).data)
-      ? ((data as Record<string, unknown>).data as unknown[])
-      : [];
+  const isIndex = Object.values(INDEX_SYMBOL_MAP).includes(mapped);
+  let rows: unknown[] = [];
+
+  if (isIndex) {
+    const data = await finedgeGet<unknown>('/index/market-price/historical', {
+      index_symbol: mapped,
+      from_date: `${from}-01-01`,
+      to_date: `${to}-12-31`,
+    });
+    if (data && typeof data === 'object' && Array.isArray((data as Record<string, unknown>).rows)) {
+      rows = (data as Record<string, unknown>).rows as unknown[];
+    }
+  } else {
+    const data = await finedgeGet<unknown>(`/daily-quotes/${encodeURIComponent(mapped)}`, {
+      from,
+      to,
+    });
+    if (data && typeof data === 'object' && Array.isArray((data as Record<string, unknown>).price)) {
+      rows = (data as Record<string, unknown>).price as unknown[];
+    } else if (Array.isArray(data)) {
+      rows = data;
+    }
+  }
 
   const candles: Candle[] = [];
   for (const row of rows) {
     if (!row || typeof row !== 'object') continue;
     const r = row as Record<string, unknown>;
-    const dateVal = String(r.date ?? r.timestamp ?? r.time ?? '');
+    const dateVal = String(r.quote_date ?? r.quotes_date ?? r.date ?? r.timestamp ?? r.time ?? '');
     const ms = Date.parse(dateVal);
     if (!Number.isFinite(ms)) continue;
 
-    const open = toFiniteNumber(r.open ?? r.o, 0);
-    const high = toFiniteNumber(r.high ?? r.h, 0);
-    const low = toFiniteNumber(r.low ?? r.l, 0);
-    const close = toFiniteNumber(r.close ?? r.c, 0);
+    const open = toFiniteNumber(r.open_price ?? r.open ?? r.o, 0);
+    const high = toFiniteNumber(r.high_price ?? r.high ?? r.h, 0);
+    const low = toFiniteNumber(r.low_price ?? r.low ?? r.l, 0);
+    const close = toFiniteNumber(r.close_price ?? r.close ?? r.c, 0);
     const volume = Math.max(0, toFiniteNumber(r.volume ?? r.v, 0));
     if (close <= 0 || open <= 0) continue;
 
