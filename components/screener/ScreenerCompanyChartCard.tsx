@@ -233,7 +233,7 @@ export function ScreenerCompanyChartCard({
       return 0;
     });
 
-    // Build discrete annual/periodic bar columns for fundamental metrics (ROCE, ROE, Debt/Eq)
+    // Build discrete annual/periodic bar columns for fundamental metrics (ROCE, ROE, Debt/Eq) — Screener.in style
     const periodicColumns: Array<{ label: string; ms: number; val: number }> = [];
     if (metricMode === 'ROCE' || metricMode === 'ROE' || metricMode === 'DEBT_EQ') {
       const rawSeries =
@@ -254,21 +254,31 @@ export function ScreenerCompanyChartCard({
         .filter((x): x is { label: string; ms: number; val: number } => x.ms !== null && x.val !== null && Number.isFinite(x.val))
         .sort((a, b) => a.ms - b.ms);
 
-      const firstMs = candles[0]?.openTime ?? 0;
-      const lastMs = candles[candles.length - 1]?.openTime ?? Date.now();
-      const inRange = validSeries.filter((p) => p.ms >= firstMs - 180 * 86_400_000 && p.ms <= lastMs + 90 * 86_400_000);
+      const maxYears =
+        range === '1M' || range === '6M' || range === '1Yr'
+          ? 5
+          : range === '3Yr'
+          ? 4
+          : range === '5Yr'
+          ? 6
+          : 12;
 
-      if (inRange.length > 0) {
-        periodicColumns.push(...inRange);
-      } else if (validSeries.length > 0) {
-        periodicColumns.push(validSeries[validSeries.length - 1]);
+      if (validSeries.length > 0) {
+        periodicColumns.push(...validSeries.slice(-maxYears));
       } else {
         const latestVal = metricMode === 'ROCE' ? roce : metricMode === 'ROE' ? roe : debtToEquity;
         if (latestVal !== null && Number.isFinite(latestVal)) {
-          periodicColumns.push({ label: 'Latest', ms: lastMs, val: latestVal });
+          periodicColumns.push({ label: 'Latest', ms: Date.now(), val: latestVal });
         }
       }
     }
+
+    const periodicMedian = (() => {
+      if (periodicColumns.length === 0) return null;
+      const sorted = periodicColumns.map((c) => c.val).sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    })();
 
     return {
       candles,
@@ -278,6 +288,7 @@ export function ScreenerCompanyChartCard({
       volumes: candles.map((c) => c.volume || 0),
       bars,
       periodicColumns,
+      periodicMedian,
     };
   }, [allCandles, dma50Full, dma200Full, range, metricMode, pe, roce, roe, debtToEquity, currentPrice, historicalRatios, balanceSheet, annualProfitLoss]);
 
@@ -302,7 +313,10 @@ export function ScreenerCompanyChartCard({
     const pad = Math.max(1, (rawMax - rawMin) * 0.08);
     const minP = Math.max(0, Math.floor((rawMin - pad) / 5) * 5);
     const maxP = Math.ceil((rawMax + pad) / 5) * 5;
-    const maxV = Math.max(metricMode === 'PRICE' ? 1 : 0.1, ...sliceData.bars.map((v) => Math.max(0, v)));
+    const isFundMode = metricMode === 'ROCE' || metricMode === 'ROE' || metricMode === 'DEBT_EQ';
+    const maxV = isFundMode
+      ? Math.max(0.1, ...sliceData.periodicColumns.map((c) => Math.max(0, c.val))) * 1.18
+      : Math.max(metricMode === 'PRICE' ? 1 : 0.1, ...sliceData.bars.map((v) => Math.max(0, v)));
 
     const pStep = (maxP - minP) / 6;
     const pTicks = Array.from({ length: 7 }, (_, i) => Math.round((minP + i * pStep) * 10) / 10);
@@ -597,6 +611,7 @@ export function ScreenerCompanyChartCard({
           viewBox={`0 0 ${W} ${H}`}
           className="w-full h-[290px] sm:h-[340px] overflow-visible"
           onMouseMove={(e) => {
+            if (metricMode === 'ROCE' || metricMode === 'ROE' || metricMode === 'DEBT_EQ') return;
             const svg = e.currentTarget;
             const ctm = svg.getScreenCTM();
             let relX: number;
@@ -674,85 +689,131 @@ export function ScreenerCompanyChartCard({
             {rightAxisLabel}
           </text>
 
-          {/* Volume / Daily P/E Bars vs Discrete Periodic Fundamental Columns (ROCE / ROE / Debt-Eq) */}
-          {showVolume &&
-            (metricMode === 'ROCE' || metricMode === 'ROE' || metricMode === 'DEBT_EQ' ? (
-              <g>
-                {sliceData.periodicColumns.map((col, idx) => {
-                  const firstMs = sliceData.candles[0]?.openTime ?? col.ms;
-                  const lastMs = sliceData.candles[sliceData.candles.length - 1]?.openTime ?? col.ms;
-                  const spanMs = Math.max(1, lastMs - firstMs);
-                  const ratio =
-                    sliceData.periodicColumns.length === 1
-                      ? 0.92
-                      : Math.max(0.06, Math.min(0.94, (col.ms - firstMs) / spanMs));
-                  const cx = PAD_L + ratio * plotW;
-                  const colW = Math.min(44, Math.max(22, plotW / Math.max(8, sliceData.periodicColumns.length * 2.8)));
-                  const y = yVol(col.val);
-                  const barH = Math.max(2, PAD_T + plotH - y);
+          {/* Screener.in Dedicated Multi-Year Fundamental Bar Chart (ROCE / ROE / Debt-Eq) */}
+          {metricMode === 'ROCE' || metricMode === 'ROE' || metricMode === 'DEBT_EQ' ? (
+            <g>
+              {/* Dashed Horizontal Median Line */}
+              {sliceData.periodicMedian !== null && (
+                <g>
+                  <line
+                    x1={PAD_L}
+                    y1={yVol(sliceData.periodicMedian)}
+                    x2={W - PAD_R}
+                    y2={yVol(sliceData.periodicMedian)}
+                    stroke="#6366F1"
+                    strokeDasharray="4 4"
+                    strokeWidth={1.2}
+                    opacity={0.75}
+                  />
+                  <rect
+                    x={W - PAD_R - 98}
+                    y={Math.max(PAD_T, yVol(sliceData.periodicMedian) - 16)}
+                    width={96}
+                    height={15}
+                    rx={3}
+                    fill="#EEF2FF"
+                    stroke="#C7D2FE"
+                    strokeWidth={0.8}
+                  />
+                  <text
+                    x={W - PAD_R - 50}
+                    y={Math.max(PAD_T, yVol(sliceData.periodicMedian) - 16) + 10.5}
+                    textAnchor="middle"
+                    className="fill-indigo-700 text-[9px] font-mono font-bold"
+                  >
+                    Median: {formatBarValue(sliceData.periodicMedian)}
+                  </text>
+                </g>
+              )}
+
+              {/* Evenly Spaced Annual Bar Columns */}
+              {sliceData.periodicColumns.map((col, idx) => {
+                const count = Math.max(1, sliceData.periodicColumns.length);
+                const slotW = plotW / count;
+                const cx = PAD_L + slotW * (idx + 0.5);
+                const colW = Math.min(64, Math.max(24, slotW * 0.46));
+                const y = yVol(col.val);
+                const barH = Math.max(3, PAD_T + plotH - y);
+                const isBarHovered = hoverIdx === idx;
+                return (
+                  <g
+                    key={`${col.label}-${idx}`}
+                    onMouseEnter={() => setHoverIdx(idx)}
+                    className="cursor-pointer"
+                  >
+                    <rect
+                      x={cx - colW / 2}
+                      y={y}
+                      width={colW}
+                      height={barH}
+                      rx={4}
+                      fill={isBarHovered ? '#4F46E5' : barFillColor}
+                      stroke={isBarHovered ? '#3730A3' : '#94A3B8'}
+                      strokeOpacity={isBarHovered ? 0.9 : 0.45}
+                      strokeWidth={isBarHovered ? 1.2 : 0.8}
+                      opacity={isBarHovered ? 0.95 : 0.9}
+                    />
+                    <text
+                      x={cx}
+                      y={Math.max(PAD_T + 10, y - 6)}
+                      textAnchor="middle"
+                      className="fill-slate-700 text-[10.5px] font-mono font-bold"
+                    >
+                      {formatBarValue(col.val)}
+                    </text>
+                    <text
+                      x={cx}
+                      y={H - 8}
+                      textAnchor="middle"
+                      className="fill-slate-500 text-[10.5px] font-sans font-medium"
+                    >
+                      {col.label}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          ) : (
+            <>
+              {/* Volume / Daily P/E Bars */}
+              {showVolume &&
+                sliceData.bars.map((v, i) => {
+                  const x = xAt(i);
+                  const y = yVol(v);
+                  const barW = Math.max(1.2, Math.min(4.5, (plotW / n) * 0.52));
+                  const barH = Math.max(0, PAD_T + plotH - y);
                   return (
-                    <g key={`${col.label}-${idx}`}>
-                      <rect
-                        x={cx - colW / 2}
-                        y={y}
-                        width={colW}
-                        height={barH}
-                        rx={3}
-                        fill={barFillColor}
-                        stroke="#94A3B8"
-                        strokeOpacity={0.45}
-                        strokeWidth={0.8}
-                        opacity={0.9}
-                      />
-                      <text
-                        x={cx}
-                        y={Math.max(PAD_T + 10, y - 5)}
-                        textAnchor="middle"
-                        className="fill-slate-600 text-[9.5px] font-mono font-bold"
-                      >
-                        {formatBarValue(col.val)}
-                      </text>
-                    </g>
+                    <rect
+                      key={i}
+                      x={x - barW / 2}
+                      y={y}
+                      width={barW}
+                      height={barH}
+                      fill={barFillColor}
+                      opacity={0.85}
+                    />
                   );
                 })}
-              </g>
-            ) : (
-              sliceData.bars.map((v, i) => {
-                const x = xAt(i);
-                const y = yVol(v);
-                const barW = Math.max(1.2, Math.min(4.5, (plotW / n) * 0.52));
-                const barH = Math.max(0, PAD_T + plotH - y);
-                return (
-                  <rect
-                    key={i}
-                    x={x - barW / 2}
-                    y={y}
-                    width={barW}
-                    height={barH}
-                    fill={barFillColor}
-                    opacity={0.85}
-                  />
-                );
-              })
-            ))}
 
-          {/* 200 DMA Line */}
-          {showDma200 && dma200Path && (
-            <path d={dma200Path} fill="none" stroke="#475569" strokeWidth={1.5} />
+              {/* 200 DMA Line */}
+              {showDma200 && dma200Path && (
+                <path d={dma200Path} fill="none" stroke="#475569" strokeWidth={1.5} />
+              )}
+
+              {/* 50 DMA Line */}
+              {showDma50 && dma50Path && (
+                <path d={dma50Path} fill="none" stroke="#F59E0B" strokeWidth={1.6} />
+              )}
+
+              {/* Main Price / PE Line */}
+              {showPrice && pricePath && (
+                <path d={pricePath} fill="none" stroke="#4F46E5" strokeWidth={2.0} />
+              )}
+            </>
           )}
 
-          {/* 50 DMA Line */}
-          {showDma50 && dma50Path && (
-            <path d={dma50Path} fill="none" stroke="#F59E0B" strokeWidth={1.6} />
-          )}
-
-          {/* Main Price / PE Line */}
-          {showPrice && pricePath && (
-            <path d={pricePath} fill="none" stroke="#4F46E5" strokeWidth={2.0} />
-          )}
-
-          {/* Hover Vertical Crosshair, Dot & Compact Floating Price Popup */}
-          {hovered && (() => {
+          {/* Hover Vertical Crosshair, Dot & Compact Floating Price Popup (Price / PE modes) */}
+          {hovered && metricMode !== 'ROCE' && metricMode !== 'ROE' && metricMode !== 'DEBT_EQ' && (() => {
             const hx = xAt(hovered.idx);
             const hy = yPrice(hovered.price);
             const dateLabel = new Date(hovered.candle.openTime).toLocaleDateString('en-IN', {
@@ -843,8 +904,8 @@ export function ScreenerCompanyChartCard({
             );
           })()}
 
-          {/* Bottom Date Axis Labels */}
-          {monthLabels.map((m, i) => (
+          {/* Bottom Date Axis Labels (Price / PE modes; Fundamental Bar mode renders year labels under each bar) */}
+          {metricMode !== 'ROCE' && metricMode !== 'ROE' && metricMode !== 'DEBT_EQ' && monthLabels.map((m, i) => (
             <text
               key={i}
               x={m.x}
