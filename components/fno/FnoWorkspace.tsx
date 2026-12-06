@@ -328,7 +328,7 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
           </div>
         </div>
 
-        {/* ── Centered Segmented Module Tabs (Institutional Monochrome) ── */}
+        {/* ── Centered Segmented Module Tabs (IBM Plex Sans Institutional) ── */}
         <div className="flex justify-center mb-6 overflow-x-auto no-scrollbar max-w-full">
           <div className="w-full sm:w-fit inline-flex flex-wrap sm:flex-nowrap items-center justify-center gap-1 p-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)]">
             {WORKSPACE_TABS.map((tab) => {
@@ -338,10 +338,10 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`px-3 sm:px-4 py-1.5 rounded-md mono text-[11px] sm:text-[12px] tracking-wider text-center transition-colors flex items-center justify-center shrink-0 cursor-pointer ${
+                  className={`px-3 sm:px-4 py-1.5 rounded-md font-sans text-[12px] sm:text-[12.5px] tracking-wide text-center transition-colors flex items-center justify-center shrink-0 cursor-pointer ${
                     isActive
-                      ? 'inst-primary-btn font-bold'
-                      : 'font-semibold text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
+                      ? 'inst-primary-btn font-semibold'
+                      : 'font-medium text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
                   <span className="whitespace-nowrap">{tab.label}</span>

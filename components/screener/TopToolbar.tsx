@@ -140,7 +140,7 @@ export function TopToolbar({
         </div>
       </div>
 
-      {/* Main Workspace Tabs Navigation (Institutional Monochrome) */}
+      {/* Main Workspace Tabs Navigation (IBM Plex Sans Institutional) */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id || (tab.id === 'technicalScreener' && activeTab === 'backtesting');
@@ -149,9 +149,9 @@ export function TopToolbar({
               key={tab.id}
               type="button"
               onClick={() => onChangeTab(tab.id)}
-              className={`px-3 py-1.5 rounded-md mono text-[11.5px] sm:text-[12px] font-semibold whitespace-nowrap transition-colors select-none cursor-pointer ${
+              className={`px-3 py-1.5 rounded-md font-sans text-[12.5px] font-medium whitespace-nowrap transition-colors select-none cursor-pointer ${
                 isActive
-                  ? 'inst-primary-btn font-bold'
+                  ? 'inst-primary-btn font-semibold'
                   : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:border-current/40'
               }`}
             >

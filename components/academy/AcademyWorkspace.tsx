@@ -32,8 +32,8 @@ export function AcademyWorkspace() {
   return (
     <div className="space-y-7">
       {/* Tab Selector Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--theme-card-border)] pb-4">
-        <div className="flex items-center gap-2 font-mono text-[12.5px] font-semibold">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--theme-card-border)] pb-3.5">
+        <div className="flex items-center gap-1.5 font-sans text-[13px] font-medium">
           <button
             type="button"
             onClick={(e) => {
@@ -42,8 +42,8 @@ export function AcademyWorkspace() {
             }}
             className={`px-4 py-1.5 rounded-md transition-colors cursor-pointer ${
               selectedTab === 'LIBRARY'
-                ? 'inst-primary-btn font-bold'
-                : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] opacity-75 hover:opacity-100'
+                ? 'inst-primary-btn font-semibold'
+                : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] opacity-80 hover:opacity-100'
             }`}
           >
             Learning Library
@@ -57,8 +57,8 @@ export function AcademyWorkspace() {
             }}
             className={`px-4 py-1.5 rounded-md transition-colors cursor-pointer flex items-center gap-2 ${
               selectedTab === 'MENTOR'
-                ? 'inst-primary-btn font-bold'
-                : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] opacity-75 hover:opacity-100'
+                ? 'inst-primary-btn font-semibold'
+                : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] opacity-80 hover:opacity-100'
             }`}
           >
             <span>Ask Aarka Mentor</span>

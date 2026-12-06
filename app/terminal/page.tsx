@@ -1504,86 +1504,86 @@ export default function TerminalPage() {
               </div>
             </div>
 
-            {/* ── Module Tabs: Centered Institutional Monochrome Segmented Bar ── */}
+            {/* ── Module Tabs: Centered IBM Plex Sans Institutional Segmented Bar ── */}
             <div className="flex justify-center mb-6 overflow-x-auto no-scrollbar max-w-full">
               <div className="w-full sm:w-fit inline-flex flex-wrap sm:flex-nowrap items-center justify-center gap-1 p-1 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)]">
                 <button
                   type="button"
                   onClick={() => selectTab('all')}
-                  className={`px-3.5 py-1.5 rounded-md mono text-[12px] tracking-wider text-center transition-colors flex items-center justify-center cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-md font-sans text-[12.5px] tracking-wide text-center transition-colors flex items-center justify-center cursor-pointer ${
                     activeTab === 'all'
-                      ? 'inst-primary-btn font-bold'
-                      : 'font-semibold text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
+                      ? 'inst-primary-btn font-semibold'
+                      : 'font-medium text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
-                  <span>DASHBOARD</span>
+                  <span>Dashboard</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => selectTab('commodities')}
-                  className={`px-3.5 py-1.5 rounded-md mono text-[12px] tracking-wider text-center transition-colors flex items-center justify-center cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-md font-sans text-[12.5px] tracking-wide text-center transition-colors flex items-center justify-center cursor-pointer ${
                     activeTab === 'commodities'
-                      ? 'inst-primary-btn font-bold'
-                      : 'font-semibold text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
+                      ? 'inst-primary-btn font-semibold'
+                      : 'font-medium text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
-                  <span>COMMODITIES</span>
+                  <span>Commodities</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => selectTab('forex')}
-                  className={`px-3.5 py-1.5 rounded-md mono text-[12px] tracking-wider text-center transition-colors flex items-center justify-center cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-md font-sans text-[12.5px] tracking-wide text-center transition-colors flex items-center justify-center cursor-pointer ${
                     activeTab === 'forex'
-                      ? 'inst-primary-btn font-bold'
-                      : 'font-semibold text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
+                      ? 'inst-primary-btn font-semibold'
+                      : 'font-medium text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
-                  <span>FOREX</span>
+                  <span>Forex</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => selectTab('crypto')}
-                  className={`px-3.5 py-1.5 rounded-md mono text-[12px] tracking-wider text-center transition-colors flex items-center justify-center cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-md font-sans text-[12.5px] tracking-wide text-center transition-colors flex items-center justify-center cursor-pointer ${
                     activeTab === 'crypto'
-                      ? 'inst-primary-btn font-bold'
-                      : 'font-semibold text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
+                      ? 'inst-primary-btn font-semibold'
+                      : 'font-medium text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
-                  <span>CRYPTO</span>
+                  <span>Crypto</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => selectTab('charts')}
-                  className={`px-3.5 py-1.5 rounded-md mono text-[12px] tracking-wider text-center transition-colors flex items-center justify-center cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-md font-sans text-[12.5px] tracking-wide text-center transition-colors flex items-center justify-center cursor-pointer ${
                     activeTab === 'charts'
-                      ? 'inst-primary-btn font-bold'
-                      : 'font-semibold text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
+                      ? 'inst-primary-btn font-semibold'
+                      : 'font-medium text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
-                  <span>CHARTS</span>
+                  <span>Charts</span>
                 </button>
                 <Link
                   href="/terminal/screener"
-                  className="px-3.5 py-1.5 rounded-md mono text-[12px] font-semibold tracking-wider text-center transition-colors text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06] flex items-center justify-center"
+                  className="px-3.5 py-1.5 rounded-md font-sans text-[12.5px] font-medium tracking-wide text-center transition-colors text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06] flex items-center justify-center"
                 >
-                  <span>SCREENERS</span>
+                  <span>Screeners</span>
                 </Link>
                 <Link
                   href="/terminal/fno"
-                  className="px-3.5 py-1.5 rounded-md mono text-[12px] font-semibold tracking-wider text-center transition-colors text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06] flex items-center justify-center"
+                  className="px-3.5 py-1.5 rounded-md font-sans text-[12.5px] font-medium tracking-wide text-center transition-colors text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06] flex items-center justify-center"
                 >
                   <span>F&amp;O</span>
                 </Link>
                 <button
                   type="button"
                   onClick={() => selectTab('alerts')}
-                  className={`px-3.5 py-1.5 rounded-md mono text-[12px] tracking-wider text-center transition-colors flex items-center justify-center cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-md font-sans text-[12.5px] tracking-wide text-center transition-colors flex items-center justify-center cursor-pointer ${
                     activeTab === 'alerts'
-                      ? 'inst-primary-btn font-bold'
-                      : 'font-semibold text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
+                      ? 'inst-primary-btn font-semibold'
+                      : 'font-medium text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
-                  <span>ALERTS</span>
+                  <span>Alerts</span>
                 </button>
               </div>
             </div>

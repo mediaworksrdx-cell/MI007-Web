@@ -152,9 +152,9 @@ export function EconomicCalendarView() {
                   key={r}
                   type="button"
                   onClick={() => setRange(r)}
-                  className={`px-2.5 py-1 rounded-md mono text-[11px] font-semibold transition-colors cursor-pointer ${
+                  className={`px-3 py-1 rounded-md font-sans text-[12px] font-medium transition-colors cursor-pointer ${
                     active
-                      ? 'inst-primary-btn font-bold'
+                      ? 'inst-primary-btn font-semibold'
                       : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
@@ -166,13 +166,13 @@ export function EconomicCalendarView() {
 
           {/* Impact Quick Toggle */}
           <div className="flex items-center gap-1.5">
-            <span className="mono text-[10.5px] font-bold uppercase tracking-wider opacity-60 hidden md:inline">
-              Impact:
+            <span className="font-sans text-[11px] font-semibold uppercase tracking-wider opacity-55 hidden md:inline">
+              Impact
             </span>
             {(['ALL', 'HIGH', 'MEDIUM'] as const).map((imp) => {
               const active = impact === imp;
               const labels = {
-                ALL: 'All Impact',
+                ALL: 'All',
                 HIGH: 'High',
                 MEDIUM: 'Med+',
               };
@@ -181,10 +181,10 @@ export function EconomicCalendarView() {
                   key={imp}
                   type="button"
                   onClick={() => setImpact(imp)}
-                  className={`px-2 py-0.5 rounded-md text-[10.5px] mono font-semibold border transition-colors cursor-pointer ${
+                  className={`px-2.5 py-0.5 rounded-md text-[12px] font-sans font-medium border transition-colors cursor-pointer ${
                     active
-                      ? 'border-current/40 bg-current/[0.08] text-[var(--theme-card-text)] font-bold'
-                      : 'border-transparent text-[var(--theme-card-text-muted)] hover:border-[var(--theme-card-border)]'
+                      ? 'border-current/35 bg-current/[0.07] text-[var(--theme-card-text)] font-semibold'
+                      : 'border-transparent text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)]'
                   }`}
                 >
                   {labels[imp]}
@@ -214,9 +214,9 @@ export function EconomicCalendarView() {
                   key={reg.id}
                   type="button"
                   onClick={() => setRegion(reg.id)}
-                  className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold border transition-colors cursor-pointer ${
+                  className={`px-2.5 py-0.5 rounded-md text-[12px] font-sans font-medium border transition-colors cursor-pointer ${
                     active
-                      ? 'border-current/40 bg-current/[0.08] text-[var(--theme-card-text)] font-bold'
+                      ? 'border-current/35 bg-current/[0.07] text-[var(--theme-card-text)] font-semibold'
                       : 'border-transparent text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >

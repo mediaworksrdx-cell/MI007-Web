@@ -66,11 +66,11 @@ export function TickerTape({ market: propMarket, currency: propCurrency }: Ticke
 
   return (
     <div
-      className="w-full overflow-hidden border-b select-none relative z-40 flex items-center shadow-xs ticker-tape-container"
+      className="w-full overflow-hidden border-b select-none relative z-40 flex items-center ticker-tape-container"
       style={{
-        height: '36px',
-        maxHeight: '36px',
-        minHeight: '36px',
+        height: '30px',
+        maxHeight: '30px',
+        minHeight: '30px',
       }}
     >
       {/* Strict inline CSS: guaranteed non-wrapping horizontal ribbon marquee */}
@@ -117,15 +117,15 @@ export function TickerTape({ market: propMarket, currency: propCurrency }: Ticke
               <Link
                 key={`${item.symbol}-${idx}`}
                 href={isMacro ? '#' : href}
-                className={`inline-flex items-center gap-2 px-3 text-[14px] mono shrink-0 whitespace-nowrap transition-colors rounded py-0.5 ticker-tape-item ${
-                  isMacro ? 'cursor-default' : 'cursor-pointer hover:opacity-80 hover:scale-[1.02]'
+                className={`inline-flex items-center gap-1.5 px-2.5 text-[11.5px] font-mono tabular-nums shrink-0 whitespace-nowrap transition-opacity py-0.5 ticker-tape-item ${
+                  isMacro ? 'cursor-default' : 'cursor-pointer hover:opacity-75'
                 }`}
               >
-                <span className="font-black tracking-wider ticker-tape-sym">
+                <span className="font-semibold tracking-wide opacity-75 ticker-tape-sym">
                   {item.symbol}
                 </span>
 
-                <span className="font-black ticker-tape-val">
+                <span className="font-medium ticker-tape-val">
                   {displayVal
                     ? displayVal
                     : `${currency}${item.price.toLocaleString(undefined, {
@@ -136,15 +136,15 @@ export function TickerTape({ market: propMarket, currency: propCurrency }: Ticke
 
                 {!isMacro && (
                   <span
-                    className={`font-bold flex items-center gap-0.5 ${
-                      isUp ? 'text-emerald-600' : 'text-rose-600'
+                    className={`font-medium flex items-center gap-0.5 ${
+                      isUp ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
                     }`}
                   >
-                    {isUp ? '▲' : '▼'}
+                    {isUp ? '+' : '-'}
                     {Math.abs(item.changePct).toFixed(2)}%
                   </span>
                 )}
-                <span className="ticker-tape-pipe ml-2 font-normal">|</span>
+                <span className="ticker-tape-pipe ml-2 opacity-25 font-normal">|</span>
               </Link>
             );
           })}
