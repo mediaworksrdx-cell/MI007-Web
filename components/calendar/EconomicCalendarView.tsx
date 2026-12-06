@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useLanguage } from '@/lib/i18n/languageContext';
 import {
   EconomicEvent,
   EventRegion,
@@ -46,6 +47,7 @@ function parseEventTitle(rawEvent: string, rawPeriod?: string): { title: string;
 }
 
 export function EconomicCalendarView() {
+  const { t } = useLanguage();
   const [events, setEvents] = useState<EconomicEvent[]>([]);
   const [range, setRange] = useState<'today' | 'tomorrow' | 'week' | 'all'>('week');
   const [region, setRegion] = useState<EventRegion>('ALL');
@@ -141,10 +143,10 @@ export function EconomicCalendarView() {
           <div className="inline-flex items-center p-0.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] gap-0.5">
             {(['today', 'tomorrow', 'week', 'all'] as const).map((r) => {
               const labels = {
-                today: 'Today',
-                tomorrow: 'Tomorrow',
-                week: 'This Week',
-                all: 'All Schedule',
+                today: t('cal.today'),
+                tomorrow: t('cal.tomorrow'),
+                week: t('cal.thisWeek'),
+                all: t('cal.allSchedule'),
               };
               const active = range === r;
               return (
@@ -167,14 +169,14 @@ export function EconomicCalendarView() {
           {/* Impact Quick Toggle */}
           <div className="flex items-center gap-1.5">
             <span className="font-sans text-[11px] font-semibold uppercase tracking-wider opacity-55 hidden md:inline">
-              Impact
+              {t('cal.impact')}
             </span>
             {(['ALL', 'HIGH', 'MEDIUM'] as const).map((imp) => {
               const active = impact === imp;
               const labels = {
-                ALL: 'All',
-                HIGH: 'High',
-                MEDIUM: 'Med+',
+                ALL: t('news.all'),
+                HIGH: t('cal.high'),
+                MEDIUM: t('cal.medPlus'),
               };
               return (
                 <button
@@ -200,7 +202,7 @@ export function EconomicCalendarView() {
           <div className="flex flex-wrap items-center gap-1">
             {(
               [
-                { id: 'ALL', label: 'All Regions' },
+                { id: 'ALL', label: t('cal.allRegions') },
                 { id: 'INDIA', label: 'India' },
                 { id: 'USA', label: 'USA' },
                 { id: 'EUROPE', label: 'Eurozone' },

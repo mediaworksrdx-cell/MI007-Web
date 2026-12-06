@@ -7,12 +7,14 @@ import {
   MarketCode,
 } from '@/lib/academy/academyData';
 import { useMarket } from '@/lib/marketContext';
+import { useLanguage } from '@/lib/i18n/languageContext';
 import { CurriculumTabView } from './CurriculumTabView';
 import { AskMentorTabView } from './AskMentorTabView';
 import { ModuleDetailModal } from './ModuleDetailModal';
 
 export function AcademyWorkspace() {
   const { market } = useMarket();
+  const { t } = useLanguage();
   const [selectedTab, setSelectedTab] = useState<'LIBRARY' | 'MENTOR'>('LIBRARY');
   const [selectedModule, setSelectedModule] = useState<TrainingModule | null>(null);
   const [mentorQuery, setMentorQuery] = useState<string | undefined>(undefined);
@@ -46,7 +48,7 @@ export function AcademyWorkspace() {
                 : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] opacity-80 hover:opacity-100'
             }`}
           >
-            Learning Library
+            {t('acad.learningLibrary')}
           </button>
 
           <button
@@ -61,7 +63,7 @@ export function AcademyWorkspace() {
                 : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] opacity-80 hover:opacity-100'
             }`}
           >
-            <span>Ask Aarka Mentor</span>
+            <span>{t('acad.askMentor')}</span>
           </button>
         </div>
       </div>

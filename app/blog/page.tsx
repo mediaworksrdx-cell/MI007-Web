@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { BlogPost, BlogCategory } from '@/lib/blog/blogService';
+import { useLanguage } from '@/lib/i18n/languageContext';
 
 const CATEGORIES: Array<'All' | BlogCategory> = [
   'All',
@@ -16,6 +17,7 @@ const CATEGORIES: Array<'All' | BlogCategory> = [
 ];
 
 export default function BlogIndexPage() {
+  const { t } = useLanguage();
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState<'All' | BlogCategory>('All');
@@ -79,13 +81,13 @@ export default function BlogIndexPage() {
             <div className="max-w-3xl">
               <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text-muted)] text-[11px] font-mono font-semibold tracking-wider uppercase mb-3">
                 <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />
-                Institutional Market Research &amp; SMC Analysis
+                {t('blog.badge')}
               </div>
               <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--theme-card-text)] leading-tight">
-                Market Intelligence Blog
+                {t('blog.title')}
               </h1>
               <p className="mt-2.5 text-sm sm:text-base text-[var(--theme-card-text-muted)] max-w-2xl leading-relaxed">
-                In-depth technical setups, Fair Value Gap breakdowns, macro market rotations, and quantitative trade reviews directly from our research desk.
+                {t('blog.subtitle')}
               </p>
             </div>
 
@@ -99,13 +101,13 @@ export default function BlogIndexPage() {
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                   <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                 </svg>
-                <span>Author &amp; Admin Portal</span>
+                <span>{t('blog.adminPortal')}</span>
               </Link>
               <Link
                 href="/chart/GOLD"
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md inst-primary-btn text-xs font-sans font-semibold transition-colors cursor-pointer"
               >
-                <span>Live Terminal</span>
+                <span>{t('blog.liveTerminal')}</span>
               </Link>
             </div>
           </div>
@@ -146,7 +148,7 @@ export default function BlogIndexPage() {
               </svg>
               <input
                 type="text"
-                placeholder="Search articles, tags, authors..."
+                placeholder={t('blog.searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full h-9 pl-9 pr-7 rounded-md border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-xs font-sans text-[var(--theme-card-text)] placeholder-[var(--theme-card-text-muted)] focus:outline-none focus:border-current/50 transition-colors"

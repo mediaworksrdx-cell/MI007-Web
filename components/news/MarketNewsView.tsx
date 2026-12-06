@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
+import { useLanguage } from '@/lib/i18n/languageContext';
 import {
   NewsItem,
   NewsCategory,
@@ -12,6 +13,7 @@ import {
 type NewsMarket = 'ALL' | 'INDIA' | 'USA' | 'UAE' | 'GLOBAL';
 
 export function MarketNewsView() {
+  const { t } = useLanguage();
   const [news, setNews] = useState<NewsItem[]>([]);
   const [category, setCategory] = useState<NewsCategory>('ALL');
   const [market, setMarket] = useState<NewsMarket>('ALL');
@@ -86,7 +88,7 @@ export function MarketNewsView() {
       {breakingNews.length > 0 && (
         <div className="px-3.5 py-2.5 rounded-lg border border-rose-500/30 bg-[var(--theme-card-bg)] flex items-center gap-3 overflow-hidden">
           <div className="flex items-center px-2 py-0.5 rounded bg-rose-600 text-white font-mono text-[10px] font-bold uppercase tracking-wider shrink-0">
-            <span>BREAKING</span>
+            <span>{t('news.breaking')}</span>
           </div>
           <div className="flex-1 overflow-hidden">
             <div className="truncate text-[13px] font-semibold text-[var(--theme-card-text)]">
@@ -110,12 +112,12 @@ export function MarketNewsView() {
           <div className="flex flex-wrap items-center gap-1">
             {(
               [
-                { id: 'ALL', label: 'All Intelligence' },
-                { id: 'EQUITIES', label: 'Equities' },
-                { id: 'COMMODITIES', label: 'Commodities' },
-                { id: 'FOREX', label: 'Forex & Rates' },
-                { id: 'CRYPTO', label: 'Crypto' },
-                { id: 'MACRO', label: 'Macro' },
+                { id: 'ALL', label: t('news.allIntelligence') },
+                { id: 'EQUITIES', label: t('news.equities') },
+                { id: 'COMMODITIES', label: t('term.commodities') },
+                { id: 'FOREX', label: t('news.forexRates') },
+                { id: 'CRYPTO', label: t('term.crypto') },
+                { id: 'MACRO', label: t('news.macro') },
               ] as const
             ).map((cat) => {
               const active = category === cat.id;
@@ -156,7 +158,7 @@ export function MarketNewsView() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search news by ticker or keyword..."
+              placeholder={t('news.searchPlaceholder')}
               className="w-full pl-8 pr-7 py-1.5 rounded-md border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] font-sans text-[12.5px] focus:outline-none focus:border-current/50 transition-colors"
             />
             {search && (
@@ -175,11 +177,11 @@ export function MarketNewsView() {
         <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-[var(--theme-card-border)]/60">
           <div className="flex flex-wrap items-center gap-1">
             <span className="font-sans text-[11px] font-semibold uppercase tracking-wider opacity-55 mr-1">
-              Market
+              {t('news.market')}
             </span>
             {(
               [
-                { id: 'ALL', label: 'All' },
+                { id: 'ALL', label: t('news.all') },
                 { id: 'INDIA', label: 'India' },
                 { id: 'USA', label: 'USA' },
                 { id: 'UAE', label: 'UAE' },
@@ -206,14 +208,14 @@ export function MarketNewsView() {
             <span className="mx-2 h-3.5 w-[1px] bg-current/15 hidden sm:inline-block" />
 
             <span className="font-sans text-[11px] font-semibold uppercase tracking-wider opacity-55 mr-1">
-              Sentiment
+              {t('news.sentiment')}
             </span>
             {(['ALL', 'BULLISH', 'BEARISH'] as const).map((sent) => {
               const active = sentimentFilter === sent;
               const labels = {
-                ALL: 'All',
-                BULLISH: 'Bullish',
-                BEARISH: 'Bearish',
+                ALL: t('news.all'),
+                BULLISH: t('news.bullish'),
+                BEARISH: t('news.bearish'),
               };
               return (
                 <button
@@ -246,7 +248,7 @@ export function MarketNewsView() {
               </span>
             )}
             <span className="font-sans text-[12px] opacity-60">
-              {filteredNews.length} reports
+              {filteredNews.length} {t('news.reports')}
             </span>
           </div>
         </div>
@@ -339,7 +341,7 @@ export function MarketNewsView() {
                     rel="noopener noreferrer"
                     className="font-sans text-[12px] font-medium opacity-60 hover:opacity-100 hover:underline transition-opacity shrink-0 flex items-center gap-1"
                   >
-                    <span>Read Story</span>
+                    <span>{t('news.readStory')}</span>
                     <span>↗</span>
                   </a>
                 </div>

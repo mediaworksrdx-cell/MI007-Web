@@ -4,6 +4,7 @@
 import React from 'react';
 import { MarketRegion, SavedScreen } from '@/lib/screener/types';
 import { deduplicateScreens } from '@/lib/screener/persistence';
+import { useLanguage } from '@/lib/i18n/languageContext';
 
 interface TopToolbarProps {
   market: MarketRegion;
@@ -41,22 +42,23 @@ export function TopToolbar({
   tradeEngineStatus: _tradeEngineStatus = 'connected',
 }: TopToolbarProps) {
   // Filter saved/predefined screens strictly to the active country
+  const { t } = useLanguage();
   const marketScreens = deduplicateScreens(savedScreens).filter(
     (s) => !s.market || s.market === market
   );
 
   const TABS = [
-    { id: 'screener', label: '1. Screeners' },
-    { id: 'smcScanner', label: '2. SMC Scanner' },
-    { id: 'mi007Strategies', label: '3. MI-007 Strategies' },
-    { id: 'tradingStrategies', label: '4. Trading Strategies' },
-    { id: 'investmentStrategies', label: '5. Investment Strategies' },
-    { id: 'queryBuilder', label: '6. Query Builder' },
-    { id: 'discover', label: '7. Discover Screens' },
-    { id: 'watchlists', label: '8. Watchlists' },
-    { id: 'analysis', label: '9. Company Analysis' },
-    { id: 'peers', label: '10. Peer Matrix' },
-    { id: 'alerts', label: '11. Alerts' },
+    { id: 'screener', label: t('scr.tab.screeners') },
+    { id: 'smcScanner', label: t('scr.tab.smcScanner') },
+    { id: 'mi007Strategies', label: t('scr.tab.mi007Strategies') },
+    { id: 'tradingStrategies', label: t('scr.tab.tradingStrategies') },
+    { id: 'investmentStrategies', label: t('scr.tab.investmentStrategies') },
+    { id: 'queryBuilder', label: t('scr.tab.queryBuilder') },
+    { id: 'discover', label: t('scr.tab.discover') },
+    { id: 'watchlists', label: t('scr.tab.watchlists') },
+    { id: 'analysis', label: t('scr.tab.analysis') },
+    { id: 'peers', label: t('scr.tab.peers') },
+    { id: 'alerts', label: t('scr.tab.alerts') },
   ];
 
   return (
@@ -66,7 +68,7 @@ export function TopToolbar({
         {/* Title & Direct Country Selector */}
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="mono text-[15px] sm:text-[17px] font-black inst-card-text tracking-wide uppercase">
-            SCREENERS
+            {t('scr.title')}
           </span>
         </div>
 
@@ -84,7 +86,7 @@ export function TopToolbar({
                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
               </svg>
               <span className="truncate text-[var(--theme-card-text-muted)] group-hover:text-[var(--theme-card-text)] transition-colors">
-                {market === 'INDIA' ? 'Search 3,800+ Stocks...' : 'Search Companies...'}
+                {t('scr.searchCompanies')}
               </span>
             </div>
             <span className="text-[10px] px-1.5 py-0.5 rounded border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text-muted)] shrink-0 font-mono font-semibold">

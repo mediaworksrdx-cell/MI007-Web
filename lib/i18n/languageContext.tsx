@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { PROJECT_TRANSLATIONS, type ExtendedTranslationKey } from './projectTranslations';
 
 export type AppLanguage =
   | 'en'
@@ -39,7 +40,7 @@ export const SUPPORTED_LANGUAGES: LanguageConfig[] = [
   { code: 'mr', name: 'Marathi', nativeName: 'मराठी', flag: '🇮🇳', dir: 'ltr' },
 ];
 
-export type TranslationKey =
+export type BaseTranslationKey =
   | 'nav.terminal'
   | 'nav.charts'
   | 'nav.screener'
@@ -70,7 +71,9 @@ export type TranslationKey =
   | 'notif.clearAll'
   | 'notif.empty';
 
-const TRANSLATIONS: Record<AppLanguage, Record<TranslationKey, string>> = {
+export type TranslationKey = BaseTranslationKey | ExtendedTranslationKey;
+
+const TRANSLATIONS: Record<AppLanguage, Record<BaseTranslationKey, string>> = {
   en: {
     'nav.terminal': 'Terminal',
     'nav.charts': 'Charts',
@@ -509,7 +512,11 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   const t = useCallback(
     (key: TranslationKey): string => {
-      return TRANSLATIONS[language]?.[key] || TRANSLATIONS.en[key] || key;
+      const base = TRANSLATIONS[language] as Record<string, string> | undefined;
+      const ext = PROJECT_TRANSLATIONS[language] as Record<string, string> | undefined;
+      const enBase = TRANSLATIONS.en as Record<string, string>;
+      const enExt = PROJECT_TRANSLATIONS.en as Record<string, string>;
+      return base?.[key] || ext?.[key] || enBase[key] || enExt[key] || key;
     },
     [language]
   );

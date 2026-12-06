@@ -11,6 +11,7 @@ import {
   Greeks,
 } from '@/lib/fno/fnoTypes';
 import { findFnoInstrument } from '@/lib/fno/fnoDataService';
+import { useLanguage } from '@/lib/i18n/languageContext';
 
 interface OptionChainTabProps {
   chainData: OptionChainData;
@@ -52,6 +53,7 @@ export function OptionChainTab({
   onOpenBuilderTab,
   onOpenChart,
 }: OptionChainTabProps) {
+  const { t } = useLanguage();
   const inst = findFnoInstrument(chainData.underlyingSymbol);
   const curr = inst.market === 'USA' ? '$' : inst.market === 'UAE' ? 'AED ' : '₹';
 
@@ -149,9 +151,9 @@ export function OptionChainTab({
           </span>
           {(
             [
-              { id: 'ALL', label: 'Standard Chain' },
-              { id: 'OI_VOL', label: 'OI & Volume' },
-              { id: 'GREEKS', label: 'Greeks Matrix' },
+              { id: 'ALL', label: t('fno.standardChain') },
+              { id: 'OI_VOL', label: t('fno.oiVolume') },
+              { id: 'GREEKS', label: t('fno.greeksMatrix') },
             ] as const
           ).map((m) => (
             <button

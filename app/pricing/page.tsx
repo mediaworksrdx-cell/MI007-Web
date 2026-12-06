@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { Navbar } from '@/components/layout/Navbar';
 import { LoginModal } from '@/components/auth/LoginModal';
+import { useLanguage } from '@/lib/i18n/languageContext';
 import {
   claimServerTrial,
   fetchServerSubscriptionStatus,
@@ -118,6 +119,7 @@ function computeDisplayPrice(monthlyInr: number, cycle: BillingCycle) {
 }
 
 export default function PricingPage() {
+  const { t } = useLanguage();
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('ANNUAL');
   const [access, setAccess] = useState<SubscriptionAccessState | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
@@ -293,13 +295,13 @@ export default function PricingPage() {
         {/* Header */}
         <div className="mx-auto max-w-3xl text-center">
           <span className="inline-flex items-center gap-2 rounded-md bg-slate-100 px-3 py-1 font-mono text-[11px] font-semibold tracking-wider text-slate-700 border border-slate-200">
-            LAUNCH OFFER · 10% OFF ALL PLANS
+            {t('pricing.badge')}
           </span>
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl">
-            Simple Plans for Every Trader
+            {t('pricing.title')}
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-base text-slate-600 leading-relaxed">
-            Smart charts, F&amp;O tools, stock screeners, and instant alerts — all in one place.
+            {t('pricing.subtitle')}
           </p>
 
           {/* Billing Cycle Switch */}
@@ -313,7 +315,7 @@ export default function PricingPage() {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Monthly
+              {t('pricing.monthly')}
             </button>
             <button
               type="button"
@@ -324,7 +326,7 @@ export default function PricingPage() {
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Annual
+              {t('pricing.annual')}
             </button>
           </div>
         </div>
@@ -383,7 +385,7 @@ export default function PricingPage() {
           <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:flex-row sm:items-center">
             <div>
               <div className="text-sm font-bold text-slate-900">
-                Start with a 15-Day Free Look-In Trial
+                {t('pricing.trialTitle')}
               </div>
               <p className="mt-1 text-xs text-slate-600">
                 No credit card required. Live market feed, SMC overlays, and up to 4 portfolio trades for 15 days.
@@ -395,7 +397,7 @@ export default function PricingPage() {
               onClick={handleClaimTrial}
               className="shrink-0 rounded-md bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer transition-colors"
             >
-              {busyPlan === 'TRIAL' ? 'Activating...' : 'Activate 15-Day Free Trial'}
+              {busyPlan === 'TRIAL' ? 'Activating...' : t('pricing.trialCta')}
             </button>
           </div>
         )}
@@ -413,7 +415,7 @@ export default function PricingPage() {
               >
                 {plan.popular && (
                   <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-md bg-slate-900 px-3 py-0.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-white">
-                    Most Popular
+                    {t('pricing.mostPopular')}
                   </span>
                 )}
 

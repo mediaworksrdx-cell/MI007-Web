@@ -3,9 +3,11 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Falcon3DLogo } from '@/components/3d/logos/Falcon3DLogo';
+import { useLanguage } from '@/lib/i18n/languageContext';
 
 export function Footer() {
   const [brandHovered, setBrandHovered] = useState(false);
+  const { t } = useLanguage();
 
   return (
     <footer className="border-t footer-panel mt-auto">
@@ -56,14 +58,14 @@ export function Footer() {
                   className="text-[10px] sm:text-[11px] tracking-[0.16em] uppercase font-extrabold font-mono mt-1 footer-brand-subtitle text-slate-300"
                   style={{ color: '#CBD5E1' }}
                 >
-                  <span>Intelligence Beyond the Noise</span>
+                  <span>{t('nav.tagline')}</span>
                 </div>
 
                 <div
                   className="text-[9.5px] sm:text-[10px] font-semibold uppercase tracking-widest mono mt-1"
                   style={{ color: '#94A3B8' }}
                 >
-                  <span>A Synthetix Analytics Product</span>
+                  <span>{t('footer.productBy')}</span>
                 </div>
               </div>
             </Link>
@@ -97,7 +99,7 @@ export function Footer() {
               className="text-[12.5px] font-black tracking-widest uppercase mb-2 footer-heading text-white"
               style={{ color: '#FFFFFF' }}
             >
-              Platform
+              {t('footer.platform')}
             </h4>
             <ul className="flex flex-col gap-1.5">
               <li>
@@ -106,7 +108,7 @@ export function Footer() {
                   className="text-[13px] sm:text-[13.5px] font-semibold footer-link text-white transition-colors"
                   style={{ color: '#FFFFFF' }}
                 >
-                  Home
+                  {t('nav.home')}
                 </Link>
               </li>
               <li>
@@ -115,7 +117,7 @@ export function Footer() {
                   className="text-[13px] sm:text-[13.5px] font-semibold footer-link text-white transition-colors"
                   style={{ color: '#FFFFFF' }}
                 >
-                  About Us
+                  {t('footer.aboutUs')}
                 </Link>
               </li>
               <li>
@@ -124,7 +126,7 @@ export function Footer() {
                   className="text-[13px] sm:text-[13.5px] font-semibold footer-link text-white transition-colors"
                   style={{ color: '#FFFFFF' }}
                 >
-                  Contact
+                  {t('nav.contact')}
                 </Link>
               </li>
             </ul>
@@ -136,7 +138,7 @@ export function Footer() {
               className="text-[12.5px] font-black tracking-widest uppercase mb-2 footer-heading text-white"
               style={{ color: '#FFFFFF' }}
             >
-              Our Products
+              {t('footer.ourProducts')}
             </h4>
             <ul className="flex flex-col gap-1.5">
               <li>
@@ -170,7 +172,7 @@ export function Footer() {
               className="text-[12.5px] font-black tracking-widest uppercase mb-2 footer-heading text-white"
               style={{ color: '#FFFFFF' }}
             >
-              Coverage
+              {t('footer.coverage')}
             </h4>
             <ul className="flex flex-col gap-1.5 text-[11.5px] font-medium font-mono footer-list text-white">
               <li className="flex items-center gap-2 whitespace-nowrap">
@@ -189,14 +191,14 @@ export function Footer() {
                 <span className="w-5 shrink-0 opacity-60">EU</span>
                 <span style={{ color: '#F1F5F9' }}>DAX · FTSE 100 · CAC 40</span>
                 <span className="footer-coming-soon text-[8.5px] mono font-semibold px-1.5 py-0.2 rounded shrink-0">
-                  SOON
+                  {t('footer.soon')}
                 </span>
               </li>
               <li className="flex items-center gap-2 whitespace-nowrap">
                 <span className="w-5 shrink-0 opacity-60">AU</span>
                 <span style={{ color: '#F1F5F9' }}>ASX 200 · SPI 200</span>
                 <span className="footer-coming-soon text-[8.5px] mono font-semibold px-1.5 py-0.2 rounded shrink-0">
-                  SOON
+                  {t('footer.soon')}
                 </span>
               </li>
             </ul>
@@ -208,7 +210,7 @@ export function Footer() {
               className="text-[12.5px] font-black tracking-widest uppercase mb-2 footer-heading text-white"
               style={{ color: '#FFFFFF' }}
             >
-              Connect
+              {t('footer.connect')}
             </h4>
             <div className="flex items-center gap-2">
               {/* 1. LinkedIn */}
@@ -277,19 +279,19 @@ export function Footer() {
           className="text-[12px] font-semibold text-center sm:text-left footer-copy text-slate-300 flex items-center justify-between flex-wrap gap-2 pt-4 mt-4 border-t border-white/10"
           style={{ color: '#CBD5E1' }}
         >
-          <span>© 2026 Synthetix Analytics. All Rights Reserved.</span>
+          <span>{t('footer.rights')}</span>
           <div className="flex items-center gap-4">
             <Link
               href="/terms"
               className="footer-link text-slate-300 hover:text-white transition-colors"
             >
-              Terms of Service
+              {t('footer.terms')}
             </Link>
             <Link
               href="/privacy"
               className="footer-link text-slate-300 hover:text-white transition-colors"
             >
-              Privacy Policy
+              {t('footer.privacy')}
             </Link>
           </div>
         </div>

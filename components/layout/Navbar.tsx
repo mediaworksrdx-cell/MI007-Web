@@ -9,7 +9,7 @@ import { TickerTape } from '@/components/market/TickerTape';
 import { MarketType } from '@/lib/types';
 import { useMarket } from '@/lib/marketContext';
 import { useAppTheme, THEMES, ThemeConfig } from '@/lib/themeContext';
-import { useLanguage, AppLanguage } from '@/lib/i18n/languageContext';
+import { useLanguage, AppLanguage, type TranslationKey } from '@/lib/i18n/languageContext';
 import { SettingsModal } from '@/components/ui/SettingsModal';
 import { LoginModal } from '@/components/auth/LoginModal';
 import { Falcon3DLogo } from '@/components/3d/logos/Falcon3DLogo';
@@ -36,22 +36,22 @@ interface NavbarProps {
   onMarketChange?: (m: MarketType) => void;
 }
 
-const PUBLIC_NAV_LINKS = [
-  { href: '/',        label: 'Home' },
-  { href: '/pricing', label: 'Pricing' },
-  { href: '/blog',    label: 'Blog' },
-  { href: '/about',   label: 'About' },
-  { href: '/contact', label: 'Contact' },
+const PUBLIC_NAV_LINKS: { href: string; labelKey: TranslationKey }[] = [
+  { href: '/',        labelKey: 'nav.home' },
+  { href: '/pricing', labelKey: 'nav.pricing' },
+  { href: '/blog',    labelKey: 'nav.blog' },
+  { href: '/about',   labelKey: 'nav.about' },
+  { href: '/contact', labelKey: 'nav.contact' },
 ];
 
-const TERMINAL_NAV_LINKS = [
-  { href: '/terminal',          label: 'Dashboard' },
-  { href: '/chart/NIFTY',       label: 'Charts' },
-  { href: '/terminal/screener', label: 'Screeners' },
-  { href: '/terminal/fno',      label: 'F&O' },
-  { href: '/academy',           label: 'Academy' },
-  { href: '/calendar',          label: 'Calendar' },
-  { href: '/news',              label: 'News' },
+const TERMINAL_NAV_LINKS: { href: string; labelKey: TranslationKey }[] = [
+  { href: '/terminal',          labelKey: 'nav.dashboard' },
+  { href: '/chart/NIFTY',       labelKey: 'nav.charts' },
+  { href: '/terminal/screener', labelKey: 'nav.screener' },
+  { href: '/terminal/fno',      labelKey: 'nav.fno' },
+  { href: '/academy',           labelKey: 'nav.academy' },
+  { href: '/calendar',          labelKey: 'nav.calendar' },
+  { href: '/news',              labelKey: 'nav.news' },
 ];
 
 
@@ -404,14 +404,14 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
             </span>
             {/* Tagline Always Visible on screens >= xs */}
             <span className="navbar-brand-subtitle text-[6.5px] xs:text-[7px] sm:text-[8px] tracking-[0.22em] sm:tracking-[0.24em] font-bold uppercase font-mono mt-1 opacity-80 truncate hidden xs:block">
-              Intelligence Beyond the Noise
+              {t('nav.tagline')}
             </span>
           </div>
         </Link>
 
         {/* ── Desktop Nav Links (High Contrast, Clear Active State) ── */}
         <nav className="hidden lg:flex items-center gap-1 xl:gap-1.5">
-          {(isTerminalOrDashboard ? TERMINAL_NAV_LINKS : PUBLIC_NAV_LINKS).map(({ href, label }) => {
+          {(isTerminalOrDashboard ? TERMINAL_NAV_LINKS : PUBLIC_NAV_LINKS).map(({ href, labelKey }) => {
             const isActive =
               pathname === href ||
               (href === '/chart/NIFTY' && pathname.startsWith('/chart')) ||
@@ -429,7 +429,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                   isActive ? 'nav-link-active' : 'nav-link-inactive'
                 }`}
               >
-                {label}
+                {t(labelKey)}
                 {isActive && (
                   <motion.span
                     layoutId="mi007-nav-active-indicator"
@@ -453,7 +453,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
               <polyline points="4 17 10 11 4 5" />
               <line x1="12" y1="19" x2="20" y2="19" />
             </svg>
-            <span>LAUNCH TERMINAL</span>
+            <span>{t('nav.launchTerminal')}</span>
           </Link>
 
           {/* ── Notification Bell Icon with Live Alerts Flyout ── */}
@@ -968,7 +968,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
             </button>
           </div>
 
-          {(isTerminalOrDashboard ? TERMINAL_NAV_LINKS : PUBLIC_NAV_LINKS).map(({ href, label }) => {
+          {(isTerminalOrDashboard ? TERMINAL_NAV_LINKS : PUBLIC_NAV_LINKS).map(({ href, labelKey }) => {
             const isActive =
               pathname === href ||
               (href === '/chart/NIFTY' && pathname.startsWith('/chart')) ||
@@ -987,7 +987,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                   isActive ? 'nav-link-active' : 'nav-link-inactive'
                 }`}
               >
-                {label}
+                {t(labelKey)}
               </Link>
             );
           })}
@@ -1002,7 +1002,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
                 <polyline points="4 17 10 11 4 5" />
                 <line x1="12" y1="19" x2="20" y2="19" />
               </svg>
-              <span>LAUNCH TERMINAL</span>
+              <span>{t('nav.launchTerminal')}</span>
             </Link>
           )}
         </div>

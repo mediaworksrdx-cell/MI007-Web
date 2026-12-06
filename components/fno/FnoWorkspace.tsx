@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { Falcon3DLogo } from '@/components/3d/logos/Falcon3DLogo';
 import { MarketToggle } from '@/components/market/MarketToggle';
 import { useMarket } from '@/lib/marketContext';
+import { useLanguage } from '@/lib/i18n/languageContext';
 import { useTradeEngine } from '@/lib/tradeEngineContext';
 import {
   FnoInstrument,
@@ -279,13 +280,14 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
     setActiveTab('builder');
   };
 
+  const { t } = useLanguage();
   const WORKSPACE_TABS = [
-    { id: 'overview' as const, label: 'OVERVIEW' },
-    { id: 'chain' as const, label: 'OPTION CHAIN' },
-    { id: 'buildup' as const, label: 'BUILDUP SCANNER' },
-    { id: 'analytics' as const, label: 'ANALYTICS' },
-    { id: 'builder' as const, label: 'STRATEGY BUILDER' },
-    { id: 'strategies' as const, label: 'SAVED STRATEGIES' },
+    { id: 'overview' as const, label: t('fno.overview') },
+    { id: 'chain' as const, label: t('fno.optionChain') },
+    { id: 'buildup' as const, label: t('fno.buildupScanner') },
+    { id: 'analytics' as const, label: t('fno.analytics') },
+    { id: 'builder' as const, label: t('fno.strategyBuilder') },
+    { id: 'strategies' as const, label: t('fno.savedStrategies') },
   ];
 
   return (
@@ -300,8 +302,8 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
               title="Return to Dashboard"
             >
               <span className="opacity-70 group-hover:-translate-x-0.5 transition-transform">←</span>
-              <span className="hidden xs:inline">BACK TO DASHBOARD</span>
-              <span className="xs:hidden">DASHBOARD</span>
+              <span className="hidden xs:inline">{t('fno.backToDashboard')}</span>
+              <span className="xs:hidden">{t('nav.dashboard')}</span>
             </Link>
 
             <div className="flex h-[42px] w-[42px] sm:h-[55px] sm:w-[55px] items-center justify-center flex-shrink-0 overflow-visible">
@@ -315,10 +317,10 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
             </div>
             <div className="min-w-0">
               <h1 className="mono text-[16px] sm:text-[21px] md:text-[23px] font-black inst-card-text tracking-wider uppercase truncate">
-                F&amp;O INTELLIGENCE HUB
+                {t('fno.title')}
               </h1>
               <p className="mono text-[10px] sm:text-[12px] font-semibold text-[var(--theme-card-subtitle)] tracking-wide uppercase truncate">
-                Derivatives Analytics Terminal · Modelled Options &amp; Strategy Sandbox
+                {t('fno.subtitle')}
               </p>
             </div>
           </div>

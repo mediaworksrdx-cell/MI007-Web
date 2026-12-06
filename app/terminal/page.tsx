@@ -11,6 +11,7 @@ import { Footer } from '@/components/layout/Footer';
 import { MarketToggle } from '@/components/market/MarketToggle';
 import { MarketType, MARKETS } from '@/lib/types';
 import { useMarket } from '@/lib/marketContext';
+import { useLanguage } from '@/lib/i18n/languageContext';
 import { useLiveSymbol } from '@/lib/tradeEngineContext';
 import { isSymbolMarketOpen, MarketRegion } from '@/lib/marketHours';
 import { searchZerodhaStocks, findZerodhaStockBySymbol } from '@/lib/screener/zerodhaStocks';
@@ -913,6 +914,7 @@ interface SearchSuggestion {
 const STORAGE_PREFIX = 'mi007_dashboard_v7_';
 
 export default function TerminalPage() {
+  const { t } = useLanguage();
   const { market, setMarket, currency } = useMarket();
 
   // Active terminal module tab: 'all' (Full Dashboard) | 'commodities' | 'forex' | 'crypto' | 'charts' | 'alerts'
@@ -1471,7 +1473,7 @@ export default function TerminalPage() {
                   title="Return to Home"
                 >
                   <span className="opacity-70 group-hover:-translate-x-0.5 transition-transform">←</span>
-                  <span>HOME</span>
+                  <span>{t('nav.home')}</span>
                 </Link>
 
                 <div className="flex h-[42px] w-[42px] sm:h-[55px] sm:w-[55px] items-center justify-center flex-shrink-0 overflow-visible">
@@ -1494,7 +1496,7 @@ export default function TerminalPage() {
                     </span>
                   </h1>
                   <p className="text-[10px] sm:text-[11px] tracking-[0.18em] uppercase font-mono font-semibold inst-card-text-muted mt-0.5 truncate">
-                    Intelligence Beyond the Noise
+                    {t('nav.tagline')}
                   </p>
                 </div>
               </div>
@@ -1516,7 +1518,7 @@ export default function TerminalPage() {
                       : 'font-medium text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
-                  <span>Dashboard</span>
+                  <span>{t('nav.dashboard')}</span>
                 </button>
                 <button
                   type="button"
@@ -1527,7 +1529,7 @@ export default function TerminalPage() {
                       : 'font-medium text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
-                  <span>Commodities</span>
+                  <span>{t('term.commodities')}</span>
                 </button>
                 <button
                   type="button"
@@ -1538,7 +1540,7 @@ export default function TerminalPage() {
                       : 'font-medium text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
-                  <span>Forex</span>
+                  <span>{t('term.forex')}</span>
                 </button>
                 <button
                   type="button"
@@ -1549,7 +1551,7 @@ export default function TerminalPage() {
                       : 'font-medium text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
-                  <span>Crypto</span>
+                  <span>{t('term.crypto')}</span>
                 </button>
                 <button
                   type="button"
@@ -1560,19 +1562,19 @@ export default function TerminalPage() {
                       : 'font-medium text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
-                  <span>Charts</span>
+                  <span>{t('nav.charts')}</span>
                 </button>
                 <Link
                   href="/terminal/screener"
                   className="px-3.5 py-1.5 rounded-md font-sans text-[12.5px] font-medium tracking-wide text-center transition-colors text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06] flex items-center justify-center"
                 >
-                  <span>Screeners</span>
+                  <span>{t('nav.screener')}</span>
                 </Link>
                 <Link
                   href="/terminal/fno"
                   className="px-3.5 py-1.5 rounded-md font-sans text-[12.5px] font-medium tracking-wide text-center transition-colors text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06] flex items-center justify-center"
                 >
-                  <span>F&amp;O</span>
+                  <span>{t('nav.fno')}</span>
                 </Link>
                 <button
                   type="button"
@@ -1583,7 +1585,7 @@ export default function TerminalPage() {
                       : 'font-medium text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.06]'
                   }`}
                 >
-                  <span>Alerts</span>
+                  <span>{t('term.alerts')}</span>
                 </button>
               </div>
             </div>
