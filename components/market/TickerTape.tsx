@@ -68,9 +68,9 @@ export function TickerTape({ market: propMarket, currency: propCurrency }: Ticke
     <div
       className="w-full overflow-hidden border-b select-none relative z-40 flex items-center ticker-tape-container"
       style={{
-        height: '42px',
-        maxHeight: '42px',
-        minHeight: '42px',
+        height: '36px',
+        maxHeight: '36px',
+        minHeight: '36px',
       }}
     >
       {/* Strict inline CSS: guaranteed non-wrapping horizontal ribbon marquee */}
@@ -117,7 +117,7 @@ export function TickerTape({ market: propMarket, currency: propCurrency }: Ticke
               <Link
                 key={`${item.symbol}-${idx}`}
                 href={isMacro ? '#' : href}
-                className={`inline-flex items-center gap-2 px-3.5 text-[15.5px] font-mono tabular-nums shrink-0 whitespace-nowrap transition-opacity py-1 ticker-tape-item ${
+                className={`inline-flex items-center gap-1.5 px-3 text-[13.5px] font-mono tabular-nums shrink-0 whitespace-nowrap transition-opacity py-0.5 ticker-tape-item ${
                   isMacro ? 'cursor-default' : 'cursor-pointer hover:opacity-80'
                 }`}
               >
