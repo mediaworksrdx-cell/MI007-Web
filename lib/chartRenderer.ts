@@ -1586,6 +1586,7 @@ export function renderChart(
         isNotBreakerOb(ob) &&
         ob.mitigationState !== 'INVALIDATED' &&
         ob.startIndex <= endIdx &&
+        (ob.startIndex >= startIdx || isTargetZone(ob)) &&
         (ob.isMitigated ? ob.endIndex >= startIdx : passesObCriteria(ob)) &&
         ob.topPrice >= pMin &&
         ob.bottomPrice <= pMax
@@ -1604,6 +1605,7 @@ export function renderChart(
         isNotBreakerOb(ob) &&
         ob.mitigationState !== 'INVALIDATED' &&
         ob.startIndex <= endIdx &&
+        (ob.startIndex >= startIdx || isTargetZone(ob)) &&
         (ob.isMitigated ? ob.endIndex >= startIdx : passesObCriteria(ob)) &&
         ob.topPrice >= pMin &&
         ob.bottomPrice <= pMax
@@ -1624,6 +1626,7 @@ export function renderChart(
       if (!brk.isBullish && smcCfg.showBearishBreakers !== true) return false;
       if (brk.isMitigated || brk.mitigationState === 'INVALIDATED') return false;
       if (brk.startIndex > endIdx) return false;
+      if (brk.startIndex < startIdx && !isTargetZone(brk)) return false;
       if (brk.topPrice < pMin || brk.bottomPrice > pMax) return false;
       return true;
     });
@@ -1818,6 +1821,7 @@ export function renderChart(
         if ((fvg.isMitigated || fvg.isInvalidated) && !includeHistoricalMitigatedFvg) return false;
       }
       if (fvg.startIndex > endIdx) return false;
+      if (fvg.startIndex < startIdx && !isTargetZone(fvg)) return false;
       if (fvg.topPrice < pMin || fvg.bottomPrice > pMax) return false;
       const isMit = fvg.isMitigated || fvg.isInvalidated;
       if (isMit && fvg.endIndex < startIdx) return false;
