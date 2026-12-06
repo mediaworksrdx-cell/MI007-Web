@@ -2,6 +2,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Falcon3DLogo } from '@/components/3d/logos/Falcon3DLogo';
 import { MarketToggle } from '@/components/market/MarketToggle';
@@ -294,7 +295,7 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
         <div className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-emerald-500 via-cyan-500 to-emerald-600 pointer-events-none" />
 
         {/* ── Outer Bezel Header ── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5 sm:mb-6 pb-4 sm:pb-5 border-b border-[var(--theme-card-border)] relative z-[100]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-5 sm:mb-6 pb-4 sm:pb-5 border-b border-[var(--theme-card-border)] relative z-30">
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
             <Link
               href="/terminal"
@@ -460,53 +461,56 @@ export function FnoWorkspace({ initialTab = 'overview' }: FnoWorkspaceProps) {
       </div>
 
       {/* ── Per-Strike Interactive Candlestick Chart Modal ── */}
-      {activeStrikeChart && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-2 sm:p-4"
-          onClick={() => setActiveStrikeChart(null)}
-        >
+      {activeStrikeChart &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            className="relative w-full max-w-6xl max-h-[92vh] overflow-y-auto rounded-2xl border border-[var(--theme-card-border)] bg-[var(--theme-page-bg)] p-3 sm:p-5 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-2 sm:p-4"
+            onClick={() => setActiveStrikeChart(null)}
           >
-            <div className="mb-3 flex items-center justify-between gap-3 border-b border-[var(--theme-card-border)] pb-2.5">
-              <div className="flex items-center gap-2">
-                <span className="mono text-xs sm:text-sm font-black tracking-wide text-[var(--theme-page-text)]">
-                  {selectedInstrument.symbol} · {activeStrikeChart.strike} {activeStrikeChart.contractType}
-                </span>
-                <span className="mono rounded px-2 py-0.5 text-[10px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
-                  {selectedExpiry}
-                </span>
+            <div
+              className="relative w-full max-w-6xl max-h-[92vh] overflow-y-auto rounded-2xl border border-[var(--theme-card-border)] bg-[var(--theme-page-bg)] p-3 sm:p-5 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mb-3 flex items-center justify-between gap-3 border-b border-[var(--theme-card-border)] pb-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="mono text-xs sm:text-sm font-black tracking-wide text-[var(--theme-page-text)]">
+                    {selectedInstrument.symbol} · {activeStrikeChart.strike} {activeStrikeChart.contractType}
+                  </span>
+                  <span className="mono rounded px-2 py-0.5 text-[10px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
+                    {selectedExpiry}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveStrikeChart(null)}
+                  className="rounded-lg border border-[var(--theme-card-border)] px-2.5 py-1 text-xs font-bold text-[var(--theme-page-text)] hover:bg-rose-500/15 hover:text-rose-400 transition-colors cursor-pointer"
+                >
+                  ✕ Close
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setActiveStrikeChart(null)}
-                className="rounded-lg border border-[var(--theme-card-border)] px-2.5 py-1 text-xs font-bold text-[var(--theme-page-text)] hover:bg-rose-500/15 hover:text-rose-400 transition-colors cursor-pointer"
-              >
-                ✕ Close
-              </button>
+              <FnoCandlestickChartTab
+                key={`${selectedInstrument.symbol}-${activeStrikeChart.strike}-${activeStrikeChart.contractType}`}
+                instrument={selectedInstrument}
+                chainData={chainData}
+                termStructure={termStructure}
+                selectedExpiry={selectedExpiry}
+                onSelectExpiry={setSelectedExpiry}
+                initialContractType={activeStrikeChart.contractType}
+                initialStrike={activeStrikeChart.strike}
+                onAddLegToBuilder={(action, instType, strike, price, iv, greeks) => {
+                  handleAddLegFromChain(action, instType, strike, price, iv, greeks);
+                  setActiveStrikeChart(null);
+                }}
+                onOpenBuilderTab={() => {
+                  setActiveStrikeChart(null);
+                  setActiveTab('builder');
+                }}
+              />
             </div>
-            <FnoCandlestickChartTab
-              key={`${selectedInstrument.symbol}-${activeStrikeChart.strike}-${activeStrikeChart.contractType}`}
-              instrument={selectedInstrument}
-              chainData={chainData}
-              termStructure={termStructure}
-              selectedExpiry={selectedExpiry}
-              onSelectExpiry={setSelectedExpiry}
-              initialContractType={activeStrikeChart.contractType}
-              initialStrike={activeStrikeChart.strike}
-              onAddLegToBuilder={(action, instType, strike, price, iv, greeks) => {
-                handleAddLegFromChain(action, instType, strike, price, iv, greeks);
-                setActiveStrikeChart(null);
-              }}
-              onOpenBuilderTab={() => {
-                setActiveStrikeChart(null);
-                setActiveTab('builder');
-              }}
-            />
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
