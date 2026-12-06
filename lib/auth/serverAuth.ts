@@ -221,16 +221,36 @@ export function upsertUser(record: StoredUserRecord): StoredUserRecord {
     nowIso
   );
 
+  invalidateAuthCacheForUser(merged.id);
   return merged;
 }
 
 // ── Signed Session Tokens (HMAC-SHA256) + Persistent SQLite Revocation List ──
+// Short 5s per-token in-memory cache eliminates 3 synchronous SQLite reads per
+// authenticated API request under high concurrency while preserving immediate
+// invalidation on logout, revoke-all, and profile updates.
+const AUTH_USER_CACHE = new Map<string, { user: StoredUserRecord | null; userId: string; expiresAt: number }>();
+const AUTH_USER_CACHE_TTL_MS = 5_000;
+
 function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
+export function invalidateAuthCacheForToken(token: string | undefined): void {
+  if (!token) return;
+  AUTH_USER_CACHE.delete(hashToken(token));
+}
+
+export function invalidateAuthCacheForUser(userId: string): void {
+  if (!userId) return;
+  for (const [k, v] of AUTH_USER_CACHE.entries()) {
+    if (v.userId === userId) AUTH_USER_CACHE.delete(k);
+  }
+}
+
 export function revokeSessionToken(token: string | undefined): void {
   if (!token) return;
+  invalidateAuthCacheForToken(token);
   try {
     const db = getAppDb();
     const now = Date.now();
@@ -309,6 +329,7 @@ export function listUserSessions(userId: string): Array<{
 }
 
 export function revokeAllUserSessions(userId: string, ipAddr = ''): number {
+  invalidateAuthCacheForUser(userId);
   try {
     const now = Date.now();
     const res = getAppDb()
@@ -365,7 +386,7 @@ export function attachSessionCookie(res: NextResponse, user: PublicUserProfile, 
 export function getAuthenticatedUser(req: NextRequest): StoredUserRecord | null {
   try {
     const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-    if (!token || isTokenRevoked(token)) return null;
+    if (!token) return null;
     const parts = token.split('.');
     if (parts.length !== 2) return null;
     const [payload, sig] = parts;
@@ -376,6 +397,15 @@ export function getAuthenticatedUser(req: NextRequest): StoredUserRecord | null 
     const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     if (!decoded?.sub || !decoded?.exp || Date.now() / 1000 > decoded.exp) return null;
 
+    const tokenHash = hashToken(token);
+    const now = Date.now();
+    const cached = AUTH_USER_CACHE.get(tokenHash);
+    if (cached && now < cached.expiresAt) {
+      return cached.user;
+    }
+
+    if (isTokenRevoked(token)) return null;
+
     // Check per-jti revocation (enforces "Log out all devices")
     if (decoded.jti) {
       const sess = getAppDb()
@@ -384,7 +414,14 @@ export function getAuthenticatedUser(req: NextRequest): StoredUserRecord | null 
       if (sess && sess.revoked_at) return null;
     }
 
-    return findUserById(String(decoded.sub)) || null;
+    const user = findUserById(String(decoded.sub)) || null;
+    if (AUTH_USER_CACHE.size > 15_000) AUTH_USER_CACHE.clear();
+    AUTH_USER_CACHE.set(tokenHash, {
+      user,
+      userId: String(decoded.sub),
+      expiresAt: now + AUTH_USER_CACHE_TTL_MS,
+    });
+    return user;
   } catch {
     return null;
   }
