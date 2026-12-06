@@ -501,8 +501,17 @@ export function ScreenerCompanyChartCard({
                       key={item.mode}
                       type="button"
                       onClick={() => {
-                        setMetricMode(isSelected ? 'PRICE' : item.mode);
+                        const nextMode = isSelected ? 'PRICE' : item.mode;
+                        setMetricMode(nextMode);
                         setShowVolume(true);
+                        // Annual fundamentals (ROCE, ROE, Debt/Eq) have 1 filing per year;
+                        // auto-expand short ranges to 5Yr so all multi-year bars are visible immediately.
+                        if (
+                          (nextMode === 'ROCE' || nextMode === 'ROE' || nextMode === 'DEBT_EQ') &&
+                          (range === '1M' || range === '6M' || range === '1Yr')
+                        ) {
+                          setRange('5Yr');
+                        }
                         setIsMoreOpen(false);
                       }}
                       className={`w-full px-3 py-1.5 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
