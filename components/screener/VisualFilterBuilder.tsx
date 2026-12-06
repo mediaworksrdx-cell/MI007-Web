@@ -84,7 +84,7 @@ export function VisualFilterBuilder({
             <button
               type="button"
               onClick={addFilter}
-              className="px-4 py-1.5 rounded-xl bg-emerald-500 text-slate-950 mono text-[12.5px] font-black hover:bg-emerald-400 transition-colors shadow-xs"
+ className="px-4 py-1.5 rounded-xl inst-primary-btn mono text-[12.5px] font-black transition-colors shadow-xs"
             >
               + Add First Filter
             </button>
@@ -195,7 +195,7 @@ export function VisualFilterBuilder({
           <button
             type="button"
             onClick={onApplyFilters}
-            className="px-5 py-2 rounded-xl bg-emerald-500 text-slate-950 mono text-[13px] font-black tracking-wide hover:bg-emerald-400 transition-colors shadow-xs"
+ className="px-5 py-2 rounded-xl inst-primary-btn mono text-[13px] font-black tracking-wide transition-colors shadow-xs"
           >
             Apply Visual Filters
           </button>

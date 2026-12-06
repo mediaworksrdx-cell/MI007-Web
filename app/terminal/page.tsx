@@ -888,7 +888,7 @@ function SectionHeader({
           onClick={onToggleEdit}
           className={`px-3 py-1 rounded-lg text-[12px] sm:text-[13px] mono font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs ${
             isEditing
-              ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400 ring-2 ring-emerald-400/50'
+ ? 'inst-primary-btn '
               : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] hover:border-current/45 hover:underline'
           }`}
           title={isEditing ? 'Save and exit edit mode' : 'Edit Dashboard: Add or Remove Items'}
@@ -1614,7 +1614,7 @@ export default function TerminalPage() {
                         onClick={() => setTargetCategory(cat)}
                         className={`px-2.5 py-1 rounded-lg mono text-[11px] font-bold transition-all cursor-pointer ${
                           targetCategory === cat
-                            ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
+ ? 'inst-primary-btn font-black shadow-xs'
                             : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)]'
                         }`}
                       >
@@ -1682,7 +1682,7 @@ export default function TerminalPage() {
                       handleAddInstrument(exact);
                     }}
                     disabled={!searchQuery.trim()}
-                    className="px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed mono text-[13px] font-black tracking-wider shadow-md transition-all flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-95"
+ className="px-5 py-2.5 rounded-xl inst-primary-btn disabled:opacity-40 disabled:cursor-not-allowed mono text-[13px] font-black tracking-wider shadow-md transition-all flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-95"
                   >
                     <span>+</span>
                     <span>ADD</span>

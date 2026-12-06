@@ -474,7 +474,7 @@ export function BacktestingView({
             onClick={handleSavePortfolio}
             className={`px-3.5 py-2 rounded-xl font-bold mono text-[12px] transition-all shadow-xs cursor-pointer flex items-center gap-1.5 active:scale-95 ${
               justSaved
-                ? 'bg-emerald-500 text-slate-950 border border-emerald-400 font-black'
+ ? 'inst-primary-btn border border-emerald-400 font-black'
                 : 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-slate-950'
             }`}
             title="Save current simulation and open portfolio manager"
@@ -519,7 +519,7 @@ export function BacktestingView({
       {saveFeedback && (
         <div className="fixed bottom-6 right-6 z-50 max-w-lg p-4 rounded-2xl border-2 border-emerald-500/60 bg-slate-950/95 dark:bg-slate-950/95 text-white shadow-2xl backdrop-blur-md mono text-[12.5px] flex items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-5 duration-200">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-7 h-7 rounded-full bg-emerald-500 text-slate-950 font-black flex items-center justify-center text-sm shrink-0 shadow-sm">
+ <span className="w-7 h-7 rounded-full inst-primary-btn font-black flex items-center justify-center text-sm shrink-0 shadow-sm">
               ✓
             </span>
             <span className="font-bold text-emerald-300 truncate">{saveFeedback}</span>
@@ -709,7 +709,7 @@ export function BacktestingView({
               onClick={handleSavePortfolio}
               className={`px-4 py-2.5 rounded-xl font-black mono text-[12.5px] transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 ${
                 justSaved
-                  ? 'bg-emerald-500 text-slate-950 border border-emerald-400'
+ ? 'inst-primary-btn border border-emerald-400'
                   : 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-slate-950'
               }`}
               title="Save this portfolio simulation and open manager"
@@ -850,7 +850,7 @@ export function BacktestingView({
                 onClick={() => setPortfolioViewTab('trades')}
                 className={`px-3 py-1.5 rounded-lg mono text-[11.5px] font-black transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 ${
                   portfolioViewTab === 'trades'
-                    ? 'bg-emerald-500 text-slate-950 shadow-sm border border-emerald-400'
+ ? 'inst-primary-btn shadow-sm border border-emerald-400'
                     : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.08] border border-transparent'
                 }`}
               >
@@ -862,7 +862,7 @@ export function BacktestingView({
                 onClick={() => setPortfolioViewTab('holdings')}
                 className={`px-3 py-1.5 rounded-lg mono text-[11.5px] font-black transition-all cursor-pointer flex items-center gap-1.5 active:scale-95 ${
                   portfolioViewTab === 'holdings'
-                    ? 'bg-emerald-500 text-slate-950 shadow-sm border border-emerald-400'
+ ? 'inst-primary-btn shadow-sm border border-emerald-400'
                     : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:bg-current/[0.08] border border-transparent'
                 }`}
               >
@@ -895,7 +895,7 @@ export function BacktestingView({
               onClick={handleSavePortfolio}
               className={`px-3 py-1.5 rounded-xl font-bold mono text-[11.5px] transition-all shadow-xs cursor-pointer flex items-center gap-1.5 active:scale-95 ${
                 justSaved
-                  ? 'bg-emerald-500 text-slate-950 border border-emerald-400 font-black'
+ ? 'inst-primary-btn border border-emerald-400 font-black'
                   : 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-slate-950'
               }`}
               title="Save this portfolio simulation and open manager"
@@ -1192,7 +1192,7 @@ export function BacktestingView({
               onClick={handleSavePortfolio}
               className={`px-3.5 py-1.5 rounded-xl font-black mono text-[11.5px] transition-all shadow-xs cursor-pointer flex items-center gap-1.5 active:scale-95 ${
                 justSaved
-                  ? 'bg-emerald-500 text-slate-950 border border-emerald-400'
+ ? 'inst-primary-btn border border-emerald-400'
                   : 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-slate-950'
               }`}
             >

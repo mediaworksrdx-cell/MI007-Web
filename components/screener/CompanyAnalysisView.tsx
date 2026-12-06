@@ -440,7 +440,7 @@ export function CompanyAnalysisView({
                   el?.scrollIntoView({ behavior: 'smooth' });
                 }, 50);
               }}
-              className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 mono text-[12.5px] font-black tracking-wide hover:bg-emerald-400 transition-colors shadow-xs cursor-pointer flex items-center gap-1.5"
+ className="px-4 py-2 rounded-xl inst-primary-btn mono text-[12.5px] font-black tracking-wide transition-colors shadow-xs cursor-pointer flex items-center gap-1.5"
               title="Open and view Live Interactive Candlestick Chart at the bottom"
             >
               <span>Live Chart ↗</span>
@@ -883,7 +883,7 @@ export function CompanyAnalysisView({
                 onClick={() => setActiveTab(tab.id as StatementTab)}
                 className={`px-3.5 py-1.5 rounded-xl mono text-[12.5px] font-bold whitespace-nowrap transition-all ${
                   activeTab === tab.id
-                    ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
+ ? 'inst-primary-btn font-black shadow-xs'
                     : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:border-current/45'
                 }`}
               >
@@ -903,7 +903,7 @@ export function CompanyAnalysisView({
                 title={isConsolidated ? 'Displaying reported Consolidated filings' : 'Consolidated filings not separate in this dataset'}
                 className={`px-3 py-1 rounded-lg mono text-[11.5px] font-black transition-all ${
                   isConsolidated
-                    ? 'bg-emerald-500 text-slate-950 shadow-xs'
+ ? 'inst-primary-btn shadow-xs'
                     : 'text-[var(--theme-card-text-muted)] opacity-45 cursor-not-allowed'
                 }`}
               >
@@ -915,7 +915,7 @@ export function CompanyAnalysisView({
                 title={!isConsolidated ? 'Displaying reported Standalone filings' : 'Separate Standalone filings are not available in this dataset'}
                 className={`px-3 py-1 rounded-lg mono text-[11.5px] font-black transition-all ${
                   !isConsolidated
-                    ? 'bg-emerald-500 text-slate-950 shadow-xs'
+ ? 'inst-primary-btn shadow-xs'
                     : 'text-[var(--theme-card-text-muted)] opacity-45 cursor-not-allowed'
                 }`}
               >
@@ -1644,7 +1644,7 @@ export function CompanyAnalysisView({
                     title={isConsolidated ? 'Displaying reported Consolidated filings' : 'Consolidated filings not separate in this dataset'}
                     className={`px-3.5 py-1 rounded-lg mono text-[11.5px] font-black transition-all ${
                       isConsolidated
-                        ? 'bg-emerald-500 text-slate-950 shadow-xs'
+ ? 'inst-primary-btn shadow-xs'
                         : 'text-[var(--theme-card-text-muted)] opacity-45 cursor-not-allowed'
                     }`}
                   >
@@ -1656,7 +1656,7 @@ export function CompanyAnalysisView({
                     title={!isConsolidated ? 'Displaying reported Standalone filings' : 'Separate Standalone filings are not available in this dataset'}
                     className={`px-3.5 py-1 rounded-lg mono text-[11.5px] font-black transition-all ${
                       !isConsolidated
-                        ? 'bg-emerald-500 text-slate-950 shadow-xs'
+ ? 'inst-primary-btn shadow-xs'
                         : 'text-[var(--theme-card-text-muted)] opacity-45 cursor-not-allowed'
                     }`}
                   >

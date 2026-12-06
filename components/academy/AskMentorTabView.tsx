@@ -609,7 +609,7 @@ export function AskMentorTabView({ initialQuery, niftySpot = 22687.65 }: AskMent
                 className={`p-4 rounded-2xl max-w-[92%] sm:max-w-[85%] leading-relaxed shadow-xs ${
                   msg.isMentor
                     ? 'bg-[var(--theme-card-bg)] border border-[var(--theme-card-border)] text-[var(--theme-card-text)]'
-                    : 'bg-emerald-500 text-slate-950 font-medium'
+ : 'inst-primary-btn font-medium'
                 }`}
               >
                 {msg.isMentor ? (

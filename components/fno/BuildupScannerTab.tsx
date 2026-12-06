@@ -219,7 +219,7 @@ export function BuildupScannerTab({
         <div className="flex items-center gap-1 bg-[var(--theme-card-subsurface)] border border-[var(--theme-card-border)] p-1 rounded-lg overflow-x-auto no-scrollbar">
           {(
             [
-              { id: 'ALL', label: '🌐 All Quadrants' },
+              { id: 'ALL', label: 'All Quadrants' },
               { id: 'LONG_BUILDUP', label: '🟢 Long Buildup' },
               { id: 'SHORT_BUILDUP', label: '🔴 Short Buildup' },
               { id: 'SHORT_COVERING', label: '🔵 Short Covering' },
@@ -231,7 +231,7 @@ export function BuildupScannerTab({
               onClick={() => setActiveTab(tab.id)}
               className={`px-3.5 py-1.5 rounded-lg text-[11px] mono font-bold transition-all whitespace-nowrap cursor-pointer ${
                 activeTab === tab.id
-                  ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
+ ? 'inst-primary-btn font-black shadow-xs'
                   : 'text-[var(--theme-card-text)] hover:underline hover:bg-[var(--theme-card-border)]/40'
               }`}
             >

@@ -125,7 +125,7 @@ export function IndicatorsModal({
               type="button"
               onClick={() => setActiveTab('ALL')}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition-all cursor-pointer whitespace-nowrap ${
-                activeTab === 'ALL' ? 'bg-emerald-500 text-slate-950 shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+ activeTab === 'ALL' ? 'inst-primary-btn shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
               All ({INDICATORS_LIST.length})
@@ -134,7 +134,7 @@ export function IndicatorsModal({
               type="button"
               onClick={() => setActiveTab('TREND')}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition-all cursor-pointer whitespace-nowrap ${
-                activeTab === 'TREND' ? 'bg-emerald-500 text-slate-950 shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+ activeTab === 'TREND' ? 'inst-primary-btn shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
               Overlays
@@ -143,7 +143,7 @@ export function IndicatorsModal({
               type="button"
               onClick={() => setActiveTab('MOMENTUM')}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition-all cursor-pointer whitespace-nowrap ${
-                activeTab === 'MOMENTUM' ? 'bg-emerald-500 text-slate-950 shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+ activeTab === 'MOMENTUM' ? 'inst-primary-btn shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
               Momentum
@@ -152,7 +152,7 @@ export function IndicatorsModal({
               type="button"
               onClick={() => setActiveTab('VOLUME')}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition-all cursor-pointer whitespace-nowrap ${
-                activeTab === 'VOLUME' ? 'bg-emerald-500 text-slate-950 shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+ activeTab === 'VOLUME' ? 'inst-primary-btn shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
               Volume
@@ -228,7 +228,7 @@ export function IndicatorsModal({
                       onClick={() => onToggleIndicator(item.type)}
                       className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                         isActive
-                          ? 'bg-emerald-500 text-slate-950 shadow-xs'
+ ? 'inst-primary-btn shadow-xs'
                           : 'border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-current/45'
                       }`}
                     >

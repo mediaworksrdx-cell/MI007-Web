@@ -299,7 +299,7 @@ export function Mi007IntelligenceModal({
 
                 <button
                   onClick={handleRunBacktest}
-                  className="px-3.5 py-1.5 text-xs font-bold rounded bg-emerald-500 hover:bg-emerald-600 text-slate-950 transition"
+ className="px-3.5 py-1.5 text-xs font-bold rounded bg-emerald-500 hover:inst-primary-btn transition"
                 >
                   Run Backtest
                 </button>

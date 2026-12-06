@@ -1175,7 +1175,7 @@ export function SmcAlertsTabView() {
                 onClick={() => setQuickFilter(cat)}
                 className={`px-2 py-0.5 rounded-md text-[10px] font-bold border cursor-pointer transition-colors ${
                   quickFilter === cat
-                    ? 'bg-emerald-500 text-slate-950 border-emerald-500'
+ ? 'inst-primary-btn border-emerald-500'
                     : 'border-[var(--theme-card-border)] text-[var(--theme-card-text-muted)] hover:underline'
                 }`}
               >
@@ -1297,7 +1297,7 @@ export function SmcAlertsTabView() {
                   onClick={() => toggleTimeframe(tf)}
                   className={`px-2.5 py-1 rounded-lg border text-xs font-bold mono cursor-pointer ${
                     selectedTimeframes.includes(tf)
-                      ? 'bg-emerald-500 text-slate-950 border-emerald-500'
+ ? 'inst-primary-btn border-emerald-500'
                       : 'border-[var(--theme-card-border)] text-[var(--theme-card-text-muted)]'
                   }`}
                 >
@@ -1393,7 +1393,7 @@ export function SmcAlertsTabView() {
                   onClick={() => setSetupMode(m.id)}
                   className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${
                     setupMode === m.id
-                      ? 'bg-emerald-500 text-slate-950 border-emerald-500'
+ ? 'inst-primary-btn border-emerald-500'
                       : 'border-[var(--theme-card-border)] text-[var(--theme-card-text-muted)]'
                   }`}
                 >
@@ -1562,7 +1562,7 @@ export function SmcAlertsTabView() {
                       <div className="flex items-center gap-2">
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-black ${
-                            isBull ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500 text-white'
+ isBull ? 'inst-primary-btn' : 'bg-rose-500 text-white'
                           }`}
                         >
                           {isBull ? '▲ LONG' : '▼ SHORT'}

@@ -129,7 +129,7 @@ export function ScreeningAlertsView({
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 mono text-[12.5px] font-black hover:bg-emerald-400 transition-colors shadow-xs"
+ className="px-4 py-2 rounded-xl inst-primary-btn mono text-[12.5px] font-black transition-colors shadow-xs"
         >
           + Create Alert Rule
         </button>
@@ -323,7 +323,7 @@ export function ScreeningAlertsView({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 mono text-[12px] font-black hover:bg-emerald-400"
+ className="px-4 py-2 rounded-xl inst-primary-btn mono text-[12px] font-black "
                 >
                   Save Alert Rule
                 </button>

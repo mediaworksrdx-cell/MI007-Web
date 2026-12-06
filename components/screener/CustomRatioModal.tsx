@@ -262,7 +262,7 @@ export function CustomRatioModal({
             <button
               type="submit"
               disabled={!name.trim() || !validation.valid}
-              className="px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 mono text-[13px] font-black tracking-wide hover:bg-emerald-400 disabled:opacity-50 transition-all shadow-sm"
+ className="px-5 py-2.5 rounded-xl inst-primary-btn mono text-[13px] font-black tracking-wide disabled:opacity-50 transition-all shadow-sm"
             >
               Save Custom Ratio
             </button>

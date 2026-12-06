@@ -194,7 +194,7 @@ export function SavedStrategiesTab({
                           <button
                             type="button"
                             onClick={() => handleSaveRename(strat.id)}
-                            className="px-2.5 py-1 text-[10px] mono font-bold bg-emerald-500 text-slate-950 rounded-md hover:bg-emerald-400 cursor-pointer shadow-xs"
+ className="px-2.5 py-1 text-[10px] mono font-bold inst-primary-btn rounded-md cursor-pointer shadow-xs"
                           >
                             Save
                           </button>

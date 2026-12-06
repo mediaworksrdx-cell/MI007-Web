@@ -323,7 +323,7 @@ export function PeerComparisonView({
             onClick={() => setSelectedIndustry(ind)}
             className={`px-3 py-1 rounded-xl mono text-[12px] font-bold transition-all cursor-pointer ${
               selectedIndustry.toLowerCase() === ind.toLowerCase()
-                ? 'bg-emerald-500 text-slate-950 shadow-xs'
+ ? 'inst-primary-btn shadow-xs'
                 : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:border-current/45'
             }`}
           >
@@ -608,7 +608,7 @@ export function PeerComparisonView({
                   title={isConsolidated ? 'Displaying reported Consolidated filings' : 'Consolidated filings not separate in this dataset'}
                   className={`px-3 py-1.5 rounded-lg mono text-[11px] font-black transition-all ${
                     isConsolidated
-                      ? 'bg-emerald-500 text-slate-950 shadow-xs'
+ ? 'inst-primary-btn shadow-xs'
                       : 'text-[var(--theme-card-text-muted)] opacity-45 cursor-not-allowed'
                   }`}
                 >
@@ -620,7 +620,7 @@ export function PeerComparisonView({
                   title={!isConsolidated ? 'Displaying reported Standalone filings' : 'Separate Standalone filings are not available in this dataset'}
                   className={`px-3 py-1.5 rounded-lg mono text-[11px] font-black transition-all ${
                     !isConsolidated
-                      ? 'bg-emerald-500 text-slate-950 shadow-xs'
+ ? 'inst-primary-btn shadow-xs'
                       : 'text-[var(--theme-card-text-muted)] opacity-45 cursor-not-allowed'
                   }`}
                 >
@@ -650,7 +650,7 @@ export function PeerComparisonView({
                 onClick={() => setInspectedSymbol(p.symbol)}
                 className={`px-2.5 py-1 rounded-lg mono text-[11px] font-bold transition-all shrink-0 cursor-pointer ${
                   activeCompany.symbol === p.symbol
-                    ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
+ ? 'inst-primary-btn font-black shadow-xs'
                     : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:border-current/45'
                 }`}
               >

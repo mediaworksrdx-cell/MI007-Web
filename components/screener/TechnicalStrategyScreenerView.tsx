@@ -218,7 +218,7 @@ export function TechnicalStrategyScreenerView({
             <button
               type="button"
               onClick={() => onOpenBacktest(companies[0]?.symbol || 'RELIANCE', 'ma_alignment')}
-              className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 mono text-[12.5px] font-black hover:bg-emerald-400 transition-colors shadow-xs cursor-pointer"
+ className="px-4 py-2 rounded-xl inst-primary-btn mono text-[12.5px] font-black transition-colors shadow-xs cursor-pointer"
             >
               Backtesting Engine ↗
             </button>
@@ -327,7 +327,7 @@ export function TechnicalStrategyScreenerView({
                         ? 'bg-emerald-500 text-slate-950 font-black'
                         : dir === 'bearish'
                         ? 'bg-rose-500 text-white font-black'
-                        : 'bg-emerald-500 text-slate-950 font-black'
+ : 'inst-primary-btn font-black'
                       : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)]'
                   }`}
                 >
@@ -345,7 +345,7 @@ export function TechnicalStrategyScreenerView({
                   onClick={() => setCategoryFilter(cat)}
                   className={`px-2.5 py-1 rounded-lg mono text-[11px] font-bold transition-all cursor-pointer ${
                     categoryFilter === cat
-                      ? 'bg-emerald-500 text-slate-950 font-black'
+ ? 'inst-primary-btn font-black'
                       : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)]'
                   }`}
                 >

@@ -460,7 +460,7 @@ export function FnoCandlestickChartTab({
               onClick={() => setLayoutMode('SINGLE')}
               className={`px-2.5 py-1 rounded-md text-[11px] mono font-bold cursor-pointer transition ${
                 layoutMode === 'SINGLE'
-                  ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
+ ? 'inst-primary-btn font-black shadow-xs'
                   : 'text-[var(--theme-card-subtitle)] hover:text-[var(--theme-card-text)]'
               }`}
               title="Single Full Screen Chart"
@@ -475,7 +475,7 @@ export function FnoCandlestickChartTab({
               }}
               className={`px-2.5 py-1 rounded-md text-[11px] mono font-bold cursor-pointer transition flex items-center gap-1 ${
                 layoutMode === 'DUAL'
-                  ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
+ ? 'inst-primary-btn font-black shadow-xs'
                   : 'text-[var(--theme-card-subtitle)] hover:text-[var(--theme-card-text)]'
               }`}
               title="Dual Split View: Futures (Left) vs Option Strike (Right)"
@@ -595,7 +595,7 @@ export function FnoCandlestickChartTab({
                 onClick={() => setTimeframe(tf)}
                 className={`px-2 py-1 rounded-md text-[10.5px] mono font-bold cursor-pointer transition ${
                   timeframe === tf
-                    ? 'bg-emerald-500 text-slate-950 font-black'
+ ? 'inst-primary-btn font-black'
                     : 'text-[var(--theme-card-subtitle)] hover:text-[var(--theme-card-text)]'
                 }`}
               >

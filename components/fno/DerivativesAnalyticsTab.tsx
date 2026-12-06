@@ -580,7 +580,7 @@ export function DerivativesAnalyticsTab({
                 onClick={() => setActivePillar(p.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs mono font-bold transition-all shrink-0 flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
+ ? 'inst-primary-btn font-black shadow-xs'
                     : 'bg-[var(--theme-card-subsurface)] text-[var(--theme-card-text)] border border-[var(--theme-card-border)] hover:border-current/45'
                 }`}
               >
@@ -828,7 +828,7 @@ export function DerivativesAnalyticsTab({
                 onClick={() => setOiViewMode('TOTAL_OI')}
                 className={`px-3 py-1.5 rounded-lg mono text-xs font-bold transition-all cursor-pointer ${
                   oiViewMode === 'TOTAL_OI'
-                    ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
+ ? 'inst-primary-btn font-black shadow-xs'
                     : 'text-[var(--theme-card-subtitle)] hover:text-[var(--theme-card-text)]'
                 }`}
               >

@@ -2974,7 +2974,7 @@ export function CandlestickCanvas({
             <button
               type="button"
               onClick={() => onClearGoToRange?.()}
-              className="px-2 py-0.5 rounded bg-slate-700 hover:bg-emerald-600 text-white font-mono text-[10px] font-bold transition-colors cursor-pointer"
+ className="px-2 py-0.5 rounded bg-slate-700 hover:inst-primary-btn font-mono text-[10px] font-bold transition-colors cursor-pointer"
               title="Reset zoom & return to latest live candles"
             >
               Reset
@@ -3189,7 +3189,7 @@ export function CandlestickCanvas({
               <button
                 type="button"
                 onClick={handleCommitInlineText}
-                className="px-3 py-1 rounded-md text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors shadow-xs cursor-pointer flex items-center gap-1"
+ className="px-3 py-1 rounded-md text-[11px] font-bold bg-emerald-600 hover:inst-primary-btn transition-colors shadow-xs cursor-pointer flex items-center gap-1"
               >
                 <span>✓</span>
                 <span>Save</span>

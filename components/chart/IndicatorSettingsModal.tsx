@@ -342,7 +342,7 @@ export function IndicatorSettingsModal({ indicator, isOpen, onClose, onSave }: I
             <button
               type="button"
               onClick={handleSave}
-              className="px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs transition-colors shadow-xs cursor-pointer"
+ className="px-4 py-1.5 rounded-xl bg-emerald-500 hover:inst-primary-btn font-black text-xs transition-colors shadow-xs cursor-pointer"
             >
               Save Settings
             </button>

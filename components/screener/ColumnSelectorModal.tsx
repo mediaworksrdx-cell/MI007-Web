@@ -154,7 +154,7 @@ export function ColumnSelectorModal({
                   onClick={() => setActiveCategory(cat.key)}
                   className={`px-3 py-1.5 rounded-lg text-[11.5px] mono font-bold whitespace-nowrap transition-all cursor-pointer ${
                     isActive
-                      ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
+ ? 'inst-primary-btn font-black shadow-xs'
                       : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:border-current/45'
                   }`}
                 >
@@ -236,7 +236,7 @@ export function ColumnSelectorModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2 rounded-xl bg-emerald-500 text-slate-950 mono text-[12.5px] font-black tracking-wide hover:bg-emerald-400 transition-colors shadow-sm cursor-pointer"
+ className="px-5 py-2 rounded-xl inst-primary-btn mono text-[12.5px] font-black tracking-wide transition-colors shadow-sm cursor-pointer"
             >
               Apply Columns ({selectedColumns.length})
             </button>

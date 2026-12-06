@@ -226,7 +226,7 @@ export function TradingStrategiesView({
           }}
           className={`px-3 py-1.5 rounded-xl mono text-[11.5px] font-bold transition-all ${
             categoryFilter === 'ALL'
-              ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
+ ? 'inst-primary-btn font-black shadow-xs'
               : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)]'
           }`}
         >
@@ -242,7 +242,7 @@ export function TradingStrategiesView({
             }}
             className={`px-3 py-1.5 rounded-xl mono text-[11.5px] font-bold transition-all ${
               categoryFilter === cat
-                ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
+ ? 'inst-primary-btn font-black shadow-xs'
                 : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)]'
             }`}
           >

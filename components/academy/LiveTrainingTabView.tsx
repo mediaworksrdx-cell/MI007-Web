@@ -43,7 +43,7 @@ export function LiveTrainingTabView({
             onClick={() => setSimulationMode(prev => !prev)}
             className={`px-3 py-1 rounded-lg font-mono text-[11px] font-black transition-all cursor-pointer ${
               simulationMode
-                ? 'bg-emerald-500 text-slate-950 shadow-xs'
+ ? 'inst-primary-btn shadow-xs'
                 : 'border border-[var(--theme-card-border)] opacity-60 hover:opacity-100'
             }`}
           >
@@ -81,7 +81,7 @@ export function LiveTrainingTabView({
             </span>
             <span className="mono text-xs opacity-60">High-Probability Spread</span>
           </div>
-          <span className="px-2.5 py-1 rounded-md bg-emerald-500 text-slate-950 font-mono text-xs font-black">
+ <span className="px-2.5 py-1 rounded-md inst-primary-btn font-mono text-xs font-black">
             86.5% CONFIDENCE ACCURACY
           </span>
         </div>

@@ -304,7 +304,7 @@ export function CustomQueryBuilderView({
             type="button"
             onClick={() => runTestInTab()}
             disabled={!parseResult.valid || !queryText.trim()}
-            className="px-5 py-2 rounded-xl bg-emerald-500 text-slate-950 mono text-[12.5px] font-black tracking-wide hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm shrink-0 cursor-pointer flex items-center gap-1.5"
+ className="px-5 py-2 rounded-xl inst-primary-btn mono text-[12.5px] font-black tracking-wide disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm shrink-0 cursor-pointer flex items-center gap-1.5"
             title="Execute test and display matching stocks right here in this tab"
           >
             <span>▶</span>
@@ -325,7 +325,7 @@ export function CustomQueryBuilderView({
               <button
                 type="button"
                 onClick={onNavigateToDiscover}
-                className="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-black hover:bg-emerald-400 transition-colors shadow-xs cursor-pointer"
+ className="px-3.5 py-1.5 rounded-xl inst-primary-btn font-black transition-colors shadow-xs cursor-pointer"
               >
                 View in Discover Screens →
               </button>
@@ -426,7 +426,7 @@ export function CustomQueryBuilderView({
                   type="button"
                   onClick={() => runTestInTab()}
                   disabled={!parseResult.valid || !queryText.trim()}
-                  className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 mono text-[12.5px] font-black tracking-wide hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+ className="px-4 py-2 rounded-xl inst-primary-btn mono text-[12.5px] font-black tracking-wide disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
                   title="Run test right here in this tab and display matching stocks below"
                 >
                   <span>▶</span>
@@ -604,7 +604,7 @@ export function CustomQueryBuilderView({
             <button
               type="button"
               onClick={() => onApplyQuery(queryText)}
-              className="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 mono text-[12px] font-black hover:bg-emerald-400 transition-colors shadow-xs cursor-pointer flex items-center gap-1.5"
+ className="px-3.5 py-1.5 rounded-xl inst-primary-btn mono text-[12px] font-black transition-colors shadow-xs cursor-pointer flex items-center gap-1.5"
               title="Transfer query and view in primary Screeners table"
             >
               <span>Apply to Screener Tab ▶</span>
@@ -833,7 +833,7 @@ export function CustomQueryBuilderView({
                 <button
                   type="submit"
                   disabled={!strategyName.trim()}
-                  className="px-5 py-2 rounded-xl bg-emerald-500 text-slate-950 mono text-[13px] font-black hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm cursor-pointer"
+ className="px-5 py-2 rounded-xl inst-primary-btn mono text-[13px] font-black disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm cursor-pointer"
                 >
                   💾 Save Strategy to Discover Screens
                 </button>

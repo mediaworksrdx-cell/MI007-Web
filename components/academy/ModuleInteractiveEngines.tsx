@@ -186,7 +186,7 @@ export function NiftyDynamicsInteractiveContent({
             onClick={() => onSectorFilter(sec)}
             className={`px-2.5 py-1 rounded-lg border font-bold transition-all cursor-pointer ${
               sectorFilter === sec
-                ? 'bg-emerald-500 text-slate-950 border-emerald-500 shadow-xs'
+ ? 'inst-primary-btn border-emerald-500 shadow-xs'
                 : 'border-[var(--theme-card-border)] opacity-70 hover:opacity-100'
             }`}
           >
@@ -214,7 +214,7 @@ export function NiftyDynamicsInteractiveContent({
             <div className="text-right">
               <span
                 className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${
-                  item.isSimulatedBullish ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500 text-white'
+ item.isSimulatedBullish ? 'inst-primary-btn' : 'bg-rose-500 text-white'
                 }`}
               >
                 {item.isSimulatedBullish ? '▲ Bullish' : '▼ Bearish'}
@@ -382,7 +382,7 @@ export function BehavioralBiasInteractiveContent({
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-[13px]">{b.title}</span>
                   {isNeutralized && (
-                    <span className="px-1.5 py-0.2 rounded bg-emerald-500 text-slate-950 text-[9.5px] font-mono font-black">
+ <span className="px-1.5 py-0.2 rounded inst-primary-btn text-[9.5px] font-mono font-black">
                       NEUTRALIZED (+3)
                     </span>
                   )}
@@ -397,7 +397,7 @@ export function BehavioralBiasInteractiveContent({
                 className={`px-3 py-1.5 rounded-lg font-mono text-[11px] font-black shrink-0 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                   isNeutralized
                     ? 'border border-emerald-500/40 text-emerald-400'
-                    : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400 active:scale-95 shadow-xs'
+ : 'inst-primary-btn active:scale-95 shadow-xs'
                 }`}
               >
                 {isNeutralized ? '✓ Neutralized' : 'Neutralize Bias'}

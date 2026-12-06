@@ -109,7 +109,7 @@ export default function ScreenerTerminalPage() {
                 </Link>
                 <Link
                   href="/terminal/screener"
-                  className="px-4 py-2 rounded-lg mono text-[13px] font-black tracking-wide text-center transition-all bg-emerald-500 text-slate-950 shadow-xs flex items-center justify-center gap-2"
+ className="px-4 py-2 rounded-lg mono text-[13px] font-black tracking-wide text-center transition-all inst-primary-btn shadow-xs flex items-center justify-center gap-2"
                 >
                   <span>🔍</span>
                   <span>SCREENERS</span>

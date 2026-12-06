@@ -176,7 +176,7 @@ export function TechnicalAnalysisView({
             <button
               type="button"
               onClick={() => onOpenBacktest(company.symbol)}
-              className="px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 mono text-[12px] font-black hover:bg-emerald-400 transition-colors shadow-xs cursor-pointer"
+ className="px-3.5 py-2 rounded-xl inst-primary-btn mono text-[12px] font-black transition-colors shadow-xs cursor-pointer"
             >
               Backtest Strategy ↗
             </button>
@@ -241,7 +241,7 @@ export function TechnicalAnalysisView({
                 onClick={() => setTimeframe(tf.id as any)}
                 className={`px-3 py-1 rounded-lg mono text-[11px] font-bold transition-all cursor-pointer ${
                   timeframe === tf.id
-                    ? 'bg-emerald-500 text-slate-950 font-black'
+ ? 'inst-primary-btn font-black'
                     : 'text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)]'
                 }`}
               >
@@ -611,7 +611,7 @@ export function TechnicalAnalysisView({
                   <span
                     className={`mono text-[10px] font-black px-1.5 py-0.5 rounded leading-none ${
                       isBull
-                        ? 'bg-emerald-500 text-slate-950'
+ ? 'inst-primary-btn'
                         : isBear
                         ? 'bg-rose-500 text-white'
                         : 'border border-slate-300 dark:border-slate-700 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'

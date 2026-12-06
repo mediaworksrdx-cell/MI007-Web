@@ -161,7 +161,7 @@ export function InvestmentStrategiesView({
           onClick={() => setCategoryFilter('ALL')}
           className={`px-2.5 py-1 rounded-lg mono text-[11px] font-bold transition-all ${
             categoryFilter === 'ALL'
-              ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
+ ? 'inst-primary-btn font-black shadow-xs'
               : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)]'
           }`}
         >
@@ -174,7 +174,7 @@ export function InvestmentStrategiesView({
             onClick={() => setCategoryFilter(cat)}
             className={`px-2.5 py-1 rounded-lg mono text-[11px] font-bold transition-all ${
               categoryFilter === cat
-                ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
+ ? 'inst-primary-btn font-black shadow-xs'
                 : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)]'
             }`}
           >

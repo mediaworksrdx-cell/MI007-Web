@@ -469,7 +469,7 @@ export function StrategyBuilderTab({
     <div className="space-y-3 bg-[var(--theme-card-bg)] text-[var(--theme-card-text)] p-2 sm:p-4 rounded-xl border border-[var(--theme-card-border)]">
       {/* ── Saved Toast Notification ── */}
       {savedToast && (
-        <div className="fixed bottom-6 right-6 z-50 bg-emerald-600 text-white px-4 py-2.5 rounded-lg shadow-2xl text-[12px] font-bold flex items-center gap-2">
+ <div className="fixed bottom-6 right-6 z-50 inst-primary-btn px-4 py-2.5 rounded-lg shadow-2xl text-[12px] font-bold flex items-center gap-2">
           <span>✓</span>
           <span>{toastMessage}</span>
           {onOpenSavedTab && (

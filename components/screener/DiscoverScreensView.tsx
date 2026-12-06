@@ -150,7 +150,7 @@ export function DiscoverScreensView({
           <button
             type="button"
             onClick={() => onRunScreen(screen)}
-            className="flex-1 py-2 px-3 rounded-xl bg-emerald-500 text-slate-950 mono text-[12px] font-black hover:bg-emerald-400 transition-colors shadow-xs text-center cursor-pointer shrink-0"
+ className="flex-1 py-2 px-3 rounded-xl inst-primary-btn mono text-[12px] font-black transition-colors shadow-xs text-center cursor-pointer shrink-0"
             title="Run screen and inspect results in Screeners table"
           >
             Run Strategy ▶
@@ -268,7 +268,7 @@ export function DiscoverScreensView({
               onClick={() => setActiveCategory(cat)}
               className={`px-4 py-2 rounded-xl text-[12.5px] mono font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                 isActive
-                  ? 'bg-emerald-500 text-slate-950 font-black shadow-sm'
+ ? 'inst-primary-btn font-black shadow-sm'
                   : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)]'
               }`}
             >
@@ -305,7 +305,7 @@ export function DiscoverScreensView({
             <button
               type="button"
               onClick={onOpenQueryBuilder}
-              className="mt-2 px-5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 mono text-[13px] font-black hover:bg-emerald-400 transition-colors shadow-xs cursor-pointer"
+ className="mt-2 px-5 py-2.5 rounded-xl inst-primary-btn mono text-[13px] font-black transition-colors shadow-xs cursor-pointer"
             >
               Build Strategy in Query Builder ▶
             </button>

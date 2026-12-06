@@ -125,7 +125,7 @@ export function OptionChainTab({
     <div className="space-y-4">
       {/* ── Toast Notification for Quick Leg Addition ── */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-emerald-500 text-slate-950 px-4 py-2.5 rounded-xl shadow-2xl mono text-[12px] font-black flex items-center gap-2 border border-emerald-300 animate-bounce">
+ <div className="fixed bottom-6 right-6 z-50 inst-primary-btn px-4 py-2.5 rounded-xl shadow-2xl mono text-[12px] font-black flex items-center gap-2 border border-emerald-300 animate-bounce">
           <span>✓</span>
           <span>{toastMessage}</span>
           {onOpenBuilderTab && (
@@ -149,9 +149,9 @@ export function OptionChainTab({
           </span>
           {(
             [
-              { id: 'ALL', label: '📊 Standard Chain' },
-              { id: 'OI_VOL', label: '📈 OI & Volume' },
-              { id: 'GREEKS', label: '🧮 Greeks Matrix' },
+              { id: 'ALL', label: 'Standard Chain' },
+              { id: 'OI_VOL', label: 'OI & Volume' },
+              { id: 'GREEKS', label: 'Greeks Matrix' },
             ] as const
           ).map((m) => (
             <button
@@ -160,7 +160,7 @@ export function OptionChainTab({
               onClick={() => setViewMode(m.id)}
               className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[10.5px] sm:text-[11px] mono font-bold transition-all shrink-0 cursor-pointer ${
                 viewMode === m.id
-                  ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
+ ? 'inst-primary-btn font-black shadow-xs'
                   : 'text-[var(--theme-card-text)] hover:underline hover:bg-[var(--theme-card-border)]/40'
               }`}
             >
@@ -175,10 +175,10 @@ export function OptionChainTab({
           <div className="flex items-center gap-1 bg-[var(--theme-card-subsurface)] border border-[var(--theme-card-border)] p-1 rounded-lg overflow-x-auto no-scrollbar max-w-full">
             {(
               [
-                { id: 'ALL', label: '🌐 All' },
+                { id: 'ALL', label: 'All' },
                 { id: '20', label: '±10 Strikes' },
                 { id: '10', label: '±5 Strikes' },
-                { id: 'NEAR_ATM', label: '🎯 Near ATM' },
+                { id: 'NEAR_ATM', label: 'Near ATM' },
               ] as const
             ).map((r) => (
               <button
@@ -190,7 +190,7 @@ export function OptionChainTab({
                 }}
                 className={`px-2 sm:px-2.5 py-1 rounded-lg text-[10px] sm:text-[10.5px] mono font-bold transition-all shrink-0 cursor-pointer ${
                   strikeRange === r.id && !searchStrike
-                    ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
+ ? 'inst-primary-btn font-black shadow-xs'
                     : 'text-[var(--theme-card-subtitle)] hover:text-[var(--theme-card-text)]'
                 }`}
               >

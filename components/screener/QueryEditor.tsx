@@ -347,7 +347,7 @@ export function QueryEditor({
             type="button"
             onClick={onRunScreen}
             disabled={!parseResult.valid}
-            className="px-6 py-2 rounded-xl bg-emerald-500 text-slate-950 mono text-[13.5px] font-black tracking-wider hover:bg-emerald-400 disabled:opacity-50 transition-all shadow-md flex items-center gap-2 cursor-pointer active:scale-95"
+ className="px-6 py-2 rounded-xl inst-primary-btn mono text-[13.5px] font-black tracking-wider disabled:opacity-50 transition-all shadow-md flex items-center gap-2 cursor-pointer active:scale-95"
           >
             <span>RUN SCREEN</span>
             <span className="text-[14px]">▶</span>

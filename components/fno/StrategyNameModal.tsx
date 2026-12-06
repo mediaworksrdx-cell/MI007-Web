@@ -61,7 +61,7 @@ export function StrategyNameModal({
     { id: 'BULLISH', label: '🐂 BULLISH', activeClass: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50' },
     { id: 'BEARISH', label: '🐻 BEARISH', activeClass: 'bg-rose-500/20 text-rose-400 border-rose-500/50' },
     { id: 'NEUTRAL', label: '⚖️ NEUTRAL', activeClass: 'bg-amber-500/20 text-amber-400 border-amber-500/50' },
-    { id: 'VOLATILE', label: '⚡ VOLATILITY', activeClass: 'bg-fuchsia-500/20 text-fuchsia-400 border-fuchsia-500/50' },
+    { id: 'VOLATILE', label: 'VOLATILITY', activeClass: 'bg-fuchsia-500/20 text-fuchsia-400 border-fuchsia-500/50' },
   ];
 
   const SUGGESTED_CHIPS = [

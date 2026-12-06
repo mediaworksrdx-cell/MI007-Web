@@ -119,7 +119,7 @@ export function SavedScreensView({
                       <button
                         type="button"
                         onClick={() => onRunScreen(screen)}
-                        className="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[11.5px] font-black hover:bg-emerald-400 transition-colors shadow-xs"
+ className="px-3 py-1 rounded-lg inst-primary-btn text-[11.5px] font-black transition-colors shadow-xs"
                       >
                         Run ▶
                       </button>

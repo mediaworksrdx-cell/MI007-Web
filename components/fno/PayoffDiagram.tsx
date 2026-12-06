@@ -575,13 +575,13 @@ export function PayoffDiagram({
         <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold">
           {(
             [
-              { id: 'PAYOFF', label: '📈 PAYOFF & GEX' },
+              { id: 'PAYOFF', label: 'PAYOFF & GEX' },
               { id: 'SCENARIO_2D', label: '⊞ 2D SCENARIO MATRIX' },
-              { id: 'VOL_SURFACE', label: '🌊 VOL SURFACE & SKEW' },
-              { id: 'DEALER_GEX', label: '🏛️ DEALER GEX WALLS' },
+              { id: 'VOL_SURFACE', label: 'VOL SURFACE & SKEW' },
+              { id: 'DEALER_GEX', label: 'DEALER GEX WALLS' },
               { id: 'MONTE_CARLO', label: '🎲 MONTE CARLO CVaR' },
               { id: 'GREEKS', label: '▦ 1ST/2ND GREEKS' },
-              { id: 'PNL', label: '📋 P&L TABLE' },
+              { id: 'PNL', label: 'P&L TABLE' },
             ] as Array<{ id: PayoffWorkspaceTab; label: string }>
           ).map((t) => (
             <button

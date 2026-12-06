@@ -225,7 +225,7 @@ export function WatchlistsView({
           <button
             type="button"
             onClick={() => setNewWlModalOpen(true)}
-            className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 mono text-[12.5px] font-black hover:bg-emerald-400 transition-colors shadow-xs cursor-pointer"
+ className="px-4 py-2 rounded-xl inst-primary-btn mono text-[12.5px] font-black transition-colors shadow-xs cursor-pointer"
           >
             + New Watchlist
           </button>
@@ -240,7 +240,7 @@ export function WatchlistsView({
             onClick={() => setActiveWatchlistId(wl.id)}
             className={`px-4 py-2 rounded-xl text-[12.5px] mono font-bold whitespace-nowrap transition-all cursor-pointer ${
               activeWatchlist?.id === wl.id
-                ? 'bg-emerald-500 text-slate-950 font-black shadow-xs'
+ ? 'inst-primary-btn font-black shadow-xs'
                 : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)] hover:border-current/45'
             }`}
           >
@@ -304,7 +304,7 @@ export function WatchlistsView({
               type="button"
               onClick={() => handleAddStock(searchQuery)}
               disabled={!searchQuery.trim()}
-              className="h-10 px-5 rounded-xl bg-emerald-500 text-slate-950 mono text-[12.5px] font-black hover:bg-emerald-400 disabled:opacity-40 transition-all flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0"
+ className="h-10 px-5 rounded-xl inst-primary-btn mono text-[12.5px] font-black disabled:opacity-40 transition-all flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0"
             >
               <span>+</span>
               <span>Add Stock</span>
@@ -360,7 +360,7 @@ export function WatchlistsView({
                         <button
                           type="button"
                           onClick={() => handleAddStock(comp.symbol)}
-                          className="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 mono text-[11px] font-black hover:bg-emerald-400 transition-colors shadow-xs cursor-pointer"
+ className="px-3 py-1 rounded-lg inst-primary-btn mono text-[11px] font-black transition-colors shadow-xs cursor-pointer"
                         >
                           + Add
                         </button>
@@ -408,7 +408,7 @@ export function WatchlistsView({
                         <button
                           type="button"
                           onClick={() => handleAddStock(z.symbol)}
-                          className="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 mono text-[11px] font-black hover:bg-emerald-400 transition-colors shadow-xs cursor-pointer"
+ className="px-3 py-1 rounded-lg inst-primary-btn mono text-[11px] font-black transition-colors shadow-xs cursor-pointer"
                         >
                           + Add
                         </button>
@@ -645,7 +645,7 @@ export function WatchlistsView({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 mono text-[12px] font-black hover:bg-emerald-400 cursor-pointer"
+ className="px-4 py-2 rounded-xl inst-primary-btn mono text-[12px] font-black cursor-pointer"
                 >
                   Create
                 </button>
