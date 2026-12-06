@@ -737,7 +737,8 @@ export function ChartToolbar({
                       return meta.label.toLowerCase().includes(query) || type.toLowerCase().includes(query);
                     }).map((type) => {
                       const meta = INDICATOR_DEFAULTS[type];
-                      const count = indicators ? indicators.filter(c => c.type === type).length : (isIndicatorActive(type) ? 1 : 0);
+                      const matching = indicators ? indicators.filter(c => c.type === type) : [];
+                      const count = indicators ? matching.length : (isIndicatorActive(type) ? 1 : 0);
                       const isJustAdded = recentlyAddedType === type;
 
                       const handleAdd = () => {
@@ -750,21 +751,45 @@ export function ChartToolbar({
                         setTimeout(() => setRecentlyAddedType(null), 1000);
                       };
 
+                      const handleRemove = () => {
+                        if (onRemoveIndicator && matching.length > 0) {
+                          const last = matching[matching.length - 1];
+                          onRemoveIndicator(last.id || last.type);
+                        } else {
+                          onToggleIndicator(type);
+                        }
+                      };
+
                       return (
                         <div
                           key={type}
                           className="flex items-center justify-between px-3 py-1.5 transition-colors cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 text-slate-800 dark:text-slate-200"
                           onClick={handleAdd}
                         >
-                          <span className="text-xs font-medium truncate">
-                            {meta.label}
-                          </span>
-
-                          <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center gap-1.5 min-w-0 flex-1">
                             {count > 0 && (
-                              <span className="text-[10px] font-mono text-slate-400">
+                              <span className="w-1.5 h-1.5 rounded-full bg-slate-900 dark:bg-slate-100 shrink-0" />
+                            )}
+                            <span className="text-xs font-medium truncate">
+                              {meta.label}
+                            </span>
+                            {count > 0 && (
+                              <span className="text-[10px] font-mono text-slate-400 shrink-0">
                                 ({count})
                               </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                            {count > 0 && (
+                              <button
+                                type="button"
+                                onClick={handleRemove}
+                                title={`Remove ${meta.label}`}
+                                className="px-2 py-0.5 rounded text-[11px] font-medium border bg-slate-900 dark:bg-slate-100 border-slate-900 dark:border-slate-100 text-white dark:text-slate-950 hover:bg-slate-700 dark:hover:bg-slate-300 transition-colors cursor-pointer"
+                              >
+                                Remove
+                              </button>
                             )}
                             <button
                               type="button"
