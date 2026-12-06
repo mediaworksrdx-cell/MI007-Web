@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Candle } from '@/lib/types';
 import { calculateSMA } from '@/lib/indicators';
+import type { AnnualPL, BalanceSheetYear, HistoricalRatiosYear } from '@/lib/screener/types';
 
 interface ScreenerCompanyChartCardProps {
   symbol: string;
@@ -17,11 +18,33 @@ interface ScreenerCompanyChartCardProps {
   roce?: number | null;
   roe?: number | null;
   debtToEquity?: number | null;
+  historicalRatios?: HistoricalRatiosYear[];
+  balanceSheet?: BalanceSheetYear[];
+  annualProfitLoss?: AnnualPL[];
   onOpenAlerts?: () => void;
 }
 
 type RangeKey = '1M' | '6M' | '1Yr' | '3Yr' | '5Yr' | '10Yr' | 'Max';
-type MetricMode = 'PRICE' | 'PE';
+type MetricMode = 'PRICE' | 'ROCE' | 'ROE' | 'PE' | 'DEBT_EQ';
+
+function parseFiscalYearMs(label: string): number | null {
+  const s = String(label || '').trim();
+  const months: Record<string, number> = {
+    jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
+    jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+  };
+  const m = s.match(/^([A-Za-z]{3})\s+(\d{4})$/);
+  if (m) {
+    const mon = months[m[1].toLowerCase()];
+    const yr = Number(m[2]);
+    if (mon !== undefined && Number.isFinite(yr)) {
+      return Date.UTC(yr, mon + 1, 0);
+    }
+  }
+  const yrOnly = s.match(/(\d{4})/);
+  if (yrOnly) return Date.UTC(Number(yrOnly[1]), 2, 31);
+  return null;
+}
 
 const RANGE_BARS: Record<RangeKey, number> = {
   '1M': 22,
@@ -46,6 +69,9 @@ export function ScreenerCompanyChartCard({
   roce = null,
   roe = null,
   debtToEquity = null,
+  historicalRatios = [],
+  balanceSheet = [],
+  annualProfitLoss = [],
   onOpenAlerts,
 }: ScreenerCompanyChartCardProps) {
   const [range, setRange] = useState<RangeKey>('1Yr');
@@ -147,24 +173,75 @@ export function ScreenerCompanyChartCard({
     const candles = allCandles.slice(start);
     const dma50 = dma50Full.slice(start);
     const dma200 = dma200Full.slice(start);
-    const eps = pe && pe > 0 ? currentPrice / pe : null;
 
-    const mapVal = (v: number | null) => {
-      if (v === null) return null;
-      if (metricMode === 'PE' && eps && eps > 0) {
-        return Number((v / eps).toFixed(2));
+    // Build chronological historical lookup tables from authentic reported filings
+    const epsHistory = annualProfitLoss
+      .map((r) => ({ ms: parseFiscalYearMs(r.year), val: r.eps }))
+      .filter((x): x is { ms: number; val: number } => x.ms !== null && Number.isFinite(x.val) && x.val > 0)
+      .sort((a, b) => a.ms - b.ms);
+    const fallbackEps = pe && pe > 0 ? currentPrice / pe : null;
+
+    const roceHistory = historicalRatios
+      .map((r) => ({ ms: parseFiscalYearMs(r.year), val: r.rocePct }))
+      .filter((x): x is { ms: number; val: number } => x.ms !== null && Number.isFinite(x.val))
+      .sort((a, b) => a.ms - b.ms);
+
+    const roeHistory = historicalRatios
+      .map((r) => ({ ms: parseFiscalYearMs(r.year), val: r.roePct }))
+      .filter((x): x is { ms: number; val: number } => x.ms !== null && Number.isFinite(x.val))
+      .sort((a, b) => a.ms - b.ms);
+
+    const debtEqHistory = balanceSheet
+      .map((b) => {
+        const ms = parseFiscalYearMs(b.year);
+        const eq = (b.equityCapital || 0) + (b.reserves || 0);
+        const val = eq > 0 ? Number(((b.borrowings || 0) / eq).toFixed(2)) : null;
+        return { ms, val };
+      })
+      .filter((x): x is { ms: number; val: number } => x.ms !== null && x.val !== null && Number.isFinite(x.val))
+      .sort((a, b) => a.ms - b.ms);
+
+    const lookupAsOf = (series: Array<{ ms: number; val: number }>, ts: number, fallback: number | null): number | null => {
+      if (series.length === 0) return fallback;
+      let chosen = series[0].val;
+      for (let i = 0; i < series.length; i++) {
+        if (series[i].ms <= ts) chosen = series[i].val;
+        else break;
       }
-      return v;
+      return chosen;
     };
+
+    // Bar values: Volume in PRICE mode, or the selected exchange/fundamental metric as bars!
+    const bars: number[] = candles.map((c) => {
+      if (metricMode === 'PRICE') return c.volume || 0;
+      if (metricMode === 'PE') {
+        const eps = lookupAsOf(epsHistory, c.openTime, fallbackEps);
+        return eps && eps > 0 ? Number((c.close / eps).toFixed(2)) : 0;
+      }
+      if (metricMode === 'ROCE') {
+        const v = lookupAsOf(roceHistory, c.openTime, roce);
+        return v !== null && Number.isFinite(v) ? Number(v.toFixed(1)) : 0;
+      }
+      if (metricMode === 'ROE') {
+        const v = lookupAsOf(roeHistory, c.openTime, roe);
+        return v !== null && Number.isFinite(v) ? Number(v.toFixed(1)) : 0;
+      }
+      if (metricMode === 'DEBT_EQ') {
+        const v = lookupAsOf(debtEqHistory, c.openTime, debtToEquity);
+        return v !== null && Number.isFinite(v) ? Number(v.toFixed(2)) : 0;
+      }
+      return 0;
+    });
 
     return {
       candles,
-      prices: candles.map((c) => mapVal(c.close) ?? c.close),
-      dma50: dma50.map(mapVal),
-      dma200: dma200.map(mapVal),
+      prices: candles.map((c) => c.close),
+      dma50,
+      dma200,
       volumes: candles.map((c) => c.volume || 0),
+      bars,
     };
-  }, [allCandles, dma50Full, dma200Full, range, metricMode, pe, currentPrice]);
+  }, [allCandles, dma50Full, dma200Full, range, metricMode, pe, roce, roe, debtToEquity, currentPrice, historicalRatios, balanceSheet, annualProfitLoss]);
 
   // SVG Geometry
   const W = 960;
@@ -187,21 +264,23 @@ export function ScreenerCompanyChartCard({
     const pad = Math.max(1, (rawMax - rawMin) * 0.08);
     const minP = Math.max(0, Math.floor((rawMin - pad) / 5) * 5);
     const maxP = Math.ceil((rawMax + pad) / 5) * 5;
-    const maxV = Math.max(1, ...sliceData.volumes);
+    const maxV = Math.max(metricMode === 'PRICE' ? 1 : 0.1, ...sliceData.bars.map((v) => Math.max(0, v)));
 
     const pStep = (maxP - minP) / 6;
     const pTicks = Array.from({ length: 7 }, (_, i) => Math.round((minP + i * pStep) * 10) / 10);
     const vStep = maxV / 6;
-    const vTicks = Array.from({ length: 7 }, (_, i) => Math.round(i * vStep));
+    const vTicks = Array.from({ length: 7 }, (_, i) =>
+      metricMode === 'PRICE' ? Math.round(i * vStep) : Number((i * vStep).toFixed(metricMode === 'DEBT_EQ' ? 2 : 1))
+    );
 
     return { pMin: minP, pMax: maxP, vMax: maxV, priceTicks: pTicks, volTicks: vTicks };
-  }, [sliceData, showDma50, showDma200]);
+  }, [sliceData, showDma50, showDma200, metricMode]);
 
   const n = Math.max(1, sliceData.candles.length);
   const xAt = (idx: number) => PAD_L + (n === 1 ? plotW / 2 : (idx / (n - 1)) * plotW);
   const yPrice = (val: number) =>
     PAD_T + plotH - ((val - pMin) / Math.max(1e-6, pMax - pMin)) * plotH;
-  const yVol = (vol: number) => PAD_T + plotH - (vol / Math.max(1, vMax)) * (plotH * 0.78);
+  const yVol = (vol: number) => PAD_T + plotH - (Math.max(0, vol) / Math.max(1e-6, vMax)) * (plotH * 0.78);
 
   const buildPath = (arr: Array<number | null>) => {
     const parts: string[] = [];
@@ -231,11 +310,43 @@ export function ScreenerCompanyChartCard({
     return out;
   }, [sliceData, n]);
 
-  const formatVolAxis = (v: number) => {
+  const formatBarAxis = (v: number) => {
+    if (metricMode === 'ROCE' || metricMode === 'ROE') return `${v.toFixed(0)}%`;
+    if (metricMode === 'PE') return `${v.toFixed(0)}x`;
+    if (metricMode === 'DEBT_EQ') return v.toFixed(2);
     if (v === 0) return '0';
     if (v >= 1_000) return `${Math.round(v / 1_000)}k`;
     return String(v);
   };
+
+  const formatBarValue = (v: number) => {
+    if (metricMode === 'ROCE' || metricMode === 'ROE') return `${v.toFixed(1)}%`;
+    if (metricMode === 'PE') return `${v.toFixed(1)}x`;
+    if (metricMode === 'DEBT_EQ') return v.toFixed(2);
+    return v.toLocaleString();
+  };
+
+  const barMetricLabel =
+    metricMode === 'ROCE'
+      ? 'ROCE %'
+      : metricMode === 'ROE'
+      ? 'ROE %'
+      : metricMode === 'PE'
+      ? 'P/E Ratio'
+      : metricMode === 'DEBT_EQ'
+      ? 'Debt/Eq'
+      : 'Volume';
+
+  const barFillColor =
+    metricMode === 'ROCE'
+      ? '#A7F3D0'
+      : metricMode === 'ROE'
+      ? '#C7D2FE'
+      : metricMode === 'PE'
+      ? '#FDE68A'
+      : metricMode === 'DEBT_EQ'
+      ? '#FECDD3'
+      : '#BFDBFE';
 
   const hovered = hoverIdx !== null && sliceData.candles[hoverIdx] ? {
     idx: hoverIdx,
@@ -244,9 +355,20 @@ export function ScreenerCompanyChartCard({
     d50: sliceData.dma50[hoverIdx],
     d200: sliceData.dma200[hoverIdx],
     vol: sliceData.volumes[hoverIdx],
+    barVal: sliceData.bars[hoverIdx],
   } : null;
 
-  const rightAxisLabel = metricMode === 'PE' ? 'P/E Ratio' : `Price on ${exchange || 'NSE'}`;
+  const rightAxisLabel = `Price on ${exchange || 'NSE'}`;
+  const moreButtonLabel =
+    metricMode === 'ROCE'
+      ? 'ROCE'
+      : metricMode === 'ROE'
+      ? 'ROE'
+      : metricMode === 'PE'
+      ? 'PE'
+      : metricMode === 'DEBT_EQ'
+      ? 'Debt/Eq'
+      : 'More';
 
   return (
     <div className="w-full rounded-xl bg-white text-slate-800 border border-slate-200/90 shadow-sm p-4 sm:p-6 select-none">
@@ -296,59 +418,78 @@ export function ScreenerCompanyChartCard({
               type="button"
               onClick={() => setIsMoreOpen((v) => !v)}
               className={`px-3 py-1.5 text-xs font-semibold border-l border-slate-200 rounded-r-md transition-colors cursor-pointer ${
-                isMoreOpen
+                isMoreOpen || metricMode !== 'PRICE'
                   ? 'bg-indigo-50 text-indigo-700 font-bold'
                   : 'bg-white text-slate-600 hover:bg-slate-50'
               }`}
             >
-              More ▾
+              {moreButtonLabel} ▾
             </button>
 
             {isMoreOpen && (
-              <div className="absolute right-0 top-full mt-1.5 w-56 rounded-lg border border-slate-200 bg-white shadow-xl py-1.5 z-50 text-xs">
+              <div className="absolute right-0 top-full mt-1.5 w-60 rounded-lg border border-slate-200 bg-white shadow-xl py-1.5 z-50 text-xs">
                 <div className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">
-                  Quality Benchmarks
+                  Plot Metric Bars
                 </div>
-                {[
+                {([
                   {
+                    mode: 'ROCE' as MetricMode,
                     label: 'ROCE > 20%',
                     value: roce !== null && Number.isFinite(roce) ? `${roce.toFixed(1)}%` : '—',
                     pass: roce !== null && Number.isFinite(roce) ? roce > 20 : null,
                   },
                   {
+                    mode: 'ROE' as MetricMode,
                     label: 'ROE > 18%',
                     value: roe !== null && Number.isFinite(roe) ? `${roe.toFixed(1)}%` : '—',
                     pass: roe !== null && Number.isFinite(roe) ? roe > 18 : null,
                   },
                   {
+                    mode: 'PE' as MetricMode,
                     label: 'PE < 25',
                     value: pe !== null && Number.isFinite(pe) && pe > 0 ? `${pe.toFixed(1)}x` : '—',
                     pass: pe !== null && Number.isFinite(pe) && pe > 0 ? pe < 25 : null,
                   },
                   {
+                    mode: 'DEBT_EQ' as MetricMode,
                     label: 'Debt/Eq < 0.5',
                     value: debtToEquity !== null && Number.isFinite(debtToEquity) ? `${debtToEquity.toFixed(2)}` : '—',
                     pass: debtToEquity !== null && Number.isFinite(debtToEquity) ? debtToEquity < 0.5 : null,
                   },
-                ].map((item) => (
-                  <div
-                    key={item.label}
-                    className="px-3 py-1.5 flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors"
-                  >
-                    <span className="font-mono text-[11px] font-semibold text-slate-700">
-                      {item.label}
-                    </span>
-                    <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                      <span className="text-slate-500">{item.value}</span>
-                      {item.pass === true && (
-                        <span className="text-emerald-600 font-bold" title="Passes benchmark">✓</span>
-                      )}
-                      {item.pass === false && (
-                        <span className="text-rose-500 font-bold" title="Below benchmark">✕</span>
-                      )}
-                    </div>
-                  </div>
-                ))}
+                ]).map((item) => {
+                  const isSelected = metricMode === item.mode;
+                  return (
+                    <button
+                      key={item.mode}
+                      type="button"
+                      onClick={() => {
+                        setMetricMode(isSelected ? 'PRICE' : item.mode);
+                        setShowVolume(true);
+                        setIsMoreOpen(false);
+                      }}
+                      className={`w-full px-3 py-1.5 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'bg-indigo-50 text-indigo-700'
+                          : 'hover:bg-slate-50 text-slate-700'
+                      }`}
+                    >
+                      <span className="font-mono text-[11px] font-semibold">
+                        {item.label}
+                      </span>
+                      <div className="flex items-center gap-1.5 font-mono text-[11px]">
+                        <span className={isSelected ? 'text-indigo-600 font-bold' : 'text-slate-500'}>
+                          {item.value}
+                        </span>
+                        {item.pass === true && (
+                          <span className="text-emerald-600 font-bold" title="Passes benchmark">✓</span>
+                        )}
+                        {item.pass === false && (
+                          <span className="text-rose-500 font-bold" title="Below benchmark">✕</span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -376,8 +517,7 @@ export function ScreenerCompanyChartCard({
               })}
             </span>
             <span className="text-indigo-600 font-bold">
-              {metricMode === 'PE' ? 'P/E' : 'Price'}: {metricMode === 'PE' ? '' : currencySymbol}
-              {hovered.price.toLocaleString()}
+              Price: {currencySymbol}{hovered.price.toLocaleString()}
             </span>
             {hovered.d50 !== null && (
               <span className="text-amber-600 font-semibold">50 DMA: {hovered.d50.toLocaleString()}</span>
@@ -385,7 +525,9 @@ export function ScreenerCompanyChartCard({
             {hovered.d200 !== null && (
               <span className="text-slate-600 font-semibold">200 DMA: {hovered.d200.toLocaleString()}</span>
             )}
-            <span className="text-sky-600">Vol: {hovered.vol.toLocaleString()}</span>
+            <span className="text-sky-600 font-semibold">
+              {barMetricLabel}: {formatBarValue(hovered.barVal)}
+            </span>
           </div>
         ) : (
           <div className="flex items-center justify-between w-full gap-2">
@@ -448,7 +590,7 @@ export function ScreenerCompanyChartCard({
                     textAnchor="end"
                     className="fill-slate-500 text-[10px] font-sans"
                   >
-                    {formatVolAxis(vt)}
+                    {formatBarAxis(vt)}
                   </text>
                 )}
                 <text
@@ -472,7 +614,7 @@ export function ScreenerCompanyChartCard({
               textAnchor="middle"
               className="fill-slate-400 text-[11px] font-sans"
             >
-              Volume
+              {barMetricLabel}
             </text>
           )}
           <text
@@ -485,9 +627,9 @@ export function ScreenerCompanyChartCard({
             {rightAxisLabel}
           </text>
 
-          {/* Volume Bars */}
+          {/* Volume / Selected Exchange Metric Bars */}
           {showVolume &&
-            sliceData.volumes.map((v, i) => {
+            sliceData.bars.map((v, i) => {
               const x = xAt(i);
               const y = yVol(v);
               const barW = Math.max(1.5, Math.min(6, (plotW / n) * 0.68));
@@ -499,7 +641,7 @@ export function ScreenerCompanyChartCard({
                   y={y}
                   width={barW}
                   height={barH}
-                  fill="#BFDBFE"
+                  fill={barFillColor}
                   opacity={0.85}
                 />
               );
@@ -529,12 +671,13 @@ export function ScreenerCompanyChartCard({
               month: 'short',
               year: '2-digit',
             });
-            const priceLabel = `${metricMode === 'PE' ? '' : currencySymbol}${hovered.price.toLocaleString(undefined, {
+            const priceLabel = `${currencySymbol}${hovered.price.toLocaleString(undefined, {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
             })}`;
-            const boxW = 92;
-            const boxH = 32;
+            const metricLine = metricMode !== 'PRICE' ? `${barMetricLabel}: ${formatBarValue(hovered.barVal)}` : null;
+            const boxW = metricLine ? 108 : 92;
+            const boxH = metricLine ? 44 : 32;
             const flipLeft = hx + boxW + 14 > W - PAD_R;
             const boxX = flipLeft ? Math.max(PAD_L + 4, hx - boxW - 10) : hx + 10;
             const boxY = Math.max(PAD_T + 2, Math.min(PAD_T + plotH - boxH - 2, hy - boxH / 2));
@@ -597,6 +740,16 @@ export function ScreenerCompanyChartCard({
                 >
                   {priceLabel}
                 </text>
+                {metricLine && (
+                  <text
+                    x={boxX + boxW / 2}
+                    y={boxY + 37}
+                    textAnchor="middle"
+                    className="fill-emerald-300 text-[9px] font-mono font-semibold"
+                  >
+                    {metricLine}
+                  </text>
+                )}
               </g>
             );
           })()}
@@ -655,7 +808,7 @@ export function ScreenerCompanyChartCard({
             onChange={(e) => setShowVolume(e.target.checked)}
             className="w-4 h-4 rounded accent-sky-400 cursor-pointer"
           />
-          <span>Volume</span>
+          <span>{barMetricLabel}</span>
         </label>
       </div>
     </div>

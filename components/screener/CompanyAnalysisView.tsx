@@ -494,6 +494,9 @@ export function CompanyAnalysisView({
           roce={company.roce}
           roe={company.roe}
           debtToEquity={company.debtToEquity}
+          historicalRatios={company.historicalRatios}
+          balanceSheet={company.balanceSheet}
+          annualProfitLoss={company.annualProfitLoss}
           onOpenAlerts={() => onToggleWatchlist?.(company.symbol)}
         />
       </div>
