@@ -111,13 +111,14 @@ export default function HeroSection() {
             muted={isMuted}
             playsInline
             preload="auto"
+            poster="/Video/market-ai-poster.webp"
             className="absolute inset-0 w-full h-full object-cover object-center scale-[1.04] select-none pointer-events-none transition-transform duration-500"
             style={{
               filter: 'contrast(1.06) brightness(0.98) saturate(1.08)',
             }}
           >
+            <source src="/Video/market-ai-hero.mp4?v=5" type="video/mp4" />
             <source src="/Video/Market%20AI.mp4?v=4" type="video/mp4" />
-            <source src="/Video/Market AI.mp4?v=4" type="video/mp4" />
           </video>
 
           {/* Interactive Dual-Spectrum Atmospheric Aura (Emerald Left, Crimson Right) */}
