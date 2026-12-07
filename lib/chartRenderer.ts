@@ -5838,10 +5838,16 @@ export function renderOverlay(
     ctx.restore();
 
     // ═════════════════════════════════════════════════════════════════════════
-    // 5. INTERACTIVE ORDER BLOCK MAGNIFYING GLASS & NUMBERS HUD (120 FPS)
+    // 5. INTERACTIVE SMC HUD (OB, Breaker, FVG, IFVG, BOS/CHoCH, Sweeps) & MAGNIFIER (120 FPS)
     // ═════════════════════════════════════════════════════════════════════════
-    interface HoveredOrderBlockInfo {
-      type: 'BULL_OB' | 'BEAR_OB' | 'BULL_BRK' | 'BEAR_BRK';
+    interface HoveredSmcInfo {
+      type:
+        | 'BULL_OB' | 'BEAR_OB'
+        | 'BULL_BRK' | 'BEAR_BRK'
+        | 'BULL_FVG' | 'BEAR_FVG'
+        | 'BULL_IFVG' | 'BEAR_IFVG'
+        | 'BULL_BREAK' | 'BEAR_BREAK'
+        | 'BULL_SWEEP' | 'BEAR_SWEEP';
       title: string;
       topPrice: number;
       bottomPrice: number;
@@ -5850,13 +5856,18 @@ export function renderOverlay(
       spreadPct: number;
       volumeRatio?: number;
       status: string;
+      badgeLabel: string;
       isMitigated: boolean;
+      isInvalid?: boolean;
+      validityNote?: string;
+      extraLabel?: string;
+      extraValue?: string;
       barTime?: number;
     }
 
-    let hoveredOB: HoveredOrderBlockInfo | null = null;
+    let hoveredOB: HoveredSmcInfo | null = null;
 
-    // Check SMC Order Blocks and Breakers (strictly gated on active SMC & individual OB/Breaker toggles)
+    // Check ALL SMC elements (OB, Breaker, FVG, IFVG, BOS/CHoCH, Liquidity Sweeps)
     const mi007WantsSmcOverlay = Boolean(options.showMi007 && options.mi007Config?.showSmc !== false);
     const standaloneSmcOverlay = options.smcConfig !== undefined
       ? Boolean(options.smcConfig?.enabled)
@@ -5874,12 +5885,12 @@ export function renderOverlay(
         ? (smcData.orderBlocks || []).filter((ob) =>
             !ob.isBreaker &&
             ((ob.isBullish && allowBullObHover) || (!ob.isBullish && allowBearObHover)) &&
-            (!ob.isMitigated || overlaySmcCfg.showMitigatedOb === true)
+            (!ob.isMitigated || overlaySmcCfg.showMitigatedOb === true || ob.mitigationState === 'INVALIDATED')
           )
         : [];
       const candidateBrks = allowBreakerHover
         ? (smcData.breakers || []).filter((brk) =>
-            !brk.isMitigated &&
+            (!brk.isMitigated || brk.mitigationState === 'INVALIDATED') &&
             ((brk.isBullish && overlaySmcCfg.showBullishBreakers !== false) ||
               (!brk.isBullish && overlaySmcCfg.showBearishBreakers !== false))
           )
@@ -5888,7 +5899,7 @@ export function renderOverlay(
       for (const ob of allBlocks) {
         if (ob.endIndex < startIdx || ob.startIndex > endIdx) continue;
         const lx = Math.max(0, ob.startIndex - startIdx) * candleW;
-        const rx = ob.isMitigated
+        const rx = ob.isMitigated || ob.mitigationState === 'INVALIDATED'
           ? Math.min(visCnt, ob.endIndex - startIdx) * candleW + candleW
           : chartW;
         const yT = priceToY(ob.topPrice);
@@ -5896,30 +5907,175 @@ export function renderOverlay(
         const topY = Math.min(yT, yB);
         const botY = Math.max(yT, yB);
 
-        // Hover range with generous 8px dpr padding
         if (cx >= lx - 8 * dpr && cx <= rx + 8 * dpr && cy >= topY - 8 * dpr && cy <= botY + 8 * dpr) {
           const midPrice = (ob.topPrice + ob.bottomPrice) / 2;
           const spread = Math.abs(ob.topPrice - ob.bottomPrice);
           const spreadPct = midPrice > 0 ? (spread / midPrice) * 100 : 0;
           const d = candles[ob.startIndex];
+          const isClosedBeyond = ob.mitigationState === 'INVALIDATED';
+          const missingGap = !ob.isBreaker && ob.hasFvgImbalance === false;
+          const isInvalid = isClosedBeyond || missingGap;
+          const badgeLabel = ob.isBreaker
+            ? (isClosedBeyond ? 'INVALID BRK' : ob.isMitigated ? 'MITIGATED' : 'ACTIVE BRK')
+            : (isInvalid ? 'INVALID OB' : ob.isMitigated ? 'MITIGATED' : 'VALID OB');
+          const validityNote = ob.isBreaker
+            ? (isClosedBeyond ? 'Invalidated by Close' : ob.isMitigated ? 'Tested Breaker' : 'Valid Breaker Flip')
+            : (isClosedBeyond ? 'Invalid OB: Closed Beyond' : missingGap ? 'Invalid OB: No FVG Gap' : ob.isMitigated ? 'Mitigated (Tested)' : 'Valid OB (FVG Gap ✓)');
           hoveredOB = {
             type: ob.isBreaker
               ? (ob.isBullish ? 'BULL_BRK' : 'BEAR_BRK')
               : (ob.isBullish ? 'BULL_OB' : 'BEAR_OB'),
             title: ob.isBreaker
               ? (ob.isBullish ? '+BRK Bullish Breaker' : '-BRK Bearish Breaker')
-              : (ob.isBullish ? 'Bullish Demand Order Block' : 'Bearish Supply Order Block'),
+              : (ob.isBullish ? 'Bullish Order Block (+OB)' : 'Bearish Order Block (-OB)'),
             topPrice: ob.topPrice,
             bottomPrice: ob.bottomPrice,
             midpointPrice: midPrice,
             spread,
             spreadPct,
             volumeRatio: ob.volumeRatio,
-            status: ob.isMitigated ? 'Mitigated (Tested)' : 'Active (Unmitigated Liquidity)',
+            status: validityNote,
+            badgeLabel,
             isMitigated: ob.isMitigated,
+            isInvalid,
+            validityNote,
             barTime: d?.openTime,
           };
           break;
+        }
+      }
+
+      // Check FVGs & Inverse FVGs (IFVG)
+      if (!hoveredOB && smcData.fvgs && smcData.fvgs.length > 0) {
+        const allowBullFvg = overlaySmcCfg.showBullishFvg === true;
+        const allowBearFvg = overlaySmcCfg.showBearishFvg === true;
+        const allowBullIfvg = overlaySmcCfg.showBullishIfvg === true;
+        const allowBearIfvg = overlaySmcCfg.showBearishIfvg === true;
+        for (const fvg of smcData.fvgs) {
+          if (fvg.isInverse) {
+            if (fvg.isBullish && !allowBullIfvg) continue;
+            if (!fvg.isBullish && !allowBearIfvg) continue;
+          } else {
+            if (fvg.isBullish && !allowBullFvg) continue;
+            if (!fvg.isBullish && !allowBearFvg) continue;
+          }
+          const isMit = fvg.isMitigated || fvg.isInvalidated;
+          if (isMit && !overlaySmcCfg.showMitigatedFvg && !fvg.isInvalidated) continue;
+          if (fvg.endIndex < startIdx || fvg.startIndex > endIdx) continue;
+          const lx = Math.max(0, fvg.startIndex - startIdx) * candleW;
+          const rx = isMit
+            ? Math.min(visCnt, fvg.endIndex - startIdx) * candleW + candleW
+            : chartW;
+          const yT = priceToY(fvg.topPrice);
+          const yB = priceToY(fvg.bottomPrice);
+          const topY = Math.min(yT, yB);
+          const botY = Math.max(yT, yB);
+
+          if (cx >= lx - 8 * dpr && cx <= rx + 8 * dpr && cy >= topY - 8 * dpr && cy <= botY + 8 * dpr) {
+            const midPrice = fvg.cePrice || (fvg.topPrice + fvg.bottomPrice) / 2;
+            const spread = Math.abs(fvg.topPrice - fvg.bottomPrice);
+            const spreadPct = midPrice > 0 ? (spread / midPrice) * 100 : 0;
+            const cPrev = candles[fvg.startIndex - 1];
+            const cNext = candles[fvg.startIndex + 1];
+            const wickOverlap = Boolean(
+              cPrev && cNext && (fvg.isBullish ? cNext.low <= cPrev.high : cNext.high >= cPrev.low)
+            );
+            const isClosedThrough = Boolean(fvg.isInvalidated || fvg.state === 'INVALIDATED');
+            const isInvalid = isClosedThrough || (!fvg.isInverse && wickOverlap);
+            const badgeLabel = fvg.isInverse
+              ? (isClosedThrough ? 'INVALID IFVG' : 'ACTIVE IFVG')
+              : (isInvalid ? 'INVALID FVG' : fvg.isMitigated ? 'MITIGATED' : 'VALID FVG');
+            const validityNote = fvg.isInverse
+              ? (isClosedThrough ? 'Invalidated IFVG' : 'Active Inverse FVG')
+              : (isClosedThrough ? 'Invalid FVG: Closed Through' : wickOverlap ? 'Invalid FVG: Wick Overlap' : fvg.isMitigated ? 'Mitigated / Filled' : 'Valid Wick Gap (3-Bar ✓)');
+            hoveredOB = {
+              type: fvg.isInverse
+                ? (fvg.isBullish ? 'BULL_IFVG' : 'BEAR_IFVG')
+                : (fvg.isBullish ? 'BULL_FVG' : 'BEAR_FVG'),
+              title: fvg.isInverse
+                ? (fvg.isBullish ? 'Bullish Inverse FVG (+IFVG)' : 'Bearish Inverse FVG (-IFVG)')
+                : (fvg.isBullish ? 'Bullish Fair Value Gap (+FVG)' : 'Bearish Fair Value Gap (-FVG)'),
+              topPrice: fvg.topPrice,
+              bottomPrice: fvg.bottomPrice,
+              midpointPrice: midPrice,
+              spread,
+              spreadPct,
+              status: validityNote,
+              badgeLabel,
+              isMitigated: Boolean(fvg.isMitigated),
+              isInvalid,
+              validityNote,
+              barTime: candles[fvg.startIndex]?.openTime,
+            };
+            break;
+          }
+        }
+      }
+
+      // Check Structure Breaks (BOS / CHoCH)
+      if (!hoveredOB && smcData.structureBreaks && (overlaySmcCfg.showBos || overlaySmcCfg.showChoch)) {
+        for (const sb of smcData.structureBreaks) {
+          if (sb.breakType === 'BOS' && !overlaySmcCfg.showBos) continue;
+          if (sb.breakType !== 'BOS' && !overlaySmcCfg.showChoch) continue;
+          if (sb.candleIndex < startIdx || sb.swingIndex > endIdx) continue;
+          const x1 = Math.max(0, (sb.swingIndex - startIdx) * candleW + candleW / 2);
+          const x2 = Math.min(chartW, (sb.candleIndex - startIdx) * candleW + candleW / 2);
+          const y = priceToY(sb.price);
+          if (cx >= Math.min(x1, x2) - 10 * dpr && cx <= Math.max(x1, x2) + 10 * dpr && Math.abs(cy - y) <= 10 * dpr) {
+            const prot = sb.protectedSwingPrice ?? sb.price;
+            const spread = Math.abs(sb.price - prot);
+            hoveredOB = {
+              type: sb.isBullish ? 'BULL_BREAK' : 'BEAR_BREAK',
+              title: sb.breakType === 'CHoCH'
+                ? (sb.isBullish ? 'Bullish CHoCH ↑ (Reversal)' : 'Bearish CHoCH ↓ (Reversal)')
+                : (sb.isBullish ? 'Bullish BOS ↑ (Continuation)' : 'Bearish BOS ↓ (Continuation)'),
+              topPrice: Math.max(sb.price, prot),
+              bottomPrice: Math.min(sb.price, prot),
+              midpointPrice: sb.price,
+              spread,
+              spreadPct: sb.price > 0 ? (spread / sb.price) * 100 : 0,
+              status: 'Confirmed Candle Close',
+              badgeLabel: sb.breakType === 'CHoCH' ? 'CHoCH' : 'BOS',
+              isMitigated: false,
+              isInvalid: false,
+              validityNote: 'Confirmed Close Break ✓',
+              extraLabel: 'BREAK LEVEL:',
+              extraValue: `₹ ${formatPrice(sb.price, options.symbol)}`,
+              barTime: sb.time,
+            };
+            break;
+          }
+        }
+      }
+
+      // Check Liquidity Sweeps (BSL / SSL)
+      if (!hoveredOB && smcData.sweeps && overlaySmcCfg.showSweeps === true) {
+        for (const sw of smcData.sweeps) {
+          if (sw.candleIndex < startIdx || sw.candleIndex > endIdx) continue;
+          const sx = (sw.candleIndex - startIdx) * candleW + candleW / 2;
+          const sy = priceToY(sw.price);
+          if (Math.abs(cx - sx) <= 18 * dpr && Math.abs(cy - sy) <= 18 * dpr) {
+            const lvl = sw.sweptLevelPrice ?? sw.price;
+            const spread = Math.abs(sw.price - lvl);
+            hoveredOB = {
+              type: sw.isHighSweep ? 'BEAR_SWEEP' : 'BULL_SWEEP',
+              title: sw.isHighSweep ? 'Buy-Side Liquidity Sweep (BSL)' : 'Sell-Side Liquidity Sweep (SSL)',
+              topPrice: Math.max(sw.price, lvl),
+              bottomPrice: Math.min(sw.price, lvl),
+              midpointPrice: lvl,
+              spread,
+              spreadPct: lvl > 0 ? (spread / lvl) * 100 : 0,
+              status: sw.isHighSweep ? 'Stop Hunt Above High' : 'Stop Hunt Below Low',
+              badgeLabel: sw.isHighSweep ? 'BSL SWEEP' : 'SSL SWEEP',
+              isMitigated: false,
+              isInvalid: false,
+              validityNote: sw.isHighSweep ? 'Bearish Reversal Liquidity ✓' : 'Bullish Reversal Liquidity ✓',
+              extraLabel: 'SWEPT LEVEL:',
+              extraValue: `₹ ${formatPrice(lvl, options.symbol)}`,
+              barTime: candles[sw.candleIndex]?.openTime,
+            };
+            break;
+          }
         }
       }
     }
@@ -6160,11 +6316,11 @@ export function renderOverlay(
       ctx.fillText(zoomPill, lensX, zpy + zph / 2);
       ctx.restore();
 
-      // ── Magnified Numbers HUD Card ──────────────────────────────────────
+      // ── Magnified Numbers HUD Card (All SMC Elements + Valid/Invalid OB & FVG Status) ──
       if (hoveredOB) {
         ctx.save();
-        const cardW = 240 * dpr;
-        const cardH = 126 * dpr;
+        const cardW = 256 * dpr;
+        const cardH = 132 * dpr;
 
         // Position HUD card to the right or flip to the left
         let cardX = lensX + lensRadius + 14 * dpr;
@@ -6181,8 +6337,9 @@ export function renderOverlay(
         ctx.shadowOffsetY = 4 * dpr;
 
         const isBull = hoveredOB.type.includes('BULL');
-        const accentCol = isBull ? '#10B981' : '#EF4444';
-        const accentBg = isBull ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)';
+        const isInvalid = Boolean(hoveredOB.isInvalid);
+        const accentCol = isInvalid ? '#EF4444' : (isBull ? '#10B981' : '#EF4444');
+        const accentBg = isInvalid ? 'rgba(239, 68, 68, 0.22)' : (isBull ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)');
 
         ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
         ctx.beginPath();
@@ -6210,29 +6367,33 @@ export function renderOverlay(
         ctx.fillStyle = accentBg;
         ctx.fillRect(cardX + 1, cardY + 1, cardW - 2, 24 * dpr);
 
-        ctx.font = `bold ${9 * dpr}px "JetBrains Mono", monospace`;
+        ctx.font = `bold ${8.5 * dpr}px "JetBrains Mono", monospace`;
         ctx.fillStyle = accentCol;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`● ${hoveredOB.title}`, cardX + 10 * dpr, cardY + 12 * dpr);
+        ctx.fillText(`● ${hoveredOB.title}`, cardX + 9 * dpr, cardY + 12 * dpr);
 
-        // Status Badge at top right
-        const statLabel = hoveredOB.isMitigated ? 'MITIGATED' : 'ACTIVE';
+        // Status Badge at top right (VALID OB / INVALID OB / VALID FVG / INVALID FVG / MITIGATED / BOS / CHoCH / SWEEP)
+        const statLabel = hoveredOB.badgeLabel || (isInvalid ? 'INVALID' : hoveredOB.isMitigated ? 'MITIGATED' : 'ACTIVE');
         ctx.font = `bold ${7.5 * dpr}px "JetBrains Mono", monospace`;
         const stm = ctx.measureText(statLabel);
         const sbw = stm.width + 8 * dpr;
         const sbh = 13 * dpr;
         const sbx = cardX + cardW - sbw - 8 * dpr;
         const sby = cardY + 5.5 * dpr;
-        ctx.fillStyle = hoveredOB.isMitigated ? 'rgba(245, 158, 11, 0.25)' : 'rgba(16, 185, 129, 0.25)';
+        ctx.fillStyle = isInvalid
+          ? 'rgba(239, 68, 68, 0.30)'
+          : hoveredOB.isMitigated
+          ? 'rgba(245, 158, 11, 0.25)'
+          : 'rgba(16, 185, 129, 0.25)';
         ctx.fillRect(sbx, sby, sbw, sbh);
-        ctx.fillStyle = hoveredOB.isMitigated ? '#FBBF24' : '#34D399';
+        ctx.fillStyle = isInvalid ? '#FCA5A5' : hoveredOB.isMitigated ? '#FBBF24' : '#34D399';
         ctx.textAlign = 'center';
         ctx.fillText(statLabel, sbx + sbw / 2, sby + sbh / 2);
 
         // Card Grid Rows
         const rowY0 = cardY + 38 * dpr;
-        const rowSpacing = 17 * dpr;
+        const rowSpacing = 17.5 * dpr;
 
         const drawMetricRow = (label: string, value: string, valCol: string, rowIdx: number) => {
           const ry = rowY0 + rowIdx * rowSpacing;
@@ -6241,21 +6402,27 @@ export function renderOverlay(
           ctx.textAlign = 'left';
           ctx.fillText(label, cardX + 10 * dpr, ry);
 
-          ctx.font = `bold ${10.5 * dpr}px "JetBrains Mono", monospace`;
+          ctx.font = `bold ${10 * dpr}px "JetBrains Mono", monospace`;
           ctx.fillStyle = valCol;
           ctx.textAlign = 'right';
           ctx.fillText(value, cardX + cardW - 10 * dpr, ry);
         };
 
-        drawMetricRow('TOP PRICE:', `₹ ${formatPrice(hoveredOB.topPrice)}`, isBull ? '#34D399' : '#F87171', 0);
-        drawMetricRow('BOTTOM PRICE:', `₹ ${formatPrice(hoveredOB.bottomPrice)}`, isBull ? '#6EE7B7' : '#FCA5A5', 1);
-        drawMetricRow('50% MT / CE:', `₹ ${formatPrice(hoveredOB.midpointPrice)}`, '#FBBF24', 2);
-        drawMetricRow('ZONE SPREAD:', `${formatPrice(hoveredOB.spread)} pts (${hoveredOB.spreadPct.toFixed(2)}%)`, '#38BDF8', 3);
-        if (hoveredOB.volumeRatio) {
-          drawMetricRow('VOLUME RATIO:', `${hoveredOB.volumeRatio.toFixed(1)}× Vol MA`, '#C084FC', 4);
-        } else {
-          drawMetricRow('LIQUIDITY:', hoveredOB.isMitigated ? 'Tested / Mitigated' : 'Fresh Unmitigated Pool', '#CBD5E1', 4);
-        }
+        drawMetricRow('TOP PRICE:', `₹ ${formatPrice(hoveredOB.topPrice, options.symbol)}`, isBull ? '#34D399' : '#F87171', 0);
+        drawMetricRow('BOTTOM PRICE:', `₹ ${formatPrice(hoveredOB.bottomPrice, options.symbol)}`, isBull ? '#6EE7B7' : '#FCA5A5', 1);
+        drawMetricRow(
+          hoveredOB.extraLabel || '50% MT / CE:',
+          hoveredOB.extraValue || `₹ ${formatPrice(hoveredOB.midpointPrice, options.symbol)}`,
+          '#FBBF24',
+          2
+        );
+        drawMetricRow('ZONE SPREAD:', `${formatPrice(hoveredOB.spread, options.symbol)} pts (${hoveredOB.spreadPct.toFixed(2)}%)`, '#38BDF8', 3);
+        drawMetricRow(
+          'VALIDATION:',
+          hoveredOB.validityNote || hoveredOB.status,
+          isInvalid ? '#F87171' : hoveredOB.isMitigated ? '#FBBF24' : '#34D399',
+          4
+        );
 
         ctx.restore();
       } else if (isOrderFlowHover) {
@@ -6406,6 +6573,106 @@ export function renderOverlay(
 
         ctx.restore();
       }
+    } else if (hoveredOB && cy <= chartH && isCursorOnChart) {
+      // Standalone SMC Hover HUD Card (when Magnifier is off — shows ALL SMC elements + VALID/INVALID OB & FVG)
+      ctx.save();
+      const cardW = 256 * dpr;
+      const cardH = 132 * dpr;
+      let cardX = cx + 18 * dpr;
+      if (cardX + cardW > chartW - 10 * dpr) {
+        cardX = cx - cardW - 18 * dpr;
+      }
+      if (cardX < 10 * dpr) cardX = 10 * dpr;
+      const cardY = Math.max(10 * dpr, Math.min(chartH - cardH - 10 * dpr, cy - cardH / 2));
+
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+      ctx.shadowBlur = 14 * dpr;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 4 * dpr;
+
+      const isBull = hoveredOB.type.includes('BULL');
+      const isInvalid = Boolean(hoveredOB.isInvalid);
+      const accentCol = isInvalid ? '#EF4444' : (isBull ? '#10B981' : '#EF4444');
+      const accentBg = isInvalid ? 'rgba(239, 68, 68, 0.22)' : (isBull ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)');
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(cardX, cardY, cardW, cardH, 8 * dpr);
+      } else {
+        ctx.rect(cardX, cardY, cardW, cardH);
+      }
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = accentCol;
+      ctx.lineWidth = 1.2 * dpr;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(cardX, cardY, cardW, cardH, 8 * dpr);
+      } else {
+        ctx.rect(cardX, cardY, cardW, cardH);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = accentBg;
+      ctx.fillRect(cardX + 1, cardY + 1, cardW - 2, 24 * dpr);
+
+      ctx.font = `bold ${8.5 * dpr}px "JetBrains Mono", monospace`;
+      ctx.fillStyle = accentCol;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`● ${hoveredOB.title}`, cardX + 9 * dpr, cardY + 12 * dpr);
+
+      const statLabel = hoveredOB.badgeLabel || (isInvalid ? 'INVALID' : hoveredOB.isMitigated ? 'MITIGATED' : 'ACTIVE');
+      ctx.font = `bold ${7.5 * dpr}px "JetBrains Mono", monospace`;
+      const stm = ctx.measureText(statLabel);
+      const sbw = stm.width + 8 * dpr;
+      const sbh = 13 * dpr;
+      const sbx = cardX + cardW - sbw - 8 * dpr;
+      const sby = cardY + 5.5 * dpr;
+      ctx.fillStyle = isInvalid
+        ? 'rgba(239, 68, 68, 0.30)'
+        : hoveredOB.isMitigated
+        ? 'rgba(245, 158, 11, 0.25)'
+        : 'rgba(16, 185, 129, 0.25)';
+      ctx.fillRect(sbx, sby, sbw, sbh);
+      ctx.fillStyle = isInvalid ? '#FCA5A5' : hoveredOB.isMitigated ? '#FBBF24' : '#34D399';
+      ctx.textAlign = 'center';
+      ctx.fillText(statLabel, sbx + sbw / 2, sby + sbh / 2);
+
+      const rowY0 = cardY + 38 * dpr;
+      const rowSpacing = 17.5 * dpr;
+      const drawRow = (label: string, value: string, valCol: string, rowIdx: number) => {
+        const ry = rowY0 + rowIdx * rowSpacing;
+        ctx.font = `600 ${8.5 * dpr}px "JetBrains Mono", monospace`;
+        ctx.fillStyle = '#94A3B8';
+        ctx.textAlign = 'left';
+        ctx.fillText(label, cardX + 10 * dpr, ry);
+
+        ctx.font = `bold ${10 * dpr}px "JetBrains Mono", monospace`;
+        ctx.fillStyle = valCol;
+        ctx.textAlign = 'right';
+        ctx.fillText(value, cardX + cardW - 10 * dpr, ry);
+      };
+
+      drawRow('TOP PRICE:', `₹ ${formatPrice(hoveredOB.topPrice, options.symbol)}`, isBull ? '#34D399' : '#F87171', 0);
+      drawRow('BOTTOM PRICE:', `₹ ${formatPrice(hoveredOB.bottomPrice, options.symbol)}`, isBull ? '#6EE7B7' : '#FCA5A5', 1);
+      drawRow(
+        hoveredOB.extraLabel || '50% MT / CE:',
+        hoveredOB.extraValue || `₹ ${formatPrice(hoveredOB.midpointPrice, options.symbol)}`,
+        '#FBBF24',
+        2
+      );
+      drawRow('ZONE SPREAD:', `${formatPrice(hoveredOB.spread, options.symbol)} pts (${hoveredOB.spreadPct.toFixed(2)}%)`, '#38BDF8', 3);
+      drawRow(
+        'VALIDATION:',
+        hoveredOB.validityNote || hoveredOB.status,
+        isInvalid ? '#F87171' : hoveredOB.isMitigated ? '#FBBF24' : '#34D399',
+        4
+      );
+      ctx.restore();
     }
   }
 }
