@@ -35,6 +35,7 @@ export function Mi007IntelligenceModal({
   const [slippageBps, setSlippageBps] = useState<number>(5);
   const [btResult, setBtResult] = useState<Mi007BacktestResult | null>(null);
   const [rankings, setRankings] = useState<StrategyRankingEntry[] | null>(null);
+  const [btError, setBtError] = useState<string | null>(null);
 
   const report = useMemo(() => {
     if (!isOpen || candles.length < 30) return null;
@@ -49,27 +50,45 @@ export function Mi007IntelligenceModal({
   const muted = isDark ? 'text-slate-400' : 'text-slate-500';
 
   const handleRunBacktest = () => {
-    const res = runMi007Backtest(candles, {
-      symbol,
-      timeframe,
-      strategyId,
-      targetRR,
-      brokerageBps,
-      slippageBps,
-    });
-    setBtResult(res);
+    setBtError(null);
+    if (!candles || candles.length < 30) {
+      setBtError('At least 30 closed OHLCV candles are required to run a backtest.');
+      return;
+    }
+    try {
+      const res = runMi007Backtest(candles, {
+        symbol,
+        timeframe,
+        strategyId,
+        targetRR,
+        brokerageBps,
+        slippageBps,
+      });
+      setBtResult(res);
+    } catch (err) {
+      setBtError(err instanceof Error ? err.message : 'Failed to run backtest.');
+    }
   };
 
   const handleCompareAll = () => {
-    const cmp = compareMi007Strategies(candles, {
-      symbol,
-      timeframe,
-      targetRR,
-      brokerageBps,
-      slippageBps,
-    });
-    setRankings(cmp.rankings);
-    setBtResult(cmp.results[strategyId]);
+    setBtError(null);
+    if (!candles || candles.length < 30) {
+      setBtError('At least 30 closed OHLCV candles are required to compare strategies.');
+      return;
+    }
+    try {
+      const cmp = compareMi007Strategies(candles, {
+        symbol,
+        timeframe,
+        targetRR,
+        brokerageBps,
+        slippageBps,
+      });
+      setRankings(cmp.rankings);
+      setBtResult(cmp.results[strategyId]);
+    } catch (err) {
+      setBtError(err instanceof Error ? err.message : 'Failed to compare strategies.');
+    }
   };
 
   const dirColor =
@@ -106,7 +125,12 @@ export function Mi007IntelligenceModal({
               AI Market Intelligence
             </button>
             <button
-              onClick={() => setActiveTab('backtest')}
+              onClick={() => {
+                setActiveTab('backtest');
+                if (!btResult && candles.length >= 30) {
+                  handleRunBacktest();
+                }
+              }}
               className={`px-3 py-1.5 text-xs font-semibold rounded-md transition ${
                 activeTab === 'backtest'
                   ? 'bg-sky-500 text-white'
@@ -310,6 +334,13 @@ export function Mi007IntelligenceModal({
                   Compare &amp; Rank All 4
                 </button>
               </div>
+
+              {/* Backtest Error */}
+              {btError && (
+                <div className="p-3 rounded-lg border border-rose-500/40 bg-rose-500/10 text-rose-400 text-xs font-medium">
+                  {btError}
+                </div>
+              )}
 
               {/* Backtest Metrics */}
               {btResult && (
