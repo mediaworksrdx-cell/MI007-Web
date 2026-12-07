@@ -109,9 +109,9 @@ export async function GET(request: NextRequest) {
       { headers: { 'Cache-Control': 'no-store, max-age=0' } }
     );
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
+    console.error('[api]', err);
     return NextResponse.json(
-      { success: false, error: `Failed to fetch economic calendar: ${msg}` },
+      { success: false, error: 'Failed to fetch economic calendar' },
       { status: 500 }
     );
   }

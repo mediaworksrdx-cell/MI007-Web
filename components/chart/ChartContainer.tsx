@@ -525,6 +525,75 @@ export function ChartContainer({
   });
 
   // Detect URL parameter for initial SMC mode activation (e.g. from SMC scanner or screener)
+  const [showVolumeProfile, setShowVolumeProfile] = useState(false);
+  const [indicatorConfigs, setIndicatorConfigs] = useState<IndicatorConfig[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const indParam = initialIndicatorsParam !== undefined ? initialIndicatorsParam : sp.get('indicators');
+      const stratParam = initialStrategies !== undefined ? initialStrategies : sp.get('strategies');
+
+      // If URL/props specified indicators or strategies, strictly isolate to ONLY those indicators
+      const hasSpecificRequestedInds = Boolean(
+        (indParam && indParam !== '') || (stratParam && stratParam !== '')
+      );
+      if (hasSpecificRequestedInds) {
+        return parseUrlIndicatorConfigs(stratParam, indParam);
+      }
+
+      const savedV2 = localStorage.getItem('mi007_chart_indicators_v2');
+      if (savedV2) {
+        const parsed = JSON.parse(savedV2);
+        if (Array.isArray(parsed)) {
+          return parsed.map((item: Partial<IndicatorConfig> & { type: IndicatorType }, idx: number): IndicatorConfig => {
+            const def = INDICATOR_DEFAULTS[item.type as IndicatorType] || INDICATOR_DEFAULTS.SMA;
+            const validPeriod = (def && def.period > 0 && (!item.period || item.period <= 0))
+              ? def.period
+              : (item.period ?? def?.period ?? 14);
+            return {
+              ...def,
+              ...item,
+              id: item.id || `${item.type.toLowerCase()}-${Date.now()}-${idx}`,
+              type: item.type,
+              period: validPeriod,
+              step: item.step ?? def?.step ?? 0.02,
+              maxAf: item.maxAf ?? def?.maxAf ?? 0.20,
+              enabled: item.enabled ?? true,
+            };
+          });
+        }
+      }
+      // Migration from legacy mi007_active_indicators / mi007_indicator_configs if any
+      const legacyTypes = localStorage.getItem('mi007_active_indicators');
+      if (legacyTypes) {
+        const types: IndicatorType[] = JSON.parse(legacyTypes);
+        const legacyCustom = localStorage.getItem('mi007_indicator_configs');
+        const customMap = legacyCustom ? JSON.parse(legacyCustom) : {};
+        if (Array.isArray(types) && types.length > 0) {
+          const list: IndicatorConfig[] = [];
+          types.forEach((t, idx) => {
+            const d = INDICATOR_DEFAULTS[t];
+            if (!d) return;
+            const c = customMap[t] || {};
+            list.push({
+              id: `${t.toLowerCase()}-${Date.now()}-${idx}`,
+              type: t,
+              period: c.period ?? d.period,
+              secondaryPeriod: c.secondaryPeriod ?? d.secondaryPeriod,
+              tertiaryPeriod: c.tertiaryPeriod ?? d.tertiaryPeriod,
+              multiplier: c.multiplier ?? d.multiplier,
+              color: c.color ?? d.color,
+              secondaryColor: c.secondaryColor ?? d.secondaryColor,
+              tertiaryColor: c.tertiaryColor ?? d.tertiaryColor,
+              enabled: true,
+            });
+          });
+          return list;
+        }
+      }
+    } catch {}
+    return [];
+  });
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const sp = new URLSearchParams(window.location.search);
@@ -651,75 +720,6 @@ export function ChartContainer({
     }
   }, []);
 
-  const [showVolumeProfile, setShowVolumeProfile] = useState(false);
-  const [indicatorConfigs, setIndicatorConfigs] = useState<IndicatorConfig[]>(() => {
-    if (typeof window === 'undefined') return [];
-    try {
-      const sp = new URLSearchParams(window.location.search);
-      const indParam = initialIndicatorsParam !== undefined ? initialIndicatorsParam : sp.get('indicators');
-      const stratParam = initialStrategies !== undefined ? initialStrategies : sp.get('strategies');
-
-      // If URL/props specified indicators or strategies, strictly isolate to ONLY those indicators
-      const hasSpecificRequestedInds = Boolean(
-        (indParam && indParam !== '') || (stratParam && stratParam !== '')
-      );
-      if (hasSpecificRequestedInds) {
-        return parseUrlIndicatorConfigs(stratParam, indParam);
-      }
-
-      const savedV2 = localStorage.getItem('mi007_chart_indicators_v2');
-      if (savedV2) {
-        const parsed = JSON.parse(savedV2);
-        if (Array.isArray(parsed)) {
-          return parsed.map((item: Partial<IndicatorConfig> & { type: IndicatorType }, idx: number): IndicatorConfig => {
-            const def = INDICATOR_DEFAULTS[item.type as IndicatorType] || INDICATOR_DEFAULTS.SMA;
-            const validPeriod = (def && def.period > 0 && (!item.period || item.period <= 0))
-              ? def.period
-              : (item.period ?? def?.period ?? 14);
-            return {
-              ...def,
-              ...item,
-              id: item.id || `${item.type.toLowerCase()}-${Date.now()}-${idx}`,
-              type: item.type,
-              period: validPeriod,
-              step: item.step ?? def?.step ?? 0.02,
-              maxAf: item.maxAf ?? def?.maxAf ?? 0.20,
-              enabled: item.enabled ?? true,
-            };
-          });
-        }
-      }
-      // Migration from legacy mi007_active_indicators / mi007_indicator_configs if any
-      const legacyTypes = localStorage.getItem('mi007_active_indicators');
-      if (legacyTypes) {
-        const types: IndicatorType[] = JSON.parse(legacyTypes);
-        const legacyCustom = localStorage.getItem('mi007_indicator_configs');
-        const customMap = legacyCustom ? JSON.parse(legacyCustom) : {};
-        if (Array.isArray(types) && types.length > 0) {
-          const list: IndicatorConfig[] = [];
-          types.forEach((t, idx) => {
-            const d = INDICATOR_DEFAULTS[t];
-            if (!d) return;
-            const c = customMap[t] || {};
-            list.push({
-              id: `${t.toLowerCase()}-${Date.now()}-${idx}`,
-              type: t,
-              period: c.period ?? d.period,
-              secondaryPeriod: c.secondaryPeriod ?? d.secondaryPeriod,
-              tertiaryPeriod: c.tertiaryPeriod ?? d.tertiaryPeriod,
-              multiplier: c.multiplier ?? d.multiplier,
-              color: c.color ?? d.color,
-              secondaryColor: c.secondaryColor ?? d.secondaryColor,
-              tertiaryColor: c.tertiaryColor ?? d.tertiaryColor,
-              enabled: true,
-            });
-          });
-          return list;
-        }
-      }
-    } catch {}
-    return [];
-  });
   const [editingIndicatorId, setEditingIndicatorId] = useState<string | null>(null);
 
   // Template System: 5 renameable slots with persistent storage
@@ -734,12 +734,12 @@ export function ChartContainer({
   }, [indicatorConfigs]);
 
   const [candles, setCandles] = useState<Candle[]>([]);
-  const ticksPerCandleRef = useRef<Map<number, ExchangeTradeTick[]>>(new Map());
+  const [ticksPerCandle, setTicksPerCandle] = useState<Map<number, ExchangeTradeTick[]>>(() => new Map());
 
   const orderFlowData = useMemo(() => {
     if ((!orderFlowConfig.enabled && !isOfSignalsOpen) || candles.length === 0) return undefined;
-    return analyzeOrderFlow(candles, orderFlowConfig, ticksPerCandleRef.current, selectedSymbol, effectiveMarket);
-  }, [candles, orderFlowConfig, isOfSignalsOpen, selectedSymbol, effectiveMarket]);
+    return analyzeOrderFlow(candles, orderFlowConfig, ticksPerCandle, selectedSymbol, effectiveMarket);
+  }, [candles, orderFlowConfig, isOfSignalsOpen, selectedSymbol, effectiveMarket, ticksPerCandle]);
 
   const [apiHtfCandles, setApiHtfCandles] = useState<{
     symbol: string;
@@ -913,7 +913,7 @@ export function ChartContainer({
   useEffect(() => {
     let isCancelled = false;
     setIsLoadingCandles(true);
-    ticksPerCandleRef.current.clear();
+    setTicksPerCandle(new Map());
 
     async function loadCandles() {
       try {
@@ -1157,13 +1157,17 @@ export function ChartContainer({
                 : Math.floor(now / tfMs) * tfMs);
 
           // Buffer incoming exchange trade tick for order flow footprint aggregation
-          const tickList = ticksPerCandleRef.current.get(targetOpenTime) || [];
-          tickList.push({
+          // (immutable state so order flow recomputes on every tick, not only on candle changes)
+          const bufferedTick = {
             price: tick.price,
             volume: tick.volume > 0 ? tick.volume : 1,
             timestamp: now,
+          };
+          setTicksPerCandle((prev) => {
+            const next = new Map(prev);
+            next.set(targetOpenTime, [...(prev.get(targetOpenTime) || []), bufferedTick]);
+            return next;
           });
-          ticksPerCandleRef.current.set(targetOpenTime, tickList);
 
           if (isSameBucket) {
             // Case 1: Update active candle in place while preserving authentic OHLC

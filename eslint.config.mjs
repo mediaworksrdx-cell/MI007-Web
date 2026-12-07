@@ -27,6 +27,9 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "scripts/**",
+    "**/playwright-report/**",
+    "**/test-results/**",
+    "trade-engine/**/node_modules/**",
   ]),
 ]);
 

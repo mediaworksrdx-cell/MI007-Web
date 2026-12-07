@@ -67,8 +67,9 @@ export async function POST(req: NextRequest) {
       message: result.message,
     });
   } catch (err: any) {
+    console.error('[api]', err);
     return NextResponse.json(
-      { ok: false, error: err?.message || 'Failed to resend OTP' },
+      { ok: false, error: 'Failed to resend OTP' },
       { status: 500 }
     );
   }

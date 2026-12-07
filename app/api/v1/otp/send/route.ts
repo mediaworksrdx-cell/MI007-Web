@@ -56,8 +56,9 @@ export async function POST(req: NextRequest) {
       message: result.message,
     });
   } catch (err: any) {
+    console.error('[api]', err);
     return NextResponse.json(
-      { ok: false, error: err?.message || 'Internal OTP dispatch error' },
+      { ok: false, error: 'Internal OTP dispatch error' },
       { status: 500 }
     );
   }

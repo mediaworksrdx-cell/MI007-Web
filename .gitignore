@@ -60,3 +60,10 @@ next-env.d.ts
 /data/*.db
 /data/*.db-wal
 /data/*.db-shm
+
+# audit: generated / local artifacts
+mi007-e2e/playwright-report/
+mi007-e2e/test-results/
+*.tsbuildinfo
+fonts_cache*/
+*.pptx

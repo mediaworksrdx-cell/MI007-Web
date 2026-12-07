@@ -245,8 +245,9 @@ export async function POST(req: NextRequest) {
       checkedAt: new Date().toISOString(),
     });
   } catch (err: any) {
+    console.error('[api]', err);
     return NextResponse.json(
-      { error: err?.message || 'Failed to evaluate SMC alert watchlist' },
+      { error: 'Failed to evaluate SMC alert watchlist' },
       { status: 500 }
     );
   }

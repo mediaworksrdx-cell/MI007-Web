@@ -35,23 +35,42 @@ const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
 // Ephemeral fallback avoids any hardcoded predictable secret if SESSION_SECRET is unset
 const EPHEMERAL_FALLBACK_SECRET = crypto.randomBytes(32).toString('hex');
 
+let warnedMissingSecret = false;
+
 function getSessionSecret(): string {
-  return process.env.SESSION_SECRET || process.env.OTP_SECRET || EPHEMERAL_FALLBACK_SECRET;
+  const secret = process.env.SESSION_SECRET?.trim();
+  if (secret && secret.length >= 32) return secret;
+  // In production a missing/weak secret would silently log everyone out on restart and
+  // break multi-instance sessions — refuse to issue/verify sessions instead.
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('SESSION_SECRET must be set (>= 32 chars) in production');
+  }
+  if (!warnedMissingSecret) {
+    warnedMissingSecret = true;
+    console.warn('[auth] SESSION_SECRET unset/weak — using ephemeral dev secret');
+  }
+  return secret || EPHEMERAL_FALLBACK_SECRET;
 }
 
-export function hashPassword(password: string): string {
+function scryptAsync(password: string, salt: string): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(password, salt, 64, (err, key) => (err ? reject(err) : resolve(key)));
+  });
+}
+
+export async function hashPassword(password: string): Promise<string> {
   const salt = crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  const derived = (await scryptAsync(password, salt)).toString('hex');
   return `${salt}:${derived}`;
 }
 
-export function verifyPassword(password: string, storedHash: string): boolean {
+export async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
   const parts = storedHash.split(':');
   if (parts.length !== 2) return false;
   const [salt, keyHex] = parts;
   if (!salt || !keyHex) return false;
   try {
-    const derived = crypto.scryptSync(password, salt, 64);
+    const derived = await scryptAsync(password, salt);
     const expected = Buffer.from(keyHex, 'hex');
     if (derived.length !== expected.length) return false;
     return crypto.timingSafeEqual(derived, expected);

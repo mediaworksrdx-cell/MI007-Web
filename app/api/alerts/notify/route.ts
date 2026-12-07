@@ -522,8 +522,9 @@ export async function POST(req: NextRequest) {
     await Promise.all(tasks);
     return NextResponse.json({ ok: true, results });
   } catch (err: any) {
+    console.error('[api]', err);
     return NextResponse.json(
-      { ok: false, error: err?.message || 'Failed to dispatch notifications' },
+      { ok: false, error: 'Failed to dispatch notifications' },
       { status: 500 }
     );
   }

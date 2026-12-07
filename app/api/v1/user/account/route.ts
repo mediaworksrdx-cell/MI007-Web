@@ -37,8 +37,8 @@ export async function DELETE(request: NextRequest) {
     try {
       db.exec('ROLLBACK');
     } catch {}
-    const msg = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ success: false, error: msg }, { status: 500 });
+    console.error('[api]', err);
+    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 });
   }
 
   deleteUserNotificationData(user.id);

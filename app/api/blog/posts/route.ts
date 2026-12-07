@@ -39,8 +39,9 @@ export async function GET(req: NextRequest) {
       userRole: auth.role,
     });
   } catch (err: any) {
+    console.error('[api]', err);
     return NextResponse.json(
-      { success: false, error: err?.message || 'Failed to fetch blog posts' },
+      { success: false, error: 'Failed to fetch blog posts' },
       { status: 500 }
     );
   }
@@ -81,8 +82,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, post: res.post }, { status: 201 });
   } catch (err: any) {
+    console.error('[api]', err);
     return NextResponse.json(
-      { success: false, error: err?.message || 'Failed to create blog post' },
+      { success: false, error: 'Failed to create blog post' },
       { status: 500 }
     );
   }

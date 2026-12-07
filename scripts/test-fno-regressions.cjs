@@ -306,7 +306,8 @@ run('Option CHNG uses exact BSM revaluation from liveChange (down day -> negativ
   const atm = ch.strikes.find((s) => s.isATM);
   assert.ok(atm, 'Expected ATM strike');
   assert.ok(atm.call.change < -100, `Expected negative ATM call change on -223pt drop, got ${atm.call.change}`);
-  assert.ok(atm.put.change > 50, `Expected positive ATM put change on -223pt drop, got ${atm.put.change}`);
+  // Magnitude depends on DTE (1-day theta is included in the revaluation), so assert direction only.
+  assert.ok(atm.put.change > 0, `Expected positive ATM put change on -223pt drop, got ${atm.put.change}`);
 });
 
 // 20. 30-day VIX term-structure scaling discounts short-dated weekly ATM IV (<21 DTE) vs monthly

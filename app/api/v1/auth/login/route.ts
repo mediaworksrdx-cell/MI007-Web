@@ -123,7 +123,7 @@ export async function POST(req: NextRequest) {
     }
 
     const existing = findUserByEmail(email);
-    if (!existing || !existing.passwordHash || !verifyPassword(password, existing.passwordHash)) {
+    if (!existing || !existing.passwordHash || !(await verifyPassword(password, existing.passwordHash))) {
       return NextResponse.json(
         { ok: false, error: 'Invalid email or password.' },
         { status: 401 }

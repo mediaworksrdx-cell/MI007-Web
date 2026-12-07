@@ -113,7 +113,7 @@ export async function POST(req: NextRequest) {
       phoneVerified,
       role: 'Pro Trader',
       deskId,
-      passwordHash: hashPassword(password),
+      passwordHash: await hashPassword(password),
       createdAt: new Date().toISOString(),
     });
 

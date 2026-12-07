@@ -75,8 +75,9 @@ export async function POST(req: NextRequest) {
       message: 'OTP verified successfully.',
     });
   } catch (err: any) {
+    console.error('[api]', err);
     return NextResponse.json(
-      { ok: false, error: err?.message || 'Verification failed' },
+      { ok: false, error: 'Verification failed' },
       { status: 500 }
     );
   }

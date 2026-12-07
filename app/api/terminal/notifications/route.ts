@@ -63,9 +63,9 @@ export async function GET(request: NextRequest) {
       { headers: { 'Cache-Control': 'no-store, max-age=0' } }
     );
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
+    console.error('[api]', err);
     return NextResponse.json(
-      { success: false, error: `Failed to load notifications: ${msg}` },
+      { success: false, error: 'Failed to load notifications' },
       { status: 500 }
     );
   }
@@ -123,7 +123,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, id }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ success: false, error: msg }, { status: 500 });
+    console.error('[api]', err);
+    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 });
   }
 }
