@@ -15,6 +15,7 @@ export default function ContactPage() {
   const [form, setForm] = useState({
     name: '',
     email: '',
+    phone: '',
     org: '',
     marketFocus: 'INDIA',
     message: '',
@@ -89,7 +90,7 @@ export default function ContactPage() {
                   <button
                     onClick={() => {
                       setSubmitted(false);
-                      setForm({ name: '', email: '', org: '', marketFocus: 'INDIA', message: '' });
+                      setForm({ name: '', email: '', phone: '', org: '', marketFocus: 'INDIA', message: '' });
                     }}
                     className="mt-6 rounded-md border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2 text-[12px] font-bold inst-card-text hover:border-current/45 transition-all shadow-xs cursor-pointer"
                   >
@@ -130,13 +131,13 @@ export default function ContactPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="flex flex-col gap-1.5">
                       <label className="text-[11px] font-black inst-card-text mono tracking-wide uppercase">
-                        {t('contact.org')}
+                        Contact Number
                       </label>
                       <input
-                        type="text"
-                        value={form.org}
-                        onChange={(e) => setForm((f) => ({ ...f, org: e.target.value }))}
-                        placeholder={t('contact.orgPh')}
+                        type="tel"
+                        value={form.phone}
+                        onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+                        placeholder="+91 98765 43210"
                         className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2.5 text-[13px] inst-card-text font-semibold placeholder:text-slate-500 outline-none focus:border-current/60 focus:ring-1 focus:ring-current/25 transition-all shadow-xs"
                       />
                     </div>
@@ -154,6 +155,19 @@ export default function ContactPage() {
                         <option value="UAE">🇦🇪 UAE — DFM / ADX</option>
                       </select>
                     </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[11px] font-black inst-card-text mono tracking-wide uppercase">
+                      {t('contact.org')}
+                    </label>
+                    <input
+                      type="text"
+                      value={form.org}
+                      onChange={(e) => setForm((f) => ({ ...f, org: e.target.value }))}
+                      placeholder={t('contact.orgPh')}
+                      className="rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-4 py-2.5 text-[13px] inst-card-text font-semibold placeholder:text-slate-500 outline-none focus:border-current/60 focus:ring-1 focus:ring-current/25 transition-all shadow-xs"
+                    />
                   </div>
 
                   <div className="flex flex-col gap-1.5">
@@ -217,20 +231,7 @@ export default function ContactPage() {
             <div className="rounded-2xl border-2 inst-card p-6 sm:p-7 flex flex-col gap-6 shadow-xl relative overflow-hidden">
               <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent pointer-events-none" />
 
-              {/* CHENNAI — HQ */}
-              <div>
-                <div className="mono text-[11px] font-bold inst-card-text-muted uppercase tracking-widest mb-1.5">
-                  {t('contact.hqLabel')}
-                </div>
-                <div className="text-[17px] font-bold inst-card-text leading-tight">
-                  Chennai, Tamil Nadu
-                </div>
-                <div className="text-[17px] font-bold inst-card-text">
-                  India
-                </div>
-              </div>
-
-              {/* DIRECT CONTACT */}
+              {/* DIRECT CONTACT (above HQ / Company info) */}
               <div>
                 <div className="mono text-[11px] font-bold inst-card-text-muted uppercase tracking-widest mb-1.5">
                   {t('contact.directContact')}
@@ -248,6 +249,19 @@ export default function ContactPage() {
                   >
                     +91 8838202279
                   </a>
+                </div>
+              </div>
+
+              {/* CHENNAI — HQ */}
+              <div>
+                <div className="mono text-[11px] font-bold inst-card-text-muted uppercase tracking-widest mb-1.5">
+                  {t('contact.hqLabel')}
+                </div>
+                <div className="text-[17px] font-bold inst-card-text leading-tight">
+                  Chennai, Tamil Nadu
+                </div>
+                <div className="text-[17px] font-bold inst-card-text">
+                  India
                 </div>
               </div>
 

@@ -20,6 +20,7 @@ export async function POST(req: NextRequest) {
 
     const name = String(body.name ?? '').trim();
     const email = String(body.email ?? '').trim();
+    const phone = String(body.phone ?? '').trim().slice(0, 32);
     const org = String(body.org ?? '').trim();
     const marketFocus = String(body.marketFocus ?? 'INDIA').trim();
     const message = String(body.message ?? '').trim();
@@ -43,6 +44,7 @@ export async function POST(req: NextRequest) {
       inquiryId,
       name,
       email,
+      phone,
       org,
       marketFocus,
       messageLength: message.length,
