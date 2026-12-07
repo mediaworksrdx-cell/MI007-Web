@@ -1559,7 +1559,12 @@ export default function TerminalPage() {
 
   return (
     <>
-      <Navbar market={market} onMarketChange={setMarket} />
+      <Navbar
+        market={market}
+        onMarketChange={setMarket}
+        activeTerminalTab={activeTab}
+        onTerminalTabChange={selectTab}
+      />
 
       <main className="min-h-screen pt-[86px] sm:pt-[92px] relative z-20 bg-transparent pb-10">
         {/* ── Master Dashboard Layer (Standard 1600px container matching Navbar & Screener) ── */}

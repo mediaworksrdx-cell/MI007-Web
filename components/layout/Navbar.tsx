@@ -35,6 +35,8 @@ import { workspaceSync } from '@/lib/workspaceSync';
 interface NavbarProps {
   market?: MarketType;
   onMarketChange?: (m: MarketType) => void;
+  activeTerminalTab?: string;
+  onTerminalTabChange?: (tab: 'all' | 'commodities' | 'forex' | 'crypto' | 'charts' | 'alerts') => void;
 }
 
 const PUBLIC_NAV_LINKS: { href: string; labelKey: TranslationKey }[] = [
@@ -56,7 +58,7 @@ const TERMINAL_NAV_LINKS: { href: string; labelKey: TranslationKey }[] = [
 ];
 
 
-export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange }: NavbarProps) {
+export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange, activeTerminalTab, onTerminalTabChange }: NavbarProps) {
   const pathname = usePathname();
   const context = useMarket();
   const { language, setLanguage, languages, currentLanguageConfig, t } = useLanguage();
@@ -424,10 +426,12 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
         {/* ── Desktop Nav Links (High Contrast, Clear Active State) ── */}
         <nav className="hidden lg:flex items-center gap-1 xl:gap-1.5">
           {(isTerminalOrDashboard ? TERMINAL_NAV_LINKS : PUBLIC_NAV_LINKS).map(({ href, labelKey }) => {
+            const isChartsTab = pathname === '/terminal' && activeTerminalTab === 'charts';
             const isActive =
-              pathname === href ||
-              (href === '/chart/NIFTY' && pathname.startsWith('/chart')) ||
-              (href === '/terminal' && (pathname === '/terminal' || pathname === '/dashboard')) ||
+              (href === '/terminal'
+                ? (pathname === '/terminal' && !isChartsTab) || pathname === '/dashboard'
+                : pathname === href) ||
+              (href === '/chart/NIFTY' && (pathname.startsWith('/chart') || isChartsTab)) ||
               (href === '/terminal/screener' && (pathname.startsWith('/terminal/screener') || pathname.startsWith('/screener'))) ||
               (href === '/terminal/fno' && (pathname.startsWith('/terminal/fno') || pathname.startsWith('/fno'))) ||
               (href === '/academy' && (pathname.startsWith('/academy') || pathname.startsWith('/terminal/academy'))) ||
@@ -437,6 +441,12 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
               <Link
                 key={href}
                 href={href}
+                onClick={(e) => {
+                  if (href === '/terminal' && pathname === '/terminal' && onTerminalTabChange) {
+                    e.preventDefault();
+                    onTerminalTabChange('all');
+                  }
+                }}
                 className={`relative px-3 py-1 rounded-md text-[13px] sm:text-[13.5px] font-semibold transition-all duration-150 ${
                   isActive ? 'nav-link-active' : 'nav-link-inactive'
                 }`}
@@ -1004,10 +1014,12 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
           </div>
 
           {(isTerminalOrDashboard ? TERMINAL_NAV_LINKS : PUBLIC_NAV_LINKS).map(({ href, labelKey }) => {
+            const isChartsTab = pathname === '/terminal' && activeTerminalTab === 'charts';
             const isActive =
-              pathname === href ||
-              (href === '/chart/NIFTY' && pathname.startsWith('/chart')) ||
-              (href === '/terminal' && (pathname === '/terminal' || pathname === '/dashboard')) ||
+              (href === '/terminal'
+                ? (pathname === '/terminal' && !isChartsTab) || pathname === '/dashboard'
+                : pathname === href) ||
+              (href === '/chart/NIFTY' && (pathname.startsWith('/chart') || isChartsTab)) ||
               (href === '/terminal/screener' && (pathname.startsWith('/terminal/screener') || pathname.startsWith('/screener'))) ||
               (href === '/terminal/fno' && (pathname.startsWith('/terminal/fno') || pathname.startsWith('/fno'))) ||
               (href === '/academy' && (pathname.startsWith('/academy') || pathname.startsWith('/terminal/academy'))) ||
@@ -1017,7 +1029,13 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
               <Link
                 key={href}
                 href={href}
-                onClick={() => setMenuOpen(false)}
+                onClick={(e) => {
+                  setMenuOpen(false);
+                  if (href === '/terminal' && pathname === '/terminal' && onTerminalTabChange) {
+                    e.preventDefault();
+                    onTerminalTabChange('all');
+                  }
+                }}
                 className={`block px-3.5 py-3 rounded-md text-[15px] font-semibold min-h-[44px] flex items-center transition-colors ${
                   isActive ? 'nav-link-active' : 'nav-link-inactive'
                 }`}
