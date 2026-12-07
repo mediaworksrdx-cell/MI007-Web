@@ -13,6 +13,7 @@ interface QueryEditorProps {
   onResetQuery: () => void;
   onOpenSaveScreen?: () => void;
   matchCount?: number;
+  market?: 'INDIA' | 'USA' | 'UAE' | 'ALL';
 }
 
 export function QueryEditor({
@@ -22,6 +23,7 @@ export function QueryEditor({
   onResetQuery,
   onOpenSaveScreen,
   matchCount,
+  market = 'INDIA',
 }: QueryEditorProps) {
   const [parseResult, setParseResult] = useState<QueryParseResult>({ valid: true });
   const [metricHelperOpen, setMetricHelperOpen] = useState(false);
@@ -122,10 +124,17 @@ export function QueryEditor({
   };
 
   const insertMetric = (m: (typeof QUERY_BUILDER_METRICS)[number]) => {
-    const defaults = getDefaultConditionForMetric(m);
+    const defaults = getDefaultConditionForMetric(m, market);
     insertSnippet(`${m.label} ${defaults.operator} ${defaults.formattedValue}`);
     setMetricHelperOpen(false);
   };
+
+  const marketCapChip =
+    market === 'USA'
+      ? { label: 'Market Cap > $100B', snippet: 'Market Capitalization > 100', placeholder: 'Market Cap > 100' }
+      : market === 'UAE'
+        ? { label: 'Market Cap > 20B AED', snippet: 'Market Capitalization > 20', placeholder: 'Market Cap > 20' }
+        : { label: 'Market Cap > 5000 Cr', snippet: 'Market Capitalization > 5000', placeholder: 'Market Cap > 5000' };
 
   // Filter metrics for the optional helper panel
   const filteredMetrics = QUERY_BUILDER_METRICS.filter((m) => {
@@ -177,7 +186,7 @@ export function QueryEditor({
           rows={5}
           value={query}
           onChange={handleTextChange}
-          placeholder="Type conditions here (e.g. Market Cap > 5000 AND ROCE > 20) or click metric chips below..."
+          placeholder={`Type conditions here (e.g. ${marketCapChip.placeholder} AND ROCE > 20) or click metric chips below...`}
           className="w-full font-mono text-[14px] leading-relaxed p-3.5 rounded-xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] placeholder:italic placeholder:font-normal placeholder:opacity-50 placeholder-[var(--theme-card-text-muted)] focus:outline-none focus:border-current/60 focus:ring-1 focus:ring-emerald-500/50 resize-y shadow-inner"
           spellCheck={false}
         />
@@ -188,7 +197,7 @@ export function QueryEditor({
             Insert Metric:
           </span>
           {[
-            { label: 'Market Cap > 5000', snippet: 'Market Capitalization > 5000' },
+            { label: marketCapChip.label, snippet: marketCapChip.snippet },
             { label: 'ROCE > 20%', snippet: 'ROCE > 20' },
             { label: 'ROE > 18%', snippet: 'Return on Equity > 18' },
             { label: 'PE < 25', snippet: 'Price to Earning < 25' },

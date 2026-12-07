@@ -527,6 +527,7 @@ export function ScreenerWorkspace() {
             }}
             onOpenSaveScreen={() => setSaveScreenModalOpen(true)}
             matchCount={filteredCompanies.length}
+            market={market}
           />
 
           {/* Require an active query or filter before showing stock results */}

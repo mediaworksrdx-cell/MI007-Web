@@ -531,7 +531,7 @@ export function CustomQueryBuilderView({
                 <button
                   type="button"
                   onClick={() => {
-                    const defaults = getDefaultConditionForMetric(m);
+                    const defaults = getDefaultConditionForMetric(m, market);
                     appendCondition(m.label, defaults.operator, defaults.formattedValue);
                   }}
                   className="px-2.5 py-1 rounded-lg border border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 mono text-[11.5px] font-black hover:bg-emerald-500 hover:text-slate-950 transition-all shrink-0 cursor-pointer"

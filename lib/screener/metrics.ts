@@ -1030,7 +1030,10 @@ export function formatMetricValue(
  * Institutional Default Condition Provider for Custom Queries & Visual Filters.
  * Tailors operator and value to each specific metric's real-world financial domain.
  */
-export function getDefaultConditionForMetric(metricKeyOrDef: string | MetricDefinition): {
+export function getDefaultConditionForMetric(
+  metricKeyOrDef: string | MetricDefinition,
+  market?: 'INDIA' | 'USA' | 'UAE' | 'ALL'
+): {
   operator: ComparisonOperator;
   value: number;
   formattedValue: string;
@@ -1040,12 +1043,17 @@ export function getDefaultConditionForMetric(metricKeyOrDef: string | MetricDefi
     return { operator: '>', value: 15, formattedValue: '15' };
   }
 
-  // 1. Specific institutional benchmarks tailored to each financial domain
+  // 1. Specific institutional benchmarks tailored to each financial domain & market unit
+  //    (INDIA: ₹ Cr; USA: $ Billions; UAE: AED Billions)
   switch (def.key) {
     // Valuation
     case 'marketCap':
-      return { operator: '>', value: 1000, formattedValue: '1000' };
+      if (market === 'USA') return { operator: '>', value: 100, formattedValue: '100' };
+      if (market === 'UAE') return { operator: '>', value: 20, formattedValue: '20' };
+      return { operator: '>', value: 5000, formattedValue: '5000' };
     case 'currentPrice':
+      if (market === 'USA') return { operator: '>', value: 50, formattedValue: '50' };
+      if (market === 'UAE') return { operator: '>', value: 2, formattedValue: '2' };
       return { operator: '>', value: 100, formattedValue: '100' };
     case 'pe':
       return { operator: '<', value: 25, formattedValue: '25' };
@@ -1060,6 +1068,8 @@ export function getDefaultConditionForMetric(metricKeyOrDef: string | MetricDefi
     case 'evToEbit':
       return { operator: '<', value: 20, formattedValue: '20' };
     case 'enterpriseValue':
+      if (market === 'USA') return { operator: '>', value: 50, formattedValue: '50' };
+      if (market === 'UAE') return { operator: '>', value: 10, formattedValue: '10' };
       return { operator: '>', value: 1000, formattedValue: '1000' };
     case 'earningsYield':
       return { operator: '>', value: 5.0, formattedValue: '5.0' };
@@ -1074,6 +1084,8 @@ export function getDefaultConditionForMetric(metricKeyOrDef: string | MetricDefi
     case 'debtToEquity':
       return { operator: '<', value: 0.5, formattedValue: '0.5' };
     case 'totalDebt':
+      if (market === 'USA') return { operator: '<', value: 20, formattedValue: '20' };
+      if (market === 'UAE') return { operator: '<', value: 10, formattedValue: '10' };
       return { operator: '<', value: 500, formattedValue: '500' };
     case 'netDebt':
       return { operator: '<', value: 0, formattedValue: '0' };
@@ -1084,6 +1096,8 @@ export function getDefaultConditionForMetric(metricKeyOrDef: string | MetricDefi
     case 'quickRatio':
       return { operator: '>', value: 1.0, formattedValue: '1.0' };
     case 'cfo':
+      if (market === 'USA') return { operator: '>', value: 5, formattedValue: '5' };
+      if (market === 'UAE') return { operator: '>', value: 1, formattedValue: '1' };
       return { operator: '>', value: 100, formattedValue: '100' };
     case 'freeCashFlow':
       return { operator: '>', value: 50, formattedValue: '50' };
