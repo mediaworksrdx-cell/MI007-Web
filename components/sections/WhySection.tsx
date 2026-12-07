@@ -756,7 +756,7 @@ export default function WhySection() {
             initial={{ opacity: 0, y: 15 }}
             animate={isInView ? { opacity: 1, y: 0 } : {}}
             transition={{ delay: 1.4, duration: 0.6 }}
-            className="font-black text-transparent bg-clip-text inst-primary-btn"
+            className="font-black bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 dark:from-emerald-400 dark:via-teal-300 dark:to-cyan-400 bg-clip-text text-transparent pb-1"
           >
             {t('home.whyLine3')}
           </motion.div>
