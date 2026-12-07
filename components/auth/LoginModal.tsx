@@ -320,10 +320,16 @@ export function LoginModal({
       return;
     }
 
+    const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim();
+    if (!googleClientId) {
+      setErrorMessage('Google Sign-In is not configured.');
+      return;
+    }
+
     setIsLoading(true);
     try {
       const tokenClient = g.accounts.oauth2.initTokenClient({
-        client_id: '646295866415-pd7uejfd8jgudpbm2mq483vc59b1gb94.apps.googleusercontent.com',
+        client_id: googleClientId,
         scope: 'openid email profile',
         callback: async (tokenResponse: { access_token?: string; error?: string }) => {
           if (tokenResponse.error || !tokenResponse.access_token) {

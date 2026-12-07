@@ -11,8 +11,13 @@ import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
-const DEFAULT_GOOGLE_CLIENT_ID =
-  '646295866415-pd7uejfd8jgudpbm2mq483vc59b1gb94.apps.googleusercontent.com';
+function getGoogleClientId(): string {
+  return (
+    process.env.GOOGLE_CLIENT_ID?.trim() ||
+    process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() ||
+    ''
+  );
+}
 
 function resolveOrigin(req: NextRequest): string {
   const configured = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, '');
@@ -23,7 +28,13 @@ function resolveOrigin(req: NextRequest): string {
 }
 
 export async function GET(req: NextRequest) {
-  const clientId = process.env.GOOGLE_CLIENT_ID?.trim() || DEFAULT_GOOGLE_CLIENT_ID;
+  const clientId = getGoogleClientId();
+  if (!clientId) {
+    return NextResponse.json(
+      { ok: false, error: 'Google Sign-In is not configured.' },
+      { status: 503 }
+    );
+  }
   const origin = resolveOrigin(req);
 
   const state = crypto.randomBytes(24).toString('hex');
@@ -74,7 +85,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const expectedClientId = process.env.GOOGLE_CLIENT_ID?.trim() || DEFAULT_GOOGLE_CLIENT_ID;
+    const expectedClientId = getGoogleClientId();
+    if (!expectedClientId) {
+      return NextResponse.json(
+        { ok: false, error: 'Google Sign-In is not configured.' },
+        { status: 503 }
+      );
+    }
 
     // 1. Verify token audience with Google tokeninfo
     const tokenInfoRes = await fetch(
