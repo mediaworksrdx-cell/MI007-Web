@@ -98,6 +98,8 @@ interface ChartToolbarProps {
   onRemoveStrategy?: (strategyId: string) => void;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
+  isMultiChart?: boolean;
+  onToggleMultiChart?: () => void;
   candleRangeMs?: { minMs: number; maxMs: number } | null;
   isGoToActive?: boolean;
   activeGoToLabel?: string;
@@ -270,6 +272,8 @@ export function ChartToolbar({
   onRemoveStrategy,
   isFullscreen,
   onToggleFullscreen,
+  isMultiChart,
+  onToggleMultiChart,
   candleRangeMs,
   isGoToActive = false,
   activeGoToLabel,
@@ -1572,6 +1576,22 @@ export function ChartToolbar({
         )}
 
         {/* 7.5 FULLSCREEN TOGGLE */}
+        {onToggleMultiChart && (
+          <button
+            type="button"
+            onClick={onToggleMultiChart}
+            title={isMultiChart ? 'Switch to Single Chart (1x1)' : 'Multi-Chart 4-in-1 (2x2)'}
+            className={`h-7 px-2.5 rounded-md border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+              isMultiChart
+                ? 'border-emerald-600 dark:border-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-semibold'
+                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800'
+            }`}
+          >
+            <span>⊞</span>
+            <span className="hidden sm:inline">{isMultiChart ? '1-Chart' : '4-Chart'}</span>
+          </button>
+        )}
+
         {onToggleFullscreen && (
           <button
             type="button"

@@ -99,32 +99,81 @@ function ChartPageContent({ params, searchParams }: ChartPageProps) {
     }
   }
 
+  const [isMultiChart, setIsMultiChart] = useState(false);
+
+  const multiSymbols: string[] = (() => {
+    const defaults =
+      market === 'USA'
+        ? ['QQQ', 'NVDA', 'AAPL', 'GOLD']
+        : market === 'UAE'
+        ? ['EMAAR', 'FAB', 'DEWA', 'ALDAR']
+        : ['NIFTY 50', 'BANKNIFTY', 'RELIANCE', 'TCS'];
+    const rest = defaults.filter((s) => s.toUpperCase() !== cleanSym.toUpperCase());
+    return [cleanSym, ...rest].slice(0, 4);
+  })();
+
   return (
     <>
       <Navbar market={market} onMarketChange={setMarket} />
 
       <main className="pt-[84px] sm:pt-[88px] h-[100dvh] max-h-[100dvh] flex flex-col bg-transparent relative z-10 overflow-hidden">
         <TerminalAccessGate showStatusBanner={false}>
-        {/* ── Full Chart Terminal ── */}
+        {/* ── Full Chart Terminal (1x1 or 2x2 Independent Multi-Chart) ── */}
         <div className="flex-1 min-h-0 w-full h-full p-0">
-          <ChartContainer
-            market={market}
-            defaultSymbol={cleanSym}
-            backHref={backHref}
-            backLabel={backLabel}
-            isStandalone={true}
-            initialStrategies={resolvedSearchParams.strategies}
-            initialIndicatorsParam={resolvedSearchParams.indicators}
-            initialSmcParam={resolvedSearchParams.smc}
-            initialSetupId={resolvedSearchParams.setupId}
-            initialTfParam={resolvedSearchParams.tf}
-            initialTime={resolvedSearchParams.time}
-            initialEntry={resolvedSearchParams.entry}
-            initialSl={resolvedSearchParams.sl}
-            initialTp={resolvedSearchParams.tp}
-            initialDir={resolvedSearchParams.dir}
-            initialSetupName={resolvedSearchParams.setupName}
-          />
+          {isMultiChart ? (
+            <div className="grid grid-cols-1 lg:grid-cols-2 lg:grid-rows-2 gap-1.5 w-full h-full p-1 bg-slate-100/60 dark:bg-slate-950/60 overflow-y-auto lg:overflow-hidden">
+              {multiSymbols.map((slotSym, idx) => (
+                <div
+                  key={`multi-slot-${idx}`}
+                  className="min-h-[380px] lg:min-h-0 w-full h-full rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 shadow-xs"
+                >
+                  <ChartContainer
+                    market={market}
+                    defaultSymbol={slotSym}
+                    isStandalone={false}
+                    isMultiChart={true}
+                    onToggleMultiChart={() => setIsMultiChart(false)}
+                    {...(idx === 0
+                      ? {
+                          initialStrategies: resolvedSearchParams.strategies,
+                          initialIndicatorsParam: resolvedSearchParams.indicators,
+                          initialSmcParam: resolvedSearchParams.smc,
+                          initialSetupId: resolvedSearchParams.setupId,
+                          initialTfParam: resolvedSearchParams.tf,
+                          initialTime: resolvedSearchParams.time,
+                          initialEntry: resolvedSearchParams.entry,
+                          initialSl: resolvedSearchParams.sl,
+                          initialTp: resolvedSearchParams.tp,
+                          initialDir: resolvedSearchParams.dir,
+                          initialSetupName: resolvedSearchParams.setupName,
+                        }
+                      : {})}
+                  />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <ChartContainer
+              market={market}
+              defaultSymbol={cleanSym}
+              backHref={backHref}
+              backLabel={backLabel}
+              isStandalone={true}
+              isMultiChart={false}
+              onToggleMultiChart={() => setIsMultiChart(true)}
+              initialStrategies={resolvedSearchParams.strategies}
+              initialIndicatorsParam={resolvedSearchParams.indicators}
+              initialSmcParam={resolvedSearchParams.smc}
+              initialSetupId={resolvedSearchParams.setupId}
+              initialTfParam={resolvedSearchParams.tf}
+              initialTime={resolvedSearchParams.time}
+              initialEntry={resolvedSearchParams.entry}
+              initialSl={resolvedSearchParams.sl}
+              initialTp={resolvedSearchParams.tp}
+              initialDir={resolvedSearchParams.dir}
+              initialSetupName={resolvedSearchParams.setupName}
+            />
+          )}
         </div>
         </TerminalAccessGate>
       </main>
