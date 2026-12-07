@@ -346,9 +346,8 @@ export function renderMi007Overlay({
     }
   }
 
-  // ── 1B. Order Flow Volume Bubbles (Big Trades + Gold Ring on Passive Absorption) ──
-  // Permanent across 100% of historical candles (volume surge >= 1.75x, gold ring on absorption >= 2.0x)
-  if (data.volumeBubbles && data.volumeBubbles.length > 0) {
+  // ── 1B. Order Flow Volume Bubbles (hidden on chart per user preference) ──
+  if (false && data.volumeBubbles && data.volumeBubbles.length > 0) {
     ctx.save();
     for (const b of data.volumeBubbles) {
       if (b.candleIndex < startIdx || b.candleIndex >= endIdx) continue;
