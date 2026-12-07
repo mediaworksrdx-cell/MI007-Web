@@ -2831,7 +2831,7 @@ export function renderChart(
             ctx.stroke();
             ctx.setLineDash([]);
 
-            const vbLabel = `${vb.breakType} ${isBull ? '↑' : '↓'} (${isBull ? 'Swing High' : 'Swing Low'}: ${formatPrice(vb.price, options.symbol)})`;
+            const vbLabel = `${vb.breakType} ${isBull ? '↑' : '↓'} ${formatPrice(vb.price, options.symbol)}`;
             const vbFont = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
             ctx.font = vbFont;
             const vbTm = ctx.measureText(vbLabel);
@@ -2865,8 +2865,8 @@ export function renderChart(
         const hasTp2 = st.targetPrice2 !== undefined && st.targetPrice2 > 0 && Math.abs(st.targetPrice2 - st.targetPrice) > 1e-6;
 
         if (hasTp2) {
-          // Guarantee clean vertical separation between TP1 (14px) and TP2 (12px) badges (at least 18 * dpr center-to-center = 5px gap)
-          const minTpGap = 18 * dpr;
+          // Guarantee clean vertical separation between TP1 (14px) and TP2 (12px) badges (at least 20 * dpr center-to-center)
+          const minTpGap = 20 * dpr;
           if (Math.abs(finalTp2Y - finalTpY) < minTpGap) {
             if (isBull) {
               finalTp2Y = Math.max(8 * dpr, finalTpY - minTpGap);
@@ -2897,13 +2897,12 @@ export function renderChart(
             ctx.setLineDash([]);
           }
 
-          // TP2 Badge (Right edge of bracket – structural liquidity target & exact R:R from Entry/SL)
+          // TP2 Badge (Compact institutional label on right edge of bracket)
           const actualRiskDist2 = Math.max(1e-9, Math.abs(st.entryPrice - st.stopLoss));
           const tp2Rr = (Math.abs(st.targetPrice2! - st.entryPrice) / actualRiskDist2).toFixed(1);
-          const tp2Src = st.tp2Source ? ` • ${st.tp2Source}` : '';
           const tp2Font = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
           ctx.font = tp2Font;
-          const tp2Text = `TP2 (1:${tp2Rr}${tp2Src}): ${formatPrice(st.targetPrice2!, options.symbol)}`;
+          const tp2Text = `TP2 ${formatPrice(st.targetPrice2!, options.symbol)} (1:${tp2Rr})`;
           const tp2Tm = ctx.measureText(tp2Text);
           const tp2Rx = x + boxW;
           const tp2Y = finalTp2Y;
@@ -2925,11 +2924,10 @@ export function renderChart(
         const bracketBadgeFont = `bold ${8 * dpr}px "JetBrains Mono",monospace`;
         ctx.font = bracketBadgeFont;
 
-        // TP1 Badge (Target 1 – structural liquidity target & exact R:R from Entry/SL)
+        // TP1 Badge (Compact institutional label)
         const actualRiskDist1 = Math.max(1e-9, Math.abs(st.entryPrice - st.stopLoss));
         const tp1Rr = (Math.abs(st.targetPrice - st.entryPrice) / actualRiskDist1).toFixed(1);
-        const tp1Src = st.tp1Source ? ` • ${st.tp1Source}` : '';
-        const tpText = `TP1 (1:${tp1Rr}${tp1Src}): ${formatPrice(st.targetPrice, options.symbol)}`;
+        const tpText = `TP1 ${formatPrice(st.targetPrice, options.symbol)} (1:${tp1Rr})`;
         const tpTm = ctx.measureText(tpText);
         const tp1Rx = x + boxW;
         const tp1Y = finalTpY;
@@ -2946,12 +2944,10 @@ export function renderChart(
           ctx.restore();
         });
 
-        // SL Badge (Right edge of bracket, displaying exact SL price, structural invalidation basis, risk/u, risk %, and 1%-risk position size)
+        // SL Badge (Compact institutional label on right edge of bracket)
         const riskPerUnit = Math.abs(st.entryPrice - st.stopLoss);
         const riskPct = ((riskPerUnit / Math.max(1e-9, st.entryPrice)) * 100).toFixed(2);
-        const posSizeUnits = (1000 / Math.max(1e-9, riskPerUnit)).toFixed(1);
-        const slBasis = st.invalidationBasis ? `${st.invalidationBasis} • ` : '';
-        const slText = `SL: ${formatPrice(st.stopLoss, options.symbol)} (${slBasis}Risk/u: ${formatPrice(riskPerUnit, options.symbol)} • ${riskPct}% • Qty: ${posSizeUnits}u)`;
+        const slText = `SL ${formatPrice(st.stopLoss, options.symbol)} (-${riskPct}%)`;
         const slTm = ctx.measureText(slText);
         let slOffset = 0;
         if (Math.abs(ySL - yEntry) < 18 * dpr) {
@@ -2975,11 +2971,9 @@ export function renderChart(
           ctx.restore();
         });
 
-        // Entry Badge: Distinguishes Provisional Entry (before confirmation) vs Locked Entry (once ENTRY_READY / REJECTION_CONFIRMED)
-        const verTag = st.setupVersion && st.setupVersion > 1 ? ` • v${st.setupVersion}` : '';
-        const entryBasisTag = st.entryBasis ? ` (${st.entryBasis}${verTag})` : verTag ? ` (${verTag.slice(3)})` : '';
-        const entryPrefix = st.isEntryLocked ? 'Locked Entry' : 'Provisional Entry';
-        const entryText = `${entryPrefix}${entryBasisTag}: ${formatPrice(st.entryPrice, options.symbol)}`;
+        // Entry Badge (Compact institutional label; clearly separated from break badge & SL)
+        const entryPrefix = st.isEntryLocked ? 'ENTRY' : 'WAIT ENTRY';
+        const entryText = `${entryPrefix} ${formatPrice(st.entryPrice, options.symbol)}`;
         const entryTm = ctx.measureText(entryText);
         const entryBadgeW = entryTm.width + 8 * dpr;
         const entryBadgeH = 14 * dpr;
@@ -3098,7 +3092,7 @@ export function renderChart(
             : rawStatus === 'CONDITIONAL_SETUP'
             ? 'AWAITING RETEST'
             : rawStatus.replace(/_/g, ' ');
-        const headerTag = `${isBull ? '▲ LONG' : '▼ SHORT'}: ${shortName} (${rrLabel}${scoreLabel}) [${statusLabel}]`;
+        const headerTag = `${isBull ? '▲ LONG' : '▼ SHORT'} · ${shortName} · ${rrLabel}${st.qualityScore ? ` · Q${Math.round(st.qualityScore)}` : ''} · ${statusLabel}`;
         ctx.font = `bold ${8 * dpr}px "JetBrains Mono",monospace`;
         const tm = ctx.measureText(headerTag);
         const tw = tm.width + 10 * dpr;
@@ -6387,16 +6381,17 @@ export function renderOverlay(
       // ── Magnified Numbers HUD Card (All SMC Elements + Valid/Invalid OB & FVG Status) ──
       if (hoveredOB) {
         ctx.save();
-        const cardW = 256 * dpr;
-        const cardH = 132 * dpr;
+        const cardW = 248 * dpr;
+        const cardH = 128 * dpr;
 
-        // Position HUD card to the right or flip to the left
+        // Position HUD card to the right or flip to the left, keeping it well above bottom edge / volume pane
         let cardX = lensX + lensRadius + 14 * dpr;
         if (cardX + cardW > chartW - 10 * dpr) {
           cardX = lensX - lensRadius - cardW - 14 * dpr;
         }
         if (cardX < 10 * dpr) cardX = 10 * dpr;
-        const cardY = Math.max(10 * dpr, Math.min(chartH - cardH - 10 * dpr, lensY - cardH / 2));
+        const hudBottomLimit = Math.max(14 * dpr, chartH - cardH - 42 * dpr);
+        const cardY = Math.max(14 * dpr, Math.min(hudBottomLimit, lensY - cardH / 2));
 
         // Card Drop Shadow & Background
         ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
@@ -6524,7 +6519,8 @@ export function renderOverlay(
           cardX = lensX - lensRadius - cardW - 14 * dpr;
         }
         if (cardX < 10 * dpr) cardX = 10 * dpr;
-        const cardY = Math.max(10 * dpr, Math.min(chartH - cardH - 10 * dpr, lensY - cardH / 2));
+        const hudBottomLimitFp = Math.max(14 * dpr, chartH - cardH - 42 * dpr);
+        const cardY = Math.max(14 * dpr, Math.min(hudBottomLimitFp, lensY - cardH / 2));
 
         const isPositiveDelta = hoveredFp
           ? hoveredFp.totalDelta >= 0
