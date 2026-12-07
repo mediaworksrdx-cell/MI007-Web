@@ -1255,39 +1255,59 @@ export default function TerminalPage() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Compute live search suggestions across Indices, Cryptos, Commodities, Forex, US/UAE stocks, and 3,800+ Zerodha NSE stocks
+  // Compute live search suggestions strictly scoped to the active tab & market:
+  // - Dashboard (INDIA / USA / UAE): ONLY that market's Stocks & Indices
+  // - Commodities tab: ONLY Commodities
+  // - Forex tab: ONLY Forex
+  // - Crypto tab: ONLY Crypto
   const searchSuggestions: SearchSuggestion[] = useMemo(() => {
     const q = searchQuery.trim().toUpperCase();
     if (!q) return [];
 
     const results: SearchSuggestion[] = [];
 
-    // 1. Check known cryptos
-    Object.entries(KNOWN_CRYPTOS).forEach(([sym, data]) => {
-      if (sym.includes(q) || data.name.toUpperCase().includes(q)) {
-        results.push({ symbol: sym, name: data.name, category: 'CRYPTO', base: data.base });
-      }
-    });
+    const effectiveTabCat: 'DASHBOARD' | 'COMMODITY' | 'FOREX' | 'CRYPTO' =
+      activeTab === 'commodities'
+        ? 'COMMODITY'
+        : activeTab === 'forex'
+          ? 'FOREX'
+          : activeTab === 'crypto'
+            ? 'CRYPTO'
+            : 'DASHBOARD';
 
-    // 2. Check known commodities
-    Object.entries(KNOWN_COMMODITIES).forEach(([sym, data]) => {
-      if (sym.includes(q) || data.name.toUpperCase().includes(q)) {
-        results.push({ symbol: sym, name: data.name, category: 'COMMODITY', base: data.base });
-      }
-    });
+    if (effectiveTabCat === 'CRYPTO' || targetCategory === 'CRYPTO') {
+      Object.entries(KNOWN_CRYPTOS).forEach(([sym, data]) => {
+        if (sym.includes(q) || data.name.toUpperCase().includes(q)) {
+          results.push({ symbol: sym, name: data.name, category: 'CRYPTO', base: data.base });
+        }
+      });
+      return results.slice(0, 20);
+    }
 
-    // 3. Check known forex
-    const seenForex = new Set<string>();
-    Object.entries(KNOWN_FOREX).forEach(([sym, data]) => {
-      const canonical = sym === 'UADCAD' ? 'USDCAD' : sym;
-      if (seenForex.has(canonical)) return;
-      if (sym.includes(q) || data.name.toUpperCase().includes(q) || data.pair.toUpperCase().includes(q) || (q.includes('UAD') && canonical === 'USDCAD')) {
-        seenForex.add(canonical);
-        results.push({ symbol: canonical, name: data.pair, category: 'FOREX', base: data.base });
-      }
-    });
+    if (effectiveTabCat === 'COMMODITY' || targetCategory === 'COMMODITY') {
+      Object.entries(KNOWN_COMMODITIES).forEach(([sym, data]) => {
+        if (sym === 'CRUDEOIL') return; // Replaced by WTI
+        if (sym.includes(q) || data.name.toUpperCase().includes(q)) {
+          results.push({ symbol: sym, name: data.name, category: 'COMMODITY', base: data.base });
+        }
+      });
+      return results.slice(0, 20);
+    }
 
-    // 4. Check known indices for active market
+    if (effectiveTabCat === 'FOREX' || targetCategory === 'FOREX') {
+      const seenForex = new Set<string>();
+      Object.entries(KNOWN_FOREX).forEach(([sym, data]) => {
+        const canonical = sym === 'UADCAD' ? 'USDCAD' : sym;
+        if (seenForex.has(canonical)) return;
+        if (sym.includes(q) || data.name.toUpperCase().includes(q) || data.pair.toUpperCase().includes(q) || (q.includes('UAD') && canonical === 'USDCAD')) {
+          seenForex.add(canonical);
+          results.push({ symbol: canonical, name: data.pair, category: 'FOREX', base: data.base });
+        }
+      });
+      return results.slice(0, 20);
+    }
+
+    // Dashboard tab (INDIA / USA / UAE): strictly that market's Indices + Stocks ONLY
     Object.entries(KNOWN_INDICES).forEach(([sym, data]) => {
       if (data.market !== market) return;
       if (sym.includes(q) || data.name.toUpperCase().includes(q)) {
@@ -1295,26 +1315,19 @@ export default function TerminalPage() {
       }
     });
 
-    // 5. Check USA stocks strictly on USA market
     if (market === 'USA') {
       Object.entries(KNOWN_US_STOCKS).forEach(([sym, data]) => {
         if (sym.includes(q) || data.name.toUpperCase().includes(q)) {
           results.push({ symbol: sym, name: data.name, category: 'STOCK', sector: data.sector, base: data.base });
         }
       });
-    }
-
-    // 6. Check UAE stocks strictly on UAE market
-    if (market === 'UAE') {
+    } else if (market === 'UAE') {
       Object.entries(KNOWN_UAE_STOCKS).forEach(([sym, data]) => {
         if (sym.includes(q) || data.name.toUpperCase().includes(q)) {
           results.push({ symbol: sym, name: data.name, category: 'STOCK', sector: data.sector, base: data.base });
         }
       });
-    }
-
-    // 7. Check 3,820+ Indian Zerodha catalog strictly on INDIA market
-    if (market === 'INDIA') {
+    } else if (market === 'INDIA') {
       const zerodhaMatches = searchZerodhaStocks(q, 30);
       zerodhaMatches.forEach((z) => {
         if (!results.some(r => r.symbol === z.symbol)) {
@@ -1330,13 +1343,12 @@ export default function TerminalPage() {
       });
     }
 
-    // Filter by selected category if user specified one
-    if (targetCategory !== 'AUTO') {
+    if (targetCategory === 'STOCK' || targetCategory === 'INDEX') {
       return results.filter(r => r.category === targetCategory).slice(0, 20);
     }
 
     return results.slice(0, 20);
-  }, [searchQuery, targetCategory, market]);
+  }, [searchQuery, targetCategory, market, activeTab]);
 
   // Execute Add to Dashboard
   const handleAddInstrument = (item?: SearchSuggestion) => {
@@ -1345,16 +1357,25 @@ export default function TerminalPage() {
 
     let targetCat: 'STOCK' | 'INDEX' | 'COMMODITY' | 'FOREX' | 'CRYPTO' = 'STOCK';
 
-    if (targetCategory !== 'AUTO') {
+    if (activeTab === 'commodities') {
+      targetCat = 'COMMODITY';
+    } else if (activeTab === 'forex') {
+      targetCat = 'FOREX';
+    } else if (activeTab === 'crypto') {
+      targetCat = 'CRYPTO';
+    } else if (targetCategory !== 'AUTO') {
       targetCat = targetCategory;
     } else if (item) {
       targetCat = item.category;
     } else if (KNOWN_CRYPTOS[rawSym]) {
-      targetCat = 'CRYPTO';
+      showToast(`${rawSym} is a Crypto — switch to the Crypto tab to add it`, true);
+      return;
     } else if (KNOWN_COMMODITIES[rawSym]) {
-      targetCat = 'COMMODITY';
+      showToast(`${rawSym} is a Commodity — switch to the Commodities tab to add it`, true);
+      return;
     } else if (KNOWN_FOREX[rawSym]) {
-      targetCat = 'FOREX';
+      showToast(`${rawSym} is a Forex pair — switch to the Forex tab to add it`, true);
+      return;
     } else if (KNOWN_INDICES[rawSym] && KNOWN_INDICES[rawSym].market === market) {
       targetCat = 'INDEX';
     }
