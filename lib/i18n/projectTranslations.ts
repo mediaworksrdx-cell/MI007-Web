@@ -181,7 +181,7 @@ export const PROJECT_TRANSLATIONS: Record<AppLanguage, Record<ExtendedTranslatio
     'blog.read': 'Read',
     'blog.searchPlaceholder': 'Search articles, tags, authors...',
     'pricing.badge': 'LAUNCH OFFER · 10% OFF ALL PLANS',
-    'pricing.title': 'World of opportunities at Global markets with One stop solution, enter MI-007',
+    'pricing.title': 'World of opportunities at Global markets with One stop solution',
     'pricing.subtitle': 'Enter the world of Smart charts, F&O tools, stock screeners & instant alerts\nAll in one solution at MI-007',
     'pricing.monthly': 'Monthly',
     'pricing.annual': 'Annual',
