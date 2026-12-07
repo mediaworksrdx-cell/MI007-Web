@@ -70,7 +70,6 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
     pathname.startsWith('/academy') ||
     pathname.startsWith('/calendar') ||
     pathname.startsWith('/news') ||
-    pathname.startsWith('/pricing') ||
     pathname.startsWith('/account') ||
     pathname.startsWith('/fno');
 
