@@ -337,7 +337,7 @@ export function ChartContainer({
   }, []);
 
   // Default clean view: Volume on, but all indicators and overlays off initially
-  const [showVolume, setShowVolume] = useState(true);
+  const [showVolume, setShowVolume] = useState(false);
   const [showVolumePanel, setShowVolumePanel] = useState(false);
   const [smcConfig, setSmcConfig] = useState<SmcConfig>(() => {
     const stored = getStoredSmcConfig();
@@ -409,6 +409,7 @@ export function ChartContainer({
   }, []);
 
   // MI-007 — Institutional SMC + Volume Profile + Fibonacci Strategy (1 Main + 3 Subs)
+  // Default OFF for new users so charts open as a clean plain candlestick chart
   const [mi007Config, setMi007Config] = useState<Mi007Config>(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -419,7 +420,7 @@ export function ChartContainer({
         }
       } catch (e) {}
     }
-    return DEFAULT_MI007_CONFIG;
+    return { ...DEFAULT_MI007_CONFIG, enabled: false };
   });
   const showMi007 = mi007Config.enabled;
   const setShowMi007 = useCallback((val: boolean) => {

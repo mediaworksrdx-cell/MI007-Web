@@ -504,10 +504,10 @@ const SMC_STORAGE_KEY = 'mi007_smc_config';
 const SMC_CONFIG_VERSION = 4; // Version 4: Strict per-toggle isolation (EQH/EQL permanently off, Liquidity Sweeps & Breakers/IFVG strictly opt-in)
 
 export function getStoredSmcConfig(): SmcConfig {
-  if (typeof window === 'undefined') return { ...DEFAULT_SMC_CONFIG };
+  if (typeof window === 'undefined') return { ...DEFAULT_SMC_CONFIG, enabled: false };
   try {
     const raw = localStorage.getItem(SMC_STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_SMC_CONFIG };
+    if (!raw) return { ...DEFAULT_SMC_CONFIG, enabled: false };
     const parsed = JSON.parse(raw);
     const isCurrentVer = parsed._version === SMC_CONFIG_VERSION;
     const sweepsOn = isCurrentVer ? Boolean(parsed.showSweeps) : false;
