@@ -922,11 +922,21 @@ export function detectStructureBreaks(
       if (sw.isHigh) {
         activeHighs.push(sw);
         if (activeHighs.length > 5) activeHighs.shift();
-        if (trendDirection === -1) protectedHighSwing = sw;
+        // In a bearish trend, only tighten protectedHighSwing on a Lower High (never raise it on an HH)
+        if (trendDirection === -1) {
+          if (!protectedHighSwing || sw.price <= protectedHighSwing.price) {
+            protectedHighSwing = sw;
+          }
+        }
       } else {
         activeLows.push(sw);
         if (activeLows.length > 5) activeLows.shift();
-        if (trendDirection === 1) protectedLowSwing = sw;
+        // In a bullish trend, only tighten protectedLowSwing on a Higher Low (never lower it on an LL)
+        if (trendDirection === 1) {
+          if (!protectedLowSwing || sw.price >= protectedLowSwing.price) {
+            protectedLowSwing = sw;
+          }
+        }
       }
       swingPtr++;
     }
@@ -1294,7 +1304,7 @@ export function detectOrderBlocksAndBreakers(
   const reqDisp = options?.requireDisplacement ?? true;
   const dispMult = options?.displacementAtrMultiple ?? 0.5;
   const volMult = options?.volumeSmaMultiple ?? 1.10;
-  const linkBars = Math.max(1, options?.obStructureLinkBars ?? 6);
+  const linkBars = Math.max(1, options?.obStructureLinkBars ?? 12);
   const reqVolSetting = options?.requireVolumeExpansion ?? true;
   const atr = computeAtrSeries(candles, 14);
 
@@ -1313,12 +1323,14 @@ export function detectOrderBlocksAndBreakers(
     const isOpposing = isBull ? candle.close < candle.open : candle.close > candle.open;
     if (!isOpposing) return;
 
-    // Avoid marking a tiny mid-move pause candle as a duplicate OB when the real origin OB was just emitted 1–3 bars earlier
+    // Avoid marking a tiny mid-move pause candle as a duplicate OB when a valid FVG-backed OB was just emitted 1–2 bars earlier
     const recentSameSideOb = orderBlocks.find(
       (prev) =>
         prev.isBullish === isBull &&
+        prev.hasFvgImbalance !== false &&
+        prev.mitigationState !== 'INVALIDATED' &&
         i - prev.startIndex >= 1 &&
-        i - prev.startIndex <= 3 &&
+        i - prev.startIndex <= 2 &&
         (isBull ? candle.low > prev.bottomPrice : candle.high < prev.topPrice)
     );
     if (recentSameSideOb) return;
@@ -1348,14 +1360,17 @@ export function detectOrderBlocksAndBreakers(
         impulseLen = step;
       }
     }
-    if (sameDirCount < 2 || impulseLen < 2) return;
+    const preImpulseAtr = computeRefAtr(candles, atr, i);
+    const firstBar = candles[i + 1];
+    const firstBarBody = firstBar ? Math.abs(firstBar.close - firstBar.open) : 0;
+    const isSingleBarExplosive = sameDirCount === 1 && preImpulseAtr > 0 && firstBarBody >= 1.2 * preImpulseAtr;
+    if (!isSingleBarExplosive && (sameDirCount < 2 || impulseLen < 2)) return;
 
     // RULE 3: Move leaves a meaningful imbalance (shared ATR/price noise floor with FVG detector)
-    const maxCheck = Math.min(impulseLen, 5);
+    const maxCheck = Math.max(2, Math.min(Math.max(impulseLen, 2), 5));
     let fvgFound = false;
-    let fvgEndIdx = i + 2;
-    const preImpulseAtr = computeRefAtr(candles, atr, i);
-    for (let m = 1; m < maxCheck; m++) {
+    let fvgEndIdx = Math.min(candles.length - 1, i + 2);
+    for (let m = 1; m < maxCheck && i + m + 1 < candles.length; m++) {
       const leftBar = candles[i + m - 1];
       const rightBar = candles[i + m + 1];
       if (!leftBar || !rightBar) continue;
@@ -1367,10 +1382,9 @@ export function detectOrderBlocksAndBreakers(
         break;
       }
     }
-    if (!fvgFound) return;
 
     const cFirst = candles[i + 1];
-    const cLast = candles[i + maxCheck];
+    const cLast = candles[Math.min(candles.length - 1, i + Math.max(1, impulseLen))];
     const impulseBody = isBull ? cLast.close - cFirst.open : cFirst.open - cLast.close;
     if (impulseBody <= 0) return;
 
@@ -1381,7 +1395,7 @@ export function detectOrderBlocksAndBreakers(
 
     const ma = volBaseline(i + 1);
     let maxImpulseVol = 0;
-    for (let k = i + 1; k <= i + maxCheck; k++) {
+    for (let k = i + 1; k <= Math.min(candles.length - 1, i + Math.max(1, impulseLen)); k++) {
       if (candles[k].volume > maxImpulseVol) maxImpulseVol = candles[k].volume;
     }
     const volumeRatio = maxImpulseVol / Math.max(1, ma);
@@ -1403,6 +1417,39 @@ export function detectOrderBlocksAndBreakers(
     });
     if (!linked) return;
     const hasBosBreak = true;
+
+    // If BOS-linked opposite candle left NO FVG gap, emit it explicitly as an INVALID OB (No Gap)
+    // so the chart marks it as Invalid OB while strictly excluding it from active trade setups.
+    if (!fvgFound) {
+      const confirmIdxNoGap = linked.candleIndex;
+      orderBlocks.push({
+        id: `ob-inv-${isBull ? 'bull' : 'bear'}-${i}`,
+        startIndex: i,
+        endIndex: Math.min(candles.length - 1, confirmIdxNoGap + 6),
+        topPrice: candle.high,
+        bottomPrice: candle.low,
+        isBullish: isBull,
+        isBreaker: false,
+        isMitigated: true,
+        mitigationState: 'INVALIDATED',
+        mitigationIndex: confirmIdxNoGap,
+        volumeRatio,
+        volumeEstimated: obVolEstimated || undefined,
+        label: 'Invalid OB (No Gap)',
+        formationTime: candle.openTime,
+        originatingCandleIndex: i,
+        displacementAtr: atr[i + 2] ? impulseBody / atr[i + 2] : undefined,
+        linkedBreakIndex: linked.candleIndex,
+        confirmationIndex: confirmIdxNoGap,
+        clusterSize: 1,
+        retestTouchCount: 0,
+        hasBosBreak: true,
+        hasFvgImbalance: false,
+        hasLiquiditySweep: false,
+        perfectObRulesPassed: 0,
+      });
+      return;
+    }
 
     // RULE 4: Best OBs sweep liquidity first (swept resting sell stops below low or buy stops above high near OB origin)
     const sweptNearOrigin = Boolean(
@@ -4500,6 +4547,26 @@ function calculateSMCInner(
     }
   }
   structureBreaks.sort((a, b) => a.candleIndex - b.candleIndex);
+
+  // Enforce causal single-trend coherence across merged MAJOR + MINOR breaks:
+  // First break against the current trend direction = CHoCH (reversal),
+  // subsequent breaks in the same direction = BOS (continuation).
+  // Eliminates consecutive duplicate CHoCH labels in the same direction.
+  let mergedTrendDir = 0; // 1 = Bullish, -1 = Bearish
+  for (const sb of structureBreaks) {
+    const dir = sb.isBullish ? 1 : -1;
+    if (mergedTrendDir === 0) {
+      sb.breakType = 'BOS';
+      sb.type = sb.isBullish ? 'BOS ↑' : 'BOS ↓';
+    } else if (dir !== mergedTrendDir) {
+      sb.breakType = 'CHoCH';
+      sb.type = sb.isBullish ? 'CHoCH ↑' : 'CHoCH ↓';
+    } else {
+      sb.breakType = 'BOS';
+      sb.type = sb.isBullish ? 'BOS ↑' : 'BOS ↓';
+    }
+    mergedTrendDir = dir;
+  }
 
   // 3. Detect Liquidity Levels & Mirrored Sweeps
   const { levels: liquidityLevels, sweeps } = detectLiquidity(candles, swings);
