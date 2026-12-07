@@ -258,9 +258,8 @@ export function computeCalendarTimeTicks(
         const d = new Date(y, 0, 1);
         anchors.push({ ts: d.getTime(), label: `${y}`, isYear: true });
       }
-    } else if (spanDays > 120) {
-      // Multi-month: 1st of every month (Aug, Sep, Oct...).
-      // Only highlight year at Jan 1 or when range crosses distinct calendar years
+    } else if (spanDays > 180) {
+      // Multi-month (>6m): 1st of every month (Aug, Sep, Oct...), bold year at Jan 1
       const cur = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
       while (cur.getTime() <= lastTs + 15 * 86_400_000) {
         const isJan = cur.getMonth() === 0;
@@ -271,54 +270,64 @@ export function computeCalendarTimeTicks(
         });
         cur.setMonth(cur.getMonth() + 1);
       }
-    } else if (spanDays > 32) {
-      // Medium Range: Semi-Monthly (1st and 15th of each month)
+    } else if (spanDays > 45) {
+      // TradingView 2–6 month view: bold Month (or Year on Jan) on 1st, clean day numbers (7, 13, 19, 25) in between
       const cur = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
       while (cur.getTime() <= lastTs + 15 * 86_400_000) {
-        const d1 = new Date(cur.getFullYear(), cur.getMonth(), 1);
-        const isJan = d1.getMonth() === 0;
+        const y = cur.getFullYear();
+        const m = cur.getMonth();
+        const isJan = m === 0;
         anchors.push({
-          ts: d1.getTime(),
-          label: isJan ? `${d1.getFullYear()}` : months[d1.getMonth()],
-          isYear: isJan,
+          ts: new Date(y, m, 1).getTime(),
+          label: isJan ? `${y}` : months[m],
+          isYear: true,
         });
-        const d15 = new Date(cur.getFullYear(), cur.getMonth(), 15);
-        anchors.push({ ts: d15.getTime(), label: '15', isYear: false });
-        cur.setMonth(cur.getMonth() + 1);
+        for (const dayNum of [7, 13, 19, 25]) {
+          const d = new Date(y, m, dayNum);
+          if (d.getMonth() === m) {
+            anchors.push({ ts: d.getTime(), label: `${dayNum}`, isYear: false });
+          }
+        }
+        cur.setMonth(m + 1);
       }
     } else if (spanDays > 12) {
-      // Weekly: Every Monday, with month names on first week of month
+      // Weekly / 2–6 week view: clean day numbers with bold Month/Year on boundary
       const cur = new Date(startDate);
-      const day = cur.getDay();
-      const diff = (day === 0 ? 1 : (day === 1 ? 0 : 8 - day));
-      cur.setDate(cur.getDate() + diff);
       cur.setHours(0, 0, 0, 0);
       let prevMonth = -1;
-      while (cur.getTime() <= lastTs + 7 * 86_400_000) {
+      let prevYear = -1;
+      while (cur.getTime() <= lastTs + 4 * 86_400_000) {
         const curM = cur.getMonth();
+        const curY = cur.getFullYear();
+        const isNewYear = prevYear !== -1 && prevYear !== curY;
         const isNewMonth = prevMonth !== -1 && prevMonth !== curM;
         anchors.push({
           ts: cur.getTime(),
-          label: (isNewMonth && cur.getDate() <= 7) ? months[curM] : `${cur.getDate()}`,
-          isYear: false,
+          label: isNewYear ? `${curY}` : (isNewMonth ? months[curM] : `${cur.getDate()}`),
+          isYear: isNewYear || isNewMonth,
         });
         prevMonth = curM;
-        cur.setDate(cur.getDate() + 7);
+        prevYear = curY;
+        cur.setDate(cur.getDate() + 4);
       }
     } else {
       // Short: Every 2 days
       const cur = new Date(startDate);
       cur.setHours(0, 0, 0, 0);
       let prevMonth = -1;
+      let prevYear = -1;
       while (cur.getTime() <= lastTs + 2 * 86_400_000) {
         const curM = cur.getMonth();
+        const curY = cur.getFullYear();
+        const isNewYear = prevYear !== -1 && prevYear !== curY;
         const isNewMonth = prevMonth !== -1 && prevMonth !== curM;
         anchors.push({
           ts: cur.getTime(),
-          label: (isNewMonth && cur.getDate() <= 2) ? months[curM] : `${cur.getDate()}`,
-          isYear: false,
+          label: isNewYear ? `${curY}` : (isNewMonth && cur.getDate() <= 2 ? months[curM] : `${cur.getDate()}`),
+          isYear: isNewYear || (isNewMonth && cur.getDate() <= 2),
         });
         prevMonth = curM;
+        prevYear = curY;
         cur.setDate(cur.getDate() + 2);
       }
     }
@@ -365,6 +374,8 @@ export function computeCalendarTimeTicks(
     const firstAnchor = Math.ceil(firstTs / chosenStep) * chosenStep;
     let lastX = -Infinity;
     let prevDay = -1;
+    let prevMonth = -1;
+    let prevYear = -1;
     const seenIndices = new Set<number>();
 
     for (let targetTs = firstAnchor; targetTs <= lastTs + chosenStep / 2; targetTs += chosenStep) {
@@ -377,18 +388,33 @@ export function computeCalendarTimeTicks(
       const x = Math.round(li * candleW + candleW / 2);
       if (x < 15 * dpr || x > chartW - 15 * dpr || x - lastX < minSpacing) continue;
 
-      const d = new Date(targetTs);
+      const d = new Date(c.openTime);
       const curDay = d.getDate();
-      const isMidnightOrNewDay = (d.getHours() === 0 && d.getMinutes() === 0) || (prevDay !== -1 && prevDay !== curDay);
+      const curMonth = d.getMonth();
+      const curYear = d.getFullYear();
+      const isNewYear = prevYear !== -1 && prevYear !== curYear;
+      const isNewMonth = prevMonth !== -1 && prevMonth !== curMonth;
+      const isNewDay = (d.getHours() === 0 && d.getMinutes() === 0) || (prevDay !== -1 && prevDay !== curDay);
       const multiDay = spanMs > 36 * 3600_000;
+
       let label: string;
-      if (multiDay && isMidnightOrNewDay) {
-        label = `${d.getDate()} ${months[d.getMonth()]}`;
+      let isMajor = false;
+      if (isNewYear) {
+        label = `${curYear}`;
+        isMajor = true;
+      } else if (multiDay && isNewMonth) {
+        label = months[curMonth];
+        isMajor = true;
+      } else if (multiDay && isNewDay) {
+        label = `${curDay}`;
+        isMajor = spanDays <= 10;
       } else {
         label = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
       }
       prevDay = curDay;
-      ticks.push({ x, label, isYear: isMidnightOrNewDay });
+      prevMonth = curMonth;
+      prevYear = curYear;
+      ticks.push({ x, label, isYear: isMajor });
       lastX = x;
       seenIndices.add(idx);
     }
@@ -527,9 +553,16 @@ function formatTimeLabel(ts: number, isDailyOrHigher: boolean): string {
 }
 function formatCrosshairTime(ts: number, isDailyOrHigher: boolean): string {
   const d = new Date(ts);
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  if (isDailyOrHigher) return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
-  return `${d.getDate()} ${months[d.getMonth()]}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  const wd = days[d.getDay()];
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mon = months[d.getMonth()];
+  const yy = String(d.getFullYear()).slice(-2);
+  if (isDailyOrHigher) return `${wd} ${dd} ${mon} '${yy}`;
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${wd} ${dd} ${mon} '${yy}  ${hh}:${mm}`;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
