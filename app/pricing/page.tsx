@@ -19,6 +19,8 @@ type BillingCycle = 'MONTHLY' | 'ANNUAL';
 interface PlanCardConfig {
   id: PaidPlanId;
   name: string;
+  tierBadge: 'SILVER' | 'BRONZE' | 'GOLD';
+  tierBadgeClass: string;
   taglineKey: TranslationKey;
   monthlyInr: number;
   popular?: boolean;
@@ -28,22 +30,10 @@ interface PlanCardConfig {
 
 const PLAN_CARDS: PlanCardConfig[] = [
   {
-    id: 'PULSE',
-    name: 'Market Pulse',
-    taglineKey: 'pricing.pulseTagline',
-    monthlyInr: 599,
-    accent: 'border-slate-200',
-    features: [
-      'Real-time live market data feed',
-      'Core SMC overlays (BOS, CHoCH, OB, FVG, Liquidity)',
-      'MI-007 Strategy Engine (SMC + Vol Pro + Fibo)',
-      'Up to 4 active portfolio trades',
-      'Browser SMC lifecycle alerts',
-    ],
-  },
-  {
     id: 'PRO',
     name: 'Market Pro',
+    tierBadge: 'SILVER',
+    tierBadgeClass: 'bg-slate-200 text-slate-800 border-slate-300',
     taglineKey: 'pricing.proTagline',
     monthlyInr: 999,
     popular: true,
@@ -57,8 +47,26 @@ const PLAN_CARDS: PlanCardConfig[] = [
     ],
   },
   {
+    id: 'PULSE',
+    name: 'Market Pulse',
+    tierBadge: 'BRONZE',
+    tierBadgeClass: 'bg-amber-100 text-amber-900 border-amber-300',
+    taglineKey: 'pricing.pulseTagline',
+    monthlyInr: 599,
+    accent: 'border-slate-200',
+    features: [
+      'Real-time live market data feed',
+      'Core SMC overlays (BOS, CHoCH, OB, FVG, Liquidity)',
+      'MI-007 Strategy Engine (SMC + Vol Pro + Fibo)',
+      'Up to 4 active portfolio trades',
+      'Browser SMC lifecycle alerts',
+    ],
+  },
+  {
     id: 'MASTER_PRO',
     name: 'Market Master Pro',
+    tierBadge: 'GOLD',
+    tierBadgeClass: 'bg-yellow-100 text-yellow-900 border-yellow-400',
     taglineKey: 'pricing.masterTagline',
     monthlyInr: 1299,
     accent: 'border-slate-300',
@@ -420,8 +428,13 @@ export default function PricingPage() {
                 )}
 
                 <div>
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-bold text-slate-900">{plan.name}</h2>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-lg font-bold text-slate-900">{plan.name}</h2>
+                      <span className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider ${plan.tierBadgeClass}`}>
+                        {plan.tierBadge}
+                      </span>
+                    </div>
                     {isCurrent && (
                       <span className="rounded-md bg-slate-100 border border-slate-200 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-slate-800">
                         Active
