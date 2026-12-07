@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   attachBlogSessionCookie,
   authenticateBlogPortal,
+  changeBlogPortalPassword,
   clearBlogSessionCookie,
   getBlogSessionFromRequest,
   registerBlogAuthor,
@@ -98,6 +99,40 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     console.error('[blog/auth]', err);
     return NextResponse.json({ success: false, error: 'Authentication failed' }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  try {
+    const session = getBlogSessionFromRequest(request);
+    if (!session) {
+      return NextResponse.json({ success: false, error: 'Authentication required.' }, { status: 401 });
+    }
+
+    const ip = getClientIp(request);
+    const rate = checkRateLimit('blog-password-change', `${session.id}:${ip}`, 5, 15 * 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { success: false, error: `Too many password change attempts. Retry in ${rate.retryAfterSeconds}s.` },
+        { status: 429 }
+      );
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const result = await changeBlogPortalPassword(
+      session,
+      String(body?.currentPassword || ''),
+      String(body?.newPassword || '')
+    );
+
+    if (!result.ok) {
+      return NextResponse.json({ success: false, error: result.error }, { status: 400 });
+    }
+
+    return NextResponse.json({ success: true, message: 'Password updated successfully.' });
+  } catch (err) {
+    console.error('[blog/auth PATCH]', err);
+    return NextResponse.json({ success: false, error: 'Failed to update password.' }, { status: 500 });
   }
 }
 

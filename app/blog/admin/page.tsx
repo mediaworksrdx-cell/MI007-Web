@@ -41,6 +41,12 @@ export default function BlogAdminPage() {
   const [isLoadingData, setIsLoadingData] = useState(false);
   const [actionStatus, setActionStatus] = useState<string | null>(null);
   const [reviewingPost, setReviewingPost] = useState<BlogPost | null>(null);
+  const [showChangePw, setShowChangePw] = useState(false);
+  const [curPw, setCurPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [confirmPw, setConfirmPw] = useState('');
+  const [pwError, setPwError] = useState('');
+  const [pwSaving, setPwSaving] = useState(false);
 
   const loadDashboardData = useCallback(async (role: 'admin' | 'author') => {
     setIsLoadingData(true);
@@ -208,6 +214,42 @@ export default function BlogAdminPage() {
             ? `Rejected "${post.title}".`
             : `Updated status of "${post.title}" to ${status}.`
       );
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwError('');
+    if (newPw.length < 8) {
+      setPwError('New password must be at least 8 characters.');
+      return;
+    }
+    if (newPw !== confirmPw) {
+      setPwError('New passwords do not match.');
+      return;
+    }
+    setPwSaving(true);
+    try {
+      const res = await fetch('/api/blog/auth', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword: curPw, newPassword: newPw }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setPwError(data.error || 'Failed to change password.');
+        return;
+      }
+      setCurPw('');
+      setNewPw('');
+      setConfirmPw('');
+      setShowChangePw(false);
+      showNotice('Password updated securely in SQLite database.');
+    } catch {
+      setPwError('Network error while updating password.');
+    } finally {
+      setPwSaving(false);
     }
   };
 
@@ -455,6 +497,16 @@ export default function BlogAdminPage() {
             </Link>
             <button
               type="button"
+              onClick={() => {
+                setShowChangePw((v) => !v);
+                setPwError('');
+              }}
+              className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              Change Password
+            </button>
+            <button
+              type="button"
               onClick={handleLogout}
               className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
             >
@@ -469,6 +521,59 @@ export default function BlogAdminPage() {
           <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-500/30 text-emerald-900 dark:text-emerald-200 text-xs font-semibold">
             {actionStatus}
           </div>
+        )}
+
+        {showChangePw && (
+          <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs max-w-lg">
+            <h2 className="text-sm font-black text-slate-900 dark:text-white mb-3">
+              Change Password (@{session.username})
+            </h2>
+            <form onSubmit={handleChangePassword} className="space-y-3">
+              <input
+                type="password"
+                placeholder="Current password"
+                value={curPw}
+                onChange={(e) => setCurPw(e.target.value)}
+                className="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-mono"
+                required
+              />
+              <input
+                type="password"
+                placeholder="New password (min 8 characters)"
+                value={newPw}
+                onChange={(e) => setNewPw(e.target.value)}
+                className="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-mono"
+                required
+              />
+              <input
+                type="password"
+                placeholder="Confirm new password"
+                value={confirmPw}
+                onChange={(e) => setConfirmPw(e.target.value)}
+                className="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-mono"
+                required
+              />
+              {pwError && (
+                <div className="text-xs text-rose-600 dark:text-rose-400 font-medium">{pwError}</div>
+              )}
+              <div className="flex items-center gap-2">
+                <button
+                  type="submit"
+                  disabled={pwSaving}
+                  className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                >
+                  {pwSaving ? 'Updating...' : 'Save New Password'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowChangePw(false)}
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </section>
         )}
 
         {/* Admin Only: Author Approvals */}

@@ -50,6 +50,36 @@ export function getAdminCredentials(): { username: string; password: string } {
   };
 }
 
+let adminSeedPromise: Promise<void> | null = null;
+
+/**
+ * One-time bootstrap: if `blog_admins` is empty and `BLOG_ADMIN_PASSWORD` is set,
+ * hash it with scrypt and store it in SQLite so the plaintext env var can be removed.
+ */
+export async function ensureSeededBlogAdmin(): Promise<void> {
+  const db = getAppDb();
+  const existing = db.prepare(`SELECT id FROM blog_admins LIMIT 1`).get();
+  if (existing) return;
+
+  if (!adminSeedPromise) {
+    adminSeedPromise = (async () => {
+      const checkAgain = db.prepare(`SELECT id FROM blog_admins LIMIT 1`).get();
+      if (checkAgain) return;
+      const envAdmin = getAdminCredentials();
+      if (!envAdmin.password) return;
+      const hash = await hashPassword(envAdmin.password);
+      const now = new Date().toISOString();
+      db.prepare(
+        `INSERT OR IGNORE INTO blog_admins (id, username, display_name, password_hash, created_at, updated_at)
+         VALUES ('admin_1', ?, 'Super Admin', ?, ?, ?)`
+      ).run(envAdmin.username || 'admin', hash, now, now);
+    })().finally(() => {
+      adminSeedPromise = null;
+    });
+  }
+  await adminSeedPromise;
+}
+
 export function signBlogSession(session: Omit<BlogPortalSession, 'exp'>): string {
   const payload: BlogPortalSession = {
     ...session,
@@ -70,9 +100,15 @@ export function verifyBlogSessionToken(token: string | undefined | null): BlogPo
     const parsed = JSON.parse(Buffer.from(data, 'base64url').toString('utf8')) as BlogPortalSession;
     if (!parsed?.role || !parsed?.id || !parsed?.exp) return null;
     if (parsed.exp < Math.floor(Date.now() / 1000)) return null;
-    // If author, verify they are still approved in SQLite (instant revocation)
-    if (parsed.role === 'author') {
-      const db = getAppDb();
+    // Verify account still exists / is approved in SQLite (instant revocation)
+    const db = getAppDb();
+    if (parsed.role === 'admin') {
+      const adminRow = db
+        .prepare(`SELECT id, display_name FROM blog_admins WHERE id = ? LIMIT 1`)
+        .get(parsed.id) as { id: string; display_name: string } | undefined;
+      if (!adminRow) return null;
+      parsed.displayName = adminRow.display_name;
+    } else if (parsed.role === 'author') {
       const row = db
         .prepare(`SELECT status, display_name FROM blog_authors WHERE id = ? LIMIT 1`)
         .get(parsed.id) as { status: string; display_name: string } | undefined;
@@ -124,22 +160,37 @@ export async function authenticateBlogPortal(
     return { ok: false, error: 'Username and password are required.', code: 'INVALID' };
   }
 
-  // 1. Check Super Admin credentials
-  const admin = getAdminCredentials();
-  if (admin.password && username === admin.username && safeEqual(password, admin.password)) {
+  await ensureSeededBlogAdmin();
+
+  const db = getAppDb();
+
+  // 1. Check Super Admins in SQLite (scrypt hashed)
+  const adminRow = db
+    .prepare(
+      `SELECT id, username, display_name, password_hash
+       FROM blog_admins WHERE username = ? LIMIT 1`
+    )
+    .get(username) as
+    | { id: string; username: string; display_name: string; password_hash: string }
+    | undefined;
+
+  if (adminRow) {
+    const validAdmin = await verifyPassword(password, adminRow.password_hash);
+    if (!validAdmin) {
+      return { ok: false, error: 'Invalid username or password.', code: 'INVALID' };
+    }
     return {
       ok: true,
       session: {
         role: 'admin',
-        id: 'admin',
-        username: admin.username,
-        displayName: 'Super Admin',
+        id: adminRow.id,
+        username: adminRow.username,
+        displayName: adminRow.display_name,
       },
     };
   }
 
   // 2. Check registered Blog Authors in SQLite
-  const db = getAppDb();
   const row = db
     .prepare(
       `SELECT id, username, display_name, password_hash, status
@@ -281,5 +332,48 @@ export function updateBlogAuthorStatus(
     .prepare(`UPDATE blog_authors SET status = ?, approved_at = ? WHERE id = ?`)
     .run(status, approvedAt, id);
   if (!res.changes) return { ok: false, error: 'Author not found.' };
+  return { ok: true };
+}
+
+export async function changeBlogPortalPassword(
+  session: BlogPortalSession,
+  currentPassword: string,
+  newPassword: string
+): Promise<{ ok: boolean; error?: string }> {
+  const cur = String(currentPassword || '').trim();
+  const next = String(newPassword || '').trim();
+  if (!cur || !next) {
+    return { ok: false, error: 'Current password and new password are required.' };
+  }
+  if (next.length < 8) {
+    return { ok: false, error: 'New password must be at least 8 characters.' };
+  }
+
+  const db = getAppDb();
+  const table = session.role === 'admin' ? 'blog_admins' : 'blog_authors';
+  const row = db
+    .prepare(`SELECT password_hash FROM ${table} WHERE id = ? LIMIT 1`)
+    .get(session.id) as { password_hash: string } | undefined;
+
+  if (!row) {
+    return { ok: false, error: 'Account not found.' };
+  }
+
+  const valid = await verifyPassword(cur, row.password_hash);
+  if (!valid) {
+    return { ok: false, error: 'Current password is incorrect.' };
+  }
+
+  const nextHash = await hashPassword(next);
+  if (session.role === 'admin') {
+    db.prepare(`UPDATE blog_admins SET password_hash = ?, updated_at = ? WHERE id = ?`).run(
+      nextHash,
+      new Date().toISOString(),
+      session.id
+    );
+  } else {
+    db.prepare(`UPDATE blog_authors SET password_hash = ? WHERE id = ?`).run(nextHash, session.id);
+  }
+
   return { ok: true };
 }

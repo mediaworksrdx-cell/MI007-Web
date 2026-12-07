@@ -173,6 +173,15 @@ export function getAppDb(): SqliteDatabase {
     );
     CREATE INDEX IF NOT EXISTS idx_rate_limits_reset ON rate_limits(reset_at);
 
+    CREATE TABLE IF NOT EXISTS blog_admins (
+      id TEXT PRIMARY KEY,
+      username TEXT NOT NULL UNIQUE,
+      display_name TEXT NOT NULL DEFAULT 'Super Admin',
+      password_hash TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS blog_authors (
       id TEXT PRIMARY KEY,
       username TEXT NOT NULL UNIQUE,
