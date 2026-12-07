@@ -141,15 +141,15 @@ export default function BlogAdminDashboardPage() {
   if (authRole === 'none') {
     return (
       <div className="min-h-screen bg-[var(--color-chart-bg)] text-[var(--theme-card-text)] flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-3xl border border-[var(--theme-card-border)] bg-slate-900/90 backdrop-blur-xl p-8 shadow-2xl">
+        <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/95 backdrop-blur-xl p-8 shadow-2xl">
           <div className="text-center mb-6">
-            <div className="w-12 h-12 rounded-2xl bg-current/[0.06] border border-[var(--theme-card-border)] text-[var(--theme-card-text)] font-black text-xl flex items-center justify-center mx-auto mb-3 shadow-md">
+            <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-black text-xl flex items-center justify-center mx-auto mb-3 shadow-sm">
               🔐
             </div>
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
               Blog Author &amp; Admin Portal
             </h1>
-            <p className="text-xs text-[var(--theme-card-text-muted)] mt-1.5 leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
               Enter your Super Admin Key or Analyst Passkey to publish, manage, and moderate research articles.
             </p>
           </div>
@@ -162,7 +162,7 @@ export default function BlogAdminDashboardPage() {
             className="space-y-4"
           >
             <div>
-              <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+              <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
                 Passkey Credential
               </label>
               <input
@@ -170,13 +170,13 @@ export default function BlogAdminDashboardPage() {
                 placeholder="Enter Super Admin or Author key..."
                 value={passkey}
                 onChange={(e) => setPasskey(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl border border-[var(--theme-card-border)] bg-slate-950 text-xs font-mono text-white placeholder-slate-600 focus:outline-none focus:border-current/60 transition-colors"
+                className="w-full h-10 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-mono text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-400 transition-colors"
                 autoFocus
               />
             </div>
 
             {authError && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-medium">
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-medium">
                 {authError}
               </div>
             )}
@@ -184,20 +184,20 @@ export default function BlogAdminDashboardPage() {
             <button
               type="submit"
               disabled={isAuthenticating || !passkey.trim()}
-              className="w-full h-10 rounded-xl bg-emerald-500 disabled:opacity-50 text-slate-950 font-black text-xs transition-all cursor-pointer shadow-md flex items-center justify-center gap-2"
+              className="w-full h-10 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs transition-all cursor-pointer shadow-md flex items-center justify-center gap-2"
             >
-              {isAuthenticating ? 'Verifying Passkey...' : 'Enter Portal &rarr;'}
+              {isAuthenticating ? 'Verifying Passkey...' : 'Enter Portal →'}
             </button>
           </form>
 
           {/* Quick Guidance Box */}
-          <div className="mt-6 pt-5 border-t border-[var(--theme-card-border)] text-center">
-            <div className="text-[11px] text-[var(--theme-card-text-muted)] font-mono">
+          <div className="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800 text-center">
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
               Contact your administrator for access credentials.
             </div>
             <div className="mt-4">
-              <Link href="/blog" className="text-xs text-slate-400 hover:text-white transition-colors">
-                &larr; Back to Public Blog
+              <Link href="/blog" className="text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">
+                ← Back to Public Blog
               </Link>
             </div>
           </div>
@@ -214,13 +214,13 @@ export default function BlogAdminDashboardPage() {
   return (
     <div className="min-h-screen bg-[var(--color-chart-bg)] text-[var(--theme-card-text)] selection:bg-emerald-500/30 selection:text-[var(--theme-card-text)]">
       {/* ── Top Portal Navigation Bar ── */}
-      <div className="border-b border-[var(--theme-card-border)] bg-slate-950/60 backdrop-blur-md sticky top-0 z-40">
+      <div className="border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-950/80 backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link href="/blog" className="text-xs font-mono font-bold text-slate-400 hover:text-white transition-colors">
-              &larr; Public Blog
+            <Link href="/blog" className="text-xs font-mono font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">
+              ← Public Blog
             </Link>
-            <span className="text-slate-700">|</span>
+            <span className="text-slate-300 dark:text-slate-700">|</span>
             <div className="flex items-center gap-2">
               <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-black uppercase tracking-wider ${
                 isSuperAdmin
