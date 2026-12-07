@@ -1593,13 +1593,8 @@ export default function TerminalPage() {
                   />
                 </div>
                 <div className="min-w-0">
-                  <h1 className="text-[14px] xs:text-[15.5px] sm:text-[17px] md:text-[19px] uppercase whitespace-nowrap flex items-center gap-1.5 sm:gap-2 truncate">
-                    <span className="brand-title-dark font-medium tracking-[0.13em]">Market</span>
-                    <span className="brand-title-dark font-black tracking-[0.06em]">Intelligence</span>
-                    <span className="h-3.5 w-[1px] bg-current opacity-30 shrink-0" />
-                    <span className="font-mono font-bold text-[12px] sm:text-[13px] px-2 py-0.5 rounded border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[var(--theme-card-text)] tracking-[0.16em] shrink-0">
-                      007
-                    </span>
+                  <h1 className="text-[14px] xs:text-[15.5px] sm:text-[17px] md:text-[19px] uppercase whitespace-nowrap flex items-center truncate">
+                    <span className="brand-title-dark font-black tracking-[0.06em]">Market Intelligence - 007</span>
                   </h1>
                   <p className="text-[10px] sm:text-[11px] tracking-[0.18em] uppercase font-mono font-semibold inst-card-text-muted mt-0.5 truncate">
                     {t('nav.tagline')}
