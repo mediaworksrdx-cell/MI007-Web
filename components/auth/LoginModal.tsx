@@ -24,6 +24,12 @@ export function LoginModal({
   const [mode, setMode] = useState<'signin' | 'signup'>(initialMode);
   const [signInMethod, setSignInMethod] = useState<'otp' | 'password'>('otp');
 
+  useEffect(() => {
+    if (isOpen) {
+      setMode(initialMode);
+    }
+  }, [isOpen, initialMode]);
+
   // Registration Fields
   const [name, setName] = useState('');
   const [countryCode, setCountryCode] = useState('+91');

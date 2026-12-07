@@ -78,6 +78,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
   const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
+  const [loginMode, setLoginMode] = useState<'signin' | 'signup'>('signin');
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [notificationMenuOpen, setNotificationMenuOpen] = useState(false);
 
@@ -468,6 +469,8 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
             <span>{t('nav.launchTerminal')}</span>
           </Link>
 
+          {currentUser ? (
+            <>
           {/* ── Notification Bell Icon with Live Alerts Flyout ── */}
           <div className="relative" ref={notificationMenuRef}>
             <button
@@ -923,6 +926,31 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
               </div>
             )}
           </div>
+            </>
+          ) : (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginMode('signin');
+                  setLoginOpen(true);
+                }}
+                className="account-menu-btn h-8.5 px-3 rounded-md border text-[12px] font-mono font-semibold transition-all duration-150 cursor-pointer active:scale-95 hover:opacity-100 opacity-90"
+              >
+                Log In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginMode('signup');
+                  setLoginOpen(true);
+                }}
+                className="inst-primary-btn h-8.5 px-3 rounded-md text-[12px] font-mono font-semibold transition-all duration-150 cursor-pointer active:scale-95"
+              >
+                Sign Up
+              </button>
+            </div>
+          )}
 
           {/* Mobile hamburger - 44x44px minimum touch target for iOS & Android */}
           <button
@@ -1026,6 +1054,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
         isOpen={loginOpen}
         onClose={() => setLoginOpen(false)}
         onLoginSuccess={(u) => setCurrentUser(u)}
+        initialMode={loginMode}
       />
     </header>
   );
