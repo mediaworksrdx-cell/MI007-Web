@@ -163,6 +163,15 @@ export function getAppDb(): SqliteDatabase {
     );
     CREATE INDEX IF NOT EXISTS idx_otp_dest ON otp_challenges(destination, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_otp_exp ON otp_challenges(expires_at);
+
+    CREATE TABLE IF NOT EXISTS rate_limits (
+      namespace TEXT NOT NULL,
+      bucket_key TEXT NOT NULL,
+      count INTEGER NOT NULL,
+      reset_at INTEGER NOT NULL,
+      PRIMARY KEY (namespace, bucket_key)
+    );
+    CREATE INDEX IF NOT EXISTS idx_rate_limits_reset ON rate_limits(reset_at);
   `);
 
   dbInstance = db;

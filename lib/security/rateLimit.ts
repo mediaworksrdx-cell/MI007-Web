@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { getAppDb } from '@/lib/db/sqlite';
 
 interface RateBucket {
   count: number;
@@ -52,9 +53,83 @@ function isBypassedIp(namespace: string, key: string): boolean {
   return allowed.includes(ip) || allowed.includes(key);
 }
 
+const SHARED_SQLITE_PREFIXES = [
+  'auth-',
+  'otp-',
+  'razorpay-',
+  'subscription-',
+  'blog-',
+  'contact',
+  'aarkaai-',
+  'alerts-notify',
+  'alerts-email-',
+  'wa-bot-',
+  'whatsapp-otp-',
+];
+
+let sqlitePruneCounter = 0;
+
+function shouldUseSharedSqlite(namespace: string): boolean {
+  return SHARED_SQLITE_PREFIXES.some((p) => namespace.startsWith(p));
+}
+
+function checkSharedSqliteRateLimit(
+  namespace: string,
+  key: string,
+  maxRequests: number,
+  windowMs: number
+): RateLimitResult | null {
+  try {
+    const db = getAppDb();
+    const now = Date.now();
+    const nextResetAt = now + windowMs;
+
+    // Periodically prune expired buckets
+    sqlitePruneCounter += 1;
+    if (sqlitePruneCounter % 200 === 0) {
+      db.prepare(`DELETE FROM rate_limits WHERE reset_at < ?`).run(now);
+    }
+
+    // Atomic single-statement fixed-window counter shared across all PM2 cluster workers
+    const row = db
+      .prepare(
+        `INSERT INTO rate_limits (namespace, bucket_key, count, reset_at)
+         VALUES (?, ?, 1, ?)
+         ON CONFLICT(namespace, bucket_key) DO UPDATE SET
+           count = CASE WHEN rate_limits.reset_at <= ? THEN 1 ELSE rate_limits.count + 1 END,
+           reset_at = CASE WHEN rate_limits.reset_at <= ? THEN excluded.reset_at ELSE rate_limits.reset_at END
+         RETURNING count, reset_at`
+      )
+      .get(namespace, key, nextResetAt, now, now) as { count: number; reset_at: number } | undefined;
+
+    if (!row) return null;
+    const count = Number(row.count) || 1;
+    const resetAt = Number(row.reset_at) || nextResetAt;
+    const retryAfterSeconds = Math.max(1, Math.ceil((resetAt - now) / 1000));
+
+    if (count > maxRequests) {
+      return {
+        allowed: false,
+        remaining: 0,
+        retryAfterSeconds,
+      };
+    }
+
+    return {
+      allowed: true,
+      remaining: Math.max(0, maxRequests - count),
+      retryAfterSeconds,
+    };
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Sliding/fixed-window in-memory rate limiter with periodic pruning.
- * Note: For multi-instance / serverless production, back with Redis / Upstash.
+ * Fixed-window rate limiter:
+ * - Sensitive namespaces (auth, OTP, payments, trial, AI, alerts, contact) use
+ *   atomic SQLite WAL counters shared across all PM2 cluster workers & restarts.
+ * - High-frequency market data reads stay in-memory to avoid disk I/O overhead.
  */
 export function checkRateLimit(
   namespace: string,
@@ -68,6 +143,11 @@ export function checkRateLimit(
       remaining: maxRequests,
       retryAfterSeconds: Math.ceil(windowMs / 1000),
     };
+  }
+
+  if (shouldUseSharedSqlite(namespace)) {
+    const shared = checkSharedSqliteRateLimit(namespace, key, maxRequests, windowMs);
+    if (shared) return shared;
   }
 
   let store = stores.get(namespace);

@@ -1,9 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const rate = checkRateLimit('contact', ip, 5, 15 * 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { ok: false, error: `Too many inquiries submitted. Please retry in ${rate.retryAfterSeconds}s.` },
+        { status: 429, headers: { 'Retry-After': String(rate.retryAfterSeconds) } }
+      );
+    }
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== 'object') {
       return NextResponse.json({ ok: false, error: 'Invalid JSON payload' }, { status: 400 });
