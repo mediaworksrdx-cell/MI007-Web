@@ -269,41 +269,23 @@ export function deleteCustomRatio(ratioId: string): CustomRatio[] {
 }
 
 // ── Screening Alerts Management ──────────────────────────────────────────────
-const DEFAULT_ALERTS: ScreeningAlert[] = [
-  {
-    id: 'alert-quality-entrants',
-    name: 'Quality Compounders New Entrants',
-    screenId: 'quality-compounders',
-    screenName: 'Quality Compounders (High ROCE + Low Debt)',
-    enabled: true,
-    triggerType: 'SCREEN_ENTRY_EXIT',
-    frequency: 'STATEMENT_RELEASE',
-    createdAt: new Date().toISOString(),
-    recentTriggers: [],
-  },
-  {
-    id: 'alert-roce-cross',
-    name: 'High ROCE (> 30%) Alert',
-    metricKey: 'roce',
-    operator: '>',
-    threshold: 30,
-    enabled: true,
-    triggerType: 'METRIC_CROSS',
-    frequency: 'STATEMENT_RELEASE',
-    createdAt: new Date().toISOString(),
-    recentTriggers: [],
-  },
-];
+const DEFAULT_ALERTS: ScreeningAlert[] = [];
+const LEGACY_SEEDED_ALERT_IDS = new Set(['alert-quality-entrants', 'alert-roce-cross']);
 
 export function getScreeningAlerts(): ScreeningAlert[] {
   if (typeof window === 'undefined') return DEFAULT_ALERTS;
   try {
     const raw = localStorage.getItem(KEYS.ALERTS);
     if (!raw) {
-      localStorage.setItem(KEYS.ALERTS, JSON.stringify(DEFAULT_ALERTS));
       return DEFAULT_ALERTS;
     }
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return DEFAULT_ALERTS;
+    const cleaned = parsed.filter((a: ScreeningAlert) => a && !LEGACY_SEEDED_ALERT_IDS.has(a.id));
+    if (cleaned.length !== parsed.length) {
+      localStorage.setItem(KEYS.ALERTS, JSON.stringify(cleaned));
+    }
+    return cleaned;
   } catch (err) {
     console.warn('[Persistence] Error loading alerts:', err);
     return DEFAULT_ALERTS;

@@ -136,6 +136,23 @@ export function ScreeningAlertsView({
       </div>
 
       {/* Alert Rules List */}
+      {alerts.length === 0 ? (
+        <div className="p-10 rounded-2xl border border-dashed border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-center flex flex-col items-center justify-center gap-3">
+          <div className="mono text-[14px] font-black text-[var(--theme-card-text)]">
+            No screening alerts yet
+          </div>
+          <p className="text-[12.5px] text-[var(--theme-card-text-muted)] max-w-md">
+            Create an alert rule to get notified when companies enter saved screens or cross your fundamental metric thresholds.
+          </p>
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className="mt-1 px-4 py-2 rounded-xl inst-primary-btn mono text-[12px] font-black transition-colors shadow-xs cursor-pointer"
+          >
+            + Create Alert Rule
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {alerts.map((alert) => (
           <div
@@ -230,6 +247,7 @@ export function ScreeningAlertsView({
           </div>
         ))}
       </div>
+      )}
 
       {/* Create Alert Modal */}
       {modalOpen && (
