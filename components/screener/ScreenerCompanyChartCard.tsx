@@ -581,10 +581,10 @@ export function ScreenerCompanyChartCard({
               Price: {currencySymbol}{hovered.price.toLocaleString()}
             </span>
             {hovered.d50 !== null && (
-              <span className="text-amber-600 font-semibold">50 DMA: {hovered.d50.toLocaleString()}</span>
+              <span className="text-yellow-500 font-semibold">50 DMA: {hovered.d50.toLocaleString()}</span>
             )}
             {hovered.d200 !== null && (
-              <span className="text-slate-600 font-semibold">200 DMA: {hovered.d200.toLocaleString()}</span>
+              <span className="text-red-600 font-semibold">200 DMA: {hovered.d200.toLocaleString()}</span>
             )}
             <span className="text-sky-600 font-semibold">
               {barMetricLabel}: {formatBarValue(hovered.barVal)}
@@ -795,14 +795,14 @@ export function ScreenerCompanyChartCard({
                   );
                 })}
 
-              {/* 200 DMA Line */}
+              {/* 200 DMA Line (Red) */}
               {showDma200 && dma200Path && (
-                <path d={dma200Path} fill="none" stroke="#475569" strokeWidth={1.5} />
+                <path d={dma200Path} fill="none" stroke="#DC2626" strokeWidth={1.6} />
               )}
 
-              {/* 50 DMA Line */}
+              {/* 50 DMA Line (Yellow) */}
               {showDma50 && dma50Path && (
-                <path d={dma50Path} fill="none" stroke="#F59E0B" strokeWidth={1.6} />
+                <path d={dma50Path} fill="none" stroke="#EAB308" strokeWidth={1.6} />
               )}
 
               {/* Main Price / PE Line */}
@@ -936,7 +936,7 @@ export function ScreenerCompanyChartCard({
             type="checkbox"
             checked={showDma50}
             onChange={(e) => setShowDma50(e.target.checked)}
-            className="w-4 h-4 rounded accent-amber-500 cursor-pointer"
+            className="w-4 h-4 rounded accent-yellow-500 cursor-pointer"
           />
           <span>50 DMA</span>
         </label>
@@ -946,7 +946,7 @@ export function ScreenerCompanyChartCard({
             type="checkbox"
             checked={showDma200}
             onChange={(e) => setShowDma200(e.target.checked)}
-            className="w-4 h-4 rounded accent-slate-600 cursor-pointer"
+            className="w-4 h-4 rounded accent-red-600 cursor-pointer"
           />
           <span>200 DMA</span>
         </label>
