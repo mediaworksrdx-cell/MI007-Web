@@ -199,7 +199,7 @@ function getSymbolEffectiveMarket(symbol: string, fallbackMarket: MarketType): M
   const clean = symbol.toUpperCase().replace(/[\s\/-]+/g, '');
   const isGlobal = [
     'GOLD', 'XAU', 'XAUUSD', 'SILVER', 'XAG', 'XAGUSD', 'CRUDEOIL', 'CRUDE', 'OIL', 'BRENT', 'WTI',
-    'NATGAS', 'COPPER', 'PLATINUM', 'PALLADIUM', 'ALUMINIUM', 'EURUSD', 'GBPUSD', 'USDJPY', 'USDINR', 'USDCAD', 'AUDCAD',
+    'NATGAS', 'COPPER', 'PLATINUM', 'PALLADIUM', 'ALUMINIUM', 'ZINC', 'EURUSD', 'GBPUSD', 'USDJPY', 'USDINR', 'USDCAD', 'AUDCAD',
     'USDCHF', 'USDAED', 'AUDUSD', 'NZDUSD', 'EURGBP', 'BTC', 'ETH', 'SOL', 'BNB', 'DOGE', 'SHIB', 'XRP',
     'ADA', 'AVAX', 'DOT', 'LINK', 'MATIC', 'POL', 'SPX', 'NDX', 'NASDAQ', 'DJI', 'VIX', 'VIXY', 'QQQ', 'SPY', 'DIA', 'RUT', 'NVDA',
     'AAPL', 'MSFT', 'TSLA', 'AMZN', 'META', 'GOOGL', 'AMD', 'NFLX', 'INTC'
@@ -900,7 +900,7 @@ export function ChartContainer({
   const currency = useMemo(() => {
     const sym = selectedSymbol.toUpperCase().replace(/[\s\/-]+/g, '');
     if (['BTC', 'ETH', 'SOL', 'BNB', 'DOGE', 'SHIB', 'XRP', 'ADA', 'AVAX', 'LINK', 'MATIC', 'POL', 'DOT'].includes(sym)) return '$';
-    if (['GOLD', 'XAU', 'XAUUSD', 'SILVER', 'XAG', 'XAGUSD', 'CRUDEOIL', 'BRENT', 'WTI', 'NATGAS', 'COPPER', 'PLATINUM', 'PALLADIUM', 'ALUMINIUM'].includes(sym)) return '$';
+    if (['GOLD', 'XAU', 'XAUUSD', 'SILVER', 'XAG', 'XAGUSD', 'CRUDEOIL', 'BRENT', 'WTI', 'NATGAS', 'COPPER', 'PLATINUM', 'PALLADIUM', 'ALUMINIUM', 'ZINC'].includes(sym)) return '$';
     if (['EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'USDCAD', 'AUDCAD', 'UADCAD', 'USDCHF', 'NZDUSD', 'EURGBP'].includes(sym)) return '';
     if (['USDINR'].includes(sym)) return '₹';
     if (['USDAED'].includes(sym)) return 'AED ';

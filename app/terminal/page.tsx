@@ -157,14 +157,14 @@ const DEFAULT_CRYPTO: CryptoItem[] = [
 const DEFAULT_COMMODITIES: CommodityItem[] = [
   { symbol: 'GOLD', name: 'Gold', base: 3854.30, unit: 'USD / oz', category: 'Precious Metals', changePct: 0.03 },
   { symbol: 'SILVER', name: 'Silver', base: 47.36, unit: 'USD / oz', category: 'Precious Metals', changePct: 1.23 },
-  { symbol: 'CRUDEOIL', name: 'Crude Oil', base: 86.81, unit: 'USD / bbl', category: 'Energy', changePct: 1.27 },
-  { symbol: 'BRENT', name: 'Brent Crude', base: 93.56, unit: 'USD / bbl', category: 'Energy', changePct: 1.21 },
   { symbol: 'WTI', name: 'WTI Crude', base: 86.81, unit: 'USD / bbl', category: 'Energy', changePct: 1.27 },
+  { symbol: 'BRENT', name: 'Brent Crude', base: 93.56, unit: 'USD / bbl', category: 'Energy', changePct: 1.21 },
   { symbol: 'NATGAS', name: 'Natural Gas', base: 3.10, unit: 'USD / MMBtu', category: 'Energy', changePct: -0.67 },
   { symbol: 'COPPER', name: 'Copper', base: 5.97, unit: 'USD / lb', category: 'Industrial Metals', changePct: -0.45 },
   { symbol: 'PLATINUM', name: 'Platinum', base: 1024.50, unit: 'USD / oz', category: 'Precious Metals', changePct: 0.42 },
   { symbol: 'PALLADIUM', name: 'Palladium', base: 1085.20, unit: 'USD / oz', category: 'Precious Metals', changePct: 0.65 },
-  { symbol: 'ALUMINIUM', name: 'Aluminium', base: 2540.00, unit: 'USD / mt', category: 'Industrial Metals', changePct: 0.31 },
+  { symbol: 'ALUMINIUM', name: 'Aluminium', base: 2806.00, unit: 'USD / mt', category: 'Industrial Metals', changePct: 0.31 },
+  { symbol: 'ZINC', name: 'Zinc', base: 4050.00, unit: 'USD / mt', category: 'Industrial Metals', changePct: 0.25 },
 ];
 
 const DEFAULT_FOREX: ForexItem[] = [
@@ -225,7 +225,8 @@ const KNOWN_COMMODITIES: Record<string, { name: string; base: number; unit: stri
   COPPER: { name: 'Copper', base: 5.97, unit: 'USD / lb', category: 'Industrial Metals' },
   PLATINUM: { name: 'Platinum', base: 1024.50, unit: 'USD / oz', category: 'Precious Metals' },
   PALLADIUM: { name: 'Palladium', base: 1085.20, unit: 'USD / oz', category: 'Precious Metals' },
-  ALUMINIUM: { name: 'Aluminium', base: 2540.00, unit: 'USD / mt', category: 'Industrial Metals' },
+  ALUMINIUM: { name: 'Aluminium', base: 2806.00, unit: 'USD / mt', category: 'Industrial Metals' },
+  ZINC: { name: 'Zinc', base: 4050.00, unit: 'USD / mt', category: 'Industrial Metals' },
 };
 
 const KNOWN_FOREX: Record<string, { name: string; base: number; pair: string; pipSpread: string }> = {
@@ -961,13 +962,29 @@ export default function TerminalPage() {
           const parsed = JSON.parse(savedComm);
           if (Array.isArray(parsed)) {
             const defaultMap = new Map(DEFAULT_COMMODITIES.map(d => [d.symbol, d]));
-            const upgraded = (parsed as CommodityItem[]).map(p => {
+            let upgraded = (parsed as CommodityItem[]).map(p => {
               const def = defaultMap.get(p.symbol);
               if (def && (p.changePct === 0 || !p.changePct || Math.abs(p.base - def.base) / def.base > 0.4)) {
                 return { ...p, base: def.base, changePct: def.changePct };
               }
               return p;
             });
+            // Migrate legacy default list that had duplicate CRUDEOIL + WTI -> WTI in CRUDEOIL's slot + ZINC
+            const hasCrude = upgraded.some(c => c.symbol === 'CRUDEOIL');
+            const hasWti = upgraded.some(c => c.symbol === 'WTI');
+            if (hasCrude && hasWti) {
+              const wtiItem = upgraded.find(c => c.symbol === 'WTI')!;
+              upgraded = upgraded
+                .filter(c => c.symbol !== 'WTI')
+                .map(c => (c.symbol === 'CRUDEOIL' ? wtiItem : c));
+              if (!upgraded.some(c => c.symbol === 'ZINC')) {
+                const zincDef = defaultMap.get('ZINC');
+                if (zincDef) upgraded.push(zincDef);
+              }
+              try {
+                localStorage.setItem(`${STORAGE_PREFIX}commodities`, JSON.stringify(upgraded));
+              } catch {}
+            }
             setCommodities(upgraded);
           }
         }

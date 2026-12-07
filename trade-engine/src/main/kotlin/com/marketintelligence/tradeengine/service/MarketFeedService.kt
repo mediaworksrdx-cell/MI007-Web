@@ -155,6 +155,7 @@ object MarketFeedService {
         "PLATINUM" to "PL=F",
         "PALLADIUM" to "PA=F",
         "ALUMINIUM" to "ALI=F",
+        "ZINC" to "ZNC=F",
         "CRUDEOIL" to "CL=F",
         "CRUDE OIL" to "CL=F",
         "WTI" to "CL=F",

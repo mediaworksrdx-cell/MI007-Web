@@ -28,7 +28,7 @@ export interface LiveSymbolData {
 }
 
 const NON_INDIAN_SET = new Set([
-  'GOLD', 'SILVER', 'CRUDEOIL', 'BRENT', 'WTI', 'NATGAS', 'COPPER', 'PLATINUM', 'PALLADIUM', 'ALUMINIUM', 'XAU', 'XAG', 'OIL',
+  'GOLD', 'SILVER', 'CRUDEOIL', 'BRENT', 'WTI', 'NATGAS', 'COPPER', 'PLATINUM', 'PALLADIUM', 'ALUMINIUM', 'ZINC', 'XAU', 'XAG', 'OIL',
   'EURUSD', 'GBPUSD', 'USDJPY', 'USDINR', 'USDCAD', 'AUDCAD', 'USDCHF', 'AUDUSD', 'NZDUSD', 'EURGBP', 'USDAED',
   'BTC', 'ETH', 'SOL', 'BNB', 'DOGE', 'SHIB', 'XRP', 'ADA', 'AVAX', 'DOT', 'LINK', 'MATIC', 'POL',
   'SPX', 'NDX', 'NASDAQ', 'DJI', 'VIX', 'NVDA', 'AAPL', 'MSFT', 'TSLA', 'AMZN', 'META', 'GOOGL', 'GOOG', 'QQQ', 'SPY', 'DIA',

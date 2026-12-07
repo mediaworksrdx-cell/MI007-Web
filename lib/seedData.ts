@@ -78,7 +78,8 @@ export const INITIAL_SEED_ITEMS: Array<{ symbol: string; price: number; change: 
   { symbol: 'COPPER', price: 5.97, change: -0.03, changePct: -0.45 },
   { symbol: 'PLATINUM', price: 1024.50, change: 4.30, changePct: 0.42 },
   { symbol: 'PALLADIUM', price: 1085.20, change: 7.00, changePct: 0.65 },
-  { symbol: 'ALUMINIUM', price: 2540.00, change: 7.85, changePct: 0.31 },
+  { symbol: 'ALUMINIUM', price: 2806.00, change: 7.85, changePct: 0.31 },
+  { symbol: 'ZINC', price: 4050.00, change: 10.00, changePct: 0.25 },
 
   // Forex Major Pairs (Yahoo Finance Real Exchange Quotes - 1-Day Intraday Fluctuation)
   { symbol: 'EUR/USD', price: 1.0981, change: -0.0044, changePct: -0.40 },

@@ -88,7 +88,7 @@ export function getSymbolMarket(sym: string, fallbackMarket: MarketRegion = 'IND
   }
 
   // Commodities
-  const COMMODITY_LIST = ['GOLD', 'SILVER', 'CRUDEOIL', 'BRENT', 'WTI', 'NATGAS', 'COPPER', 'PLATINUM', 'PALLADIUM', 'ALUMINIUM', 'XAU/USD', 'XAG/USD', 'XAUUSD', 'XAGUSD'];
+  const COMMODITY_LIST = ['GOLD', 'SILVER', 'CRUDEOIL', 'BRENT', 'WTI', 'NATGAS', 'COPPER', 'PLATINUM', 'PALLADIUM', 'ALUMINIUM', 'ZINC', 'XAU/USD', 'XAG/USD', 'XAUUSD', 'XAGUSD'];
   if (COMMODITY_LIST.includes(clean)) {
     return 'COMMODITY';
   }
