@@ -134,9 +134,10 @@ export function computeNicePriceTicks(
   const fraction = rawStep / Math.pow(10, exponent);
 
   let niceFraction = 1;
-  if (fraction < 1.5) niceFraction = 1;
-  else if (fraction < 3) niceFraction = 2;
-  else if (fraction < 7) niceFraction = 5;
+  if (fraction < 1.4) niceFraction = 1;
+  else if (fraction < 2.25) niceFraction = 2;
+  else if (fraction < 3.5) niceFraction = 2.5;
+  else if (fraction < 7.2) niceFraction = 5;
   else niceFraction = 10;
 
   const step = niceFraction * Math.pow(10, exponent);
@@ -1118,10 +1119,15 @@ export function renderChart(
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
 
-  const priceTicks = computeNicePriceTicks(pMin, pMax, 6, options.symbol);
+  // TradingView-density dynamic Y-axis ticks (~36px spacing, crisp rounded steps like 22,000 / 22,200 / 22,400)
+  const targetPriceTicks = Math.max(6, Math.min(20, Math.round(chartH / (36 * dpr))));
+  const priceTicks = computeNicePriceTicks(pMin, pMax, targetPriceTicks, options.symbol);
+  let lastPriceLabelY = -Infinity;
   for (const tick of priceTicks) {
     const y = Math.round(priceToY(tick.price));
     if (y < 8 * dpr || y > chartH - 8 * dpr) continue;
+    if (Math.abs(y - lastPriceLabelY) < 20 * dpr) continue;
+    lastPriceLabelY = y;
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(chartW, y);
