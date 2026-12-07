@@ -19,8 +19,9 @@ type BillingCycle = 'MONTHLY' | 'ANNUAL';
 interface PlanCardConfig {
   id: PaidPlanId;
   name: string;
-  tierBadge: 'SILVER' | 'BRONZE' | 'GOLD';
+  tierBadge: 'BRONZE' | 'SILVER' | 'GOLD';
   tierBadgeClass: string;
+  buttonClass: string;
   taglineKey: TranslationKey;
   monthlyInr: number;
   popular?: boolean;
@@ -30,10 +31,28 @@ interface PlanCardConfig {
 
 const PLAN_CARDS: PlanCardConfig[] = [
   {
+    id: 'PULSE',
+    name: 'Market Pulse',
+    tierBadge: 'BRONZE',
+    tierBadgeClass: 'bg-amber-100 text-amber-900 border-amber-300',
+    buttonClass: 'bg-amber-800 text-white hover:bg-amber-900',
+    taglineKey: 'pricing.pulseTagline',
+    monthlyInr: 599,
+    accent: 'border-amber-300',
+    features: [
+      'Real-time live market data feed',
+      'Core SMC overlays (BOS, CHoCH, OB, FVG, Liquidity)',
+      'MI-007 Strategy Engine (SMC + Vol Pro + Fibo)',
+      'Up to 4 active portfolio trades',
+      'Browser SMC lifecycle alerts',
+    ],
+  },
+  {
     id: 'PRO',
     name: 'Market Pro',
     tierBadge: 'SILVER',
     tierBadgeClass: 'bg-slate-200 text-slate-800 border-slate-300',
+    buttonClass: 'bg-slate-700 text-white hover:bg-slate-800',
     taglineKey: 'pricing.proTagline',
     monthlyInr: 999,
     popular: true,
@@ -47,29 +66,14 @@ const PLAN_CARDS: PlanCardConfig[] = [
     ],
   },
   {
-    id: 'PULSE',
-    name: 'Market Pulse',
-    tierBadge: 'BRONZE',
-    tierBadgeClass: 'bg-amber-100 text-amber-900 border-amber-300',
-    taglineKey: 'pricing.pulseTagline',
-    monthlyInr: 599,
-    accent: 'border-slate-200',
-    features: [
-      'Real-time live market data feed',
-      'Core SMC overlays (BOS, CHoCH, OB, FVG, Liquidity)',
-      'MI-007 Strategy Engine (SMC + Vol Pro + Fibo)',
-      'Up to 4 active portfolio trades',
-      'Browser SMC lifecycle alerts',
-    ],
-  },
-  {
     id: 'MASTER_PRO',
     name: 'Market Master Pro',
     tierBadge: 'GOLD',
     tierBadgeClass: 'bg-yellow-100 text-yellow-900 border-yellow-400',
+    buttonClass: 'bg-amber-500 text-slate-950 hover:bg-amber-600',
     taglineKey: 'pricing.masterTagline',
     monthlyInr: 1299,
-    accent: 'border-slate-300',
+    accent: 'border-yellow-400',
     features: [
       'Everything in Market Pro',
       'Unlimited backtesting engine',
@@ -478,11 +482,7 @@ export default function PricingPage() {
                   type="button"
                   disabled={busyPlan !== null}
                   onClick={() => handleSubscribe(plan)}
-                  className={`mt-8 w-full rounded-md px-4 py-2.5 text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer ${
-                    plan.popular
-                      ? 'bg-slate-900 text-white hover:bg-slate-800'
-                      : 'border border-slate-300 bg-white text-slate-900 hover:bg-slate-900 hover:text-white hover:border-slate-900'
-                  }`}
+                  className={`mt-8 w-full rounded-md px-4 py-2.5 text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer ${plan.buttonClass}`}
                 >
                   {busyPlan === plan.id
                     ? 'Opening Razorpay...'
