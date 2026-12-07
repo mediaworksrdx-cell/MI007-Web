@@ -2,489 +2,697 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { BlogPost, BlogAuthRole } from '@/lib/blog/blogService';
+import type { BlogPost } from '@/lib/blog/blogService';
 
-export default function BlogAdminDashboardPage() {
-  const [passkey, setPasskey] = useState('');
-  const [authRole, setAuthRole] = useState<BlogAuthRole>('none');
-  const [authorKeyId, setAuthorKeyId] = useState('');
-  const [authLabel, setAuthLabel] = useState('');
-  const [authError, setAuthError] = useState<string | null>(null);
-  const [isAuthenticating, setIsAuthenticating] = useState(false);
+interface AuthorRecord {
+  id: string;
+  username: string;
+  displayName: string;
+  roleTitle: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: string;
+  approvedAt: string | null;
+}
 
+interface PortalSession {
+  role: 'admin' | 'author';
+  id: string;
+  username: string;
+  displayName: string;
+}
+
+export default function BlogAdminPage() {
+  const [session, setSession] = useState<PortalSession | null>(null);
+  const [checkingSession, setCheckingSession] = useState(true);
+
+  // Auth Screen state
+  const [authTab, setAuthTab] = useState<'login' | 'signup'>('login');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [roleTitle, setRoleTitle] = useState('Market Analyst');
+  const [authError, setAuthError] = useState('');
+  const [authSuccess, setAuthSuccess] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Dashboard state
   const [posts, setPosts] = useState<BlogPost[]>([]);
-  const [loadingPosts, setLoadingPosts] = useState(false);
-  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [authors, setAuthors] = useState<AuthorRecord[]>([]);
+  const [isLoadingData, setIsLoadingData] = useState(false);
+  const [actionStatus, setActionStatus] = useState<string | null>(null);
+  const [reviewingPost, setReviewingPost] = useState<BlogPost | null>(null);
 
-  // Authenticate with API
-  const handleLogin = useCallback(async (keyToTest: string) => {
-    if (!keyToTest.trim()) return;
-    setIsAuthenticating(true);
-    setAuthError(null);
-
+  const loadDashboardData = useCallback(async (role: 'admin' | 'author') => {
+    setIsLoadingData(true);
     try {
-      const res = await fetch('/api/blog/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passkey: keyToTest.trim() }),
+      const postsRes = await fetch('/api/blog/posts?status=all', {
+        credentials: 'include',
+        cache: 'no-store',
       });
-      const data = await res.json();
-
-      if (res.ok && data.success) {
-        setAuthRole(data.role);
-        setAuthorKeyId(data.authorKeyId);
-        setAuthLabel(data.label);
-        setPasskey(keyToTest.trim());
-        if (typeof window !== 'undefined') {
-          // BL6 fix: write full session object to localStorage so /blog/write can read it
-          const sessionObj = {
-            role: data.role === 'admin' ? 'super_admin' : 'author',
-            authorKeyId: data.authorKeyId,
-            name: data.role === 'admin' ? 'MI007 Chief Editor' : 'MI007 Analyst',
-            passkey: keyToTest.trim(),
-          };
-          localStorage.setItem('mi007_blog_session', JSON.stringify(sessionObj));
-          sessionStorage.setItem('mi007_blog_passkey', keyToTest.trim());
-        }
-      } else {
-        setAuthError(data.error || 'Invalid Admin or Author passkey.');
-        setAuthRole('none');
+      const postsData = await postsRes.json();
+      if (postsData.success) {
+        setPosts(postsData.posts || []);
       }
-    } catch (err: any) {
-      setAuthError(err?.message || 'Authentication error.');
+
+      if (role === 'admin') {
+        const authorsRes = await fetch('/api/blog/authors', {
+          credentials: 'include',
+          cache: 'no-store',
+        });
+        const authorsData = await authorsRes.json();
+        if (authorsData.success) {
+          setAuthors(authorsData.authors || []);
+        }
+      }
+    } catch {
+      // ignore
     } finally {
-      setIsAuthenticating(false);
+      setIsLoadingData(false);
     }
   }, []);
 
-  // Restore session passkey on mount
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const saved = sessionStorage.getItem('mi007_blog_passkey');
-      if (saved) {
-        handleLogin(saved);
-      }
-    }
-  }, [handleLogin]);
-
-  // Load articles once authenticated
-  const loadPosts = useCallback(async () => {
-    if (authRole === 'none') return;
-    setLoadingPosts(true);
-    try {
-      // BL2 fix: send passkey in header, not in query string
-      const res = await fetch('/api/blog/posts?status=all', {
-        headers: { 'x-blog-passkey': passkey },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.posts)) {
-          setPosts(data.posts);
+    fetch('/api/blog/auth', { credentials: 'include', cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.authenticated && (data.role === 'admin' || data.role === 'author')) {
+          const s: PortalSession = {
+            role: data.role,
+            id: data.id,
+            username: data.username,
+            displayName: data.displayName,
+          };
+          setSession(s);
+          loadDashboardData(s.role);
         }
-      }
-    } catch (err) {
-      console.warn('Failed to load posts in admin:', err);
-    } finally {
-      setLoadingPosts(false);
-    }
-  }, [authRole, passkey]);
+      })
+      .catch(() => {})
+      .finally(() => setCheckingSession(false));
+  }, [loadDashboardData]);
 
-  useEffect(() => {
-    if (authRole !== 'none') {
-      loadPosts();
-    }
-  }, [authRole, loadPosts]);
+  const showNotice = (msg: string) => {
+    setActionStatus(msg);
+    setTimeout(() => setActionStatus(null), 3500);
+  };
 
-  // Handle post deletion
-  const handleDeletePost = async (id: string) => {
-    setIsDeleting(true);
-    setStatusMessage(null);
-
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthSuccess('');
+    setIsSubmitting(true);
     try {
-      const res = await fetch(`/api/blog/posts/${id}`, {
-        method: 'DELETE',
-        headers: {
-          'x-blog-passkey': passkey,
-        },
+      const res = await fetch('/api/blog/auth', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'login', username, password }),
       });
       const data = await res.json();
-
-      if (res.ok && data.success) {
-        setPosts((prev) => prev.filter((p) => p.id !== id));
-        setDeleteConfirmId(null);
-        setStatusMessage({ ok: true, msg: 'Article deleted successfully.' });
-      } else {
-        setStatusMessage({ ok: false, msg: data.error || 'Failed to delete article.' });
+      if (!res.ok || !data.success) {
+        setAuthError(data.error || 'Invalid username or password.');
+        return;
       }
-    } catch (err: any) {
-      setStatusMessage({ ok: false, msg: err?.message || 'Network error deleting article.' });
+      const s: PortalSession = {
+        role: data.role,
+        id: data.id,
+        username: data.username,
+        displayName: data.displayName,
+      };
+      setSession(s);
+      setPassword('');
+      loadDashboardData(s.role);
+    } catch {
+      setAuthError('Network error while signing in.');
     } finally {
-      setIsDeleting(false);
+      setIsSubmitting(false);
     }
   };
 
-  const handleLogout = () => {
-    if (typeof window !== 'undefined') {
+  const handleAuthorSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthSuccess('');
+    setIsSubmitting(true);
+    try {
+      const res = await fetch('/api/blog/auth', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'register',
+          displayName,
+          roleTitle,
+          username,
+          password,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setAuthError(data.error || 'Unable to create author account.');
+        return;
+      }
+      setAuthSuccess(
+        data.message || 'Author account created! Wait for Admin approval before signing in.'
+      );
+      setDisplayName('');
+      setUsername('');
+      setPassword('');
+    } catch {
+      setAuthError('Network error while creating author account.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await fetch('/api/blog/auth', { method: 'DELETE', credentials: 'include' }).catch(() => {});
+    try {
       sessionStorage.removeItem('mi007_blog_passkey');
-      localStorage.removeItem('mi007_blog_session'); // BL6 fix: clear both stores
-    }
-    setAuthRole('none');
-    setPasskey('');
-    setAuthorKeyId('');
-    setAuthLabel('');
+      localStorage.removeItem('mi007_blog_session');
+    } catch {}
+    setSession(null);
     setPosts([]);
+    setAuthors([]);
+    setReviewingPost(null);
   };
 
-  // ── 1. Unauthenticated Login Screen ──
-  if (authRole === 'none') {
+  const handleAuthorDecision = async (id: string, status: 'approved' | 'rejected') => {
+    const res = await fetch('/api/blog/authors', {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, status }),
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      setAuthors((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)));
+      showNotice(status === 'approved' ? 'Author approved! They can now sign in and submit articles.' : 'Author access rejected.');
+    }
+  };
+
+  const handlePostStatus = async (post: BlogPost, status: BlogPost['status']) => {
+    const res = await fetch(`/api/blog/posts/${post.id}`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      setPosts((prev) => prev.map((p) => (p.id === post.id ? data.post : p)));
+      if (reviewingPost?.id === post.id) setReviewingPost(null);
+      showNotice(
+        status === 'published'
+          ? `Approved & published "${post.title}"!`
+          : status === 'rejected'
+            ? `Rejected "${post.title}".`
+            : `Updated status of "${post.title}" to ${status}.`
+      );
+    }
+  };
+
+  const handleDeletePost = async (post: BlogPost) => {
+    if (!window.confirm(`Permanently delete "${post.title}"?`)) return;
+    const res = await fetch(`/api/blog/posts/${post.id}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+    if (res.ok) {
+      setPosts((prev) => prev.filter((p) => p.id !== post.id));
+      if (reviewingPost?.id === post.id) setReviewingPost(null);
+      showNotice(`Deleted "${post.title}".`);
+    }
+  };
+
+  if (checkingSession) {
     return (
-      <div className="min-h-screen bg-[var(--color-chart-bg)] text-[var(--theme-card-text)] flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/95 backdrop-blur-xl p-8 shadow-2xl">
+      <div className="min-h-screen bg-[var(--color-chart-bg)] flex items-center justify-center text-sm font-mono text-slate-500">
+        Loading Blog Portal...
+      </div>
+    );
+  }
+
+  // ── 1. Login / Author Sign-Up Screen ──────────────────────────────────────────
+  if (!session) {
+    return (
+      <div className="min-h-screen bg-[var(--color-chart-bg)] flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-7 sm:p-8 shadow-xl">
           <div className="text-center mb-6">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-black text-xl flex items-center justify-center mx-auto mb-3 shadow-sm">
+            <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xl flex items-center justify-center mx-auto mb-3">
               🔐
             </div>
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-              Blog Author &amp; Admin Portal
+              Blog Admin &amp; Author Portal
             </h1>
             <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
-              Enter your Super Admin Key or Analyst Passkey to publish, manage, and moderate research articles.
+              Sign in as Admin or an Approved Author, or register a new Author account for Admin approval.
             </p>
           </div>
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleLogin(passkey);
-            }}
-            className="space-y-4"
-          >
-            <div>
-              <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                Passkey Credential
-              </label>
-              <input
-                type="password"
-                placeholder="Enter Super Admin or Author key..."
-                value={passkey}
-                onChange={(e) => setPasskey(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-mono text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-400 transition-colors"
-                autoFocus
-              />
-            </div>
-
-            {authError && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-medium">
-                {authError}
-              </div>
-            )}
-
+          {/* Tab Switcher */}
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 mb-5">
             <button
-              type="submit"
-              disabled={isAuthenticating || !passkey.trim()}
-              className="w-full h-10 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs transition-all cursor-pointer shadow-md flex items-center justify-center gap-2"
+              type="button"
+              onClick={() => {
+                setAuthTab('login');
+                setAuthError('');
+                setAuthSuccess('');
+              }}
+              className={`py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                authTab === 'login'
+                  ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
             >
-              {isAuthenticating ? 'Verifying Passkey...' : 'Enter Portal →'}
+              Sign In
             </button>
-          </form>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthTab('signup');
+                setAuthError('');
+                setAuthSuccess('');
+              }}
+              className={`py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                authTab === 'signup'
+                  ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Author Sign Up
+            </button>
+          </div>
 
-          {/* Quick Guidance Box */}
-          <div className="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800 text-center">
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-              Contact your administrator for access credentials.
-            </div>
-            <div className="mt-4">
-              <Link href="/blog" className="text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">
-                ← Back to Public Blog
-              </Link>
-            </div>
+          {authTab === 'login' ? (
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+                  Username
+                </label>
+                <input
+                  type="text"
+                  placeholder="Enter admin or author username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className="w-full h-10 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-mono text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-600"
+                  autoFocus
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  placeholder="Enter password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full h-10 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-mono text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-600"
+                  required
+                />
+              </div>
+
+              {authError && (
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-medium">
+                  {authError}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={isSubmitting || !username.trim() || !password.trim()}
+                className="w-full h-10 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs transition-all cursor-pointer shadow-sm"
+              >
+                {isSubmitting ? 'Signing In...' : 'Sign In to Portal →'}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleAuthorSignup} className="space-y-3.5">
+              <div>
+                <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                  Author Name
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Arjun Mehta"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  className="w-full h-10 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-600"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                  Role / Title
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Market Analyst"
+                  value={roleTitle}
+                  onChange={(e) => setRoleTitle(e.target.value)}
+                  className="w-full h-10 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-600"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                  Username
+                </label>
+                <input
+                  type="text"
+                  placeholder="3–32 chars (letters, numbers, . _ -)"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className="w-full h-10 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-mono text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-600"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  placeholder="Minimum 8 characters"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full h-10 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-mono text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-emerald-600"
+                  required
+                />
+              </div>
+
+              {authError && (
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-medium">
+                  {authError}
+                </div>
+              )}
+              {authSuccess && (
+                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-xs font-medium">
+                  {authSuccess}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={isSubmitting || !displayName.trim() || !username.trim() || password.length < 8}
+                className="w-full h-10 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs transition-all cursor-pointer shadow-sm"
+              >
+                {isSubmitting ? 'Creating Account...' : 'Request Author Account →'}
+              </button>
+            </form>
+          )}
+
+          <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 text-center">
+            <Link
+              href="/blog"
+              className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+            >
+              ← Back to Public Blog
+            </Link>
           </div>
         </div>
       </div>
     );
   }
 
-  // ── 2. Authenticated Admin & Author Dashboard ──
-  const isSuperAdmin = authRole === 'admin';
-  const publishedCount = posts.filter((p) => p.status === 'published').length;
-  const draftCount = posts.filter((p) => p.status === 'draft').length;
+  // ── 2. Authenticated Admin / Author Dashboard ─────────────────────────────────
+  const isAdmin = session.role === 'admin';
+  const pendingAuthors = authors.filter((a) => a.status === 'pending');
+  const pendingPosts = posts.filter((p) => p.status === 'pending_review');
+  const visiblePosts = isAdmin ? posts : posts.filter((p) => p.authorKeyId === session.id);
+
+  const statusBadge = (status: BlogPost['status']) => {
+    if (status === 'published') return 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/30';
+    if (status === 'pending_review') return 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30';
+    if (status === 'rejected') return 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/30';
+    return 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+  };
 
   return (
-    <div className="min-h-screen bg-[var(--color-chart-bg)] text-[var(--theme-card-text)] selection:bg-emerald-500/30 selection:text-[var(--theme-card-text)]">
-      {/* ── Top Portal Navigation Bar ── */}
-      <div className="border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-950/80 backdrop-blur-md sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
+    <div className="min-h-screen bg-[var(--color-chart-bg)] text-slate-900 dark:text-slate-100">
+      {/* Top Bar */}
+      <div className="border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/90 backdrop-blur-md sticky top-0 z-40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <Link href="/blog" className="text-xs font-mono font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors">
+            <Link href="/blog" className="text-xs font-mono font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
               ← Public Blog
             </Link>
             <span className="text-slate-300 dark:text-slate-700">|</span>
-            <div className="flex items-center gap-2">
-              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-black uppercase tracking-wider ${
-                isSuperAdmin
-                  ? 'bg-amber-400/20 text-amber-400 border border-amber-400/30'
-                  : 'bg-current/[0.06] text-[var(--theme-card-text)] border border-[var(--theme-card-border)]'
-              }`}>
-                {authLabel}
-              </span>
-            </div>
+            <span className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-mono font-bold uppercase ${
+              isAdmin
+                ? 'bg-amber-100 text-amber-900 border border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30'
+                : 'bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/30'
+            }`}>
+              {isAdmin ? 'Super Admin' : `Author: ${session.displayName}`}
+            </span>
           </div>
-
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <Link
               href="/blog/write"
-              className="px-3.5 py-1.5 rounded-xl inst-primary-btn text-xs font-black transition-all cursor-pointer shadow-md flex items-center gap-1.5"
+              className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors"
             >
-              <span>✍️</span>
-              <span>Write Article</span>
+              + Write Article
             </Link>
             <button
               type="button"
               onClick={handleLogout}
-              className="px-3 py-1.5 rounded-xl border border-[var(--theme-card-border)] hover:border-rose-500/50 bg-slate-900 hover:bg-rose-500/10 text-xs font-bold text-slate-300 hover:text-rose-400 transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
             >
-              Logout
+              Sign Out
             </button>
           </div>
         </div>
       </div>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
-        {/* Portal Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--theme-card-border)]">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-              Article Management &amp; Moderation
-            </h1>
-            <p className="text-xs sm:text-sm text-[var(--theme-card-text-muted)] mt-1">
-              {isSuperAdmin
-                ? 'Super Admin Mode: You have full permissions to publish, edit, and delete any post across all authors.'
-                : 'Author Mode: You can publish new articles, edit your existing drafts, and delete your own posts.'}
-            </p>
-          </div>
-
-          {/* Stats Badges */}
-          <div className="flex items-center gap-3">
-            <div className="px-3.5 py-2 rounded-xl border border-[var(--theme-card-border)] bg-slate-900/60 text-center">
-              <div className="text-lg font-black text-white font-mono">{posts.length}</div>
-              <div className="text-[10px] font-mono text-[var(--theme-card-text-muted)] uppercase">Total Posts</div>
-            </div>
-            <div className="px-3.5 py-2 rounded-xl border border-[var(--theme-card-border)] bg-current/[0.06] text-center">
-              <div className="text-lg font-black text-emerald-400 font-mono">{publishedCount}</div>
-              <div className="text-[10px] font-mono text-emerald-300/80 uppercase">Published</div>
-            </div>
-            <div className="px-3.5 py-2 rounded-xl border border-amber-500/30 bg-amber-500/10 text-center">
-              <div className="text-lg font-black text-amber-400 font-mono">{draftCount}</div>
-              <div className="text-[10px] font-mono text-amber-300/80 uppercase">Drafts</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Feedback Message */}
-        {statusMessage && (
-          <div className={`mt-6 p-4 rounded-xl border text-xs font-semibold flex items-center justify-between ${
-            statusMessage.ok
-              ? 'bg-current/[0.06] border-[var(--theme-card-border)] text-[var(--theme-card-text)]'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
-          }`}>
-            <span>{statusMessage.msg}</span>
-            <button
-              type="button"
-              onClick={() => setStatusMessage(null)}
-              className="text-xs font-bold px-2 py-0.5 opacity-70 hover:opacity-100"
-            >
-              ✕
-            </button>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+        {actionStatus && (
+          <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-500/30 text-emerald-900 dark:text-emerald-200 text-xs font-semibold">
+            {actionStatus}
           </div>
         )}
 
-        {/* ── Articles List Table ── */}
-        <div className="mt-8">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-bold text-white flex items-center gap-2">
-              <span>Articles ({posts.length})</span>
-              {loadingPosts && <span className="text-xs text-slate-500 font-normal animate-pulse">Syncing...</span>}
-            </h2>
-            <button
-              type="button"
-              onClick={loadPosts}
-              disabled={loadingPosts}
-              className="text-xs text-[var(--theme-card-text)] hover:underline font-mono font-bold cursor-pointer"
-            >
-              🔄 Refresh List
-            </button>
-          </div>
-
-          {loadingPosts && posts.length === 0 ? (
-            <div className="py-20 text-center">
-              <div className="w-8 h-8 border-2 border-[var(--theme-card-border)] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-              <div className="text-xs font-mono text-[var(--theme-card-text-muted)]">Loading posts...</div>
+        {/* Admin Only: Author Approvals */}
+        {isAdmin && (
+          <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className="text-base font-black text-slate-900 dark:text-white">
+                  Author Accounts ({authors.length})
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {pendingAuthors.length} pending approval — authors cannot sign in or submit articles until approved.
+                </p>
+              </div>
             </div>
-          ) : posts.length === 0 ? (
-            <div className="py-16 text-center border border-dashed border-[var(--theme-card-border)] rounded-2xl">
-              <div className="text-2xl mb-2">✍️</div>
-              <h3 className="text-sm font-bold text-white">No articles created yet</h3>
-              <p className="text-xs text-[var(--theme-card-text-muted)] mt-1 mb-4">
-                Click below to write and publish your first institutional market research piece.
+
+            {authors.length === 0 ? (
+              <p className="text-xs text-slate-500 dark:text-slate-400 py-3">
+                No registered authors yet. Authors can sign up at <code>/blog/admin</code>.
               </p>
-              <Link
-                href="/blog/write"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl inst-primary-btn text-xs font-black transition-all shadow-md"
-              >
-                <span>Write First Article</span>
-                <span>&rarr;</span>
-              </Link>
-            </div>
-          ) : (
-            <div className="overflow-x-auto rounded-2xl border border-[var(--theme-card-border)] bg-slate-900/60 shadow-lg">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="border-b border-[var(--theme-card-border)] bg-slate-950/60 text-[11px] font-mono uppercase text-slate-400">
-                    <th className="py-3.5 px-4 font-bold">Article Details</th>
-                    <th className="py-3.5 px-4 font-bold">Category</th>
-                    <th className="py-3.5 px-4 font-bold">Author</th>
-                    <th className="py-3.5 px-4 font-bold">Status</th>
-                    <th className="py-3.5 px-4 font-bold">Published</th>
-                    <th className="py-3.5 px-4 font-bold text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--theme-card-border)] text-slate-200">
-                  {posts.map((post) => {
-                    const canEditOrDelete = isSuperAdmin || post.authorKeyId === authorKeyId;
-
-                    return (
-                      <tr key={post.id} className="hover:bg-slate-800/40 transition-colors">
-                        {/* Title & Slug */}
-                        <td className="py-3.5 px-4 max-w-xs sm:max-w-md">
-                          <Link
-                            href={`/blog/${post.slug}`}
-                            className="font-bold text-white hover:underline transition-colors line-clamp-1 text-[13px]"
-                          >
-                            {post.title}
-                          </Link>
-                          <div className="text-[10px] font-mono text-[var(--theme-card-text-muted)] truncate mt-0.5">
-                            /blog/{post.slug}
-                          </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono uppercase text-[10.5px]">
+                      <th className="py-2.5 pr-4">Author</th>
+                      <th className="py-2.5 pr-4">Username</th>
+                      <th className="py-2.5 pr-4">Status</th>
+                      <th className="py-2.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {authors.map((a) => (
+                      <tr key={a.id}>
+                        <td className="py-3 pr-4">
+                          <div className="font-bold text-slate-900 dark:text-white">{a.displayName}</div>
+                          <div className="text-[11px] text-slate-500">{a.roleTitle}</div>
                         </td>
-
-                        {/* Category */}
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span className="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-mono font-medium text-[var(--theme-card-text)]">
-                            {post.category}
+                        <td className="py-3 pr-4 font-mono text-slate-600 dark:text-slate-300">@{a.username}</td>
+                        <td className="py-3 pr-4">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase border ${
+                            a.status === 'approved'
+                              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                              : a.status === 'pending'
+                                ? 'bg-amber-100 text-amber-900 border-amber-300'
+                                : 'bg-rose-100 text-rose-800 border-rose-300'
+                          }`}>
+                            {a.status}
                           </span>
                         </td>
-
-                        {/* Author */}
-                        <td className="py-3.5 px-4 whitespace-nowrap font-medium text-slate-300">
-                          {post.author.name}
-                        </td>
-
-                        {/* Status */}
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          {post.status === 'published' ? (
-                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono text-[10px] font-bold">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                              Published
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 font-mono text-[10px] font-bold">
-                              <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                              Draft
-                            </span>
+                        <td className="py-3 text-right space-x-2">
+                          {a.status !== 'approved' && (
+                            <button
+                              type="button"
+                              onClick={() => handleAuthorDecision(a.id, 'approved')}
+                              className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] cursor-pointer"
+                            >
+                              Approve
+                            </button>
+                          )}
+                          {a.status !== 'rejected' && (
+                            <button
+                              type="button"
+                              onClick={() => handleAuthorDecision(a.id, 'rejected')}
+                              className="px-2.5 py-1 rounded-lg border border-rose-300 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 font-bold text-[11px] cursor-pointer"
+                            >
+                              {a.status === 'approved' ? 'Revoke' : 'Reject'}
+                            </button>
                           )}
                         </td>
-
-                        {/* Published Date */}
-                        <td className="py-3.5 px-4 whitespace-nowrap text-[11px] font-mono text-slate-400">
-                          {new Date(post.publishedAt).toLocaleDateString()}
-                        </td>
-
-                        {/* Actions */}
-                        <td className="py-3.5 px-4 whitespace-nowrap text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <Link
-                              href={`/blog/${post.slug}`}
-                              className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-bold transition-colors"
-                              title="View published article"
-                            >
-                              View
-                            </Link>
-
-                            {canEditOrDelete ? (
-                              <>
-                                <Link
-                                  href={`/blog/write?edit=${encodeURIComponent(post.id)}`}
-                                  className="px-2 py-1 rounded bg-slate-800 hover:bg-current/[0.08] text-slate-300 hover:underline text-[11px] font-bold transition-colors"
-                                  title="Edit article"
-                                >
-                                  Edit
-                                </Link>
-
-                                <button
-                                  type="button"
-                                  onClick={() => setDeleteConfirmId(post.id)}
-                                  className="px-2 py-1 rounded bg-slate-800 hover:bg-rose-500/20 text-rose-400 text-[11px] font-bold transition-colors cursor-pointer"
-                                  title="Delete article"
-                                >
-                                  🗑️ Delete
-                                </button>
-                              </>
-                            ) : (
-                              <span className="text-[10px] text-slate-600 font-mono italic">
-                                Read Only
-                              </span>
-                            )}
-                          </div>
-                        </td>
                       </tr>
-                    );
-                  })}
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Admin Only: Pending Article Verification Queue */}
+        {isAdmin && pendingPosts.length > 0 && (
+          <section className="rounded-2xl border-2 border-amber-300 dark:border-amber-500/40 bg-amber-50/50 dark:bg-amber-500/5 p-5 shadow-xs">
+            <h2 className="text-base font-black text-amber-950 dark:text-amber-200 mb-1">
+              Articles Pending Admin Verification ({pendingPosts.length})
+            </h2>
+            <p className="text-xs text-amber-800 dark:text-amber-300/80 mb-4">
+              Review each submitted article before approving it to go live on the public blog.
+            </p>
+            <div className="space-y-3">
+              {pendingPosts.map((post) => (
+                <div
+                  key={post.id}
+                  className="rounded-xl border border-amber-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div>
+                    <div className="text-sm font-bold text-slate-900 dark:text-white">{post.title}</div>
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      By <span className="font-semibold text-slate-700 dark:text-slate-300">{post.author.name}</span> · {post.category}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setReviewingPost(reviewingPost?.id === post.id ? null : post)}
+                      className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                      {reviewingPost?.id === post.id ? 'Hide Preview' : 'Verify Content'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handlePostStatus(post, 'published')}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                    >
+                      Approve &amp; Publish
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handlePostStatus(post, 'rejected')}
+                      className="px-3 py-1.5 rounded-lg border border-rose-300 text-rose-700 dark:text-rose-400 text-xs font-bold hover:bg-rose-50 cursor-pointer"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {reviewingPost && (
+              <div className="mt-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 p-5">
+                <div className="text-xs font-mono uppercase text-slate-500 mb-1">Article Verification Preview</div>
+                <h3 className="text-lg font-black text-slate-900 dark:text-white">{reviewingPost.title}</h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 mb-4">{reviewingPost.summary}</p>
+                <pre className="whitespace-pre-wrap font-sans text-xs text-slate-800 dark:text-slate-200 leading-relaxed max-h-96 overflow-y-auto border-t border-slate-200 dark:border-slate-800 pt-4">
+                  {reviewingPost.content}
+                </pre>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Articles Table */}
+        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-base font-black text-slate-900 dark:text-white">
+                {isAdmin ? `All Research Articles (${visiblePosts.length})` : `My Articles (${visiblePosts.length})`}
+              </h2>
+              {!isAdmin && (
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Submitted articles require Admin verification before appearing on the public blog.
+                </p>
+              )}
+            </div>
+          </div>
+
+          {isLoadingData ? (
+            <p className="text-xs font-mono text-slate-500 py-6">Loading articles...</p>
+          ) : visiblePosts.length === 0 ? (
+            <p className="text-xs text-slate-500 py-6">No articles yet. Click &ldquo;+ Write Article&rdquo; to create one.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono uppercase text-[10.5px]">
+                    <th className="py-2.5 pr-4">Title</th>
+                    <th className="py-2.5 pr-4">Category</th>
+                    <th className="py-2.5 pr-4">Author</th>
+                    <th className="py-2.5 pr-4">Status</th>
+                    <th className="py-2.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {visiblePosts.map((post) => (
+                    <tr key={post.id}>
+                      <td className="py-3 pr-4 max-w-sm">
+                        <div className="font-bold text-slate-900 dark:text-white truncate">{post.title}</div>
+                      </td>
+                      <td className="py-3 pr-4 text-slate-600 dark:text-slate-300">{post.category}</td>
+                      <td className="py-3 pr-4 text-slate-600 dark:text-slate-300">{post.author.name}</td>
+                      <td className="py-3 pr-4">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase border ${statusBadge(post.status)}`}>
+                          {post.status.replace('_', ' ')}
+                        </span>
+                      </td>
+                      <td className="py-3 text-right space-x-2 whitespace-nowrap">
+                        {post.status === 'published' && (
+                          <Link
+                            href={`/blog/${post.slug}`}
+                            className="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline"
+                          >
+                            View
+                          </Link>
+                        )}
+                        <Link
+                          href={`/blog/write?edit=${post.slug}`}
+                          className="text-slate-700 dark:text-slate-300 font-semibold hover:underline"
+                        >
+                          Edit
+                        </Link>
+                        {isAdmin && post.status !== 'published' && (
+                          <button
+                            type="button"
+                            onClick={() => handlePostStatus(post, 'published')}
+                            className="text-emerald-700 dark:text-emerald-400 font-bold hover:underline cursor-pointer"
+                          >
+                            Approve
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDeletePost(post)}
+                          className="text-rose-600 dark:text-rose-400 font-semibold hover:underline cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
           )}
-        </div>
-      </main>
-
-      {/* ── Delete Confirmation Modal ── */}
-      {deleteConfirmId && (() => {
-        const target = posts.find((p) => p.id === deleteConfirmId);
-        return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-150">
-            <div className="w-full max-w-md rounded-2xl border border-rose-500/30 bg-slate-900 p-6 shadow-2xl">
-              <div className="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-400 font-bold text-lg flex items-center justify-center mb-3">
-                ⚠️
-              </div>
-              <h3 className="text-base font-bold text-white">Delete Article Permanently?</h3>
-              <p className="text-xs text-[var(--theme-card-text-muted)] mt-1.5 leading-relaxed">
-                Are you sure you want to delete <strong className="text-white">&ldquo;{target?.title}&rdquo;</strong>?
-                This action cannot be undone.
-              </p>
-
-              <div className="mt-6 flex items-center justify-end gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setDeleteConfirmId(null)}
-                  disabled={isDeleting}
-                  className="px-4 py-2 rounded-xl border border-[var(--theme-card-border)] bg-slate-800 text-slate-300 text-xs font-bold hover:bg-slate-700 transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDeletePost(deleteConfirmId)}
-                  disabled={isDeleting}
-                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
-                >
-                  {isDeleting ? 'Deleting...' : 'Confirm Delete'}
-                </button>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+        </section>
+      </div>
     </div>
   );
 }

@@ -1,44 +1,58 @@
 import { NextRequest, NextResponse } from 'next/server';
-import {
-  getAllBlogPosts,
-  createBlogPost,
-  verifyBlogPasskey,
-} from '@/lib/blog/blogService';
+import { getAllBlogPosts, createBlogPost, verifyBlogPasskey, type BlogActor } from '@/lib/blog/blogService';
+import { getBlogSessionFromRequest } from '@/lib/blog/blogAuth';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(req: NextRequest) {
+function resolveRequestActor(request: NextRequest): BlogActor | null {
+  const session = getBlogSessionFromRequest(request);
+  if (session) {
+    return { role: session.role, authorKeyId: session.id };
+  }
+  const passkey = (request.headers.get('x-blog-passkey') || '').trim();
+  if (passkey) {
+    const legacy = verifyBlogPasskey(passkey);
+    if (legacy.role !== 'none') {
+      return { role: legacy.role, authorKeyId: legacy.authorKeyId };
+    }
+  }
+  return null;
+}
+
+export async function GET(request: NextRequest) {
   try {
-    const searchParams = req.nextUrl.searchParams;
-    const category = searchParams.get('category') || undefined;
+    const searchParams = request.nextUrl.searchParams;
+    const category = searchParams.get('category') || 'All';
     const tag = searchParams.get('tag') || undefined;
-    // BL2 fix: read passkey from header first, never from query string
-    const passkey = req.headers.get('x-blog-passkey') || '';
-    const statusParam = searchParams.get('status') as 'published' | 'draft' | 'all' | null;
+    const statusParam = searchParams.get('status') || 'published';
 
-    const auth = verifyBlogPasskey(passkey);
-    const isAdmin = auth.role === 'admin';
-    const authorKeyId = auth.authorKeyId;
+    const actor = resolveRequestActor(request);
+    const isAdmin = actor?.role === 'admin';
+    const isAuthenticated = Boolean(actor);
 
-    // BL10 fix: when status=all, only admins see all; authors see only their own
-    const requestedStatus = statusParam || (isAdmin ? 'all' : 'published');
+    const allowedStatus = isAuthenticated
+      ? (statusParam as 'published' | 'draft' | 'pending_review' | 'rejected' | 'all')
+      : 'published';
 
     const posts = await getAllBlogPosts({
-      status: requestedStatus,
+      status: allowedStatus,
       category,
       tag,
-      authorKeyId: auth.role !== 'none' ? authorKeyId : undefined,
+      authorKeyId: actor?.authorKeyId,
       isAdmin,
     });
 
-    return NextResponse.json({
-      success: true,
-      total: posts.length,
-      posts,
-      userRole: auth.role,
-    });
-  } catch (err: any) {
+    return NextResponse.json(
+      {
+        success: true,
+        count: posts.length,
+        posts,
+        userRole: actor?.role || 'none',
+      },
+      { headers: { 'Cache-Control': 'private, no-store' } }
+    );
+  } catch (err) {
     console.error('[api]', err);
     return NextResponse.json(
       { success: false, error: 'Failed to fetch blog posts' },
@@ -47,10 +61,10 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(request: NextRequest) {
   try {
-    const ip = getClientIp(req);
-    const rate = checkRateLimit('blog-auth', ip, 10, 15 * 60_000);
+    const ip = getClientIp(request);
+    const rate = checkRateLimit('blog-post-create', ip, 20, 15 * 60_000);
     if (!rate.allowed) {
       return NextResponse.json(
         { success: false, error: `Too many requests. Retry in ${rate.retryAfterSeconds}s.` },
@@ -58,30 +72,40 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.json();
-    const passkey = (req.headers.get('x-blog-passkey') || body?.passkey || '').trim();
-
-    if (!passkey) {
+    const actor = resolveRequestActor(request);
+    if (!actor) {
       return NextResponse.json(
-        { success: false, error: 'Authentication required. Enter Admin or Author passkey.' },
+        { success: false, error: 'Unauthorized: Please sign in to the Blog Portal.' },
         { status: 401 }
       );
     }
 
-    // BL5 fix: normalize client's `published: boolean` → service's `status: 'published'|'draft'`
-    const normalized = { ...body };
-    if ('published' in normalized) {
-      normalized.status = normalized.published === true ? 'published' : 'draft';
-      delete normalized.published;
-    }
+    const body = await request.json().catch(() => ({}));
+    const res = await createBlogPost(
+      {
+        title: body.title,
+        slug: body.slug,
+        summary: body.summary,
+        content: body.content,
+        coverImage: body.coverImage,
+        category: body.category || 'SMC Analysis',
+        tags: body.tags || [],
+        author: body.author || { name: 'Analyst', role: 'Market Analyst' },
+        authorKeyId: actor.authorKeyId,
+        status: body.status || (actor.role === 'admin' ? 'published' : 'pending_review'),
+        featured: Boolean(body.featured),
+        readTimeMinutes: body.readTimeMinutes || 4,
+      },
+      actor
+    );
 
-    const res = await createBlogPost(normalized, passkey);
     if (!res.ok) {
-      return NextResponse.json({ success: false, error: res.error }, { status: 400 });
+      const status = res.error?.includes('Unauthorized') ? 401 : 400;
+      return NextResponse.json({ success: false, error: res.error }, { status });
     }
 
     return NextResponse.json({ success: true, post: res.post }, { status: 201 });
-  } catch (err: any) {
+  } catch (err) {
     console.error('[api]', err);
     return NextResponse.json(
       { success: false, error: 'Failed to create blog post' },

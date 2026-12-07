@@ -23,8 +23,8 @@ export interface BlogPost {
   category: BlogCategory;
   tags: string[];
   author: BlogAuthor;
-  authorKeyId: string; // 'admin' or author passkey identifier
-  status: 'published' | 'draft';
+  authorKeyId: string; // 'admin' or author account id
+  status: 'published' | 'draft' | 'pending_review' | 'rejected';
   featured?: boolean;
   publishedAt: string;
   updatedAt: string;
@@ -434,19 +434,23 @@ Institutional positioning in Indian equities reflects a constructive tug-of-war 
   },
 ];
 
-// In-Memory & File-based Persistence Cache
+// In-Memory & File-based Persistence Cache (mtime-checked so all PM2 cluster workers stay in sync)
 const DATA_FILE_PATH = path.join(process.cwd(), 'data', 'blog-posts.json');
 let inMemoryPosts: BlogPost[] | null = null;
+let lastLoadedMtimeMs = -1;
 
 function loadStoredPosts(): BlogPost[] {
-  if (inMemoryPosts !== null) return inMemoryPosts;
-
   try {
     if (fs.existsSync(DATA_FILE_PATH)) {
+      const stat = fs.statSync(DATA_FILE_PATH);
+      if (inMemoryPosts !== null && stat.mtimeMs === lastLoadedMtimeMs) {
+        return inMemoryPosts;
+      }
       const raw = fs.readFileSync(DATA_FILE_PATH, 'utf8');
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
         inMemoryPosts = parsed;
+        lastLoadedMtimeMs = stat.mtimeMs;
         return inMemoryPosts;
       }
     }
@@ -454,7 +458,9 @@ function loadStoredPosts(): BlogPost[] {
     console.warn('[BlogService] Could not read blog-posts.json, using defaults:', err);
   }
 
+  if (inMemoryPosts !== null && lastLoadedMtimeMs === -1) return inMemoryPosts;
   inMemoryPosts = [...INITIAL_BLOG_POSTS];
+  lastLoadedMtimeMs = -1;
   return inMemoryPosts;
 }
 
@@ -466,15 +472,23 @@ function persistPosts(posts: BlogPost[]): void {
       fs.mkdirSync(dir, { recursive: true });
     }
     fs.writeFileSync(DATA_FILE_PATH, JSON.stringify(posts, null, 2), 'utf8');
+    lastLoadedMtimeMs = fs.statSync(DATA_FILE_PATH).mtimeMs;
   } catch (err) {
     console.warn('[BlogService] Could not write to blog-posts.json (read-only environment):', err);
   }
 }
 
+export type BlogActor = { role: 'admin' | 'author'; authorKeyId: string };
+
+function resolveActor(auth: string | BlogActor): { role: BlogAuthRole; authorKeyId: string } {
+  if (typeof auth === 'string') return verifyBlogPasskey(auth);
+  return { role: auth.role, authorKeyId: auth.authorKeyId };
+}
+
 // ── CRUD Methods ─────────────────────────────────────────────────────────────
 
 export async function getAllBlogPosts(options?: {
-  status?: 'published' | 'draft' | 'all';
+  status?: 'published' | 'draft' | 'pending_review' | 'rejected' | 'all';
   category?: string;
   tag?: string;
   authorKeyId?: string;
@@ -484,20 +498,16 @@ export async function getAllBlogPosts(options?: {
   const statusFilter = options?.status || 'published';
 
   return posts.filter((p) => {
-    // Status filter
-    // BL10 fix: when status=all, admins see everything; authors see only their own; public sees nothing extra
+    // Status filter: admins see all; authors see published + their own drafts/pending/rejected; public sees only published
     if (statusFilter === 'all') {
       if (options?.isAdmin) {
         // super admin: all posts visible
       } else if (options?.authorKeyId) {
-        // author: only their own posts visible (published + their own drafts)
-        if (p.status === 'draft' && p.authorKeyId !== options.authorKeyId) return false;
+        if (p.status !== 'published' && p.authorKeyId !== options.authorKeyId) return false;
       } else {
-        // anonymous: only published
         if (p.status !== 'published') return false;
       }
     } else if (p.status !== statusFilter) {
-      // non-'all' status filter: strict match
       return false;
     }
 
@@ -521,18 +531,18 @@ export async function getBlogPostBySlug(slug: string, options?: { allowDraft?: b
   const found = posts.find((p) => p.slug.toLowerCase() === cleanSlug);
 
   if (!found) return null;
-  if (found.status === 'draft' && !options?.allowDraft) return null;
+  if (found.status !== 'published' && !options?.allowDraft) return null;
 
   return found;
 }
 
 export async function createBlogPost(
   data: Omit<BlogPost, 'id' | 'publishedAt' | 'updatedAt' | 'views'>,
-  authPasskey: string
+  auth: string | BlogActor
 ): Promise<{ ok: boolean; post?: BlogPost; error?: string }> {
-  const { role, authorKeyId } = verifyBlogPasskey(authPasskey);
+  const { role, authorKeyId } = resolveActor(auth);
   if (role === 'none') {
-    return { ok: false, error: 'Unauthorized: Invalid Admin or Author passkey.' };
+    return { ok: false, error: 'Unauthorized: Please sign in to the Blog Portal.' };
   }
 
   if (!data.title?.trim() || !data.content?.trim()) {
@@ -552,6 +562,14 @@ export async function createBlogPost(
   const wordCount = data.content.split(/\s+/).length;
   const readTimeMinutes = Math.max(1, Math.round(wordCount / 200));
 
+  // Authors can NEVER publish directly — submissions always enter Admin review queue ('pending_review')
+  const resolvedStatus: BlogPost['status'] =
+    role === 'admin'
+      ? (data.status === 'draft' || data.status === 'pending_review' || data.status === 'rejected'
+          ? data.status
+          : 'published')
+      : (data.status === 'draft' ? 'draft' : 'pending_review');
+
   const newPost: BlogPost = {
     id: `post-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`,
     slug,
@@ -563,7 +581,7 @@ export async function createBlogPost(
     tags: Array.isArray(data.tags) ? data.tags.map((t) => String(t).trim().slice(0, 40)).filter(Boolean).slice(0, 12) : [],
     author: sanitizeAuthor(data.author),
     authorKeyId: role === 'admin' ? 'admin' : authorKeyId,
-    status: data.status === 'draft' ? 'draft' : 'published',
+    status: resolvedStatus,
     featured: role === 'admin' ? Boolean(data.featured) : false,
     publishedAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -580,15 +598,15 @@ export async function createBlogPost(
 export async function updateBlogPost(
   id: string,
   updates: Partial<Omit<BlogPost, 'id' | 'authorKeyId'>>,
-  authPasskey: string
+  auth: string | BlogActor
 ): Promise<{ ok: boolean; post?: BlogPost; error?: string }> {
-  const { role, authorKeyId } = verifyBlogPasskey(authPasskey);
+  const { role, authorKeyId } = resolveActor(auth);
   if (role === 'none') {
-    return { ok: false, error: 'Unauthorized: Invalid Admin or Author passkey.' };
+    return { ok: false, error: 'Unauthorized: Please sign in to the Blog Portal.' };
   }
 
   const posts = loadStoredPosts();
-  const idx = posts.findIndex((p) => p.id === id);
+  const idx = posts.findIndex((p) => p.id === id || p.slug === id);
   if (idx === -1) {
     return { ok: false, error: 'Article not found.' };
   }
@@ -606,7 +624,25 @@ export async function updateBlogPost(
     readTimeMinutes = Math.max(1, Math.round(wordCount / 200));
   }
 
-  // Explicitly allowlist mutable fields to prevent mass assignment (cannot overwrite id, authorKeyId, views, publishedAt)
+  // Enforce moderation: only Admin can approve ('published') or reject; authors editing re-submit as 'pending_review' or 'draft'
+  let nextStatus: BlogPost['status'] = existing.status;
+  if (role === 'admin') {
+    if (
+      updates.status === 'published' ||
+      updates.status === 'draft' ||
+      updates.status === 'pending_review' ||
+      updates.status === 'rejected'
+    ) {
+      nextStatus = updates.status;
+    }
+  } else {
+    if (updates.status === 'draft') {
+      nextStatus = 'draft';
+    } else if (updates.status !== undefined || updates.title !== undefined || updates.content !== undefined) {
+      nextStatus = 'pending_review';
+    }
+  }
+
   const updated: BlogPost = {
     ...existing,
     ...(updates.title !== undefined ? { title: String(updates.title).trim().slice(0, 200) } : {}),
@@ -618,7 +654,7 @@ export async function updateBlogPost(
       ? { tags: updates.tags.map((t) => String(t).trim().slice(0, 40)).filter(Boolean).slice(0, 12) }
       : {}),
     ...(updates.author !== undefined ? { author: sanitizeAuthor(updates.author) } : {}),
-    ...(updates.status === 'published' || updates.status === 'draft' ? { status: updates.status } : {}),
+    status: nextStatus,
     ...(role === 'admin' && updates.featured !== undefined ? { featured: Boolean(updates.featured) } : {}),
     readTimeMinutes,
     updatedAt: new Date().toISOString(),
@@ -632,11 +668,11 @@ export async function updateBlogPost(
 
 export async function deleteBlogPost(
   id: string,
-  authPasskey: string
+  auth: string | BlogActor
 ): Promise<{ ok: boolean; error?: string }> {
-  const { role, authorKeyId } = verifyBlogPasskey(authPasskey);
+  const { role, authorKeyId } = resolveActor(auth);
   if (role === 'none') {
-    return { ok: false, error: 'Unauthorized: Invalid Admin or Author passkey.' };
+    return { ok: false, error: 'Unauthorized: Please sign in to the Blog Portal.' };
   }
 
   const posts = loadStoredPosts();

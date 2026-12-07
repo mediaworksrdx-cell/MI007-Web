@@ -172,6 +172,18 @@ export function getAppDb(): SqliteDatabase {
       PRIMARY KEY (namespace, bucket_key)
     );
     CREATE INDEX IF NOT EXISTS idx_rate_limits_reset ON rate_limits(reset_at);
+
+    CREATE TABLE IF NOT EXISTS blog_authors (
+      id TEXT PRIMARY KEY,
+      username TEXT NOT NULL UNIQUE,
+      display_name TEXT NOT NULL,
+      role_title TEXT NOT NULL DEFAULT 'Contributing Analyst',
+      password_hash TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      created_at TEXT NOT NULL,
+      approved_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_blog_authors_status ON blog_authors(status, created_at DESC);
   `);
 
   dbInstance = db;

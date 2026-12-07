@@ -53,22 +53,32 @@ function BlogWriteContent() {
   const [authorBio, setAuthorBio] = useState('Institutional trader specializing in order flow and Smart Money Concepts.');
   const [isPublished, setIsPublished] = useState(true);
 
-  // Load session from localStorage
+  // Load authenticated session from HttpOnly server cookie
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('mi007_blog_session');
-      if (stored) {
-        const parsed = JSON.parse(stored) as SessionUser;
-        setSession(parsed);
-        if (!authorName) {
-          setAuthorName(parsed.name || (parsed.role === 'super_admin' ? 'MI007 Chief Editor' : 'MI007 Analyst'));
+    let active = true;
+    fetch('/api/blog/auth', { cache: 'no-store', credentials: 'include' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (!active) return;
+        if (data?.authenticated && (data.role === 'admin' || data.role === 'author')) {
+          const sess: SessionUser = {
+            role: data.role === 'admin' ? 'super_admin' : 'author',
+            authorKeyId: data.id,
+            name: data.displayName || data.username || (data.role === 'admin' ? 'Super Admin' : 'Author'),
+            passkey: '',
+          };
+          setSession(sess);
+          setAuthorName((prev) => prev || sess.name);
+        } else {
+          router.push('/blog/admin?redirect=/blog/write');
         }
-      } else {
-        router.push('/blog/admin?redirect=/blog/write');
-      }
-    } catch {
-      router.push('/blog/admin?redirect=/blog/write');
-    }
+      })
+      .catch(() => {
+        if (active) router.push('/blog/admin?redirect=/blog/write');
+      });
+    return () => {
+      active = false;
+    };
   }, [router]);
 
   // Load post if in edit mode
@@ -76,12 +86,13 @@ function BlogWriteContent() {
     if (!editId) return;
 
     setFetchingPost(true);
-    fetch(`/api/blog/posts/${editId}`)
+    fetch(`/api/blog/posts/${editId}`, { credentials: 'include', cache: 'no-store' })
       .then((res) => {
         if (!res.ok) throw new Error('Post not found');
         return res.json();
       })
-      .then((data: BlogPost) => {
+      .then((resData: { post?: BlogPost } | BlogPost) => {
+        const data = 'post' in resData && resData.post ? resData.post : (resData as BlogPost);
         setTitle(data.title);
         setSlug(data.slug);
         setSlugManuallyEdited(true);
@@ -93,7 +104,7 @@ function BlogWriteContent() {
         setAuthorName(data.author.name);
         setAuthorRole(data.author.role);
         setAuthorBio(data.author.bio || '');
-        setIsPublished(data.status === 'published');
+        setIsPublished(data.status === 'published' || data.status === 'pending_review');
       })
       .catch((err) => {
         setStatusMsg({ type: 'error', text: `Failed to load post for editing: ${err.message}` });
@@ -159,7 +170,11 @@ function BlogWriteContent() {
       .map((t) => t.trim())
       .filter(Boolean);
 
-    const targetPublished = publishState !== undefined ? publishState : isPublished;
+    const targetSubmit = publishState !== undefined ? publishState : isPublished;
+    const isAdminUser = session.role === 'super_admin';
+    const nextStatus = targetSubmit
+      ? (isAdminUser ? 'published' : 'pending_review')
+      : 'draft';
 
     const payload = {
       title: title.trim(),
@@ -169,15 +184,13 @@ function BlogWriteContent() {
       coverImage: coverImage.trim() || PRESET_COVERS[0].url,
       summary: summary.trim(),
       content: content.trim(),
-      published: targetPublished,
+      status: nextStatus,
       readTime: readTimeEstimate,
       author: {
         name: authorName.trim() || session.name,
-        role: authorRole.trim() || 'Institutional Analyst',
-        avatar: session.role === 'super_admin' ? '/avatars/admin.png' : '/avatars/analyst.png',
+        role: authorRole.trim() || 'Contributing Analyst',
         bio: authorBio.trim(),
       },
-      authorKeyId: session.authorKeyId,
     };
 
     try {
@@ -186,9 +199,9 @@ function BlogWriteContent() {
 
       const res = await fetch(url, {
         method,
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'x-blog-passkey': session.passkey,
         },
         body: JSON.stringify(payload),
       });
@@ -201,18 +214,21 @@ function BlogWriteContent() {
 
       setStatusMsg({
         type: 'success',
-        text: editId
-          ? 'Article updated successfully!'
-          : `Article ${targetPublished ? 'published' : 'saved as draft'} successfully!`,
+        text:
+          nextStatus === 'pending_review'
+            ? 'Article submitted for Admin verification! It will go live once Admin approves it.'
+            : nextStatus === 'published'
+              ? 'Article published live!'
+              : 'Article saved as draft.',
       });
 
       setTimeout(() => {
-        if (targetPublished && result.post?.slug) {
+        if (nextStatus === 'published' && result.post?.slug) {
           router.push(`/blog/${result.post.slug}`);
         } else {
           router.push('/blog/admin');
         }
-      }, 900);
+      }, 1000);
     } catch (err: any) {
       setStatusMsg({ type: 'error', text: err.message || 'Error saving post' });
     } finally {
