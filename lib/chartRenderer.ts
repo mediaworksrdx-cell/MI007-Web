@@ -2805,6 +2805,7 @@ export function renderChart(
         ctx.stroke();
 
         // 3b. Validating Structural Break Line (Confirmed Swing -> Break Candle) — only show when BOS/CHoCH is enabled
+        let vbRect: { x: number; y: number; w: number; h: number } | null = null;
         if ((smcCfg.showBos === true || smcCfg.showChoch === true) && st.validatingBreak && st.validatingBreak.swingIndex !== undefined && st.validatingBreak.price > 0) {
           const vb = st.validatingBreak;
           const yVb = Math.max(12 * dpr, Math.min(chartH - 12 * dpr, priceToY(vb.price)));
@@ -2834,6 +2835,7 @@ export function renderChart(
             const vbH = 12 * dpr;
             const vbMidX = Math.max(8 * dpr, leftProfileMargin, Math.min(maxRightX - vbW, (xSw + xBrk) / 2 - vbW / 2));
             const vbBoxY = Math.max(4 * dpr, Math.min(chartH - volReservedH - vbH - 4 * dpr, isBull ? yVb - vbH - 3 * dpr : yVb + 3 * dpr));
+            vbRect = { x: vbMidX, y: vbBoxY, w: vbW, h: vbH };
             const vbBg = isBull ? 'rgba(5, 150, 105, 0.92)' : 'rgba(220, 38, 38, 0.92)';
             foregroundSmcCallbacks.push(() => {
               ctx.save();
@@ -2859,17 +2861,18 @@ export function renderChart(
         const hasTp2 = st.targetPrice2 !== undefined && st.targetPrice2 > 0 && Math.abs(st.targetPrice2 - st.targetPrice) > 1e-6;
 
         if (hasTp2) {
-          // Guarantee vertical separation between TP1 and TP2 badges (at least 16 * dpr)
-          if (Math.abs(finalTp2Y - finalTpY) < 16 * dpr) {
+          // Guarantee clean vertical separation between TP1 (14px) and TP2 (12px) badges (at least 18 * dpr center-to-center = 5px gap)
+          const minTpGap = 18 * dpr;
+          if (Math.abs(finalTp2Y - finalTpY) < minTpGap) {
             if (isBull) {
-              finalTp2Y = Math.max(8 * dpr, finalTpY - 16 * dpr);
-              if (Math.abs(finalTp2Y - finalTpY) < 14 * dpr) {
-                finalTpY = Math.min(maxBracketY - 22 * dpr, finalTp2Y + 16 * dpr);
+              finalTp2Y = Math.max(8 * dpr, finalTpY - minTpGap);
+              if (Math.abs(finalTp2Y - finalTpY) < minTpGap) {
+                finalTpY = Math.min(maxBracketY - 22 * dpr, finalTp2Y + minTpGap);
               }
             } else {
-              finalTp2Y = Math.min(maxBracketY - 8 * dpr, finalTpY + 16 * dpr);
-              if (Math.abs(finalTp2Y - finalTpY) < 14 * dpr) {
-                finalTpY = Math.max(22 * dpr, finalTp2Y - 16 * dpr);
+              finalTp2Y = Math.min(maxBracketY - 8 * dpr, finalTpY + minTpGap);
+              if (Math.abs(finalTp2Y - finalTpY) < minTpGap) {
+                finalTpY = Math.max(22 * dpr, finalTp2Y - minTpGap);
               }
             }
           }
@@ -2953,7 +2956,7 @@ export function renderChart(
         if (yCur > 0 && Math.abs((ySL + slOffset) - yCur) < 14 * dpr) {
           slOffset += isBull ? 12 * dpr : -12 * dpr;
         }
-        const finalSlY = Math.max(8 * dpr, Math.min(maxBracketY - 8 * dpr, ySL + slOffset));
+        let finalSlY = Math.max(8 * dpr, Math.min(maxBracketY - 8 * dpr, ySL + slOffset));
         const slRx = x + boxW;
         const slW = slTm.width;
         foregroundSmcCallbacks.push(() => {
@@ -2980,10 +2983,23 @@ export function renderChart(
         if (yCur > 0 && Math.abs(yEntry - yCur) < 14 * dpr) {
           entryBadgeY += isBull ? -10 * dpr : 10 * dpr;
         }
-        entryBadgeY = Math.max(4 * dpr, Math.min(maxBracketY - entryBadgeH - 4 * dpr, entryBadgeY));
         const entryBadgeX = boxW < 170 * dpr
           ? Math.max(4 * dpr, leftProfileMargin, x - entryBadgeW - 4 * dpr)
           : Math.max(leftProfileMargin, x + 4 * dpr);
+
+        // Prevent Entry Badge from overlapping the CHoCH/BOS structural break badge (vbRect)
+        if (vbRect) {
+          const xOverlap = entryBadgeX < vbRect.x + vbRect.w + 4 * dpr && entryBadgeX + entryBadgeW + 4 * dpr > vbRect.x;
+          const yOverlap = entryBadgeY < vbRect.y + vbRect.h + 3 * dpr && entryBadgeY + entryBadgeH + 3 * dpr > vbRect.y;
+          if (xOverlap && yOverlap) {
+            const aboveY = vbRect.y - entryBadgeH - 4 * dpr;
+            const belowY = vbRect.y + vbRect.h + 4 * dpr;
+            entryBadgeY = isBull
+              ? (belowY + entryBadgeH <= maxBracketY - 4 * dpr ? belowY : aboveY)
+              : (aboveY >= 24 * dpr ? aboveY : belowY);
+          }
+        }
+        entryBadgeY = Math.max(4 * dpr, Math.min(maxBracketY - entryBadgeH - 4 * dpr, entryBadgeY));
 
         foregroundSmcCallbacks.push(() => {
           ctx.save();
@@ -3090,9 +3106,16 @@ export function renderChart(
         let badgeY = topBadgeTop > th + 10 * dpr
           ? Math.min(maxPillY, topBadgeTop - th - 6 * dpr)
           : Math.min(maxPillY, botBadgeBottom + 6 * dpr);
-        // Ensure at least 6*dpr gap from SL/TP1/TP2 centers even if clamped at maxPillY
+        // Ensure Header Pill never overlaps the SL badge when SL is near the top edge
         if (badgeY + th > topBadgeTop - 4 * dpr && badgeY < botBadgeBottom + 4 * dpr) {
           badgeY = Math.max(4 * dpr, topBadgeTop - th - 6 * dpr);
+        }
+        const hdrOverlapsSl = badgeY + th + 3 * dpr > finalSlY - 7 * dpr && badgeY - 3 * dpr < finalSlY + 7 * dpr;
+        if (hdrOverlapsSl) {
+          const shiftedSlY = badgeY + th + 11 * dpr;
+          if (shiftedSlY + 7 * dpr <= maxBracketY - 4 * dpr) {
+            finalSlY = shiftedSlY;
+          }
         }
         const badgeX = Math.max(8 * dpr, leftProfileMargin, Math.min(chartW - tw - 70 * dpr, x + boxW - tw));
         const hdrBg = isBull ? 'rgba(5, 150, 105, 0.96)' : 'rgba(220, 38, 38, 0.96)';
