@@ -279,7 +279,13 @@ export function Footer() {
           className="text-[12px] font-semibold text-center sm:text-left footer-copy text-slate-300 flex items-center justify-between flex-wrap gap-2 pt-4 mt-4 border-t border-white/10"
           style={{ color: '#CBD5E1' }}
         >
-          <span>{t('footer.rights')}</span>
+          <div className="flex items-center gap-2.5 flex-wrap justify-center sm:justify-start">
+            <span>{t('footer.rights')}</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-400/10 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-amber-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+              Beta Version
+            </span>
+          </div>
           <div className="flex items-center gap-4">
             <Link
               href="/terms"
