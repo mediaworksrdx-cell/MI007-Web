@@ -1556,6 +1556,13 @@ export default function TerminalPage() {
   };
 
   const defaultChartSym = market === 'INDIA' ? 'NIFTY' : market === 'USA' ? 'SPX' : 'DFMGI';
+  const [chartLayout, setChartLayout] = useState<1 | 2 | 4>(1);
+  const multiChartSymbols =
+    market === 'INDIA'
+      ? ['NIFTY 50', 'BANKNIFTY', 'RELIANCE', 'TCS']
+      : market === 'USA'
+      ? ['SPX', 'QQQ', 'NVDA', 'AAPL']
+      : ['DFMGI', 'EMAAR', 'FAB', 'DEWA'];
 
   return (
     <>
@@ -1846,8 +1853,37 @@ export default function TerminalPage() {
 
             {/* ── Charts Module (Shown on CHARTS tab) ── */}
             {activeTab === 'charts' && (
-              <div className="w-full rounded-2xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] shadow-xl overflow-hidden h-[calc(100dvh-9.5rem)] min-h-[480px] sm:min-h-[540px] md:min-h-[600px] lg:min-h-[660px] xl:min-h-[720px] flex flex-col mb-4 sm:mb-8 animate-in fade-in duration-150">
-                <DynamicChartContainer market={market} defaultSymbol={defaultChartSym} />
+              <div className="relative w-full rounded-2xl border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] shadow-xl overflow-hidden h-[calc(100dvh-9.5rem)] min-h-[480px] sm:min-h-[540px] md:min-h-[600px] lg:min-h-[660px] xl:min-h-[720px] flex flex-col mb-4 sm:mb-8 animate-in fade-in duration-150">
+                {chartLayout > 1 && (
+                  <button
+                    onClick={() => setChartLayout(1)}
+                    className="absolute top-2 right-2 z-[60] px-2.5 py-1 rounded bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold shadow-lg flex items-center gap-1 cursor-pointer transition-colors"
+                    title="Exit Multi-Chart Mode"
+                  >
+                    ✕ Exit {chartLayout}-Chart
+                  </button>
+                )}
+                {chartLayout > 1 ? (
+                  <div className={`grid grid-cols-1 lg:grid-cols-2 ${chartLayout === 4 ? 'lg:grid-rows-2' : ''} gap-1.5 w-full h-full p-1 bg-slate-100/60 dark:bg-slate-950/60 overflow-y-auto lg:overflow-hidden`}>
+                    {multiChartSymbols.slice(0, chartLayout).map((slotSym, idx) => (
+                      <div key={`terminal-slot-${idx}-${slotSym}`} className="min-h-[340px] lg:min-h-0 w-full h-full rounded border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-950">
+                        <DynamicChartContainer
+                          market={market}
+                          defaultSymbol={slotSym}
+                          chartLayout={chartLayout}
+                          onChangeChartLayout={setChartLayout}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <DynamicChartContainer
+                    market={market}
+                    defaultSymbol={defaultChartSym}
+                    chartLayout={chartLayout}
+                    onChangeChartLayout={setChartLayout}
+                  />
+                )}
               </div>
             )}
 

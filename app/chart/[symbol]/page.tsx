@@ -99,7 +99,7 @@ function ChartPageContent({ params, searchParams }: ChartPageProps) {
     }
   }
 
-  const [isMultiChart, setIsMultiChart] = useState(false);
+  const [chartLayout, setChartLayout] = useState<1 | 2 | 4>(1);
 
   const multiSymbols: string[] = (() => {
     const defaults =
@@ -116,13 +116,13 @@ function ChartPageContent({ params, searchParams }: ChartPageProps) {
     <>
       <Navbar market={market} onMarketChange={setMarket} />
 
-      {isMultiChart && (
+      {chartLayout > 1 && (
         <button
-          onClick={() => setIsMultiChart(false)}
+          onClick={() => setChartLayout(1)}
           className="fixed top-[92px] right-3 z-[60] px-2.5 py-1 rounded bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold shadow-lg flex items-center gap-1 cursor-pointer transition-colors"
-          title="Exit 4-Chart Mode"
+          title="Exit Multi-Chart Mode"
         >
-          ✕ Exit 4-Chart
+          ✕ Exit {chartLayout}-Chart
         </button>
       )}
 
@@ -130,10 +130,10 @@ function ChartPageContent({ params, searchParams }: ChartPageProps) {
         <TerminalAccessGate showStatusBanner={false}>
         {/* ── Full Chart Terminal (1x1 or 2x2 Independent Multi-Chart) ── */}
         <div className="flex-1 min-h-0 w-full h-full p-0">
-          {isMultiChart ? (
+          {chartLayout > 1 ? (
             <div className="relative w-full h-full">
-              <div className="grid grid-cols-1 lg:grid-cols-2 lg:grid-rows-2 gap-1.5 w-full h-full p-1 bg-slate-100/60 dark:bg-slate-950/60 overflow-y-auto lg:overflow-hidden">
-              {multiSymbols.map((slotSym, idx) => (
+              <div className={`grid grid-cols-1 lg:grid-cols-2 ${chartLayout === 4 ? 'lg:grid-rows-2' : ''} gap-1.5 w-full h-full p-1 bg-slate-100/60 dark:bg-slate-950/60 overflow-y-auto lg:overflow-hidden`}>
+              {multiSymbols.slice(0, chartLayout).map((slotSym, idx) => (
                 <div
                   key={`multi-slot-${idx}`}
                   className="min-h-[380px] lg:min-h-0 w-full h-full rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800 shadow-xs"
@@ -142,8 +142,8 @@ function ChartPageContent({ params, searchParams }: ChartPageProps) {
                     market={market}
                     defaultSymbol={slotSym}
                     isStandalone={false}
-                    isMultiChart={true}
-                    onToggleMultiChart={() => setIsMultiChart(false)}
+                    chartLayout={chartLayout}
+                    onChangeChartLayout={setChartLayout}
                     {...(idx === 0
                       ? {
                           initialStrategies: resolvedSearchParams.strategies,
@@ -171,8 +171,8 @@ function ChartPageContent({ params, searchParams }: ChartPageProps) {
               backHref={backHref}
               backLabel={backLabel}
               isStandalone={true}
-              isMultiChart={false}
-              onToggleMultiChart={() => setIsMultiChart(true)}
+              chartLayout={chartLayout}
+              onChangeChartLayout={setChartLayout}
               initialStrategies={resolvedSearchParams.strategies}
               initialIndicatorsParam={resolvedSearchParams.indicators}
               initialSmcParam={resolvedSearchParams.smc}

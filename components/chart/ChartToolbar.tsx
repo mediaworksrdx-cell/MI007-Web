@@ -98,8 +98,8 @@ interface ChartToolbarProps {
   onRemoveStrategy?: (strategyId: string) => void;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
-  isMultiChart?: boolean;
-  onToggleMultiChart?: () => void;
+  chartLayout?: 1 | 2 | 4;
+  onChangeChartLayout?: (layout: 1 | 2 | 4) => void;
   candleRangeMs?: { minMs: number; maxMs: number } | null;
   isGoToActive?: boolean;
   activeGoToLabel?: string;
@@ -272,14 +272,14 @@ export function ChartToolbar({
   onRemoveStrategy,
   isFullscreen,
   onToggleFullscreen,
-  isMultiChart,
-  onToggleMultiChart,
+  chartLayout = 1,
+  onChangeChartLayout,
   candleRangeMs,
   isGoToActive = false,
   activeGoToLabel,
   onGoToRange,
 }: ChartToolbarProps) {
-  const [openMenu, setOpenMenu] = useState<'TF' | 'CANDLES' | 'INDICATORS' | 'TEMPLATES' | 'GOTO' | 'MI007_HUB' | 'SMC' | 'ORDER_FLOW' | 'MI007' | null>(null);
+  const [openMenu, setOpenMenu] = useState<'TF' | 'CANDLES' | 'INDICATORS' | 'TEMPLATES' | 'GOTO' | 'MULTICHART' | 'MI007_HUB' | 'SMC' | 'ORDER_FLOW' | 'MI007' | null>(null);
   const [hoveredMi007Sub, setHoveredMi007Sub] = useState<'SMC' | 'ORDER_FLOW' | 'GOLDEN' | null>(null);
   const [goToDateFrom, setGoToDateFrom] = useState('');
   const [goToDateTill, setGoToDateTill] = useState('');
@@ -1576,20 +1576,51 @@ export function ChartToolbar({
         )}
 
         {/* 7.5 FULLSCREEN TOGGLE */}
-        {onToggleMultiChart && (
-          <button
-            type="button"
-            onClick={onToggleMultiChart}
-            title={isMultiChart ? 'Switch to Single Chart (1x1)' : 'Multi-Chart 4-in-1 (2x2)'}
-            className={`h-7 px-2.5 rounded-md border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
-              isMultiChart
-                ? 'border-emerald-600 dark:border-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-semibold'
-                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800'
-            }`}
-          >
-            <span>⊞</span>
-            <span className="hidden sm:inline">{isMultiChart ? '1-Chart' : '4-Chart'}</span>
-          </button>
+        {onChangeChartLayout && (
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setOpenMenu(openMenu === 'MULTICHART' ? null : 'MULTICHART')}
+              title="Multi-Chart Layout (1, 2, or 4 Charts)"
+              className={`h-7 px-2.5 rounded-md border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+                chartLayout > 1
+                  ? 'border-emerald-600 dark:border-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-semibold'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800'
+              }`}
+            >
+              <span>⊞</span>
+              <span className="hidden sm:inline">
+                {chartLayout === 1 ? 'Multi-Chart' : `${chartLayout}-Chart`}
+              </span>
+              <span className="text-[9px] opacity-70">▾</span>
+            </button>
+            {openMenu === 'MULTICHART' && (
+              <div className="absolute right-0 top-full mt-1 w-40 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1 z-50">
+                {([
+                  { layout: 1 as const, label: '1-Chart (1×1)' },
+                  { layout: 2 as const, label: '2-Chart (1×2)' },
+                  { layout: 4 as const, label: '4-Chart (2×2)' },
+                ]).map((opt) => (
+                  <button
+                    key={opt.layout}
+                    type="button"
+                    onClick={() => {
+                      onChangeChartLayout(opt.layout);
+                      setOpenMenu(null);
+                    }}
+                    className={`w-full text-left px-3 py-1.5 text-xs flex items-center justify-between hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer ${
+                      chartLayout === opt.layout
+                        ? 'font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50/60 dark:bg-emerald-950/30'
+                        : 'text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    <span>{opt.label}</span>
+                    {chartLayout === opt.layout && <span>✓</span>}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         )}
 
         {onToggleFullscreen && (

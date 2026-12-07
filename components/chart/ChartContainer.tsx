@@ -75,8 +75,8 @@ interface ChartContainerProps {
   initialTp?: string | number;
   initialDir?: 'BULLISH' | 'BEARISH' | string;
   initialSetupName?: string;
-  isMultiChart?: boolean;
-  onToggleMultiChart?: () => void;
+  chartLayout?: 1 | 2 | 4;
+  onChangeChartLayout?: (layout: 1 | 2 | 4) => void;
 }
 
 const TIMEFRAME_MS: Record<string, number> = {
@@ -285,8 +285,8 @@ export function ChartContainer({
   initialTp,
   initialDir,
   initialSetupName,
-  isMultiChart,
-  onToggleMultiChart,
+  chartLayout,
+  onChangeChartLayout,
 }: ChartContainerProps) {
   const instruments = INSTRUMENTS[market];
   const [selectedSymbol, setSelectedSymbol] = useState(
@@ -2044,8 +2044,8 @@ export function ChartContainer({
         snapshotStatus={snapshotStatus}
         isFullscreen={isFullscreen}
         onToggleFullscreen={handleToggleFullscreen}
-        isMultiChart={isMultiChart}
-        onToggleMultiChart={onToggleMultiChart}
+        chartLayout={chartLayout}
+        onChangeChartLayout={onChangeChartLayout}
         candleRangeMs={candles.length > 0 ? { minMs: candles[0].openTime, maxMs: candles[candles.length - 1].openTime } : null}
         isGoToActive={Boolean(goToRange && !goToRange.reset)}
         activeGoToLabel={goToRange && !goToRange.reset ? goToRange.label : undefined}
