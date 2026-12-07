@@ -1827,7 +1827,11 @@ export function renderChart(
 
       // Institutional corner micro badge (Clean: +OB / -OB / +BRK / -BRK / ✗ INV OB)
       const baseTag = isInvalidOb
-        ? (ob.hasFvgImbalance === false ? '✗ INV OB (No Gap)' : '✗ INV OB')
+        ? (ob.invalidReason === 'CONSOLIDATION_NO_SWEEP'
+            ? '✗ INV OB (Chop)'
+            : ob.hasFvgImbalance === false
+              ? '✗ INV OB (No Gap)'
+              : '✗ INV OB')
         : ob.isBreaker
         ? (ob.isBullish ? '+BRK' : '-BRK')
         : (ob.isBullish ? '+OB' : '-OB');

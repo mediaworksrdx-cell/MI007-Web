@@ -120,6 +120,8 @@ export interface SmcOrderBlock {
   hasLiquiditySweep?: boolean;
   /** 5-Rule Perfect OB Checklist score (0..5: Rule 1 Opposite Candle, Rule 2 BOS, Rule 3 FVG, Rule 4 Sweep, Rule 5 Fresh/1st Retest). */
   perfectObRulesPassed?: number;
+  /** Explicit reason when an Order Block is invalid or unusable for entries. */
+  invalidReason?: 'NO_FVG' | 'NO_BOS' | 'CONSOLIDATION_NO_SWEEP' | 'MITIGATED' | 'CLOSED_BEYOND';
 }
 
 export type SmcFvgState = 'FRESH' | 'PARTIALLY_MITIGATED' | 'MITIGATED' | 'INVALIDATED';
@@ -954,106 +956,142 @@ export function detectStructureBreaks(
       if (cur.volume < volMult * volSmaValues[i]) passFilters = false;
     }
 
-    // Break Above Active Highs: pick the most recent broken swing and remove all broken swings from activeHighs.
-    // Classify CHoCH only when the protected swing high breaks.
+    // Break Above Active Highs:
+    // - Bullish BOS (uptrend continuation): clean candle body close above previous swing high (HH) following a valid pullback.
+    // - Bullish CHoCH (first structural shift from established downtrend): clean body close above the most recent
+    //   protected Lower High (LH) that led to the lowest low. Sub-highs below the protected LH do not flip trend.
     if (activeHighs.length > 0 && passFilters) {
       const brokenHighs = activeHighs.filter((h) => {
         if (swingConfIdx(h) >= i) return false;
         if (!(cur.close > h.price && prev.close <= h.price)) return false;
+        let hadPullback = false;
         for (let k = h.index + 1; k < i; k++) {
           if (candles[k].close > h.price) return false;
-        }
-        return true;
-      });
-      if (brokenHighs.length > 0) {
-        const brokenHigh = brokenHighs[brokenHighs.length - 1];
-        const brokeProtected = protectedHighSwing
-          ? (cur.close > protectedHighSwing.price || brokenHigh.price >= protectedHighSwing.price)
-          : trendDirection === -1;
-        const isReversal = trendDirection === -1 && brokeProtected;
-        const breakType: SmcBreakType = isReversal ? 'CHoCH' : 'BOS';
-        const label = `${breakType} ↑`;
-        let protectedLow = activeLows[activeLows.length - 1]?.price;
-        for (let k = brokenHigh.index; k <= i; k++) {
-          if (protectedLow === undefined || candles[k].low < protectedLow) {
-            protectedLow = candles[k].low;
+          if (candles[k].low < h.price && candles[k].close < h.price) {
+            hadPullback = true;
           }
         }
+        return hadPullback;
+      });
+      if (brokenHighs.length > 0) {
+        const brokenHigh: SmcSwingPoint = brokenHighs[brokenHighs.length - 1];
+        const brokeProtected: boolean = protectedHighSwing
+          ? (cur.close > protectedHighSwing.price || brokenHigh.price >= protectedHighSwing.price)
+          : trendDirection === -1;
 
-        breaks.push({
-          candleIndex: i,
-          time: cur.openTime,
-          price: brokenHigh.price,
-          isBullish: true,
-          type: label,
-          breakType,
-          swingIndex: brokenHigh.index,
-          brokenSwingPrice: brokenHigh.price,
-          protectedSwingPrice: protectedLow,
-          confirmationTime: candleCloseTime(candles, i, ivMs),
-          significance: brokenHigh.significance || 'MAJOR',
-        });
+        // During an established downtrend, only a break & close above the protected LH confirms Bullish CHoCH.
+        if (!(trendDirection === -1 && protectedHighSwing && !brokeProtected)) {
+          const isReversal: boolean = trendDirection === -1 && brokeProtected;
+          const breakType: SmcBreakType = isReversal ? 'CHoCH' : 'BOS';
+          const refHigh: SmcSwingPoint = isReversal && protectedHighSwing && cur.close > protectedHighSwing.price
+            ? protectedHighSwing
+            : brokenHigh;
+          const label = `${breakType} ↑`;
+          let protectedLow = activeLows[activeLows.length - 1]?.price;
+          for (let k = refHigh.index; k <= i; k++) {
+            if (protectedLow === undefined || candles[k].low < protectedLow) {
+              protectedLow = candles[k].low;
+            }
+          }
 
-        trendDirection = 1;
-        protectedLowSwing = activeLows[activeLows.length - 1] ?? null;
-        protectedHighSwing = null;
-        // Remove all broken swings from activeHighs
-        activeHighs = activeHighs.filter((h) => !(swingConfIdx(h) < i && cur.close > h.price));
+          breaks.push({
+            candleIndex: i,
+            time: cur.openTime,
+            price: refHigh.price,
+            isBullish: true,
+            type: label,
+            breakType,
+            swingIndex: refHigh.index,
+            brokenSwingPrice: refHigh.price,
+            protectedSwingPrice: protectedLow,
+            confirmationTime: candleCloseTime(candles, i, ivMs),
+            significance: refHigh.significance || 'MAJOR',
+          });
+
+          trendDirection = 1;
+          // Protected Higher Low (HL) that led to the new Higher High
+          const legLows: SmcSwingPoint[] = activeLows.filter((l) => l.index >= refHigh.index && l.index < i);
+          protectedLowSwing =
+            legLows.length > 0
+              ? legLows.reduce((min: SmcSwingPoint, l: SmcSwingPoint) => (l.price < min.price ? l : min), legLows[0])
+              : activeLows[activeLows.length - 1] ?? null;
+          protectedHighSwing = null;
+          // Remove all broken swings from activeHighs
+          activeHighs = activeHighs.filter((h) => !(swingConfIdx(h) < i && cur.close > h.price));
+        }
       }
     }
 
-    // Break Below Active Lows: pick the most recent broken swing and remove all broken swings from activeLows.
-    // Classify CHoCH only when the protected swing low breaks.
+    // Break Below Active Lows:
+    // - Bearish BOS (downtrend continuation): clean candle body close below previous swing low (LL) following a valid pullback.
+    // - Bearish CHoCH (first structural shift from established uptrend): clean body close below the most recent
+    //   protected Higher Low (HL) that led to the highest high. Sub-lows above the protected HL do not flip trend.
     if (activeLows.length > 0 && passFilters) {
       const brokenLows = activeLows.filter((l) => {
         if (swingConfIdx(l) >= i) return false;
         if (!(cur.close < l.price && prev.close >= l.price)) return false;
+        let hadPullback = false;
         for (let k = l.index + 1; k < i; k++) {
           if (candles[k].close < l.price) return false;
-        }
-        return true;
-      });
-      if (brokenLows.length > 0) {
-        const brokenLow = brokenLows[brokenLows.length - 1];
-        const brokeProtected = protectedLowSwing
-          ? (cur.close < protectedLowSwing.price || brokenLow.price <= protectedLowSwing.price)
-          : trendDirection === 1;
-        // If price already formed a Lower High + Lower Low sequence prior to this break,
-        // breaking that LL is a bearish continuation (BOS ↓) rather than a CHoCH ↓.
-        const latestHigh = activeHighs[activeHighs.length - 1];
-        const alreadyInLowerSequence =
-          brokenLow.type === 'LL' &&
-          latestHigh?.type === 'LH' &&
-          activeLows.some((l) => l.index < brokenLow.index && l.price > brokenLow.price);
-        const isReversal = trendDirection === 1 && brokeProtected && !alreadyInLowerSequence;
-        const breakType: SmcBreakType = isReversal ? 'CHoCH' : 'BOS';
-        const label = `${breakType} ↓`;
-        let protectedHigh = activeHighs[activeHighs.length - 1]?.price;
-        for (let k = brokenLow.index; k <= i; k++) {
-          if (protectedHigh === undefined || candles[k].high > protectedHigh) {
-            protectedHigh = candles[k].high;
+          if (candles[k].high > l.price && candles[k].close > l.price) {
+            hadPullback = true;
           }
         }
+        return hadPullback;
+      });
+      if (brokenLows.length > 0) {
+        const brokenLow: SmcSwingPoint = brokenLows[brokenLows.length - 1];
+        const brokeProtected: boolean = protectedLowSwing
+          ? (cur.close < protectedLowSwing.price || brokenLow.price <= protectedLowSwing.price)
+          : trendDirection === 1;
 
-        breaks.push({
-          candleIndex: i,
-          time: cur.openTime,
-          price: brokenLow.price,
-          isBullish: false,
-          type: label,
-          breakType,
-          swingIndex: brokenLow.index,
-          brokenSwingPrice: brokenLow.price,
-          protectedSwingPrice: protectedHigh,
-          confirmationTime: candleCloseTime(candles, i, ivMs),
-          significance: brokenLow.significance || 'MAJOR',
-        });
+        // During an established uptrend, only a break & close below the protected HL confirms Bearish CHoCH.
+        if (!(trendDirection === 1 && protectedLowSwing && !brokeProtected)) {
+          // If price already formed a Lower High + Lower Low sequence prior to this break,
+          // breaking that LL is a bearish continuation (BOS ↓) rather than a CHoCH ↓.
+          const latestHigh = activeHighs[activeHighs.length - 1];
+          const alreadyInLowerSequence =
+            brokenLow.type === 'LL' &&
+            latestHigh?.type === 'LH' &&
+            activeLows.some((l) => l.index < brokenLow.index && l.price > brokenLow.price);
+          const isReversal: boolean = trendDirection === 1 && brokeProtected && !alreadyInLowerSequence;
+          const breakType: SmcBreakType = isReversal ? 'CHoCH' : 'BOS';
+          const refLow: SmcSwingPoint = isReversal && protectedLowSwing && cur.close < protectedLowSwing.price
+            ? protectedLowSwing
+            : brokenLow;
+          const label = `${breakType} ↓`;
+          let protectedHigh = activeHighs[activeHighs.length - 1]?.price;
+          for (let k = refLow.index; k <= i; k++) {
+            if (protectedHigh === undefined || candles[k].high > protectedHigh) {
+              protectedHigh = candles[k].high;
+            }
+          }
 
-        trendDirection = -1;
-        protectedHighSwing = activeHighs[activeHighs.length - 1] ?? null;
-        protectedLowSwing = null;
-        // Remove all broken swings from activeLows
-        activeLows = activeLows.filter((l) => !(swingConfIdx(l) < i && cur.close < l.price));
+          breaks.push({
+            candleIndex: i,
+            time: cur.openTime,
+            price: refLow.price,
+            isBullish: false,
+            type: label,
+            breakType,
+            swingIndex: refLow.index,
+            brokenSwingPrice: refLow.price,
+            protectedSwingPrice: protectedHigh,
+            confirmationTime: candleCloseTime(candles, i, ivMs),
+            significance: refLow.significance || 'MAJOR',
+          });
+
+          trendDirection = -1;
+          // Protected Lower High (LH) that led to the new Lower Low
+          const legHighs: SmcSwingPoint[] = activeHighs.filter((h) => h.index >= refLow.index && h.index < i);
+          protectedHighSwing =
+            legHighs.length > 0
+              ? legHighs.reduce((max: SmcSwingPoint, h: SmcSwingPoint) => (h.price > max.price ? h : max), legHighs[0])
+              : activeHighs[activeHighs.length - 1] ?? null;
+          protectedLowSwing = null;
+          // Remove all broken swings from activeLows
+          activeLows = activeLows.filter((l) => !(swingConfIdx(l) < i && cur.close < l.price));
+        }
       }
     }
   }
@@ -1447,6 +1485,7 @@ export function detectOrderBlocksAndBreakers(
         hasFvgImbalance: false,
         hasLiquiditySweep: false,
         perfectObRulesPassed: 0,
+        invalidReason: 'NO_FVG',
       });
       return;
     }
@@ -1475,6 +1514,56 @@ export function detectOrderBlocksAndBreakers(
       }
       return sweptLocal;
     })();
+
+    // INVALID ORDER BLOCK CHECK: Sits inside sideways consolidation without sweeping liquidity
+    if (!sweptNearOrigin && i >= 8 && preImpulseAtr > 0) {
+      const winStart = Math.max(0, i - 9);
+      let pathLen = 0;
+      let winHigh = -Infinity;
+      let winLow = Infinity;
+      for (let p = winStart; p <= i; p++) {
+        if (candles[p].high > winHigh) winHigh = candles[p].high;
+        if (candles[p].low < winLow) winLow = candles[p].low;
+        if (p > winStart) {
+          pathLen += Math.abs(candles[p].close - candles[p - 1].close);
+        }
+      }
+      const netMove = Math.abs(candles[i].close - candles[winStart].close);
+      const localEfficiency = pathLen > 0 ? netMove / pathLen : 1;
+      const rangeSpan = winHigh - winLow;
+      const isSidewaysConsolidation = localEfficiency < 0.18 && rangeSpan <= 3.0 * preImpulseAtr;
+      if (isSidewaysConsolidation) {
+        const confirmIdxChop = Math.max(fvgEndIdx, linked.candleIndex);
+        orderBlocks.push({
+          id: `ob-inv-chop-${isBull ? 'bull' : 'bear'}-${i}`,
+          startIndex: i,
+          endIndex: Math.min(candles.length - 1, confirmIdxChop + 6),
+          topPrice: candle.high,
+          bottomPrice: candle.low,
+          isBullish: isBull,
+          isBreaker: false,
+          isMitigated: true,
+          mitigationState: 'INVALIDATED',
+          mitigationIndex: confirmIdxChop,
+          volumeRatio,
+          volumeEstimated: obVolEstimated || undefined,
+          label: 'Invalid OB (Chop)',
+          formationTime: candle.openTime,
+          originatingCandleIndex: i,
+          displacementAtr: atr[i + 2] ? impulseBody / atr[i + 2] : undefined,
+          linkedBreakIndex: linked.candleIndex,
+          confirmationIndex: confirmIdxChop,
+          clusterSize: 1,
+          retestTouchCount: 0,
+          hasBosBreak: true,
+          hasFvgImbalance: true,
+          hasLiquiditySweep: false,
+          perfectObRulesPassed: 0,
+          invalidReason: 'CONSOLIDATION_NO_SWEEP',
+        });
+        return;
+      }
+    }
 
     const confirmIdx = linked ? Math.max(fvgEndIdx, linked.candleIndex) : fvgEndIdx;
     const ob: SmcOrderBlock = {
@@ -1514,6 +1603,7 @@ export function detectOrderBlocksAndBreakers(
       if (violated) {
         ob.mitigationState = 'INVALIDATED';
         ob.isMitigated = true;
+        ob.invalidReason = 'CLOSED_BEYOND';
         ob.endIndex = k;
         ob.mitigationIndex = ob.mitigationIndex ?? k;
         ob.perfectObRulesPassed = 0;
@@ -1591,6 +1681,7 @@ export function detectOrderBlocksAndBreakers(
       if ((deep || (ob.retestTouchCount ?? 0) > 1) && ob.mitigationState !== 'MITIGATED') {
         ob.mitigationState = 'MITIGATED';
         ob.isMitigated = true;
+        ob.invalidReason = 'MITIGATED';
         ob.mitigationIndex = k;
         ob.endIndex = k;
         ob.perfectObRulesPassed = Math.max(0, (ob.perfectObRulesPassed ?? 1) - 1);
