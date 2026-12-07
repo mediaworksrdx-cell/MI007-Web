@@ -82,51 +82,9 @@ export function formatSimpleNumber(val: string | number | null | undefined): str
 }
 
 // ─── Real-Time Live Economic Calendar Ingestion Engine ──────────────────────
-// Shared disk cache (server-only) prevents all 4 PM2 cluster workers from hitting
-// FairEconomy simultaneously (which causes 429 rate-limit fallbacks to 5 stale events).
 let cachedLiveCalendar: EconomicEvent[] = [];
 let lastCalendarFetchTime = 0;
-const CALENDAR_CACHE_TTL = 15 * 60 * 1000; // 15 minutes cache
-
-function getDiskCachePath(): string | null {
-  if (typeof window !== 'undefined') return null;
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const pathMod = require('path') as typeof import('path');
-    return pathMod.join(process.cwd(), 'data', 'economic-calendar-cache.json');
-  } catch {
-    return null;
-  }
-}
-
-function readDiskCalendarCache(): { events: EconomicEvent[]; fetchedAt: number } | null {
-  const filePath = getDiskCachePath();
-  if (!filePath) return null;
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const fsMod = require('fs') as typeof import('fs');
-    if (!fsMod.existsSync(filePath)) return null;
-    const parsed = JSON.parse(fsMod.readFileSync(filePath, 'utf8'));
-    if (Array.isArray(parsed?.events) && parsed.events.length > 0 && typeof parsed?.fetchedAt === 'number') {
-      return { events: parsed.events, fetchedAt: parsed.fetchedAt };
-    }
-  } catch {}
-  return null;
-}
-
-function writeDiskCalendarCache(events: EconomicEvent[], fetchedAt: number): void {
-  const filePath = getDiskCachePath();
-  if (!filePath) return;
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const fsMod = require('fs') as typeof import('fs');
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const pathMod = require('path') as typeof import('path');
-    const dir = pathMod.dirname(filePath);
-    if (!fsMod.existsSync(dir)) fsMod.mkdirSync(dir, { recursive: true });
-    fsMod.writeFileSync(filePath, JSON.stringify({ fetchedAt, events }), 'utf8');
-  } catch {}
-}
+const CALENDAR_CACHE_TTL = 30 * 60 * 1000; // 30 minutes cache
 
 /** Scheduled official Indian macroeconomic indicators (RBI MPC, CPI, WPI, GDP, FX Reserves) */
 export function getScheduledIndiaEvents(): EconomicEvent[] {
@@ -224,14 +182,6 @@ export function getScheduledIndiaEvents(): EconomicEvent[] {
 export async function fetchLiveEconomicCalendar(forceRefresh = false): Promise<EconomicEvent[]> {
   const now = Date.now();
   if (!forceRefresh && cachedLiveCalendar.length > 0 && now - lastCalendarFetchTime < CALENDAR_CACHE_TTL) {
-    return cachedLiveCalendar;
-  }
-
-  // Check shared disk cache populated by sibling PM2 workers before hitting upstream
-  const diskCache = readDiskCalendarCache();
-  if (!forceRefresh && diskCache && now - diskCache.fetchedAt < CALENDAR_CACHE_TTL) {
-    cachedLiveCalendar = diskCache.events;
-    lastCalendarFetchTime = diskCache.fetchedAt;
     return cachedLiveCalendar;
   }
 
@@ -377,18 +327,8 @@ export async function fetchLiveEconomicCalendar(forceRefresh = false): Promise<E
   if (combined.length > 0) {
     cachedLiveCalendar = combined;
     lastCalendarFetchTime = now;
-    writeDiskCalendarCache(combined, now);
-    return cachedLiveCalendar;
   }
-
-  // If upstream rate-limited (429), serve last-known-good live calendar from disk/memory instead of 5 stale fallback rows
-  if (cachedLiveCalendar.length > 0) return cachedLiveCalendar;
-  if (diskCache && diskCache.events.length > 0) {
-    cachedLiveCalendar = diskCache.events;
-    lastCalendarFetchTime = diskCache.fetchedAt;
-    return cachedLiveCalendar;
-  }
-  return [];
+  return cachedLiveCalendar;
 }
 
 // Institutional Seed Calendar (Comprehensive schedule surrounding current date)

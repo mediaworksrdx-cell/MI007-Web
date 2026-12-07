@@ -2,14 +2,38 @@
 // Serves global macroeconomic indicators, scheduled central bank meetings,
 // and real-time beat/miss data for India, USA, Europe, and UAE.
 
+import fs from 'fs';
+import path from 'path';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   fetchLiveEconomicCalendar,
   filterEconomicEvents,
   EventRegion,
+  type EconomicEvent,
 } from '@/lib/terminal/economicCalendarData';
 
 const TRADE_ENGINE_URL = process.env.TRADE_ENGINE_URL || 'https://synthetixanalytics.com';
+const CALENDAR_DISK_CACHE = path.join(process.cwd(), 'data', 'economic-calendar-cache.json');
+const DISK_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes shared across all PM2 workers
+
+function readSharedCalendarCache(): { events: EconomicEvent[]; fetchedAt: number } | null {
+  try {
+    if (!fs.existsSync(CALENDAR_DISK_CACHE)) return null;
+    const parsed = JSON.parse(fs.readFileSync(CALENDAR_DISK_CACHE, 'utf8'));
+    if (Array.isArray(parsed?.events) && parsed.events.length > 0 && typeof parsed?.fetchedAt === 'number') {
+      return { events: parsed.events, fetchedAt: parsed.fetchedAt };
+    }
+  } catch {}
+  return null;
+}
+
+function writeSharedCalendarCache(events: EconomicEvent[]): void {
+  try {
+    const dir = path.dirname(CALENDAR_DISK_CACHE);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(CALENDAR_DISK_CACHE, JSON.stringify({ fetchedAt: Date.now(), events }), 'utf8');
+  } catch {}
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -22,8 +46,20 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get('q') || '';
     const forceRefresh = searchParams.get('refresh') === '1' || searchParams.get('force') === '1';
 
-    // 1. Primary: Live Global Macro Calendar (FairEconomy / ForexFactory real-time weekly schedule)
-    const allEvents = await fetchLiveEconomicCalendar(forceRefresh);
+    // 1. Primary: Shared disk cache across all PM2 workers -> Live Global Macro Calendar (100+ weekly events)
+    const diskCache = readSharedCalendarCache();
+    let allEvents: EconomicEvent[] = [];
+    if (!forceRefresh && diskCache && Date.now() - diskCache.fetchedAt < DISK_CACHE_TTL_MS) {
+      allEvents = diskCache.events;
+    } else {
+      allEvents = await fetchLiveEconomicCalendar(forceRefresh);
+      if (allEvents.length > 0) {
+        writeSharedCalendarCache(allEvents);
+      } else if (diskCache && diskCache.events.length > 0) {
+        // Upstream rate-limited (429): serve last-known-good live calendar from disk
+        allEvents = diskCache.events;
+      }
+    }
 
     if (allEvents.length > 0) {
       const filtered = filterEconomicEvents(allEvents, {
