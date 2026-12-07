@@ -1427,17 +1427,27 @@ export default function TerminalPage() {
       return;
     }
 
+    // Block cross-market indices & stocks so US/UAE instruments can never be added to India (and vice versa)
+    const knownIdx = KNOWN_INDICES[rawSym];
+    if (knownIdx && knownIdx.market !== market) {
+      showToast(`${rawSym} is a ${knownIdx.market} index — switch market to ${knownIdx.market} to add it`, true);
+      return;
+    }
+
     // Add to Core Indices
     if (targetCat === 'INDEX') {
       if (indices.some(i => i.symbol.toUpperCase() === rawSym)) {
         showToast(`${rawSym} is already in Core Indices`, true);
         return;
       }
-      const indexData = KNOWN_INDICES[rawSym] || { name: item?.name || `${rawSym} Index`, base: item?.base || 10000.0 };
+      if (!knownIdx || knownIdx.market !== market) {
+        showToast(`${rawSym} is not a recognized ${MARKETS[market].label} index`, true);
+        return;
+      }
       const newIndexItem: IndexItem = {
         symbol: rawSym,
-        name: indexData.name,
-        base: indexData.base,
+        name: knownIdx.name,
+        base: knownIdx.base,
         changePct: 0,
       };
       updateIndices([...indices, newIndexItem]);
@@ -1453,24 +1463,61 @@ export default function TerminalPage() {
       return;
     }
 
+    // Strict market validation for stocks
+    const zStock = findZerodhaStockBySymbol(rawSym);
+    const usStock = KNOWN_US_STOCKS[rawSym];
+    const uaeStock = KNOWN_UAE_STOCKS[rawSym];
+
+    if (market === 'INDIA') {
+      if (usStock && !zStock) {
+        showToast(`${rawSym} is a USA stock — switch market to USA to add it`, true);
+        return;
+      }
+      if (uaeStock && !zStock) {
+        showToast(`${rawSym} is a UAE stock — switch market to UAE to add it`, true);
+        return;
+      }
+      if (!zStock) {
+        showToast(`${rawSym} is not a recognized Indian (NSE) stock — pick a stock from the list`, true);
+        return;
+      }
+    } else if (market === 'USA') {
+      if (uaeStock && !usStock) {
+        showToast(`${rawSym} is a UAE stock — switch market to UAE to add it`, true);
+        return;
+      }
+      if (zStock && !usStock) {
+        showToast(`${rawSym} is an Indian (NSE) stock — switch market to INDIA to add it`, true);
+        return;
+      }
+    } else if (market === 'UAE') {
+      if (usStock && !uaeStock) {
+        showToast(`${rawSym} is a USA stock — switch market to USA to add it`, true);
+        return;
+      }
+      if (zStock && !uaeStock) {
+        showToast(`${rawSym} is an Indian (NSE) stock — switch market to INDIA to add it`, true);
+        return;
+      }
+    }
+
     // Resolve name, sector, and base price from catalogs
     let stockName = item?.name;
     let stockSector = item?.sector || 'Equities';
     let stockBase = item?.base || 500.0;
 
-    const zStock = market === 'INDIA' ? findZerodhaStockBySymbol(rawSym) : undefined;
-    if (zStock) {
+    if (market === 'INDIA' && zStock) {
       stockName = zStock.name;
       stockSector = zStock.sector || 'Equities';
       stockBase = zStock.lastPrice && zStock.lastPrice > 0 ? zStock.lastPrice : 500;
-    } else if (market === 'USA' && KNOWN_US_STOCKS[rawSym]) {
-      stockName = KNOWN_US_STOCKS[rawSym].name;
-      stockSector = KNOWN_US_STOCKS[rawSym].sector;
-      stockBase = KNOWN_US_STOCKS[rawSym].base;
-    } else if (market === 'UAE' && KNOWN_UAE_STOCKS[rawSym]) {
-      stockName = KNOWN_UAE_STOCKS[rawSym].name;
-      stockSector = KNOWN_UAE_STOCKS[rawSym].sector;
-      stockBase = KNOWN_UAE_STOCKS[rawSym].base;
+    } else if (market === 'USA' && usStock) {
+      stockName = usStock.name;
+      stockSector = usStock.sector;
+      stockBase = usStock.base;
+    } else if (market === 'UAE' && uaeStock) {
+      stockName = uaeStock.name;
+      stockSector = uaeStock.sector;
+      stockBase = uaeStock.base;
     }
 
     const newWatchlistItem: WatchlistItem = {
