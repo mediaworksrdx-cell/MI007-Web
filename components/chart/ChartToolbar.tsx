@@ -1595,7 +1595,7 @@ export function ChartToolbar({
               <span className="text-[9px] opacity-70">▾</span>
             </button>
             {openMenu === 'MULTICHART' && (
-              <div className="absolute right-0 top-full mt-1 w-40 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1 z-50">
+              <div className="absolute left-0 top-full mt-1 w-40 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1 z-50">
                 {([
                   { layout: 1 as const, label: '1-Chart (1×1)' },
                   { layout: 2 as const, label: '2-Chart (1×2)' },
