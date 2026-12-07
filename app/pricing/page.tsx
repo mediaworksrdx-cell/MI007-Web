@@ -173,7 +173,10 @@ export default function PricingPage() {
     }
   };
 
+const IS_BETA_BILLING_DISABLED = true;
+
   const handleSubscribe = async (plan: PlanCardConfig) => {
+    if (IS_BETA_BILLING_DISABLED) return;
     setMessage(null);
     if (!access?.isSignedIn) {
       setLoginOpen(true);
@@ -414,6 +417,21 @@ export default function PricingPage() {
           </div>
         )}
 
+        {/* Beta Version Notice Banner */}
+        {IS_BETA_BILLING_DISABLED && (
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-5 py-3.5 text-amber-950 shadow-xs">
+            <div className="flex items-center gap-2.5 text-sm font-medium">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/60 bg-amber-100 px-2.5 py-0.5 font-mono text-[10.5px] font-bold uppercase tracking-widest text-amber-900 shrink-0">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                Beta Version
+              </span>
+              <span>
+                Paid plan purchases are disabled during Beta. Preview upcoming tiers below and use the terminal free during our Beta rollout.
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* Plan Grid */}
         <div className="mt-10 grid gap-6 lg:grid-cols-3">
           {PLAN_CARDS.map((plan) => {
@@ -480,15 +498,21 @@ export default function PricingPage() {
 
                 <button
                   type="button"
-                  disabled={busyPlan !== null}
+                  disabled={IS_BETA_BILLING_DISABLED || busyPlan !== null}
                   onClick={() => handleSubscribe(plan)}
-                  className={`mt-8 w-full rounded-md px-4 py-2.5 text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer ${plan.buttonClass}`}
+                  className={`mt-8 w-full rounded-md px-4 py-2.5 text-sm font-semibold transition-colors ${
+                    IS_BETA_BILLING_DISABLED
+                      ? 'bg-slate-200 text-slate-500 border border-slate-300 cursor-not-allowed'
+                      : `disabled:opacity-50 cursor-pointer ${plan.buttonClass}`
+                  }`}
                 >
-                  {busyPlan === plan.id
-                    ? 'Opening Razorpay...'
-                    : isCurrent
-                      ? `Extend ${plan.name}`
-                      : `Choose ${plan.name}`}
+                  {IS_BETA_BILLING_DISABLED
+                    ? 'Disabled During Beta'
+                    : busyPlan === plan.id
+                      ? 'Opening Razorpay...'
+                      : isCurrent
+                        ? `Extend ${plan.name}`
+                        : `Choose ${plan.name}`}
                 </button>
               </div>
             );
