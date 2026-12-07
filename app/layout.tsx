@@ -22,11 +22,26 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://marketintelligence-007.com'),
   title: {
-    default: 'MI-007 Market Intelligence | Intelligence Beyond the Noise',
-    template: '%s | MI-007 Market Intelligence',
+    default: 'Market Intelligence - 007 | Intelligence Beyond the Noise',
+    template: '%s | Market Intelligence - 007',
   },
   description: 'Intelligence Beyond the Noise. Quantitative charting, SMC analytics, and multi-market telemetry across India, USA & UAE financial markets.',
+  openGraph: {
+    title: 'Market Intelligence - 007 | Intelligence Beyond the Noise',
+    description: 'Intelligence Beyond the Noise. Quantitative charting, SMC analytics, and multi-market telemetry across India, USA & UAE financial markets.',
+    siteName: 'Market Intelligence - 007',
+    url: 'https://marketintelligence-007.com',
+    type: 'website',
+    images: [{ url: '/logo-falcon.png', width: 512, height: 512, alt: 'Market Intelligence - 007' }],
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Market Intelligence - 007 | Intelligence Beyond the Noise',
+    description: 'Intelligence Beyond the Noise. Quantitative charting, SMC analytics, and multi-market telemetry across India, USA & UAE financial markets.',
+    images: ['/logo-falcon.png'],
+  },
   icons: { icon: '/favicon.png', apple: '/logo-falcon.png' },
   manifest: '/manifest.json',
 };
