@@ -30,6 +30,7 @@ import {
   pushCloudWorkspace,
   resetCloudSyncSnapshot,
 } from '@/lib/user/cloudWorkspaceSync';
+import { workspaceSync } from '@/lib/workspaceSync';
 
 interface NavbarProps {
   market?: MarketType;
@@ -297,7 +298,18 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
         pullCloudWorkspace();
       }
     });
-    return unsubscribe;
+    const unsubSync = workspaceSync.subscribe((ev) => {
+      if (ev.type === 'USER_SESSION_CHANGED') {
+        // Another tab logged out or switched accounts: reload so no in-memory user data leaks
+        try {
+          window.location.reload();
+        } catch {}
+      }
+    });
+    return () => {
+      unsubscribe();
+      unsubSync();
+    };
   }, [loadNotifications]);
 
   // Automatic cross-device cloud workspace sync (watchlists, templates, drawings, F&O strategies, SMC alerts)

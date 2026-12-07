@@ -15,6 +15,7 @@ import { useLanguage } from '@/lib/i18n/languageContext';
 import { useLiveSymbol } from '@/lib/tradeEngineContext';
 import { isSymbolMarketOpen, MarketRegion } from '@/lib/marketHours';
 import { searchZerodhaStocks, findZerodhaStockBySymbol } from '@/lib/screener/zerodhaStocks';
+import { pushCloudWorkspace } from '@/lib/user/cloudWorkspaceSync';
 
 const DynamicChartContainer = dynamic(
   () => import('@/components/chart/ChartContainer').then((mod) => mod.ChartContainer),
@@ -104,8 +105,6 @@ const DEFAULT_INDIA_WATCHLIST: WatchlistItem[] = [
   { symbol: 'TATAMOTORS', name: 'Tata Motors', base: 259.20, sector: 'Automotive', changePct: -1.22 },
   { symbol: 'SBIN', name: 'State Bank of India', base: 1108.60, sector: 'Banking', changePct: 1.66 },
   { symbol: 'BHARTIARTL', name: 'Bharti Airtel', base: 2138.30, sector: 'Telecom', changePct: -0.71 },
-  { symbol: 'ITC', name: 'ITC Limited', base: 293.30, sector: 'FMCG', changePct: -0.61 },
-  { symbol: 'LT', name: 'Larsen & Toubro', base: 4155.50, sector: 'Capital Goods', changePct: 0.37 },
 ];
 
 const DEFAULT_USA_INDICES: IndexItem[] = [
@@ -1065,44 +1064,57 @@ export default function TerminalPage() {
     }
   }, [market]);
 
-  // Persist indices to localStorage
+  const syncDashboardToCloud = () => {
+    try {
+      if (localStorage.getItem('mi007_config_cloud_sync') !== 'false') {
+        void pushCloudWorkspace(false);
+      }
+    } catch {}
+  };
+
+  // Persist indices to localStorage + per-user cloud workspace
   const updateIndices = (newList: IndexItem[]) => {
     setIndices(newList);
     try {
       localStorage.setItem(`${STORAGE_PREFIX}indices_${market}`, JSON.stringify(newList));
     } catch {}
+    syncDashboardToCloud();
   };
 
-  // Persist watchlist to localStorage
+  // Persist watchlist to localStorage + per-user cloud workspace
   const updateWatchlist = (newList: WatchlistItem[]) => {
     setWatchlist(newList);
     try {
       localStorage.setItem(`${STORAGE_PREFIX}watchlist_${market}`, JSON.stringify(newList));
     } catch {}
+    syncDashboardToCloud();
   };
 
-  // Persist crypto to localStorage
+  // Persist crypto to localStorage + per-user cloud workspace
   const updateCrypto = (newList: CryptoItem[]) => {
     setCrypto(newList);
     try {
       localStorage.setItem(`${STORAGE_PREFIX}crypto`, JSON.stringify(newList));
     } catch {}
+    syncDashboardToCloud();
   };
 
-  // Persist commodities to localStorage
+  // Persist commodities to localStorage + per-user cloud workspace
   const updateCommodities = (newList: CommodityItem[]) => {
     setCommodities(newList);
     try {
       localStorage.setItem(`${STORAGE_PREFIX}commodities`, JSON.stringify(newList));
     } catch {}
+    syncDashboardToCloud();
   };
 
-  // Persist forex to localStorage
+  // Persist forex to localStorage + per-user cloud workspace
   const updateForex = (newList: ForexItem[]) => {
     setForex(newList);
     try {
       localStorage.setItem(`${STORAGE_PREFIX}forex`, JSON.stringify(newList));
     } catch {}
+    syncDashboardToCloud();
   };
 
   // ─── Delete Handlers ───
@@ -1141,6 +1153,7 @@ export default function TerminalPage() {
       const defInd = market === 'INDIA' ? DEFAULT_INDIA_INDICES : market === 'USA' ? DEFAULT_USA_INDICES : DEFAULT_UAE_INDICES;
       setIndices(defInd);
       try { localStorage.removeItem(`${STORAGE_PREFIX}indices_${market}`); } catch {}
+      syncDashboardToCloud();
       showToast(`Reset ${MARKETS[market].label} Core Indices to defaults`);
       return;
     }
@@ -1148,18 +1161,21 @@ export default function TerminalPage() {
       const defWat = market === 'INDIA' ? DEFAULT_INDIA_WATCHLIST : market === 'USA' ? DEFAULT_USA_WATCHLIST : DEFAULT_UAE_WATCHLIST;
       setWatchlist(defWat);
       try { localStorage.removeItem(`${STORAGE_PREFIX}watchlist_${market}`); } catch {}
+      syncDashboardToCloud();
       showToast(`Reset ${MARKETS[market].label} Strategic Watchlist to defaults`);
       return;
     }
     if (section === 'commodities') {
       setCommodities(DEFAULT_COMMODITIES);
       try { localStorage.removeItem(`${STORAGE_PREFIX}commodities`); } catch {}
+      syncDashboardToCloud();
       showToast('Reset Commodities Intelligence to defaults');
       return;
     }
     if (section === 'forex') {
       setForex(DEFAULT_FOREX);
       try { localStorage.removeItem(`${STORAGE_PREFIX}forex`); } catch {}
+      syncDashboardToCloud();
       showToast('Reset Forex Intelligence to defaults');
       return;
     }

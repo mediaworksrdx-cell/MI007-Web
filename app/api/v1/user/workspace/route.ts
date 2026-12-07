@@ -9,6 +9,7 @@ import { getAppDb } from '@/lib/db/sqlite';
 export const dynamic = 'force-dynamic';
 
 const ALLOWED_KEY_PREFIXES = [
+  'mi007_dashboard_',
   'mi007_smc_alert_',
   'mi007_config_',
   'mi007_orderflow_',
@@ -24,6 +25,11 @@ const ALLOWED_KEY_PREFIXES = [
   'mi007_fno_',
   'mi007_portfolio_',
   'mi007_screener_',
+  'mi007_active_template_id',
+  'mi007_active_indicators',
+  'mi007_indicator_configs',
+  'mi007_institutional_strategy_enabled',
+  'mi007_market',
   'mi007_theme',
   'mi007_active_theme',
   'mi007_active_language',
@@ -70,7 +76,7 @@ export async function GET(request: NextRequest) {
         updatedAt: latestUpdatedAt,
         items,
       },
-      { headers: { 'Cache-Control': 'no-store, max-age=0' } }
+      { headers: { 'Cache-Control': 'private, no-store, max-age=0' } }
     );
   } catch (err) {
     console.error('[api]', err);
@@ -128,7 +134,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json(
       { success: true, savedCount, updatedAt: now },
-      { headers: { 'Cache-Control': 'no-store, max-age=0' } }
+      { headers: { 'Cache-Control': 'private, no-store, max-age=0' } }
     );
   } catch (err) {
     console.error('[api]', err);

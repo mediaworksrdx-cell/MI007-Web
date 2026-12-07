@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { getAuthenticatedUser } from '@/lib/auth/serverAuth';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
@@ -27,19 +28,36 @@ function hashOtpCode(otp: string, salt: string): string {
 }
 
 export async function GET(req: NextRequest) {
+  const authUser = getAuthenticatedUser(req);
+  if (!authUser) {
+    return NextResponse.json({ ok: false, error: 'Authentication required' }, { status: 401 });
+  }
+
+  const ip = getClientIp(req);
+  const rate = checkRateLimit('whatsapp-otp-status', `${authUser.id}:${ip}`, 30, 5 * 60_000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { ok: false, error: `Too many requests. Retry in ${rate.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
+  }
+
   const phone = cleanPhone(req.nextUrl.searchParams.get('phone') || '');
   if (!phone) {
-    return NextResponse.json({ ok: true, status: 'ready', verified: false });
+    return NextResponse.json({ ok: true, status: 'ready', verified: false }, { headers: { 'Cache-Control': 'private, no-store' } });
   }
 
   const entry = otpStore.get(phone);
   const isValid = Boolean(entry && Date.now() < entry.expiresAt && entry.attempts < entry.maxAttempts);
 
-  return NextResponse.json({
-    ok: true,
-    status: 'ready',
-    hasPendingOtp: isValid,
-  });
+  return NextResponse.json(
+    {
+      ok: true,
+      status: 'ready',
+      hasPendingOtp: isValid,
+    },
+    { headers: { 'Cache-Control': 'private, no-store' } }
+  );
 }
 
 export async function POST(req: NextRequest) {

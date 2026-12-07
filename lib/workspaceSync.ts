@@ -6,7 +6,8 @@ export type WorkspaceSyncEvent =
   | { type: 'WATCHLIST_UPDATED'; timestamp: number }
   | { type: 'SCREENS_UPDATED'; timestamp: number }
   | { type: 'ALERTS_UPDATED'; timestamp: number }
-  | { type: 'LIVE_ALERT_TRIGGERED'; alertName: string; symbol: string; message: string; timestamp: number };
+  | { type: 'LIVE_ALERT_TRIGGERED'; alertName: string; symbol: string; message: string; timestamp: number }
+  | { type: 'USER_SESSION_CHANGED'; userId: string | null; timestamp: number };
 
 const CHANNEL_NAME = 'mi007_workspace_sync_v1';
 

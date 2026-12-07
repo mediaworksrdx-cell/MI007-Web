@@ -3,6 +3,9 @@
  * Handles Client Registration, Profiles, WhatsApp Phone Verification, and Account Deletion
  */
 
+import { wipeLocalUserData } from '@/lib/user/cloudWorkspaceSync';
+import { workspaceSync } from '@/lib/workspaceSync';
+
 export interface UserAccount {
   id: string;
   name: string;
@@ -51,6 +54,20 @@ export function getUserAccount(): UserAccount | null {
 export function saveUserAccount(account: UserAccount): void {
   if (typeof window === 'undefined') return;
   try {
+    // If another user previously used this browser, wipe their local workspace
+    // immediately before storing the new account so zero data leaks across users.
+    const prevRaw = localStorage.getItem(STORAGE_KEY_ACCOUNT);
+    const prevOwner = localStorage.getItem('mi007_workspace_owner_v1');
+    let prevId = prevOwner || '';
+    if (!prevId && prevRaw) {
+      try {
+        prevId = JSON.parse(prevRaw)?.id || '';
+      } catch {}
+    }
+    if (prevId && prevId !== account.id) {
+      wipeLocalUserData({ includeAuth: true });
+    }
+
     localStorage.setItem(STORAGE_KEY_ACCOUNT, JSON.stringify(account));
     // Also sync session for Navbar
     localStorage.setItem(
@@ -61,12 +78,17 @@ export function saveUserAccount(account: UserAccount): void {
         deskId: account.deskId,
       })
     );
-    // If phone is verified, sync with alerts
+    // Sync phone strictly for this account (clear any prior account's phone)
     if (account.phone) {
       localStorage.setItem('mi007_whatsapp_phone_v1', account.phone);
       if (account.phoneVerified) {
         localStorage.setItem('mi007_whatsapp_verified_v1', 'true');
+      } else {
+        localStorage.removeItem('mi007_whatsapp_verified_v1');
       }
+    } else {
+      localStorage.removeItem('mi007_whatsapp_phone_v1');
+      localStorage.removeItem('mi007_whatsapp_verified_v1');
     }
     broadcastAuthChange(account);
   } catch (err) {
@@ -76,19 +98,28 @@ export function saveUserAccount(account: UserAccount): void {
 
 export function logoutUser(): void {
   if (typeof window === 'undefined') return;
-  try {
-    localStorage.removeItem(STORAGE_KEY_ACCOUNT);
-    localStorage.removeItem(STORAGE_KEY_SESSION);
-    localStorage.removeItem('mi007_active_subscription_v1');
-    fetch('/api/v1/auth/logout', {
-      method: 'POST',
-      credentials: 'include',
-      keepalive: true,
-    }).catch(() => {});
+  // Save this user's pending workspace changes, end the server session, then remove
+  // every trace of their data from this browser so the next user starts clean.
+  void (async () => {
+    try {
+      const { flushAndWipeOnLogout } = await import('@/lib/user/cloudWorkspaceSync');
+      await flushAndWipeOnLogout();
+    } catch {}
+    try {
+      localStorage.removeItem(STORAGE_KEY_ACCOUNT);
+      localStorage.removeItem(STORAGE_KEY_SESSION);
+      localStorage.removeItem('mi007_active_subscription_v1');
+      localStorage.removeItem('mi007_whatsapp_phone_v1');
+      localStorage.removeItem('mi007_whatsapp_verified_v1');
+    } catch {}
+    try {
+      await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'include', keepalive: true });
+    } catch {}
     broadcastAuthChange(null);
-  } catch (err) {
-    console.warn('[UserAccount] Failed to logout:', err);
-  }
+    try {
+      window.location.reload();
+    } catch {}
+  })();
 }
 
 export function deleteUserAccount(): void {
@@ -99,12 +130,16 @@ export function deleteUserAccount(): void {
       credentials: 'include',
       keepalive: true,
     }).catch(() => {});
+    wipeLocalUserData({ includeAuth: true });
     localStorage.removeItem(STORAGE_KEY_ACCOUNT);
     localStorage.removeItem(STORAGE_KEY_SESSION);
     localStorage.removeItem('mi007_whatsapp_verified_v1');
     localStorage.removeItem('mi007_whatsapp_phone_v1');
     localStorage.removeItem('mi007_active_subscription_v1');
     broadcastAuthChange(null);
+    try {
+      window.location.reload();
+    } catch {}
   } catch (err) {
     console.warn('[UserAccount] Failed to delete personal account:', err);
   }
@@ -118,6 +153,11 @@ export function broadcastAuthChange(account: UserAccount | null): void {
         detail: { account },
       })
     );
+    workspaceSync.broadcast({
+      type: 'USER_SESSION_CHANGED',
+      userId: account?.id ?? null,
+      timestamp: Date.now(),
+    });
   } catch {}
 }
 

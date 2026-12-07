@@ -88,7 +88,10 @@ export async function GET(request: NextRequest) {
   });
 }
 
-export async function POST(_request: NextRequest) {
+export async function POST(request: NextRequest) {
+  if (!isAuthorizedAdmin(request)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
   // Trigger fresh pull from Zerodha
   const syncResult = await fetchLiveZerodhaInstruments();
   return NextResponse.json({
