@@ -21,7 +21,8 @@ const {
   fetchLatestBaileysVersion,
 } = require('@whiskeysockets/baileys');
 
-// Load .env.local / .env automatically when started directly via PM2 or node
+// Load WHATSAPP_* keys from .env.local / .env automatically when started directly via PM2 or node
+// (Never overwrite PORT from Next.js .env.local so gateway always stays on 5050)
 (function loadEnvFile() {
   for (const filename of ['.env.local', '.env']) {
     const envPath = path.resolve(__dirname, '..', filename);
@@ -34,6 +35,7 @@ const {
         const eqIdx = line.indexOf('=');
         if (eqIdx === -1) continue;
         const key = line.slice(0, eqIdx).trim();
+        if (!key.startsWith('WHATSAPP_')) continue;
         let val = line.slice(eqIdx + 1).trim();
         if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
           val = val.slice(1, -1);
@@ -46,7 +48,7 @@ const {
   }
 })();
 
-const PORT = parseInt(process.env.PORT || '5050', 10);
+const PORT = parseInt(process.env.WHATSAPP_GATEWAY_PORT || process.env.PORT || '5050', 10);
 const HOST = process.env.HOST || '127.0.0.1';
 const GATEWAY_SECRET = (process.env.WHATSAPP_GATEWAY_SECRET || '').trim();
 const AUTH_DIR = path.resolve(__dirname, '..', 'whatsapp_auth');
