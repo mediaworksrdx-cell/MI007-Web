@@ -170,17 +170,16 @@ export function subscribeToStrategiesUpdates(
 }
 
 export function getTrackedStrategies(): TrackedStrategy[] {
-  if (typeof window === 'undefined') return DEFAULT_SEEDED_STRATEGIES;
+  if (typeof window === 'undefined') return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw === null) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_SEEDED_STRATEGIES));
-      return DEFAULT_SEEDED_STRATEGIES;
+      return [];
     }
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return DEFAULT_SEEDED_STRATEGIES;
+    return [];
   }
 }
 
