@@ -466,13 +466,22 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
 
         {/* ── Top-Right Institutional Cluster: Single Terminal CTA + 1 Unified Account/Settings Icon ── */}
         <div className="flex items-center gap-2 sm:gap-2.5">
-          {/* ── Single Launch Terminal Button (Directly before Bell Icon) ── */}
-          <Link
-            href="/terminal"
-            className="inline-flex items-center justify-center rounded-md bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600 px-3.5 py-1.5 text-[11px] font-mono font-bold tracking-wider transition-all shadow-xs cursor-pointer active:scale-95"
-          >
-            <span>{t('nav.launchTerminal')}</span>
-          </Link>
+          {/* ── Single Launch / Exit Terminal Button (Directly before Bell Icon) ── */}
+          {isTerminalOrDashboard && currentUser ? (
+            <Link
+              href="/"
+              className="inline-flex items-center justify-center rounded-md bg-rose-600 hover:bg-rose-700 text-white border border-rose-600 px-3.5 py-1.5 text-[11px] font-mono font-bold tracking-wider transition-all shadow-xs cursor-pointer active:scale-95"
+            >
+              <span>EXIT TERMINAL</span>
+            </Link>
+          ) : (
+            <Link
+              href="/terminal"
+              className="inline-flex items-center justify-center rounded-md bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600 px-3.5 py-1.5 text-[11px] font-mono font-bold tracking-wider transition-all shadow-xs cursor-pointer active:scale-95"
+            >
+              <span>{t('nav.launchTerminal')}</span>
+            </Link>
+          )}
 
           {currentUser ? (
             <>
@@ -1045,7 +1054,15 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
             );
           })}
 
-          {!isTerminalOrDashboard && (
+          {isTerminalOrDashboard && currentUser ? (
+            <Link
+              href="/"
+              onClick={() => setMenuOpen(false)}
+              className="mt-1 flex items-center justify-center rounded-md bg-rose-600 hover:bg-rose-700 text-white border border-rose-600 px-3.5 py-3 text-[14px] font-bold mono min-h-[44px] transition-colors"
+            >
+              <span>EXIT TERMINAL</span>
+            </Link>
+          ) : !isTerminalOrDashboard ? (
             <Link
               href="/terminal"
               onClick={() => setMenuOpen(false)}
@@ -1053,7 +1070,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
             >
               <span>{t('nav.launchTerminal')}</span>
             </Link>
-          )}
+          ) : null}
         </div>
       )}
 
