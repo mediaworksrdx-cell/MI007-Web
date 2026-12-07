@@ -3293,7 +3293,7 @@ export function renderChart(
       pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
       ctx.strokeStyle = LINE_COLOR; ctx.lineWidth = 1.5*dpr; ctx.stroke();
     }
-  } else if (!isOrderFlowActive || (candleW / dpr < 12)) {
+  } else if (!isOrderFlowActive || (candleW / dpr < 8)) {
     // Candlestick, Hollow, Heikin-Ashi (standard rendering when footprint is off or ultra-condensed)
     const candleGap = Math.max(1.5 * dpr, Math.min(3 * dpr, candleW * 0.25));
     const bodyW = Math.max(1 * dpr, candleW - candleGap);
