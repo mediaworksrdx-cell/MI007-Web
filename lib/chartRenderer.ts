@@ -1598,11 +1598,16 @@ export function renderChart(
     // Direct toggle precedence: smcCfg.showBullishOb & smcCfg.showBearishOb govern display directly (never draws +BRK/-BRK)
     const showDemandBlocks = smcCfg.showBullishOb === true && smcCfg.showBullishSetups !== false;
     const showSupplyBlocks = smcCfg.showBearishOb === true && smcCfg.showBearishSetups !== false;
-    const maxObPerSide = Math.max(smcCfg.maxVisibleZones || 8, 8);
-    const maxMitigatedObPerSide = 6;
-    const maxInvalidObPerSide = 4;
+    const isViewingHistory = endIdx < candles.length - 10;
+    const maxObPerSide = Math.max(smcCfg.maxVisibleZones || 8, isViewingHistory ? 12 : 8);
+    const maxMitigatedObPerSide = isViewingHistory ? 12 : 6;
+    const maxInvalidObPerSide = isViewingHistory ? 12 : 6;
     const isNotBreakerOb = (ob: SmcOrderBlock) =>
       !ob.isBreaker && !(ob.label && ob.label.toUpperCase().includes('BRK'));
+    const isInvalidInViewport = (ob: SmcOrderBlock) =>
+      ob.hasFvgImbalance === false || (ob.mitigationState === 'INVALIDATED' && ob.endIndex <= endIdx);
+    const isMitigatedInViewport = (ob: SmcOrderBlock) =>
+      !isInvalidInViewport(ob) && ob.isMitigated && ob.endIndex <= endIdx;
     const dedupeVerticalZones = <T extends { topPrice: number; bottomPrice: number }>(zones: T[]): T[] => {
       const kept: T[] = [];
       for (const z of zones) {
@@ -1624,24 +1629,24 @@ export function renderChart(
       .filter((ob) =>
         ob.isBullish &&
         isNotBreakerOb(ob) &&
-        ob.mitigationState !== 'INVALIDATED' &&
+        !isInvalidInViewport(ob) &&
         ob.startIndex <= endIdx &&
         (ob.startIndex >= startIdx || isTargetZone(ob)) &&
-        (ob.isMitigated ? ob.endIndex >= startIdx : passesObCriteria(ob)) &&
+        (isMitigatedInViewport(ob) ? ob.endIndex >= startIdx : passesObCriteria(ob)) &&
         ob.topPrice >= pMin &&
         ob.bottomPrice <= pMax
       );
     const unmitigatedDemand = dedupeVerticalZones(
-      sortZonesByProximity(allCandidateDemand.filter(ob => !ob.isMitigated))
+      sortZonesByProximity(allCandidateDemand.filter(ob => !isMitigatedInViewport(ob)))
     ).slice(0, maxObPerSide);
-    const mitigatedDemand = (smcCfg.showMitigatedOb === true)
-      ? dedupeVerticalZones(sortZonesByProximity(allCandidateDemand.filter(ob => ob.isMitigated && ob.endIndex >= startIdx))).slice(0, maxMitigatedObPerSide)
+    const mitigatedDemand = (smcCfg.showMitigatedOb === true || isViewingHistory)
+      ? dedupeVerticalZones(sortZonesByProximity(allCandidateDemand.filter(ob => isMitigatedInViewport(ob) && ob.endIndex >= startIdx))).slice(0, maxMitigatedObPerSide)
       : [];
     const invalidDemand = (showDemandBlocks ? smcData.orderBlocks : [])
       .filter((ob) =>
         ob.isBullish &&
         isNotBreakerOb(ob) &&
-        ob.mitigationState === 'INVALIDATED' &&
+        isInvalidInViewport(ob) &&
         ob.startIndex >= startIdx &&
         ob.startIndex <= endIdx &&
         ob.topPrice >= pMin &&
@@ -1654,24 +1659,24 @@ export function renderChart(
       .filter((ob) =>
         !ob.isBullish &&
         isNotBreakerOb(ob) &&
-        ob.mitigationState !== 'INVALIDATED' &&
+        !isInvalidInViewport(ob) &&
         ob.startIndex <= endIdx &&
         (ob.startIndex >= startIdx || isTargetZone(ob)) &&
-        (ob.isMitigated ? ob.endIndex >= startIdx : passesObCriteria(ob)) &&
+        (isMitigatedInViewport(ob) ? ob.endIndex >= startIdx : passesObCriteria(ob)) &&
         ob.topPrice >= pMin &&
         ob.bottomPrice <= pMax
       );
     const unmitigatedSupply = dedupeVerticalZones(
-      sortZonesByProximity(allCandidateSupply.filter(ob => !ob.isMitigated))
+      sortZonesByProximity(allCandidateSupply.filter(ob => !isMitigatedInViewport(ob)))
     ).slice(0, maxObPerSide);
-    const mitigatedSupply = (smcCfg.showMitigatedOb === true)
-      ? dedupeVerticalZones(sortZonesByProximity(allCandidateSupply.filter(ob => ob.isMitigated && ob.endIndex >= startIdx))).slice(0, maxMitigatedObPerSide)
+    const mitigatedSupply = (smcCfg.showMitigatedOb === true || isViewingHistory)
+      ? dedupeVerticalZones(sortZonesByProximity(allCandidateSupply.filter(ob => isMitigatedInViewport(ob) && ob.endIndex >= startIdx))).slice(0, maxMitigatedObPerSide)
       : [];
     const invalidSupply = (showSupplyBlocks ? smcData.orderBlocks : [])
       .filter((ob) =>
         !ob.isBullish &&
         isNotBreakerOb(ob) &&
-        ob.mitigationState === 'INVALIDATED' &&
+        isInvalidInViewport(ob) &&
         ob.startIndex >= startIdx &&
         ob.startIndex <= endIdx &&
         ob.topPrice >= pMin &&
@@ -1730,13 +1735,16 @@ export function renderChart(
     for (const ob of blocksToRender) {
       const rawLs = ob.startIndex - startIdx;
       const rightLimitX = Math.min(chartW - 55 * dpr, Math.max(0, (candles.length - 1 - startIdx) * candleW - 4 * dpr));
+      const maxZoneW = Math.max(candleW * 16, chartW * 0.28);
+      const isInvalidOb = !ob.isBreaker && isInvalidInViewport(ob);
+      const isMitInView = !ob.isBreaker && isMitigatedInViewport(ob);
       let lx: number;
       let rx: number;
-      if (ob.isMitigated) {
+      if (isInvalidOb || isMitInView) {
         const ls = Math.max(0, rawLs);
         const le = Math.min(visCnt, Math.max(ls, ob.endIndex - startIdx));
         lx = ls * candleW;
-        rx = Math.min(rightLimitX, le * candleW + candleW);
+        rx = Math.min(rightLimitX, le * candleW + candleW, lx + maxZoneW);
       } else if (rawLs < 0) {
         // Off-screen historical active OB: render as a clean compact right-side price zone instead of carpeting all candles from x=0
         const compactW = Math.min(chartW * 0.22, Math.max(96 * dpr, candleW * 12));
@@ -1745,7 +1753,6 @@ export function renderChart(
       } else {
         // Active OB originated inside viewport: anchor cleanly at formation candle with bounded institutional width (never floods every candle)
         lx = rawLs * candleW;
-        const maxZoneW = Math.max(candleW * 16, chartW * 0.28);
         rx = Math.min(rightLimitX, lx + maxZoneW);
       }
       const bw = Math.max(candleW * 1.5, rx - lx);
@@ -1756,7 +1763,6 @@ export function renderChart(
       if (bTop + bH < 0 || bTop > chartH - volReservedH || rx < 0 || lx > chartW) continue;
 
       const isTarget = isTargetZone(ob);
-      const isInvalidOb = !ob.isBreaker && (ob.mitigationState === 'INVALIDATED' || ob.hasFvgImbalance === false);
       let obColor = ob.isBullish ? '#0284C7' : '#EF4444';
       let obBg = isTarget
         ? (ob.isBullish ? 'rgba(2, 132, 199, 0.12)' : 'rgba(239, 68, 68, 0.12)')
@@ -1779,29 +1785,29 @@ export function renderChart(
           : (ob.isBullish ? 'rgba(16, 185, 129, 0.40)' : 'rgba(239, 68, 68, 0.40)');
       }
 
-      // Keep active unmitigated Order Blocks at full 100% opacity; Invalid OBs clearly marked at 0.72
-      const alpha = isInvalidOb ? 0.72 : ob.isMitigated ? 0.45 : 1.0;
+      // Keep active-in-viewport Order Blocks at full 100% opacity; Invalid OBs clearly marked at 0.72
+      const alpha = isInvalidOb ? 0.72 : isMitInView ? 0.55 : 1.0;
 
       ctx.save();
       ctx.globalAlpha = alpha;
 
       ctx.fillStyle = isInvalidOb
         ? obBg
-        : ob.isMitigated
+        : isMitInView
         ? (ob.isBullish ? (isDark ? 'rgba(2, 132, 199, 0.04)' : 'rgba(2, 132, 199, 0.025)') : (isDark ? 'rgba(239, 68, 68, 0.04)' : 'rgba(239, 68, 68, 0.025)'))
         : obBg;
       ctx.fillRect(lx, bTop, bw, bH);
-      if (ob.isBreaker || ob.isMitigated || isInvalidOb) {
+      if (ob.isBreaker || isMitInView || isInvalidOb) {
         ctx.setLineDash(isInvalidOb ? [3 * dpr, 3 * dpr] : [5 * dpr, 3 * dpr]);
       }
       ctx.strokeStyle = isInvalidOb
         ? obBorder
-        : ob.isMitigated
+        : isMitInView
         ? (ob.isBullish ? 'rgba(2, 132, 199, 0.30)' : 'rgba(239, 68, 68, 0.30)')
         : obBorder;
       ctx.lineWidth = isTarget ? 1.4 * dpr : 0.8 * dpr;
       ctx.strokeRect(lx, bTop, bw, bH);
-      if (ob.isBreaker || ob.isMitigated || isInvalidOb) {
+      if (ob.isBreaker || isMitInView || isInvalidOb) {
         ctx.setLineDash([]);
       }
 
@@ -5915,11 +5921,12 @@ export function renderOverlay(
       const allowBullObHover = overlaySmcCfg.showBullishOb === true;
       const allowBearObHover = overlaySmcCfg.showBearishOb === true;
       const allowBreakerHover = overlaySmcCfg.showBreakers === true;
+      const isViewingHistoryHover = endIdx < candles.length - 10;
       const candidateObs = (allowBullObHover || allowBearObHover)
         ? (smcData.orderBlocks || []).filter((ob) =>
             !ob.isBreaker &&
             ((ob.isBullish && allowBullObHover) || (!ob.isBullish && allowBearObHover)) &&
-            (!ob.isMitigated || overlaySmcCfg.showMitigatedOb === true || ob.mitigationState === 'INVALIDATED')
+            (!ob.isMitigated || overlaySmcCfg.showMitigatedOb === true || isViewingHistoryHover || ob.mitigationState === 'INVALIDATED')
           )
         : [];
       const candidateBrks = allowBreakerHover
