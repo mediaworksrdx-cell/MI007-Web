@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="35%" cy="25%" r="80%">
+      <stop offset="0%" stop-color="#152442" />
+      <stop offset="60%" stop-color="#0B1324" />
+      <stop offset="100%" stop-color="#060A14" />
+    </radialGradient>
+    <linearGradient id="emeraldGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="55%" stop-color="#10B981" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+    <linearGradient id="goldAccent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="50%" stop-color="#D4AF37" />
+      <stop offset="100%" stop-color="#926F1E" />
+    </linearGradient>
+    <linearGradient id="visor" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6EE7B7" />
+      <stop offset="50%" stop-color="#10B981" />
+      <stop offset="100%" stop-color="#34D399" />
+    </linearGradient>
+    <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="3.2" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Deep Midnight Navy Circular Base -->
+  <circle cx="64" cy="64" r="62" fill="url(#bg)" />
+  <circle cx="64" cy="64" r="59.5" stroke="url(#emeraldGlow)" stroke-width="2.5" stroke-opacity="0.85" />
+  <circle cx="64" cy="64" r="54.5" stroke="url(#goldAccent)" stroke-width="1" stroke-opacity="0.35" />
+
+  <!-- Subtle Tech Halo Arcs -->
+  <path d="M26 52 A40 40 0 0 1 102 52" stroke="url(#goldAccent)" stroke-width="2" stroke-linecap="round" stroke-opacity="0.55" />
+
+  <!-- Headset Arch -->
+  <path d="M29 63 C29 39 44 26 64 26 C84 26 99 39 99 63" stroke="url(#emeraldGlow)" stroke-width="4.5" stroke-linecap="round" />
+
+  <!-- Left & Right Ear Cups -->
+  <rect x="21" y="54" width="11" height="23" rx="5.5" fill="url(#emeraldGlow)" />
+  <rect x="96" y="54" width="11" height="23" rx="5.5" fill="url(#emeraldGlow)" />
+  <rect x="24" y="59" width="4" height="13" rx="2" fill="#0A1224" opacity="0.55" />
+  <rect x="100" y="59" width="4" height="13" rx="2" fill="#0A1224" opacity="0.55" />
+
+  <!-- Stylized AI Assistant Head Silhouette -->
+  <rect x="35" y="40" width="58" height="47" rx="20" fill="#111C34" stroke="url(#goldAccent)" stroke-width="2" />
+
+  <!-- Luminous Emerald Visor -->
+  <rect x="43" y="53" width="42" height="19" rx="9.5" fill="#060B16" stroke="url(#emeraldGlow)" stroke-width="1.6" />
+  <!-- Friendly Glowing AI Eyes -->
+  <circle cx="55" cy="62.5" r="4.2" fill="url(#visor)" filter="url(#softGlow)" />
+  <circle cx="73" cy="62.5" r="4.2" fill="url(#visor)" filter="url(#softGlow)" />
+  <circle cx="56.3" cy="61.2" r="1.2" fill="#ECFDF5" />
+  <circle cx="74.3" cy="61.2" r="1.2" fill="#ECFDF5" />
+
+  <!-- Subtle Friendly Smile Line -->
+  <path d="M56 77.5 Q64 82 72 77.5" stroke="url(#emeraldGlow)" stroke-width="2.4" stroke-linecap="round" />
+
+  <!-- Headset Mic Boom -->
+  <path d="M99 74 C98 86 89 93 74 94" stroke="url(#goldAccent)" stroke-width="3" stroke-linecap="round" />
+  <circle cx="71.5" cy="94" r="3.6" fill="url(#emeraldGlow)" filter="url(#softGlow)" />
+
+  <!-- Institutional Shoulders / Collar -->
+  <path d="M36 108 C41 96 51 92 64 92 C77 92 87 96 92 108" fill="#0F1B33" stroke="url(#emeraldGlow)" stroke-width="2" stroke-linecap="round" />
+  <path d="M57 92 L64 102 L71 92" stroke="url(#goldAccent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+</svg>
