@@ -297,10 +297,10 @@ export default function PricingPage() {
           <span className="inline-flex items-center gap-2 rounded-md bg-slate-100 px-3 py-1 font-mono text-[11px] font-semibold tracking-wider text-slate-700 border border-slate-200">
             {t('pricing.badge')}
           </span>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+          <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-4xl leading-tight">
             {t('pricing.title')}
           </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-base text-slate-600 leading-relaxed">
+          <p className="mx-auto mt-3 max-w-2xl text-base text-slate-600 leading-relaxed whitespace-pre-line">
             {t('pricing.subtitle')}
           </p>
 
