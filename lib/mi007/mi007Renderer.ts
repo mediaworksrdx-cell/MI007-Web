@@ -346,8 +346,8 @@ export function renderMi007Overlay({
     }
   }
 
-  // ── 1B. Order Flow Volume Bubbles (hidden on chart per user preference) ──
-  if (false && data.volumeBubbles && data.volumeBubbles.length > 0) {
+  // ── 1B. Order Flow Volume Bubbles ──
+  if (showVolPro && data.volumeBubbles && data.volumeBubbles.length > 0) {
     ctx.save();
     for (const b of data.volumeBubbles) {
       if (b.candleIndex < startIdx || b.candleIndex >= endIdx) continue;
