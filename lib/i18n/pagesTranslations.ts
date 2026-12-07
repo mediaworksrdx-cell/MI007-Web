@@ -166,7 +166,7 @@ export const PAGE_TRANSLATIONS: Record<AppLanguage, Record<PageTranslationKey, s
     'home.bearResistance': 'BEAR RESISTANCE:',
     'home.equilibrium': 'EQUILIBRIUM:',
     'home.globalL3Feed': 'GLOBAL L3 FEED',
-    'home.heroSubtitle': 'Multi-dimensional technical synthesis and real-time liquidity sweep detection engineered for institutional execution.',
+    'home.heroSubtitle': 'Enter the world of Smart charts, F&O tools, stock screeners & instant alerts\nAll in one solution at MI-007',
     'home.enterSystem': 'ENTER THE SYSTEM',
     'home.discoverForces': 'DISCOVER THE FORCES',
     'home.avenueTitlePrefix': 'The Infinite',

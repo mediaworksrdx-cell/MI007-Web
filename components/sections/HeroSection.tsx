@@ -326,7 +326,7 @@ export default function HeroSection() {
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.42 }}
-          className="text-[15px] sm:text-[18px] md:text-[20px] font-medium max-w-3xl mx-auto mb-6 sm:mb-10 leading-relaxed px-2 sm:px-0 page-subtitle"
+          className="text-[15px] sm:text-[18px] md:text-[20px] font-medium max-w-3xl mx-auto mb-6 sm:mb-10 leading-relaxed px-2 sm:px-0 page-subtitle whitespace-pre-line"
         >
           {t('home.heroSubtitle')}
         </motion.p>
