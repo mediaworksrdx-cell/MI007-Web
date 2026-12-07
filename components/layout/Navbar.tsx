@@ -459,12 +459,8 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
           {/* ── Single Launch Terminal Button (Directly before Bell Icon) ── */}
           <Link
             href="/terminal"
-            className="launch-terminal-btn inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-mono font-semibold tracking-wider transition-all shadow-2xs cursor-pointer active:scale-95"
+            className="inline-flex items-center justify-center rounded-md bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600 px-3.5 py-1.5 text-[11px] font-mono font-bold tracking-wider transition-all shadow-xs cursor-pointer active:scale-95"
           >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="4 17 10 11 4 5" />
-              <line x1="12" y1="19" x2="20" y2="19" />
-            </svg>
             <span>{t('nav.launchTerminal')}</span>
           </Link>
 
@@ -1035,12 +1031,8 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange 
             <Link
               href="/terminal"
               onClick={() => setMenuOpen(false)}
-              className="launch-terminal-btn mt-1 flex items-center justify-center gap-1.5 rounded-md px-3.5 py-3 text-[14px] font-semibold mono min-h-[44px]"
+              className="mt-1 flex items-center justify-center rounded-md bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600 px-3.5 py-3 text-[14px] font-bold mono min-h-[44px] transition-colors"
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="4 17 10 11 4 5" />
-                <line x1="12" y1="19" x2="20" y2="19" />
-              </svg>
               <span>{t('nav.launchTerminal')}</span>
             </Link>
           )}
