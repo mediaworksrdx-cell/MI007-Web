@@ -693,7 +693,7 @@ export default function WhySection() {
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                   {activeDetail.category}
                 </span>
-                <span className="text-[11px] font-mono font-extrabold text-[var(--theme-card-text)] bg-emerald-950/70 border border-[var(--theme-card-border)] px-2 py-0.5 rounded">
+                <span className="text-[11px] font-mono font-extrabold text-emerald-300 bg-emerald-950/80 border border-emerald-500/45 px-2 py-0.5 rounded">
                   {activeToken.text}
                 </span>
               </div>
@@ -710,7 +710,7 @@ export default function WhySection() {
 
               {/* Signal telemetry box */}
               <div className="mt-3 p-2.5 rounded-lg bg-slate-900/90 border border-slate-800">
-                <div className="text-[10px] font-mono font-bold tracking-wider text-[var(--theme-card-text)] uppercase flex items-center gap-1.5">
+                <div className="text-[10px] font-mono font-bold tracking-wider text-emerald-300 uppercase flex items-center gap-1.5">
                   <span className="w-1 h-1 rounded-full bg-emerald-400" />
                   Telemetry Signal / Bias
                 </div>
@@ -725,7 +725,7 @@ export default function WhySection() {
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                   <span>Rule:</span>
                 </div>
-                <div className="text-[11px] font-mono font-semibold text-[var(--theme-card-text)]/90 bg-slate-900/95 border border-slate-800/90 rounded-lg px-2.5 py-1.5 leading-relaxed break-words whitespace-normal shadow-inner">
+                <div className="text-[11px] font-mono font-semibold text-slate-100 bg-slate-900/95 border border-slate-700/80 rounded-lg px-2.5 py-1.5 leading-relaxed break-words whitespace-normal shadow-inner">
                   {activeDetail.formulaOrRule}
                 </div>
               </div>
