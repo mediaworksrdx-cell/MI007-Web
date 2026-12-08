@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { loadPersistentConversationById, upsertPersistentConversation } from './memoryStore';
 import type { SupportMessage, SupportSessionState } from './types';
 
 const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
@@ -51,12 +52,15 @@ export async function getSupportSession(sessionId: string): Promise<SupportSessi
   }
 
   const entry = MEMORY_STORE.get(key);
-  if (!entry) return null;
-  if (Date.now() >= entry.expiresAt) {
+  if (entry) {
+    if (Date.now() < entry.expiresAt) {
+      return entry.state;
+    }
     MEMORY_STORE.delete(key);
-    return null;
   }
-  return entry.state;
+
+  // Fallback to permanent DB conversation store (survives Redis TTL & restarts for signed-in users)
+  return loadPersistentConversationById(sessionId);
 }
 
 export async function saveSupportSession(state: SupportSessionState): Promise<void> {
@@ -65,6 +69,11 @@ export async function saveSupportSession(state: SupportSessionState): Promise<vo
     updatedAt: new Date().toISOString(),
     messages: state.messages.slice(-MAX_MESSAGES_PER_SESSION),
   };
+
+  // Permanently persist authenticated user conversations keyed by persistent userId
+  if (trimmed.userId) {
+    upsertPersistentConversation(trimmed);
+  }
 
   const key = `${KEY_PREFIX}${trimmed.sessionId}`;
   const serialized = JSON.stringify(trimmed);

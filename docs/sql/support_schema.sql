@@ -73,3 +73,30 @@ CREATE TABLE IF NOT EXISTS support_approval_requests (
 );
 
 CREATE INDEX IF NOT EXISTS idx_support_approvals_status ON support_approval_requests (status, created_at ASC);
+
+-- 5. Persistent Per-User Conversations (Cross-Session / Cross-Device)
+CREATE TABLE IF NOT EXISTS support_conversations (
+  session_id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT 'MI007 Support Chat',
+  messages_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+  unresolved_turns INTEGER NOT NULL DEFAULT 0,
+  escalated BOOLEAN NOT NULL DEFAULT FALSE,
+  last_intent TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_support_conv_uid ON support_conversations (user_id, updated_at DESC);
+
+-- 6. Long-Term Per-User Support Memory (Keyed by Persistent user_id, PII-Redacted)
+CREATE TABLE IF NOT EXISTS support_user_memory (
+  user_id TEXT NOT NULL,
+  memory_key TEXT NOT NULL,
+  memory_value TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'CONTEXT',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, memory_key)
+);
+
+CREATE INDEX IF NOT EXISTS idx_support_mem_uid ON support_user_memory (user_id, updated_at DESC);

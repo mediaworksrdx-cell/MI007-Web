@@ -1,5 +1,10 @@
 import { formatAccountSnapshotSummary } from './accountAgent';
 import { classifySupportIntent, evaluateSupportGuardrails } from './guardrails';
+import {
+  formatUserMemoryForPrompt,
+  getUserLongTermMemory,
+  updateLongTermUserMemoryFromTurn,
+} from './memoryStore';
 import { retrieveSupportKnowledge, toCitations } from './rag';
 import {
   appendSessionMessage,
@@ -61,11 +66,12 @@ function buildGroundedAarkaPrompt(params: {
   matches: RagMatch[];
   session: SupportSessionState;
   user: SupportVerifiedUserContext;
+  userMemorySummary?: string;
   accountSummary?: string;
   diagnosticsSummary?: string;
   ticketSummary?: string;
 }): string {
-  const { query, intent, matches, session, user, accountSummary, diagnosticsSummary, ticketSummary } = params;
+  const { query, intent, matches, session, user, userMemorySummary, accountSummary, diagnosticsSummary, ticketSummary } = params;
   const recentHistory = session.messages
     .slice(-6)
     .map((m) => `${m.role === 'user' ? 'Customer' : 'MI007 Support'}: ${m.content}`)
@@ -93,6 +99,7 @@ function buildGroundedAarkaPrompt(params: {
     `Detected Intent: ${intent}`,
     `Customer Auth Status: ${user.authenticated ? `Authenticated (${user.role || 'TRADER'})` : 'Guest (Unauthenticated)'}`,
     '',
+    userMemorySummary ? `PERSISTENT USER MEMORY (CROSS-SESSION):\n${userMemorySummary}\n` : '',
     accountSummary ? `VERIFIED READ-ONLY ACCOUNT AGENT OUTPUT:\n${accountSummary}\n` : '',
     diagnosticsSummary ? `VERIFIED READ-ONLY TECHNICAL DIAGNOSTICS OUTPUT:\n${diagnosticsSummary}\n` : '',
     ticketSummary ? `VERIFIED TICKET AGENT OUTPUT:\n${ticketSummary}\n` : '',
@@ -158,14 +165,7 @@ function buildVerifiedFallback(params: {
   }
   if (params.matches.length > 0 && !params.ticketSummary) {
     const primary = params.matches[0].doc;
-    sections.push(`**${primary.title}**\n${primary.content}`);
-    if (params.matches.length > 1) {
-      const related = params.matches
-        .slice(1)
-        .map((m) => `- **${m.doc.title}** (\`${m.doc.url}\`)`)
-        .join('\n');
-      sections.push(`**Related MI007 Resources:**\n${related}`);
-    }
+    sections.push(`**${primary.title}**\n\n${primary.content}`);
   }
 
   if (sections.length === 0) {
@@ -280,6 +280,12 @@ export async function runSupportOrchestrator(params: {
       escalationReason: guardrail.reason,
     });
     await saveSupportSession(session);
+    updateLongTermUserMemoryFromTurn({
+      userId: params.user.userId,
+      query: cleanQuery,
+      intent,
+      ticketNumber: createdTicket?.ticketNumber,
+    });
 
     void emitLangfuseSupportTrace({
       traceId,
@@ -480,13 +486,17 @@ export async function runSupportOrchestrator(params: {
         ? 'Low retrieval confidence across multiple turns; human support recommended.'
         : undefined);
 
-  // 5. Query AARKA AI with strictly grounded RAG + verified tool context
+  // 5. Query AARKA AI with strictly grounded RAG + verified tool context + persistent user memory
+  const userMemoryEntries = params.user.userId ? getUserLongTermMemory(params.user.userId) : [];
+  const userMemorySummary = formatUserMemoryForPrompt(userMemoryEntries);
+
   const groundedPrompt = buildGroundedAarkaPrompt({
     query: cleanQuery,
     intent,
     matches: ragMatches,
     session,
     user: params.user,
+    userMemorySummary,
     accountSummary,
     diagnosticsSummary,
     ticketSummary,
@@ -524,6 +534,12 @@ export async function runSupportOrchestrator(params: {
     escalationReason,
   });
   await saveSupportSession(session);
+  updateLongTermUserMemoryFromTurn({
+    userId: params.user.userId,
+    query: cleanQuery,
+    intent,
+    ticketNumber: ticketRecord?.ticketNumber,
+  });
 
   void emitLangfuseSupportTrace({
     traceId,

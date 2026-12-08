@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth/serverAuth';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 import { getReadOnlyAccountSnapshot } from '@/lib/support/accountAgent';
+import {
+  getLatestUserConversation,
+  getUserLongTermMemory,
+  listUserConversations,
+} from '@/lib/support/memoryStore';
 import { runSupportOrchestrator } from '@/lib/support/orchestrator';
 import { getSupportSession } from '@/lib/support/sessionStore';
 
@@ -23,7 +28,26 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    const authUser = getAuthenticatedUser(req);
     const sessionId = req.nextUrl.searchParams.get('sessionId')?.trim() || '';
+    const latest = req.nextUrl.searchParams.get('latest') === '1';
+
+    // Restore latest persistent conversation & memory summary for authenticated user across devices
+    if (!sessionId && latest) {
+      if (!authUser) {
+        return NextResponse.json({ ok: true, session: null, conversations: [], memoryCount: 0 });
+      }
+      const latestSession = getLatestUserConversation(authUser.id);
+      const conversations = listUserConversations(authUser.id, 10);
+      const memory = getUserLongTermMemory(authUser.id);
+      return NextResponse.json({
+        ok: true,
+        session: latestSession,
+        conversations,
+        memoryCount: memory.length,
+      });
+    }
+
     if (!sessionId) {
       return NextResponse.json({ error: 'sessionId is required' }, { status: 400 });
     }
@@ -33,7 +57,6 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Support session not found' }, { status: 404 });
     }
 
-    const authUser = getAuthenticatedUser(req);
     if (session.userId && (!authUser || authUser.id !== session.userId)) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }

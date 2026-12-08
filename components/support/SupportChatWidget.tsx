@@ -43,12 +43,47 @@ export function SupportChatWidget({ compact = false }: { compact?: boolean } = {
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    try {
-      const saved = window.sessionStorage.getItem(STORAGE_KEY);
-      if (saved) setSessionId(saved);
-    } catch {
-      // Ignore storage access errors
-    }
+    let active = true;
+    const restoreSession = async () => {
+      let saved: string | null = null;
+      try {
+        saved = window.sessionStorage.getItem(STORAGE_KEY);
+      } catch {
+        // Ignore storage access errors
+      }
+      if (saved && active) setSessionId(saved);
+
+      try {
+        const url = saved
+          ? `/api/support/chat?sessionId=${encodeURIComponent(saved)}`
+          : '/api/support/chat?latest=1';
+        const res = await fetch(url, { credentials: 'include', cache: 'no-store' });
+        if (!res.ok || !active) return;
+        const data = await res.json().catch(() => null);
+        if (!data?.ok || !data?.session || !Array.isArray(data.session.messages) || data.session.messages.length === 0) {
+          return;
+        }
+        setSessionId(String(data.session.sessionId));
+        try {
+          window.sessionStorage.setItem(STORAGE_KEY, String(data.session.sessionId));
+        } catch {}
+        setMessages(
+          data.session.messages.map((m: { id: string; role: 'user' | 'assistant'; content: string; citations?: SupportCitation[]; escalated?: boolean }) => ({
+            id: m.id,
+            role: m.role,
+            content: m.content,
+            citations: Array.isArray(m.citations) ? m.citations : [],
+            escalated: Boolean(m.escalated),
+          }))
+        );
+      } catch {
+        // Non-blocking restore
+      }
+    };
+    void restoreSession();
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -173,7 +208,7 @@ export function SupportChatWidget({ compact = false }: { compact?: boolean } = {
         <button
           type="button"
           onClick={resetSession}
-          className="rounded-md border border-[var(--theme-card-border)] px-2.5 py-1 text-[11px] font-bold inst-card-text-muted hover:inst-card-text transition-colors cursor-pointer"
+          className="shrink-0 whitespace-nowrap rounded-md border border-[var(--theme-card-border)] px-2.5 py-1.5 text-[11px] font-bold inst-card-text-muted hover:inst-card-text transition-colors cursor-pointer"
         >
           New Chat
         </button>
@@ -217,14 +252,14 @@ export function SupportChatWidget({ compact = false }: { compact?: boolean } = {
               )}
 
               {m.citations && m.citations.length > 0 && (
-                <div className="mt-3 pt-2 border-t border-[var(--theme-card-border)] flex flex-wrap gap-1.5">
-                  {m.citations.slice(0, 2).map((c) => (
+                <div className="mt-2.5 pt-2 border-t border-[var(--theme-card-border)] flex flex-wrap gap-1.5">
+                  {m.citations.slice(0, 1).map((c) => (
                     <Link
                       key={c.id}
                       href={c.url}
                       className="inline-flex items-center gap-1 rounded-md border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] px-2 py-0.5 text-[11px] font-semibold inst-card-text hover:border-emerald-500/50 transition-colors"
                     >
-                      <span>{c.title}</span>
+                      <span>View {c.title} →</span>
                     </Link>
                   ))}
                 </div>

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { retrieveSupportKnowledge } from '../lib/support/rag';
 import { runSupportOrchestrator } from '../lib/support/orchestrator';
+import { getLatestUserConversation, getUserLongTermMemory } from '../lib/support/memoryStore';
 import { redactPii } from '../lib/support/telemetry';
 
 async function main() {
@@ -235,7 +236,26 @@ async function main() {
   assert.equal(multiStep500.ticket?.priority, 'HIGH');
   assert.equal(multiStep500.ticket?.status, 'ESCALATED');
 
-  console.log('ALL 13 MI007 SUPPORT AGENT (PHASE 1 + 2 + 3 + 4) TESTS PASSED');
+  // 14. Persistent Per-User Conversations & Long-Term Memory (keyed by persistent userId)
+  const memUid = `usr_mem_${Date.now()}`;
+  const memTurn = await runSupportOrchestrator({
+    query: 'How do I set up NIFTY and NASDAQ SMC alerts?',
+    user: { authenticated: true, userId: memUid, role: 'TRADER' },
+  });
+  const restoredConv = getLatestUserConversation(memUid);
+  assert.ok(restoredConv, 'Expected persistent conversation saved for authenticated user');
+  assert.equal(restoredConv.sessionId, memTurn.sessionId);
+  assert.ok(restoredConv.messages.length >= 2, 'Expected user + assistant messages persisted');
+
+  const userMemory = getUserLongTermMemory(memUid);
+  const marketMem = userMemory.find((m) => m.key === 'preferred_markets');
+  assert.ok(
+    marketMem?.value.includes('India (NSE/BSE)') && marketMem?.value.includes('US Equities'),
+    `Expected preferred_markets memory to capture India & US, got: ${marketMem?.value}`
+  );
+  assert.equal(getLatestUserConversation(`usr_other_${Date.now()}`), null, 'Cross-user conversation isolation');
+
+  console.log('ALL 14 MI007 SUPPORT AGENT (PHASES 1-4 + PERSISTENT MEMORY) TESTS PASSED');
 }
 
 main().catch((err) => {
