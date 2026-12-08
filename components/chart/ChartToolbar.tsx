@@ -1628,6 +1628,11 @@ export function ChartToolbar({
                             onChange={(v) => updateMi007({ showVolPro: v })}
                           />
                           <MonoCheck
+                            label="Vol Bubbles"
+                            checked={activeMi007.showVolBubbles !== false}
+                            onChange={(v) => updateMi007({ showVolBubbles: v })}
+                          />
+                          <MonoCheck
                             label="Fibo"
                             checked={activeMi007.showFibo}
                             onChange={(v) => updateMi007({ showFibo: v })}

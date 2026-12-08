@@ -113,6 +113,8 @@ const GOLDEN_SCHEMES: {
       vpOutside: '#64748B',
       deltaBull: '#059669',
       deltaBear: '#DC2626',
+      bubbleBuy: '#10B981',
+      bubbleSell: '#EF4444',
       absorptionRing: '#F59E0B',
       fiboLine: '#0F172A',
     },
@@ -137,6 +139,8 @@ const GOLDEN_SCHEMES: {
       vpOutside: '#94A3B8',
       deltaBull: '#0284C7',
       deltaBear: '#EF4444',
+      bubbleBuy: '#38BDF8',
+      bubbleSell: '#F43F5E',
       absorptionRing: '#FACC15',
       fiboLine: '#1E293B',
     },
@@ -161,6 +165,8 @@ const GOLDEN_SCHEMES: {
       vpOutside: '#64748B',
       deltaBull: '#06B6D4',
       deltaBear: '#EC4899',
+      bubbleBuy: '#14B8A6',
+      bubbleSell: '#A855F7',
       absorptionRing: '#F59E0B',
       fiboLine: '#334155',
     },
@@ -185,6 +191,8 @@ const GOLDEN_SCHEMES: {
       vpOutside: '#94A3B8',
       deltaBull: '#0F172A',
       deltaBear: '#64748B',
+      bubbleBuy: '#0F172A',
+      bubbleSell: '#64748B',
       absorptionRing: '#F59E0B',
       fiboLine: '#000000',
     },
@@ -218,8 +226,10 @@ const GOLDEN_ROWS: { key: keyof Mi007ColorConfig; label: string; hint: string }[
   { key: 'vpPoc', label: 'POC Level & Bar', hint: 'Point of Control (Gold)' },
   { key: 'vpValueArea', label: '70% Value Area', hint: 'VA bars + VAH / VAL lines' },
   { key: 'vpOutside', label: 'Outside Value Area', hint: 'Non-VA volume histogram' },
-  { key: 'deltaBull', label: 'Buy Delta & Bubbles', hint: 'Positive delta & buy surges' },
-  { key: 'deltaBear', label: 'Sell Delta & Bubbles', hint: 'Negative delta & sell surges' },
+  { key: 'deltaBull', label: 'Buy Delta Profile', hint: 'Positive delta histogram' },
+  { key: 'deltaBear', label: 'Sell Delta Profile', hint: 'Negative delta histogram' },
+  { key: 'bubbleBuy', label: 'Buy Vol Bubbles', hint: 'Bullish volume surge bubbles' },
+  { key: 'bubbleSell', label: 'Sell Vol Bubbles', hint: 'Bearish volume surge bubbles' },
   { key: 'absorptionRing', label: 'Absorption Ring', hint: 'Passive absorption halo' },
   { key: 'fiboLine', label: 'Fibo Lines & Labels', hint: 'Retracement & extension ink' },
 ];
@@ -569,9 +579,9 @@ export function SmcColorsModal({
                   <text x="116" y="164" fill={draftSmc.bullOb} fontSize="6.5" fontWeight="bold" fontFamily="monospace">+OB</text>
 
                   {/* Order Flow Volume Bubbles + Absorption Ring */}
-                  <circle cx="136" cy="144" r="10" fill={draftGolden.deltaBull} fillOpacity="0.38" stroke={draftGolden.absorptionRing} strokeWidth="2.2" />
-                  <circle cx="174" cy="96" r="8" fill={draftGolden.deltaBull} fillOpacity="0.38" stroke={draftGolden.deltaBull} strokeWidth="1.2" />
-                  <circle cx="204" cy="54" r="9" fill={draftGolden.deltaBear} fillOpacity="0.40" stroke={draftGolden.absorptionRing} strokeWidth="2.2" />
+                  <circle cx="136" cy="144" r="10" fill={draftGolden.bubbleBuy} fillOpacity="0.38" stroke={draftGolden.absorptionRing} strokeWidth="2.2" />
+                  <circle cx="174" cy="96" r="8" fill={draftGolden.bubbleBuy} fillOpacity="0.38" stroke={draftGolden.bubbleBuy} strokeWidth="1.2" />
+                  <circle cx="204" cy="54" r="9" fill={draftGolden.bubbleSell} fillOpacity="0.40" stroke={draftGolden.absorptionRing} strokeWidth="2.2" />
                 </svg>
               )}
             </div>

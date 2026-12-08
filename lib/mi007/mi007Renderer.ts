@@ -221,6 +221,7 @@ export function renderMi007Overlay({
 
   const showSmc = config?.showSmc !== false;
   const showVolPro = config?.showVolPro !== false;
+  const showVolBubbles = config?.showVolBubbles !== false;
   const showFibo = config?.showFibo !== false;
   const customColors = config?.colors;
   const cVpPoc = customColors?.vpPoc || DEFAULT_MI007_COLORS.vpPoc;
@@ -228,6 +229,8 @@ export function renderMi007Overlay({
   const cVpOut = customColors?.vpOutside || (isDark ? '#E2E8F0' : DEFAULT_MI007_COLORS.vpOutside);
   const cDeltaBull = customColors?.deltaBull || (isDark ? '#10B981' : DEFAULT_MI007_COLORS.deltaBull);
   const cDeltaBear = customColors?.deltaBear || (isDark ? '#F97316' : DEFAULT_MI007_COLORS.deltaBear);
+  const cBubbleBuy = customColors?.bubbleBuy || cDeltaBull;
+  const cBubbleSell = customColors?.bubbleSell || cDeltaBear;
   const cAbsorption = customColors?.absorptionRing || DEFAULT_MI007_COLORS.absorptionRing;
   const cFiboInk = customColors?.fiboLine || (isDark ? '#F8FAFC' : DEFAULT_MI007_COLORS.fiboLine);
   const vp = data.volumeProfile;
@@ -368,7 +371,7 @@ export function renderMi007Overlay({
   }
 
   // ── 1B. Order Flow Volume Bubbles ──
-  if (showVolPro && data.volumeBubbles && data.volumeBubbles.length > 0) {
+  if (showVolBubbles && data.volumeBubbles && data.volumeBubbles.length > 0) {
     ctx.save();
     for (const b of data.volumeBubbles) {
       if (b.candleIndex < startIdx || b.candleIndex >= endIdx) continue;
@@ -380,8 +383,8 @@ export function renderMi007Overlay({
       const isBuy = b.side === 'BUY';
 
       ctx.fillStyle = isBuy
-        ? hexToRgba(cDeltaBull, isDark ? 0.42 : 0.36)
-        : hexToRgba(cDeltaBear, isDark ? 0.46 : 0.38);
+        ? hexToRgba(cBubbleBuy, isDark ? 0.42 : 0.36)
+        : hexToRgba(cBubbleSell, isDark ? 0.46 : 0.38);
       ctx.beginPath();
       ctx.arc(bx, by, radius, 0, Math.PI * 2);
       ctx.fill();
@@ -389,8 +392,8 @@ export function renderMi007Overlay({
       ctx.strokeStyle = b.isAbsorption
         ? cAbsorption
         : isBuy
-        ? hexToRgba(cDeltaBull, 0.88)
-        : hexToRgba(cDeltaBear, 0.88);
+        ? hexToRgba(cBubbleBuy, 0.88)
+        : hexToRgba(cBubbleSell, 0.88);
       ctx.lineWidth = b.isAbsorption ? 2.0 * dpr : 1.1 * dpr;
       ctx.stroke();
     }

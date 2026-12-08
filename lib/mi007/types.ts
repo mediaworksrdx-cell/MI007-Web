@@ -6,6 +6,8 @@ export interface Mi007ColorConfig {
   vpOutside: string;
   deltaBull: string;
   deltaBear: string;
+  bubbleBuy: string;
+  bubbleSell: string;
   absorptionRing: string;
   fiboLine: string;
 }
@@ -16,6 +18,8 @@ export const DEFAULT_MI007_COLORS: Mi007ColorConfig = {
   vpOutside: '#64748B',
   deltaBull: '#059669',
   deltaBear: '#E11D48',
+  bubbleBuy: '#059669',
+  bubbleSell: '#E11D48',
   absorptionRing: '#FACC15',
   fiboLine: '#000000',
 };
@@ -24,6 +28,7 @@ export interface Mi007Config {
   enabled: boolean;
   showSmc: boolean;
   showVolPro: boolean;
+  showVolBubbles?: boolean;
   showFibo: boolean;
   showTrendFibo?: boolean;
   showHud?: boolean;
@@ -34,6 +39,7 @@ export const DEFAULT_MI007_CONFIG: Mi007Config = {
   enabled: true,
   showSmc: true,
   showVolPro: true,
+  showVolBubbles: true,
   showFibo: true,
   showTrendFibo: true,
   showHud: false,
