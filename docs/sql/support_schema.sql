@@ -100,3 +100,14 @@ CREATE TABLE IF NOT EXISTS support_user_memory (
 );
 
 CREATE INDEX IF NOT EXISTS idx_support_mem_uid ON support_user_memory (user_id, updated_at DESC);
+
+-- 7. Tier 3: Daily Memory Logs (Date-Bucketed Recent Chats & Activity)
+CREATE TABLE IF NOT EXISTS support_daily_memory (
+  user_id TEXT NOT NULL,
+  memory_date DATE NOT NULL,
+  entries_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, memory_date)
+);
+
+CREATE INDEX IF NOT EXISTS idx_support_daily_uid ON support_daily_memory (user_id, memory_date DESC);

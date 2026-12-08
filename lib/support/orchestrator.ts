@@ -1,8 +1,8 @@
 import { formatAccountSnapshotSummary } from './accountAgent';
 import { classifySupportIntent, evaluateSupportGuardrails } from './guardrails';
 import {
-  formatUserMemoryForPrompt,
-  getUserLongTermMemory,
+  formatThreeTierMemoryForPrompt,
+  getThreeTierUserMemory,
   updateLongTermUserMemoryFromTurn,
 } from './memoryStore';
 import { retrieveSupportKnowledge, toCitations } from './rag';
@@ -285,6 +285,8 @@ export async function runSupportOrchestrator(params: {
       query: cleanQuery,
       intent,
       ticketNumber: createdTicket?.ticketNumber,
+      toolsUsed: guardrailTools.map((t) => t.tool),
+      escalated: guardrail.escalate,
     });
 
     void emitLangfuseSupportTrace({
@@ -486,9 +488,9 @@ export async function runSupportOrchestrator(params: {
         ? 'Low retrieval confidence across multiple turns; human support recommended.'
         : undefined);
 
-  // 5. Query AARKA AI with strictly grounded RAG + verified tool context + persistent user memory
-  const userMemoryEntries = params.user.userId ? getUserLongTermMemory(params.user.userId) : [];
-  const userMemorySummary = formatUserMemoryForPrompt(userMemoryEntries);
+  // 5. Query AARKA AI with strictly grounded RAG + verified tool context + 3-tier external user memory
+  const threeTierMemory = params.user.userId ? getThreeTierUserMemory(params.user.userId) : null;
+  const userMemorySummary = threeTierMemory ? formatThreeTierMemoryForPrompt(threeTierMemory) : '';
 
   const groundedPrompt = buildGroundedAarkaPrompt({
     query: cleanQuery,
@@ -539,6 +541,8 @@ export async function runSupportOrchestrator(params: {
     query: cleanQuery,
     intent,
     ticketNumber: ticketRecord?.ticketNumber,
+    toolsUsed: toolsUsed.map((t) => t.tool),
+    escalated: shouldEscalate,
   });
 
   void emitLangfuseSupportTrace({

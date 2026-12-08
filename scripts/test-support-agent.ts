@@ -3,7 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { retrieveSupportKnowledge } from '../lib/support/rag';
 import { runSupportOrchestrator } from '../lib/support/orchestrator';
-import { getLatestUserConversation, getUserLongTermMemory } from '../lib/support/memoryStore';
+import {
+  formatThreeTierMemoryForPrompt,
+  getLatestUserConversation,
+  getThreeTierUserMemory,
+} from '../lib/support/memoryStore';
 import { redactPii } from '../lib/support/telemetry';
 
 async function main() {
@@ -236,10 +240,10 @@ async function main() {
   assert.equal(multiStep500.ticket?.priority, 'HIGH');
   assert.equal(multiStep500.ticket?.status, 'ESCALATED');
 
-  // 14. Persistent Per-User Conversations & Long-Term Memory (keyed by persistent userId)
+  // 14. 3-Tier External Memory System (User Profile + Long-Term Facts/Decisions + Daily Memory Logs)
   const memUid = `usr_mem_${Date.now()}`;
   const memTurn = await runSupportOrchestrator({
-    query: 'How do I set up NIFTY and NASDAQ SMC alerts?',
+    query: 'How do I set up WhatsApp SMC alerts for NIFTY and NASDAQ?',
     user: { authenticated: true, userId: memUid, role: 'TRADER' },
   });
   const restoredConv = getLatestUserConversation(memUid);
@@ -247,15 +251,27 @@ async function main() {
   assert.equal(restoredConv.sessionId, memTurn.sessionId);
   assert.ok(restoredConv.messages.length >= 2, 'Expected user + assistant messages persisted');
 
-  const userMemory = getUserLongTermMemory(memUid);
-  const marketMem = userMemory.find((m) => m.key === 'preferred_markets');
+  const threeTier = getThreeTierUserMemory(memUid);
+  const marketMem = threeTier.profile.find((m) => m.key === 'preferred_markets');
+  const channelMem = threeTier.profile.find((m) => m.key === 'preferred_alert_channels');
   assert.ok(
     marketMem?.value.includes('India (NSE/BSE)') && marketMem?.value.includes('US Equities'),
-    `Expected preferred_markets memory to capture India & US, got: ${marketMem?.value}`
+    `Expected Tier-1 Profile preferred_markets, got: ${marketMem?.value}`
   );
+  assert.ok(channelMem?.value.includes('WhatsApp'), 'Expected Tier-1 Profile preferred_alert_channels');
+  assert.ok(
+    threeTier.longTerm.some((m) => m.key === 'uses_mi007_smc_charting'),
+    'Expected Tier-2 Long-Term FACT entry'
+  );
+  assert.ok(
+    threeTier.dailyLogs.length >= 1 && threeTier.dailyLogs[0].entries.length >= 1,
+    'Expected Tier-3 Daily Memory Log entry for today'
+  );
+  const formattedMem = formatThreeTierMemoryForPrompt(threeTier);
+  assert.ok(formattedMem.includes('1. USER PROFILE') && formattedMem.includes('2. LONG-TERM MEMORY') && formattedMem.includes('3. DAILY MEMORY LOGS'));
   assert.equal(getLatestUserConversation(`usr_other_${Date.now()}`), null, 'Cross-user conversation isolation');
 
-  console.log('ALL 14 MI007 SUPPORT AGENT (PHASES 1-4 + PERSISTENT MEMORY) TESTS PASSED');
+  console.log('ALL 14 MI007 SUPPORT AGENT (PHASES 1-4 + 3-TIER MEMORY) TESTS PASSED');
 }
 
 main().catch((err) => {
