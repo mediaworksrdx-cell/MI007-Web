@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Falcon3DLogo } from '@/components/3d/logos/Falcon3DLogo';
+import { FloatingSupportBubble } from '@/components/support/FloatingSupportBubble';
 import { useLanguage } from '@/lib/i18n/languageContext';
 
 export function Footer() {
@@ -10,7 +11,9 @@ export function Footer() {
   const { t } = useLanguage();
 
   return (
-    <footer className="border-t footer-panel mt-auto">
+    <div className="mt-auto w-full">
+      <FloatingSupportBubble />
+      <footer className="border-t footer-panel">
       <div className="mx-auto max-w-[1600px] px-4 sm:px-6 py-4 sm:py-5">
         {/* Responsive Grid: Stacks cleanly on mobile, 4 aligned columns on desktop */}
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-12 lg:gap-7 items-start">
@@ -303,5 +306,6 @@ export function Footer() {
         </div>
       </div>
     </footer>
+    </div>
   );
 }

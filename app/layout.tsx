@@ -6,7 +6,6 @@ import { ThemeProvider } from '@/lib/themeContext';
 import { LanguageProvider } from '@/lib/i18n/languageContext';
 import { TradeEngineProvider } from '@/lib/tradeEngineContext';
 import { GlobalCommandPalette } from '@/components/ui/GlobalCommandPalette';
-import { FloatingSupportBubble } from '@/components/support/FloatingSupportBubble';
 
 const ibmPlexSans = IBM_Plex_Sans({
   subsets: ['latin'],
@@ -94,7 +93,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <TradeEngineProvider>
                 {children}
                 <GlobalCommandPalette />
-                <FloatingSupportBubble />
               </TradeEngineProvider>
             </MarketProvider>
           </ThemeProvider>

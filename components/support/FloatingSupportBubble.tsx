@@ -1,23 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SupportChatWidget } from './SupportChatWidget';
 
-const BASE_BOTTOM_PX = 22;
-const FOOTER_GAP_PX = 20;
-
 /**
- * Floating bottom-right MI007 Support launcher:
- * - Circular avatar (60x60) with a compact overlapping "Support" pill tucked underneath.
- * - Dynamically docks above the <footer> whenever the footer enters the viewport (zero footer overlap).
- * - Hidden on /academy/* (strict AARKA Academy isolation), /support (full-page), and /chart or /terminal (protects price axis).
+ * MI007 Support & WhatsApp dock placed strictly above <footer> in normal document flow.
+ * - Never uses position:fixed (never floats over the top or middle of the page while scrolling).
+ * - Hidden on /academy/* (strict AARKA Academy isolation), /support (full-page), and /chart or /terminal.
  */
 export function FloatingSupportBubble() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [bottomPx, setBottomPx] = useState(BASE_BOTTOM_PX);
 
   const isHiddenRoute =
     !pathname ||
@@ -26,62 +21,17 @@ export function FloatingSupportBubble() {
     pathname.startsWith('/chart') ||
     pathname.startsWith('/terminal');
 
-  const [viewportH, setViewportH] = useState(900);
-
-  useEffect(() => {
-    if (isHiddenRoute) return;
-
-    const updateOffset = () => {
-      const vh = window.innerHeight || 900;
-      setViewportH(vh);
-      const footer = document.querySelector('footer');
-      if (!footer) {
-        setBottomPx(BASE_BOTTOM_PX);
-        return;
-      }
-      const rect = footer.getBoundingClientRect();
-      const visibleFooterHeight = Math.max(0, vh - rect.top);
-      const nextBottom =
-        visibleFooterHeight > 0
-          ? Math.max(BASE_BOTTOM_PX, Math.ceil(visibleFooterHeight) + FOOTER_GAP_PX)
-          : BASE_BOTTOM_PX;
-      setBottomPx((prev) => (prev === nextBottom ? prev : nextBottom));
-    };
-
-    updateOffset();
-    window.addEventListener('scroll', updateOffset, { passive: true });
-    window.addEventListener('resize', updateOffset, { passive: true });
-
-    let ro: ResizeObserver | null = null;
-    const footerEl = document.querySelector('footer');
-    if (footerEl && typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(updateOffset);
-      ro.observe(footerEl);
-    }
-
-    return () => {
-      window.removeEventListener('scroll', updateOffset);
-      window.removeEventListener('resize', updateOffset);
-      ro?.disconnect();
-    };
-  }, [isHiddenRoute, pathname]);
-
   if (isHiddenRoute) {
     return null;
   }
 
-  // Keep open drawer docked cleanly right above the footer and never pushed past the top navbar
-  const drawerMaxHeight = Math.max(360, Math.min(520, viewportH - bottomPx - 110));
-  const drawerBottomPx = Math.min(bottomPx, Math.max(BASE_BOTTOM_PX, viewportH - drawerMaxHeight - 104));
-
   return (
-    <>
+    <div className="relative z-30 mx-auto w-full max-w-[1600px] px-4 sm:px-6 pb-4 pt-2 flex justify-end">
       {open ? (
         <div
           role="dialog"
           aria-label="MI007 Support"
-          style={{ bottom: `${drawerBottomPx}px` }}
-          className="fixed right-4 sm:right-6 z-[60] w-[min(380px,calc(100vw-2rem))] drop-shadow-2xl transition-[bottom] duration-75"
+          className="w-[min(390px,100%)] drop-shadow-2xl"
         >
           <div className="flex items-center justify-end gap-2 mb-1.5 px-0.5">
             <Link
@@ -100,13 +50,10 @@ export function FloatingSupportBubble() {
               Close ✕
             </button>
           </div>
-          <SupportChatWidget compact maxHeightPx={drawerMaxHeight} />
+          <SupportChatWidget compact maxHeightPx={500} />
         </div>
       ) : (
-        <div
-          style={{ bottom: `${bottomPx}px` }}
-          className="fixed right-4 sm:right-6 z-[60] flex flex-col items-center gap-2.5 transition-[bottom] duration-75"
-        >
+        <div className="flex flex-col items-center gap-2.5">
           {/* 3D Pop-Out Support Avatar */}
           <button
             type="button"
@@ -117,10 +64,7 @@ export function FloatingSupportBubble() {
             className="group bg-transparent border-0 p-0 cursor-pointer transition-transform duration-150 hover:scale-105 active:scale-95 focus:outline-none"
           >
             <div className="relative h-[64px] w-[58px] flex items-end justify-center">
-              {/* Dark Midnight-Navy Emerald-Ringed Circular Medallion */}
               <div className="absolute bottom-0 inset-x-0 h-[56px] w-[56px] mx-auto rounded-full bg-gradient-to-b from-[#142342] via-[#0B1324] to-[#060B16] ring-2 ring-emerald-500/80 group-hover:ring-emerald-400 shadow-[0_10px_24px_rgba(6,11,22,0.45)]" />
-
-              {/* 3D Pop-Out Portrait: shoulders clipped cleanly to bottom circle, head pops above rim */}
               <div className="relative z-10 h-[64px] w-[56px] rounded-b-full overflow-hidden flex items-end justify-center">
                 <img
                   src="/mi007-support-avatar-3d.png"
@@ -128,8 +72,6 @@ export function FloatingSupportBubble() {
                   className="h-[62px] w-auto object-contain select-none pointer-events-none drop-shadow-[0_4px_10px_rgba(0,0,0,0.35)]"
                 />
               </div>
-
-              {/* Subtle Live Online Indicator */}
               <span className="absolute bottom-0.5 right-0.5 z-20 flex h-3 w-3">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 ring-2 ring-[#0B1324]" />
@@ -157,6 +99,6 @@ export function FloatingSupportBubble() {
           </a>
         </div>
       )}
-    </>
+    </div>
   );
 }
