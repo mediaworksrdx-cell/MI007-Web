@@ -72,7 +72,7 @@ export function FloatingSupportBubble() {
         <div
           role="dialog"
           aria-label="MI007 Support"
-          style={{ bottom: `${bottomPx + 96}px` }}
+          style={{ bottom: `${bottomPx + 54}px` }}
           className="fixed right-4 sm:right-6 z-[60] w-[min(400px,calc(100vw-2rem))] drop-shadow-2xl transition-[bottom] duration-75"
         >
           <div className="flex items-center justify-end gap-2 mb-1.5 px-1">
@@ -103,42 +103,45 @@ export function FloatingSupportBubble() {
         aria-expanded={open}
         title="MI007 Support"
         style={{ bottom: `${bottomPx}px` }}
-        className="fixed right-4 sm:right-6 z-[60] group flex flex-col items-center cursor-pointer transition-[bottom,transform] duration-75 hover:scale-[1.04] active:scale-[0.97]"
+        className="fixed right-4 sm:right-6 z-[60] group inline-flex items-center gap-2.5 rounded-xl bg-[#0B1220]/95 hover:bg-[#121D33] backdrop-blur-md px-4 py-2.5 text-white shadow-xl border border-slate-400/35 hover:border-slate-300/60 cursor-pointer transition-[bottom,transform,background-color,border-color] duration-150 hover:scale-[1.03] active:scale-[0.98]"
       >
-        {/* Circular Avatar */}
-        <div className="relative flex h-[60px] w-[60px] items-center justify-center rounded-full bg-[#0B1324] shadow-xl ring-2 ring-emerald-500/85 group-hover:ring-emerald-400">
-          {open ? (
+        {open ? (
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-3.5 w-3.5 text-slate-300 group-hover:text-white transition-colors"
+            aria-hidden="true"
+          >
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        ) : (
+          <span className="relative flex items-center justify-center">
             <svg
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2.5"
+              strokeWidth="2.2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="h-6 w-6 text-emerald-400"
+              className="h-4 w-4 text-slate-300 group-hover:text-white transition-colors"
               aria-hidden="true"
             >
-              <path d="M18 6 6 18" />
-              <path d="m6 6 12 12" />
+              <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+              <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
             </svg>
-          ) : (
-            <>
-              <img
-                src="/mi007-support-avatar.svg"
-                alt="MI007 Support"
-                className="h-[56px] w-[56px] rounded-full object-cover"
-              />
-              <span className="absolute top-0 right-0 flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75" />
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400 ring-2 ring-[#0B1324]" />
-              </span>
-            </>
-          )}
-        </div>
-
-        {/* Compact Overlapping Name Pill */}
-        <span className="-mt-2.5 z-10 rounded-full bg-emerald-600 group-hover:bg-emerald-500 px-3 py-1 text-[11px] font-black tracking-wide text-white shadow-lg border border-emerald-300/35 leading-none">
-          {open ? 'Close' : 'Support'}
+            <span className="absolute -top-0.5 -right-1 flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+            </span>
+          </span>
+        )}
+        <span className="mono text-[11px] font-black tracking-[0.14em] uppercase text-white leading-none">
+          {open ? 'CLOSE' : 'SUPPORT'}
         </span>
       </button>
     </>
