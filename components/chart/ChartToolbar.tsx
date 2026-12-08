@@ -285,6 +285,8 @@ export function ChartToolbar({
   onGoToRange,
 }: ChartToolbarProps) {
   const [openMenu, setOpenMenu] = useState<'TF' | 'CANDLES' | 'INDICATORS' | 'TEMPLATES' | 'GOTO' | 'MULTICHART' | 'MI007_HUB' | 'SMC' | 'ORDER_FLOW' | 'MI007' | null>(null);
+  const [candleColorTarget, setCandleColorTarget] = useState<'BULL' | 'BEAR'>('BULL');
+  const [syncWickColor, setSyncWickColor] = useState(true);
   const [hoveredMi007Sub, setHoveredMi007Sub] = useState<'SMC' | 'ORDER_FLOW' | 'GOLDEN' | null>(null);
   const [goToDateFrom, setGoToDateFrom] = useState('');
   const [goToDateTill, setGoToDateTill] = useState('');
