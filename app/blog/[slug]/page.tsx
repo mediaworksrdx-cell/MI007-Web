@@ -129,7 +129,7 @@ export default function BlogPostReaderPage() {
           <div className="flex items-center gap-2">
             <Link
               href="/blog/admin"
-              className="px-2.5 py-1 rounded-md border border-[var(--theme-card-border)] hover:border-current/45 bg-slate-900 text-[11px] font-bold text-slate-300 hover:text-white transition-colors"
+              className="px-2.5 py-1 rounded-md border border-[var(--theme-card-border)] hover:border-emerald-500/60 bg-[var(--theme-card-surface)] text-[11px] font-bold text-[var(--theme-card-text)] transition-colors shadow-xs"
             >
               Author Portal
             </Link>
@@ -140,7 +140,7 @@ export default function BlogPostReaderPage() {
       {/* ── Article Header ── */}
       <header className="max-w-4xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-8">
         <div className="flex flex-wrap items-center gap-2 mb-4">
-          <span className="px-3 py-1 rounded-md bg-current/[0.06] border border-[var(--theme-card-border)] text-[var(--theme-card-text)] text-xs font-mono font-bold uppercase tracking-wider">
+          <span className="px-3 py-1 rounded-md bg-[var(--theme-card-surface)] border border-[var(--theme-card-border)] text-[var(--theme-card-text)] text-xs font-mono font-bold uppercase tracking-wider shadow-xs">
             {post.category}
           </span>
           <span className="text-xs text-[var(--theme-card-text-muted)] font-mono">
@@ -152,7 +152,7 @@ export default function BlogPostReaderPage() {
           </span>
         </div>
 
-        <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
+        <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-[var(--theme-card-text)] tracking-tight leading-tight">
           {post.title}
         </h1>
 
@@ -170,12 +170,12 @@ export default function BlogPostReaderPage() {
                 className="w-11 h-11 rounded-full object-cover border-2 border-[var(--theme-card-border)] shadow-md"
               />
             ) : (
-              <div className="w-11 h-11 rounded-full bg-current/[0.06] text-[var(--theme-card-text)] font-black text-base flex items-center justify-center">
+              <div className="w-11 h-11 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 font-black text-base flex items-center justify-center">
                 {post.author.name[0]}
               </div>
             )}
             <div>
-              <div className="text-sm font-black text-white">{post.author.name}</div>
+              <div className="text-sm font-black text-[var(--theme-card-text)]">{post.author.name}</div>
               <div className="text-xs text-[var(--theme-card-text-muted)] font-mono">{post.author.role}</div>
             </div>
           </div>
@@ -185,7 +185,7 @@ export default function BlogPostReaderPage() {
             <button
               type="button"
               onClick={handleCopyLink}
-              className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] hover:border-current/45 bg-slate-900/80 hover:bg-slate-800 text-xs font-mono font-bold text-slate-300 transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] hover:border-emerald-500/60 bg-[var(--theme-card-surface)] text-xs font-mono font-bold text-[var(--theme-card-text)] transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
               title="Copy article link"
             >
               <span>{copied ? '✓ Copied' : '🔗 Copy'}</span>
@@ -194,7 +194,7 @@ export default function BlogPostReaderPage() {
               href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${encodeURIComponent(shareUrl)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] hover:border-sky-500/50 bg-slate-900/80 hover:bg-slate-800 text-xs font-mono font-bold text-slate-300 hover:text-sky-400 transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] hover:border-sky-500/60 bg-[var(--theme-card-surface)] text-xs font-mono font-bold text-[var(--theme-card-text)] hover:text-sky-600 dark:hover:text-sky-400 transition-colors cursor-pointer shadow-xs"
             >
               𝕏 Share
             </a>
@@ -202,7 +202,7 @@ export default function BlogPostReaderPage() {
               href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`${post.title} — ${shareUrl}`)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] hover:border-current/45 bg-slate-900/80 hover:bg-slate-800 text-xs font-mono font-bold text-slate-300 hover:underline transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] hover:border-emerald-500/60 bg-[var(--theme-card-surface)] text-xs font-mono font-bold text-[var(--theme-card-text)] hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer shadow-xs"
             >
               WhatsApp
             </a>
@@ -226,20 +226,20 @@ export default function BlogPostReaderPage() {
       {/* ── Article Body (Markdown Rendered) ── */}
       <article className="max-w-3xl mx-auto px-4 sm:px-6 pb-16">
         {/* BL7 fix: replaced hand-rolled regex renderer with react-markdown + remark-gfm */}
-        <div className="prose prose-invert prose-emerald prose-sm sm:prose-base max-w-none
-          prose-headings:text-white prose-headings:font-black
+        <div className="prose dark:prose-invert prose-emerald prose-sm sm:prose-base max-w-none
+          prose-headings:text-[var(--theme-card-text)] prose-headings:font-black
           prose-h2:text-xl prose-h2:sm:text-2xl prose-h2:border-b prose-h2:border-[var(--theme-card-border)] prose-h2:pb-2 prose-h2:pt-6
           prose-h3:text-lg prose-h3:sm:text-xl prose-h3:pt-4 prose-h3:pb-1
-          prose-p:text-slate-300 prose-p:leading-relaxed
-          prose-li:text-slate-300 prose-li:leading-relaxed
-          prose-blockquote:border-l-4 prose-blockquote:border-[var(--theme-card-border)] prose-blockquote:bg-current/[0.06]
-          prose-blockquote:rounded-r-xl prose-blockquote:p-4 prose-blockquote:text-emerald-200 prose-blockquote:not-italic
-          prose-code:bg-slate-800 prose-code:text-[var(--theme-card-text)] prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm
-          prose-pre:bg-slate-900 prose-pre:border prose-pre:border-slate-800 prose-pre:rounded-xl
-          prose-a:text-[var(--theme-card-text)] prose-a:no-underline hover:prose-a:text-[var(--theme-card-text)]
-          prose-strong:text-white prose-em:text-slate-200
+          prose-p:text-[var(--theme-card-text)] prose-p:leading-relaxed
+          prose-li:text-[var(--theme-card-text)] prose-li:leading-relaxed
+          prose-blockquote:border-l-4 prose-blockquote:border-emerald-500 prose-blockquote:bg-emerald-500/[0.06]
+          prose-blockquote:rounded-r-xl prose-blockquote:p-4 prose-blockquote:text-[var(--theme-card-text)] prose-blockquote:not-italic
+          prose-code:bg-[var(--theme-card-surface)] prose-code:border prose-code:border-[var(--theme-card-border)] prose-code:text-[var(--theme-card-text)] prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm
+          prose-pre:bg-[#0B1220] prose-pre:text-slate-100 prose-pre:border prose-pre:border-[var(--theme-card-border)] prose-pre:rounded-xl
+          prose-a:text-emerald-700 dark:prose-a:text-emerald-400 prose-a:no-underline hover:prose-a:underline
+          prose-strong:text-[var(--theme-card-text)] prose-em:text-[var(--theme-card-text-muted)]
           prose-hr:border-[var(--theme-card-border)]
-          prose-table:text-sm prose-th:text-white prose-td:text-slate-300">
+          prose-table:text-sm prose-th:text-[var(--theme-card-text)] prose-td:text-[var(--theme-card-text)]">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>
             {post.content}
           </ReactMarkdown>
@@ -251,7 +251,7 @@ export default function BlogPostReaderPage() {
           {post.tags.map((tag) => (
             <span
               key={tag}
-              className="px-2.5 py-1 rounded-md bg-slate-900 border border-[var(--theme-card-border)] text-[var(--theme-card-text)] text-xs font-mono"
+              className="px-3 py-1 rounded-md bg-[var(--theme-card-surface)] border border-[var(--theme-card-border)] text-[var(--theme-card-text)] text-xs font-mono font-semibold shadow-xs"
             >
               #{tag}
             </span>
@@ -259,7 +259,7 @@ export default function BlogPostReaderPage() {
         </div>
 
         {/* ── Author Bio Footer Card ── */}
-        <div className="mt-10 rounded-2xl border border-[var(--theme-card-border)] bg-slate-900/60 p-6 flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">
+        <div className="mt-10 rounded-2xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] shadow-sm p-6 flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">
           {post.author.avatar ? (
             <img
               src={post.author.avatar}
@@ -267,16 +267,16 @@ export default function BlogPostReaderPage() {
               className="w-14 h-14 rounded-full object-cover border-2 border-[var(--theme-card-border)] shrink-0"
             />
           ) : (
-            <div className="w-14 h-14 rounded-full bg-current/[0.06] text-[var(--theme-card-text)] font-black text-xl flex items-center justify-center shrink-0">
+            <div className="w-14 h-14 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 font-black text-xl flex items-center justify-center shrink-0">
               {post.author.name[0]}
             </div>
           )}
           <div className="flex-1">
-            <div className="text-xs font-mono uppercase text-emerald-400 font-bold">Published By</div>
-            <h4 className="text-base font-black text-white mt-0.5">{post.author.name}</h4>
+            <div className="text-xs font-mono uppercase tracking-wider text-emerald-700 dark:text-emerald-400 font-bold">Published By</div>
+            <h4 className="text-base font-black text-[var(--theme-card-text)] mt-0.5">{post.author.name}</h4>
             <div className="text-xs text-[var(--theme-card-text-muted)] font-mono">{post.author.role}</div>
             {post.author.bio && (
-              <p className="mt-2 text-xs text-slate-300 leading-relaxed">{post.author.bio}</p>
+              <p className="mt-2 text-xs text-[var(--theme-card-text-muted)] leading-relaxed">{post.author.bio}</p>
             )}
           </div>
         </div>
