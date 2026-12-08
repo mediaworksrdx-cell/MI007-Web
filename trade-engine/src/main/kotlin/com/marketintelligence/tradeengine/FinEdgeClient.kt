@@ -108,13 +108,21 @@ object FinEdgeClient {
         "NIFTY" to "NIFTY 50",
         "NIFTY50" to "NIFTY 50",
         "NIFTY 50" to "NIFTY 50",
+        "NIF50" to "NIFTY 50",
         "BANKNIFTY" to "NIFTY BANK",
         "BANK NIFTY" to "NIFTY BANK",
         "NIFTY BANK" to "NIFTY BANK",
+        "NIFBAN" to "NIFTY BANK",
         "SENSEX" to "SENSEX",
+        "BSE SENSEX" to "SENSEX",
+        "SNSXSENSEX" to "SENSEX",
         "FINNIFTY" to "NIFTY FIN SERVICE",
+        "NIFTY FIN SERVICE" to "NIFTY FIN SERVICE",
+        "NIFTY FINANCIAL SERVICES" to "NIFTY FIN SERVICE",
+        "NIFFINSER" to "NIFTY FIN SERVICE",
         "INDIAVIX" to "INDIA VIX",
-        "INDIA VIX" to "INDIA VIX"
+        "INDIA VIX" to "INDIA VIX",
+        "INDVIX" to "INDIA VIX"
     )
 
     val CORE_WATCHLIST = listOf(
@@ -248,8 +256,10 @@ object FinEdgeClient {
         // Strict zero-fabrication rule: only record authentic reported volume
         val cumVolume = max(0.0, numField(obj, "volume", "vol", fallback = 0.0))
         val tsRaw = obj["tradetime"]?.jsonPrimitive?.content ?: obj["timestamp"]?.jsonPrimitive?.content
+        val minValidEpochMs = 1_577_836_800_000L // 2020-01-01T00:00:00Z (guards Go zero-time 0001-01-01T00:00:00Z)
         val tsMs = try {
-            if (!tsRaw.isNullOrBlank()) Instant.parse(tsRaw).toEpochMilli() else System.currentTimeMillis()
+            val parsed = if (!tsRaw.isNullOrBlank()) Instant.parse(tsRaw).toEpochMilli() else 0L
+            if (parsed >= minValidEpochMs) parsed else System.currentTimeMillis()
         } catch (_: Exception) {
             System.currentTimeMillis()
         }
@@ -730,9 +740,12 @@ object FinEdgeClient {
         try {
             if (!storeFile.exists()) return
             val records = json.decodeFromString<List<StoredBarRecord>>(storeFile.readText())
+            val minValidEpochMs = 1_577_836_800_000L
             synchronized(storeLock) {
                 for (r in records) {
-                    barsBySymbol.computeIfAbsent(r.symbol) { TreeMap() }[r.openTimeMs] = r
+                    if (r.openTimeMs >= minValidEpochMs) {
+                        barsBySymbol.computeIfAbsent(r.symbol) { TreeMap() }[r.openTimeMs] = r
+                    }
                 }
             }
             logger.info("Loaded ${records.size} persisted FinEdge 1m bars from ${storeFile.path}")
