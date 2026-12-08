@@ -4,7 +4,7 @@
 > This document defines the **non-negotiable product features, mathematical invariants, UI contracts, and data-integrity rules** of `mediaworksrdx-cell/MI007-Web`.
 > **No developer or automated agent may override, remove, dilute, or regress any specification below without explicit written approval from the repository owner.**
 >
-> *Last Updated: 2026-12-03*
+> *Last Updated: 2026-12-08*
 
 ---
 
@@ -25,20 +25,20 @@
 ## 2. Locked Chart Toolbar & UI Contracts (DO NOT OVERRIDE)
 
 ### 2.1 Top Bar Controls
-1. **`SMC Analysis` Dropdown (`components/chart/ChartToolbar.tsx`):**
-   - Must remain simplified into **2 clean groups**: `1. Core SMC` (6 toggles) and `2. Optional` (4 toggles).
-   - Enforces **strict toggle isolation** across EQH/EQL, Liquidity Sweeps, Order Blocks, Breakers/IFVG, and SMC Trade Brackets.
-   - Auto-deduplicates trade setup brackets when `MI-007` owns an active tradeable bracket.
-2. **`MI-007` Strategy Control (`components/chart/ChartToolbar.tsx`):**
+1. **Consolidated Monochrome `MI-007` Hub Dropdown (`components/chart/ChartToolbar.tsx`):**
    - Exact naming: **`MI-007`** (Quantum AI is **permanently removed** — do not re-introduce).
-   - Toggle hierarchy: **1 Main Toggle (`MI-007`) + 3 Core Sub-Toggles (`SMC`, `Vol Pro`, `Fibo`) + optional `HUD Card` sub-toggle (hidden by default)**.
-   - Enabling `MI-007` + `SMC` sub-toggle automatically renders the SMC overlay layer (`BOS`, `CHoCH`, `Swings`, `OB`, `FVG`) even if the standalone `SMC Analysis` button is OFF.
-3. **Standalone `Trend Fib` Button (`components/chart/ChartToolbar.tsx`):**
-   - Independent 3-point A-B-C Trend-Based Fibonacci Extension toggle (Entry `0.618–0.786`, Target `1.272–1.414`) directly next to `MI-007`.
-4. **`📅 Go to` Date & Time Navigator (`components/chart/ChartToolbar.tsx`, `ChartContainer.tsx`, `CandlestickCanvas.tsx`):**
+   - Houses 4 clean entries in a 2-column hover flyout:
+     - **`SMC`** — 2-column institutional toggle grid with `Bull` / `Bear` direction filter pills, strict toggle isolation across BOS, CHoCH, Order Blocks, Mitigated OB, FVG, Mitigated FVG, Swings, Sweeps, Breakers & IFVG, Premium/Discount, PDH/PDL, and Trade Brackets (auto-deduplicating brackets when `Golden Flow SMC` owns an active tradeable bracket).
+     - **`Orderflow`** — Institutional footprint & order-flow flyout.
+     - **`Golden Flow SMC`** — Master toggle + sub-toggles (`SMC`, `Vol Pro`, `Vol Bubbles`, `Fibo`, and optional `HUD Card` hidden by default). Enabling `Golden Flow SMC` + `SMC` automatically renders the SMC overlay layer even if standalone `SMC` is OFF.
+     - **`Fibo Extn`** — Independent 3-point A-B-C Trend-Based Fibonacci Extension switch (Entry `0.618–0.786`, Target `1.272–1.414`).
+2. **MT4-Style Chart Colors (`F8`) & MI-007 Overlay Color Schemas (`ChartColorsModal.tsx`, `SmcColorsModal.tsx`, `ChartToolbar.tsx`):**
+   - Palette icon directly on the right side of the **`Candlestick`** row next to the `✓` tick (plus **`F8`** keyboard shortcut) opens the 2-column MT4-style **Chart Properties — Colors** modal (live preview + Color Schemes + Bull/Bear candle, Bar Up/Down wicks & borders, Line graph, Background, Grid, Foreground).
+   - Palette icons on the right side of the **`SMC`** and **`Golden Flow SMC`** rows (and inside their flyout headers) open the 2-column **MI-007 Overlay Colors** modal with unified Color Schemes, dedicated Buy/Sell **Vol Bubbles** & **SMC** color pickers, and the **`Vol Bubble Size` slider (50%–250%)**.
+3. **`📅 Go to` Date & Time Navigator (`components/chart/ChartToolbar.tsx`, `ChartContainer.tsx`, `CandlestickCanvas.tsx`):**
    - Must stay positioned **directly next to `Template`** in the top bar.
    - Must provide **Date From**, **Date Till**, **Time From**, **Time Till**, **Go to Range**, and **Reset** controls that zoom, scroll, and auto-fit the Y-axis to the requested range.
-5. **Dashboard `🔔 ALERTS` Tab (`app/terminal/page.tsx`, `components/alerts/SmcAlertsTabView.tsx`):**
+4. **Dashboard `🔔 ALERTS` Tab (`app/terminal/page.tsx`, `components/alerts/SmcAlertsTabView.tsx`):**
    - Selective SMC instrument alerts with all 5 lifecycle stages enabled by default and Browser / WhatsApp / Email delivery.
 
 ---
@@ -92,9 +92,9 @@ Both **Chart VPVR** (`calculateVolumeProfile` in `lib/chartRenderer.ts`) and **M
 ## 5. Locked MI-007 Strategy Engine & Renderer (`lib/mi007/*`)
 
 1. **Visual Layers Under `MI-007`:**
-   - **`Vol Pro` Sub-Toggle:**
-     - Left-docked **Split Volume Profile** (Blue 70% VA / Slate outside / Gold POC) + **Estimated Delta Profile** (Green/Red, explicitly labeled `EST. DELTA | VOL PRO`) + Gold `POC`, Yellow `PD-POC` (exchange-session aligned via `getSmcTradingDayKey`), Blue `VAH`/`VAL` (with MI-007 HUD card offset cleanly to the right of the profile so neither overlaps).
-     - **Full-History Order Flow Volume Bubbles** (`O(N)` trailing 20-bar SMA across 100% of loaded candles, `≥ 1.75×` volume surge, bright Gold outer ring on passive absorption `≥ 2.0×` + compact body/wick, strictly gated on non-estimated actual volume).
+   - **`Vol Pro` & `Vol Bubbles` Sub-Toggles:**
+     - Left-docked **Split Volume Profile** (Blue 70% VA / Slate outside / Gold POC by default, customizable via Golden Flow SMC color schema) + **Estimated Delta Profile** (Green/Red, explicitly labeled `EST. DELTA | VOL PRO`) + Gold `POC`, Yellow `PD-POC` (exchange-session aligned via `getSmcTradingDayKey`), Blue `VAH`/`VAL` (with MI-007 HUD card offset cleanly to the right of the profile so neither overlaps).
+     - **Full-History Order Flow Volume Bubbles** (`O(N)` trailing 20-bar SMA across 100% of loaded candles, `>= 1.15×` volume surge, `8–28px` base radius scaled by user **`Vol Bubble Size` slider 50%–250%**, `1.8×+` surge multiplier labels, bright Gold outer ring on passive absorption `>= 2.0×` + compact body/wick, independently toggleable via **`Vol Bubbles`**, strictly gated on non-estimated actual volume).
    - **`Fibo` Sub-Toggle:**
      - **Thick Black Lines Only** (`2.2px` solid key levels, `1.5px` dashed intermediate/extensions, black dashed diagonal anchor line, crisp black-on-white labels — **no colored shaded bands**).
      - **Strictly Immutable Confirmed-Swing Anchors:** Priority-1 BOS/MSS impulse leg only activates once a confirmed post-origin `majorSwing` exists (no unconfirmed raw-candle scanning); Priority-2 fallback anchors strictly to confirmed `majorSwings`.
@@ -184,3 +184,18 @@ npm run test:fno
 
 ### Unconditional F&O Regression Tests (`scripts/test-fno-regressions.cjs` — 22/22)
 Covers dynamic IST expiries (`F1`), NSE lot sizes (`F2`), expired chains (`F3`), OI/PCR/walls (`F4`), futures cost-of-carry (`F5–F6`), unknown ticker zero-spot guard (`F9`), BSM/CRR Greeks & parity (`F10–F13`), live VIX anchor & `<21 DTE` scaling, US ETFs & dynamic US lookup, BSM daily `CHNG`, and universal INDIA/USA/UAE regime calibration.
+
+---
+
+## 11. Locked MI007 Agentic Customer Support & UI Layout
+
+1. **AARKA AI Exclusivity & AARKA Academy Isolation (`lib/support/*`, `app/api/support/*`):**
+   - Customer Support is powered exclusively by **AARKA AI** (`AARKAAI_BASE_URL/prompt`) and must remain **100% isolated** from **AARKA Academy** (`app/academy`, `lib/academy`).
+   - Supports Hybrid Search RAG (with live auto-synced feature docs + SQLite `support_learned_qa`), Read-Only Account Agent, Technical Diagnostics Agent, Ticket Agent + Human Approval Queue, 3-Tier External Memory, Tier-1/Tier-2 safe self-healing, SSE streaming (`/api/support/chat/stream`), page/chart-aware context, 1-click quick actions, screenshot upload/paste, voice I/O, multilingual auto-match, and Langfuse telemetry.
+   - Regression gates: `npm run test:support` (15/15) and `npm run eval:support` (26/26, `0.00%` policy violations).
+2. **Docked Support & WhatsApp Placement (`components/support/FloatingSupportBubble.tsx`):**
+   - Support 3D Pop-Out Circle avatar (`public/mi007-support-avatar-3d.png`) and WhatsApp channel button sit **statically docked above `<footer>`** (never `position: fixed` floating over page content).
+3. **Standardized Branding, Flags & Mobile Compactness:**
+   - All blog cards & article pages display the **AarkaAI** logo (`public/aarkaai-logo.png`) and name.
+   - Economic Calendar uses crisp inline SVG country flags (`components/ui/CountryFlag.tsx`), never broken Windows text-emoji letters.
+   - Mobile Navbar (`< 640px`) uses compact **`MI - 007`** + single-line **`TERMINAL`/`EXIT`** button to prevent overlap.
