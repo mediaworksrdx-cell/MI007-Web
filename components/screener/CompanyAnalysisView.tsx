@@ -70,6 +70,45 @@ interface ActiveFinancialDataset {
   isStandalone: boolean;
 }
 
+const MONTH_MAP: Record<string, number> = {
+  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+  jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+};
+
+function parsePeriodSortKey(raw: string): number {
+  const s = String(raw || '').trim();
+  if (!s) return 0;
+  if (/^ttm$/i.test(s)) return Number.POSITIVE_INFINITY;
+  // ISO: "2026-03" or "2026-03-31"
+  const iso = s.match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/);
+  if (iso) {
+    return Number(iso[1]) * 10000 + Number(iso[2]) * 100 + Number(iso[3] || 1);
+  }
+  // Month Year: "Mar 2024" or "Sep 2026"
+  const my = s.match(/^([A-Za-z]{3})[a-z]*[\s'-]+(\d{2,4})/);
+  if (my) {
+    const m = MONTH_MAP[my[1].toLowerCase()] || 1;
+    const yr = my[2].length === 2 ? 2000 + Number(my[2]) : Number(my[2]);
+    return yr * 10000 + m * 100 + 1;
+  }
+  // FY format: "FY24" or "FY2024" or "Q2 FY25"
+  const fy = s.match(/(?:Q([1-4])\s*)?FY\s*(\d{2,4})/i);
+  if (fy) {
+    const yr = fy[2].length === 2 ? 2000 + Number(fy[2]) : Number(fy[2]);
+    const q = fy[1] ? Number(fy[1]) * 3 : 3;
+    return yr * 10000 + q * 100 + 1;
+  }
+  // Plain year: "2024"
+  const yrOnly = s.match(/(\d{4})/);
+  if (yrOnly) return Number(yrOnly[1]) * 10000 + 301;
+  return 0;
+}
+
+function sortChronologicalAsc<T>(items: T[] | undefined, getLabel: (item: T) => string): T[] {
+  if (!Array.isArray(items) || items.length <= 1) return items || [];
+  return [...items].sort((a, b) => parsePeriodSortKey(getLabel(a)) - parsePeriodSortKey(getLabel(b)));
+}
+
 export function CompanyAnalysisView({
   company,
   onBackToScreener,
@@ -83,15 +122,15 @@ export function CompanyAnalysisView({
   const isConsolidated = company.isConsolidated;
   const [showAiSummary, setShowAiSummary] = useState<boolean>(false);
 
-  // Use real reported filings (never fabricate standalone figures via synthetic multipliers)
+  // Use real reported filings sorted chronologically oldest -> newest (left to right, TTM rightmost)
   const activeFinancials: ActiveFinancialDataset = useMemo<ActiveFinancialDataset>(() => {
     return {
-      quarterly: company.quarterlyResults,
-      annualPl: company.annualProfitLoss,
-      balanceSheet: company.balanceSheet,
-      cashFlow: company.cashFlow,
-      ratios: company.historicalRatios,
-      shareholding: company.shareholdingPattern,
+      quarterly: sortChronologicalAsc(company.quarterlyResults, (q) => q.quarter),
+      annualPl: sortChronologicalAsc(company.annualProfitLoss, (p) => p.year),
+      balanceSheet: sortChronologicalAsc(company.balanceSheet, (b) => b.year),
+      cashFlow: sortChronologicalAsc(company.cashFlow, (c) => c.year),
+      ratios: sortChronologicalAsc(company.historicalRatios, (r) => r.year),
+      shareholding: sortChronologicalAsc(company.shareholdingPattern, (s) => s.quarter),
       modeLabel: isConsolidated ? 'Consolidated (Reported)' : 'Standalone (Reported)',
       isStandalone: !isConsolidated,
     };
@@ -150,8 +189,11 @@ export function CompanyAnalysisView({
 
   const scaleUnit = company.market === 'INDIA' ? 'Cr' : 'B';
 
-  // Dynamic live calculations
-  const latestEps = activeFinancials.annualPl && activeFinancials.annualPl[0]?.eps;
+  // Dynamic live calculations (annualPl is ascending oldest -> newest, so pick the latest rightmost year)
+  const latestEps =
+    activeFinancials.annualPl && activeFinancials.annualPl.length > 0
+      ? activeFinancials.annualPl[activeFinancials.annualPl.length - 1]?.eps
+      : undefined;
   const livePe = latestEps && latestEps > 0
     ? Math.round((currentPrice / latestEps) * 10) / 10
     : company.pe;
