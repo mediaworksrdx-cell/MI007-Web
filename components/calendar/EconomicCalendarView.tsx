@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useLanguage } from '@/lib/i18n/languageContext';
+import { CountryFlag } from '@/components/ui/CountryFlag';
 import {
   EconomicEvent,
   EventRegion,
@@ -351,9 +352,11 @@ export function EconomicCalendarView() {
 
                         {/* Region */}
                         <td className="py-2 px-2.5 whitespace-nowrap align-middle">
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-[10.5px] mono font-bold">
-                            <span>{item.flag}</span>
-                            <span>{item.countryCode}</span>
+                          <span
+                            title={item.country || item.countryCode}
+                            className="inline-flex items-center justify-center p-1 rounded-md border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)]"
+                          >
+                            <CountryFlag code={item.countryCode} label={item.country || item.countryCode} />
                           </span>
                         </td>
 
