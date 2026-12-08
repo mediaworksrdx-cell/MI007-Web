@@ -303,31 +303,31 @@ const IS_BETA_BILLING_DISABLED = true;
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-[var(--color-bg-midnight)] text-[var(--theme-card-text)]">
       <Navbar />
 
       <main className="mx-auto max-w-6xl px-4 pb-20 pt-28 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-md bg-slate-100 px-3 py-1 font-mono text-[11px] font-semibold tracking-wider text-slate-700 border border-slate-200">
+          <span className="inline-flex items-center gap-2 rounded-md bg-slate-100 dark:bg-slate-800/80 px-3 py-1 font-mono text-[11px] font-semibold tracking-wider text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
             {t('pricing.badge')}
           </span>
-          <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-4xl leading-tight">
+          <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl leading-tight">
             {t('pricing.title')}
           </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-base text-slate-600 leading-relaxed whitespace-pre-line">
+          <p className="mx-auto mt-3 max-w-2xl text-base text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
             {t('pricing.subtitle')}
           </p>
 
           {/* Billing Cycle Switch */}
-          <div className="mt-8 inline-flex items-center rounded-lg bg-white p-1 border border-slate-200">
+          <div className="mt-8 inline-flex items-center rounded-lg bg-white dark:bg-slate-900 p-1 border border-slate-200 dark:border-slate-700">
             <button
               type="button"
               onClick={() => setBillingCycle('MONTHLY')}
               className={`rounded-md px-4 py-1.5 text-sm font-semibold transition-colors cursor-pointer ${
                 billingCycle === 'MONTHLY'
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-slate-900 dark:bg-emerald-600 text-white'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               {t('pricing.monthly')}
@@ -337,8 +337,8 @@ const IS_BETA_BILLING_DISABLED = true;
               onClick={() => setBillingCycle('ANNUAL')}
               className={`flex items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-semibold transition-colors cursor-pointer ${
                 billingCycle === 'ANNUAL'
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-slate-900 dark:bg-emerald-600 text-white'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               {t('pricing.annual')}
@@ -348,18 +348,18 @@ const IS_BETA_BILLING_DISABLED = true;
 
         {/* Current Subscription Banner */}
         {!loadingStatus && access?.isSignedIn && (
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 px-5 py-4 shadow-sm">
             <div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {t('pricing.signedInAs')} {access.user?.email}
               </div>
-              <div className="mt-0.5 text-sm font-semibold text-slate-900">
+              <div className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
                 Current Status:{' '}
-                <span className={access.isLockedOut ? 'text-amber-600' : 'text-emerald-600'}>
+                <span className={access.isLockedOut ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}>
                   {access.tierLabel}
                 </span>
                 {!access.isLockedOut && access.daysRemaining > 0 && (
-                  <span className="ml-2 text-xs font-normal text-slate-500">
+                  <span className="ml-2 text-xs font-normal text-slate-500 dark:text-slate-400">
                     ({access.daysRemaining} days remaining)
                   </span>
                 )}
@@ -368,13 +368,13 @@ const IS_BETA_BILLING_DISABLED = true;
             <div className="flex items-center gap-3">
               <Link
                 href="/account/billing"
-                className="rounded-lg border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded-lg border border-slate-200 dark:border-slate-700 px-3.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 Billing &amp; Invoices
               </Link>
               <Link
                 href="/terminal"
-                className="rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                className="rounded-lg bg-slate-900 dark:bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 dark:hover:bg-emerald-500"
               >
                 Open Terminal
               </Link>
@@ -387,8 +387,8 @@ const IS_BETA_BILLING_DISABLED = true;
           <div
             className={`mt-6 rounded-xl border px-4 py-3 text-sm font-medium ${
               message.type === 'success'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                : 'border-rose-200 bg-rose-50 text-rose-800'
+                ? 'border-emerald-200 dark:border-emerald-500/40 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
+                : 'border-rose-200 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-500/15 text-rose-800 dark:text-rose-200'
             }`}
           >
             {message.text}
@@ -397,12 +397,12 @@ const IS_BETA_BILLING_DISABLED = true;
 
         {/* Free Trial Strip */}
         {(!access || !access.hasClaimedTrial) && (
-          <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:flex-row sm:items-center">
+          <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 p-6 shadow-xs sm:flex-row sm:items-center">
             <div>
-              <div className="text-sm font-bold text-slate-900">
+              <div className="text-sm font-bold text-slate-900 dark:text-white">
                 {t('pricing.trialTitle')}
               </div>
-              <p className="mt-1 text-xs text-slate-600">
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
                 No credit card required. Live market feed, SMC overlays, and up to 4 portfolio trades for 15 days.
               </p>
             </div>
@@ -410,7 +410,7 @@ const IS_BETA_BILLING_DISABLED = true;
               type="button"
               disabled={busyPlan !== null}
               onClick={handleClaimTrial}
-              className="shrink-0 rounded-md bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer transition-colors"
+              className="shrink-0 rounded-md bg-slate-900 dark:bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-50 cursor-pointer transition-colors"
             >
               {busyPlan === 'TRIAL' ? 'Activating...' : t('pricing.trialCta')}
             </button>
@@ -419,9 +419,9 @@ const IS_BETA_BILLING_DISABLED = true;
 
         {/* Beta Version Notice Banner */}
         {IS_BETA_BILLING_DISABLED && (
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-5 py-3.5 text-amber-950 shadow-xs">
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10 px-5 py-3.5 text-amber-950 dark:text-amber-200 shadow-xs">
             <div className="flex items-center gap-2.5 text-sm font-medium">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/60 bg-amber-100 px-2.5 py-0.5 font-mono text-[10.5px] font-bold uppercase tracking-widest text-amber-900 shrink-0">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/60 bg-amber-100 dark:bg-amber-500/20 px-2.5 py-0.5 font-mono text-[10.5px] font-bold uppercase tracking-widest text-amber-900 dark:text-amber-300 shrink-0">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                 Beta Version
               </span>
@@ -441,10 +441,10 @@ const IS_BETA_BILLING_DISABLED = true;
             return (
               <div
                 key={plan.id}
-                className={`relative flex flex-col justify-between rounded-xl border bg-white p-6 shadow-xs ${plan.accent}`}
+                className={`relative flex flex-col justify-between rounded-xl border bg-white dark:bg-slate-900/90 p-6 shadow-xs ${plan.accent}`}
               >
                 {plan.popular && (
-                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-md bg-slate-900 px-3 py-0.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-white">
+                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-md bg-slate-900 dark:bg-emerald-600 px-3 py-0.5 font-mono text-[10.5px] font-bold uppercase tracking-wider text-white">
                     {t('pricing.mostPopular')}
                   </span>
                 )}
@@ -452,32 +452,32 @@ const IS_BETA_BILLING_DISABLED = true;
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <h2 className="text-lg font-bold text-slate-900">{plan.name}</h2>
+                      <h2 className="text-lg font-bold text-slate-900 dark:text-white">{plan.name}</h2>
                       <span className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider ${plan.tierBadgeClass}`}>
                         {plan.tierBadge}
                       </span>
                     </div>
                     {isCurrent && (
-                      <span className="rounded-md bg-slate-100 border border-slate-200 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-slate-800">
+                      <span className="rounded-md bg-slate-100 dark:bg-emerald-500/15 border border-slate-200 dark:border-emerald-500/40 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-slate-800 dark:text-emerald-300">
                         Active
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-xs text-slate-500">{t(plan.taglineKey)}</p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t(plan.taglineKey)}</p>
 
                   <div className="mt-5">
                     <div className="flex items-baseline gap-2">
-                      <span className="text-3xl font-extrabold text-slate-900 font-mono tabular-nums">
+                      <span className="text-3xl font-extrabold text-slate-900 dark:text-white font-mono tabular-nums">
                         ₹{price.effectiveMonthly.toLocaleString('en-IN')}
                       </span>
-                      <span className="text-xs font-medium text-slate-500">/ month + GST</span>
-                      <span className="text-xs text-slate-400 line-through font-mono">
+                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400">/ month + GST</span>
+                      <span className="text-xs text-slate-400 dark:text-slate-500 line-through font-mono">
                         ₹{plan.monthlyInr.toLocaleString('en-IN')}
                       </span>
                     </div>
-                    <div className="mt-1.5 text-xs text-slate-500">
+                    <div className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
                       Billed{' '}
-                      <span className="font-semibold text-slate-800">
+                      <span className="font-semibold text-slate-800 dark:text-slate-200">
                         ₹{price.total.toLocaleString('en-IN')}
                       </span>{' '}
                       {billingCycle === 'ANNUAL' ? 'per year' : 'per month'} (₹
@@ -486,10 +486,10 @@ const IS_BETA_BILLING_DISABLED = true;
                     </div>
                   </div>
 
-                  <ul className="mt-6 space-y-2.5 text-sm text-slate-700">
+                  <ul className="mt-6 space-y-2.5 text-sm text-slate-700 dark:text-slate-200">
                     {plan.features.map((feat) => (
                       <li key={feat} className="flex items-start gap-2">
-                        <span className="mt-0.5 text-slate-900 font-bold">✓</span>
+                        <span className="mt-0.5 text-slate-900 dark:text-emerald-400 font-bold">✓</span>
                         <span>{feat}</span>
                       </li>
                     ))}
@@ -502,7 +502,7 @@ const IS_BETA_BILLING_DISABLED = true;
                   onClick={() => handleSubscribe(plan)}
                   className={`mt-8 w-full rounded-md px-4 py-2.5 text-sm font-semibold transition-colors ${
                     IS_BETA_BILLING_DISABLED
-                      ? 'bg-slate-200 text-slate-500 border border-slate-300 cursor-not-allowed'
+                      ? 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-300 dark:border-slate-700 cursor-not-allowed'
                       : `disabled:opacity-50 cursor-pointer ${plan.buttonClass}`
                   }`}
                 >
@@ -520,7 +520,7 @@ const IS_BETA_BILLING_DISABLED = true;
         </div>
 
         {/* Footer Note */}
-        <p className="mt-10 text-center text-xs text-slate-500">
+        <p className="mt-10 text-center text-xs text-slate-500 dark:text-slate-400">
           Payments are securely processed by Razorpay (UPI, Cards, NetBanking) with server-verified signatures and automatic webhook reconciliation. All listed prices are exclusive of 18% GST (18% GST is added at checkout and shown on invoices).
         </p>
       </main>
