@@ -103,24 +103,24 @@ export function FloatingSupportBubble() {
         aria-expanded={open}
         title="MI007 Support"
         style={{ bottom: `${bottomPx}px` }}
-        className="fixed right-4 sm:right-6 z-[60] group inline-flex items-center gap-2.5 rounded-xl bg-[#0B1220]/95 hover:bg-[#121D33] backdrop-blur-md px-4 py-2.5 text-white shadow-xl border border-slate-400/35 hover:border-slate-300/60 cursor-pointer transition-[bottom,transform,background-color,border-color] duration-150 hover:scale-[1.03] active:scale-[0.98]"
+        className="fixed right-4 sm:right-6 z-[60] group inline-flex items-center gap-2 rounded-full backdrop-blur-xl px-4 py-2.5 border video-overlay-ctrl cursor-pointer transition-[bottom,transform,border-color] duration-150 hover:scale-[1.03] active:scale-[0.98]"
       >
         {open ? (
           <svg
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2.5"
+            strokeWidth="2.4"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="h-3.5 w-3.5 text-slate-300 group-hover:text-white transition-colors"
+            className="h-3.5 w-3.5 opacity-80"
             aria-hidden="true"
           >
             <path d="M18 6 6 18" />
             <path d="m6 6 12 12" />
           </svg>
         ) : (
-          <span className="relative flex items-center justify-center">
+          <span className="relative flex items-center justify-center text-emerald-500">
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -128,7 +128,7 @@ export function FloatingSupportBubble() {
               strokeWidth="2.2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="h-4 w-4 text-slate-300 group-hover:text-white transition-colors"
+              className="h-4 w-4"
               aria-hidden="true"
             >
               <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
@@ -136,11 +136,11 @@ export function FloatingSupportBubble() {
             </svg>
             <span className="absolute -top-0.5 -right-1 flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
             </span>
           </span>
         )}
-        <span className="mono text-[11px] font-black tracking-[0.14em] uppercase text-white leading-none">
+        <span className="mono text-[11px] font-black tracking-[0.14em] uppercase leading-none">
           {open ? 'CLOSE' : 'SUPPORT'}
         </span>
       </button>

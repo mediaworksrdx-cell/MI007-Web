@@ -139,43 +139,43 @@ export default function HeroSection() {
             <button
               onClick={toggleSound}
               title={isMuted ? 'Unmute Audio' : 'Mute Audio'}
-              className="px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-xl border backdrop-blur-xl text-xs sm:text-sm font-mono font-bold hover:border-[#00FF88] transition-all flex items-center gap-1.5 sm:gap-2 cursor-pointer shadow-xl video-overlay-ctrl min-h-[38px] sm:min-h-[44px]"
+              className="px-3 py-1.5 sm:px-4 sm:py-2 rounded-full border backdrop-blur-xl text-xs sm:text-[12px] font-mono font-black tracking-wider uppercase transition-all flex items-center gap-1.5 sm:gap-2 cursor-pointer video-overlay-ctrl min-h-[36px] sm:min-h-[40px] hover:scale-[1.02] active:scale-[0.98]"
             >
-              <span>
+              <span className={isMuted ? 'opacity-75' : 'text-emerald-500'}>
                 {isMuted ? (
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" opacity="0.3" />
-                    <line x1="23" y1="9" x2="17" y2="15" />
-                    <line x1="17" y1="9" x2="23" y2="15" />
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                    <line x1="22" y1="9" x2="16" y2="15" />
+                    <line x1="16" y1="9" x2="22" y2="15" />
                   </svg>
                 ) : (
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" opacity="0.3" />
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
                     <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
                   </svg>
                 )}
               </span>
-              <span className="text-white tracking-wider font-black hidden sm:inline">{isMuted ? t('home.soundOff') : t('home.soundOn')}</span>
+              <span className="tracking-wider font-black hidden sm:inline">{isMuted ? t('home.soundOff') : t('home.soundOn')}</span>
             </button>
 
             <button
               onClick={togglePlay}
               title={isPlaying ? 'Pause Video' : 'Play Video'}
-              className="p-1.5 px-2.5 sm:px-4 sm:py-2 rounded-xl border backdrop-blur-xl text-xs sm:text-sm font-mono font-bold hover:border-[#00FF88] transition-all cursor-pointer shadow-xl flex items-center gap-1.5 sm:gap-2 video-overlay-ctrl min-h-[38px] sm:min-h-[44px]"
+              className="px-3 py-1.5 sm:px-4 sm:py-2 rounded-full border backdrop-blur-xl text-xs sm:text-[12px] font-mono font-black tracking-wider uppercase transition-all cursor-pointer flex items-center gap-1.5 sm:gap-2 video-overlay-ctrl min-h-[36px] sm:min-h-[40px] hover:scale-[1.02] active:scale-[0.98]"
             >
-              <span>
+              <span className={isPlaying ? 'text-emerald-500' : 'opacity-80'}>
                 {isPlaying ? (
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
                     <rect x="6" y="4" width="4" height="16" rx="1.5" />
                     <rect x="14" y="4" width="4" height="16" rx="1.5" />
                   </svg>
                 ) : (
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                    <polygon points="5 3 19 12 5 21 5 3" />
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="6 4 20 12 6 20 6 4" />
                   </svg>
                 )}
               </span>
-              <span className="text-white tracking-wider font-black hidden sm:inline">{isPlaying ? t('home.pause') : t('home.play')}</span>
+              <span className="tracking-wider font-black hidden sm:inline">{isPlaying ? t('home.pause') : t('home.play')}</span>
             </button>
           </div>
         </div>

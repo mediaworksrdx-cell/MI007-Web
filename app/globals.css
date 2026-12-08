@@ -1334,13 +1334,13 @@ h1, h2, h3, h4 {
 }
 
 .video-overlay-ctrl {
-  color: #FFFFFF !important;
-  border-color: rgba(255, 255, 255, 0.35) !important;
-  background-color: rgba(6, 13, 27, 0.94) !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.75) !important;
+  color: var(--theme-card-text, #0F172A);
+  border-color: var(--theme-card-border, rgba(15, 23, 42, 0.18));
+  background-color: color-mix(in srgb, var(--theme-card-surface, #FFFFFF) 92%, transparent);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
 }
-.video-overlay-ctrl * {
-  color: #FFFFFF !important;
+.video-overlay-ctrl:hover {
+  border-color: rgba(16, 185, 129, 0.65);
 }
 
 /* ── Theme Switcher Floating Widget Styles ───────────────────────────────── */
