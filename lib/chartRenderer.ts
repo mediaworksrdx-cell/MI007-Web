@@ -3341,8 +3341,16 @@ export function renderChart(
 
       const isOriginalBear = (c.close < c.open);
       const bull = isOriginalBear ? false : (barClose >= barOpen);
-      const color = bull ? themeColors.bull : themeColors.bear;
-      const strokeColor = bull ? themeColors.strokeBull : themeColors.strokeBear;
+      const customColors = options.candleColors;
+      const color = bull
+        ? (customColors?.bullBody || themeColors.bull)
+        : (customColors?.bearBody || themeColors.bear);
+      const wickColor = bull
+        ? (customColors?.bullWick || color)
+        : (customColors?.bearWick || color);
+      const strokeColor = customColors
+        ? wickColor
+        : (bull ? themeColors.strokeBull : themeColors.strokeBear);
       const cx = li * candleW + candleW / 2;
       const hY = priceToY(barHigh), lY = priceToY(barLow);
       const oY = priceToY(barOpen), cY = priceToY(barClose);
@@ -3355,7 +3363,7 @@ export function renderChart(
 
       // Sub-Pixel Line Drawing: +0.5px offset centers 1px wick on physical pixel row for razor sharpness
       const wickX = Math.floor(cx) + 0.5;
-      ctx.strokeStyle = color;
+      ctx.strokeStyle = wickColor;
       ctx.lineWidth = wickW;
       ctx.beginPath();
       ctx.moveTo(wickX, Math.round(hY));
@@ -3387,9 +3395,9 @@ export function renderChart(
       if (isLastBar) {
         ctx.save();
         // 1. Subtle 1px outline with soft glow on active forming candle body
-        ctx.shadowColor = bull ? 'rgba(8, 153, 129, 0.45)' : 'rgba(242, 54, 69, 0.45)';
+        ctx.shadowColor = color;
         ctx.shadowBlur = 5 * dpr;
-        ctx.strokeStyle = bull ? '#089981' : '#F23645';
+        ctx.strokeStyle = color;
         ctx.lineWidth = 1.2 * dpr;
         ctx.strokeRect(bLeft - 0.5 * dpr, rTop - 0.5 * dpr, bWidth + 1 * dpr, bHeight + 1 * dpr);
         ctx.restore();
@@ -3398,7 +3406,8 @@ export function renderChart(
         ctx.save();
         const closeY = Math.round(cY) + 0.5;
         // Soft luminous glow on close level
-        ctx.strokeStyle = bull ? 'rgba(8, 153, 129, 0.45)' : 'rgba(242, 54, 69, 0.45)';
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.45;
         ctx.lineWidth = 3 * dpr;
         ctx.beginPath();
         ctx.moveTo(bLeft - 2 * dpr, closeY);
@@ -3406,6 +3415,7 @@ export function renderChart(
         ctx.stroke();
 
         // Crisp 1px close tick marker indicating live stream update
+        ctx.globalAlpha = 1;
         ctx.strokeStyle = '#FFFFFF';
         ctx.lineWidth = 1 * dpr;
         ctx.beginPath();

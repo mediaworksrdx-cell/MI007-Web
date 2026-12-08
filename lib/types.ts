@@ -175,8 +175,23 @@ export interface StrategyPayoffOverlay {
   targetPrice?: number;
 }
 
+export interface CandleColorConfig {
+  bullBody: string;
+  bearBody: string;
+  bullWick: string;
+  bearWick: string;
+}
+
+export const DEFAULT_CANDLE_COLORS: CandleColorConfig = {
+  bullBody: '#089981',
+  bearBody: '#F23645',
+  bullWick: '#089981',
+  bearWick: '#F23645',
+};
+
 export interface ChartOptions {
   chartType: ChartType;
+  candleColors?: CandleColorConfig;
   showVolume: boolean;
   showVolumePanel: boolean;
   showSmcOverlay: boolean;

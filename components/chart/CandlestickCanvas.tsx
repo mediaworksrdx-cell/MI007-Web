@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useEffect, useCallback, useState, useLayoutEffect, useMemo } from 'react';
-import type { Candle, ChartType, IndicatorType, IndicatorConfig, FnoOverlayLevels, StrategyPayoffOverlay, MagnetReticle, ScaleState } from '@/lib/types';
+import type { Candle, ChartType, CandleColorConfig, IndicatorType, IndicatorConfig, FnoOverlayLevels, StrategyPayoffOverlay, MagnetReticle, ScaleState } from '@/lib/types';
 import { isOverlay, CHART_RIGHT_MARGIN, CHART_BOTTOM_MARGIN, calculateDynamicPanelHeight } from '@/lib/types';
 import type { DrawingItem, DrawingToolType, DrawingPoint } from '@/lib/drawingTypes';
 import { renderChart, renderOverlay, resolveDrawingPointIndex, computeChartPriceBounds, formatPrice, MI007_SMC_PRESET } from '@/lib/chartRenderer';
@@ -18,6 +18,7 @@ import { useAppTheme } from '@/lib/themeContext';
 interface CandlestickCanvasProps {
   candles: Candle[];
   chartType: ChartType;
+  candleColors?: CandleColorConfig;
   showVolume: boolean;
   showVolumePanel: boolean;
   showSmcOverlay: boolean;
@@ -167,7 +168,7 @@ export function getDefaultToolColor(tool: DrawingToolType): string {
 const VISIBLE_CANDLES_BASE = 60;
 
 export function CandlestickCanvas({
-  candles, chartType, showVolume, showVolumePanel,
+  candles, chartType, candleColors, showVolume, showVolumePanel,
   showSmcOverlay, smcConfig, showOrderFlow = false, orderFlowConfig, orderFlowData,
   showMi007 = false, mi007Config, mi007Data,
   showVolumeProfile, showTrendFibo = false, showFnoOverlay, fnoLevels, strategyOverlay,
@@ -1526,7 +1527,7 @@ export function CandlestickCanvas({
         ctx,
         cleanCandles,
         {
-          chartType, showVolume, showVolumePanel,
+          chartType, candleColors, showVolume, showVolumePanel,
           showSmcOverlay: standaloneSmcEnabled || mi007WantsSmc,
           smcConfig: {
             ...DEFAULT_SMC_CONFIG,
@@ -1572,7 +1573,7 @@ export function CandlestickCanvas({
         chartRafIdRef.current = null;
       }
     };
-  }, [cleanCandles, chartType, showVolume, showVolumePanel, showSmcOverlay, smcConfig, memoizedSmcData, showOrderFlow, orderFlowConfig, orderFlowData,
+  }, [cleanCandles, chartType, candleColors, showVolume, showVolumePanel, showSmcOverlay, smcConfig, memoizedSmcData, showOrderFlow, orderFlowConfig, orderFlowData,
       showMi007, mi007Config, mi007Data, mi007HudCollapsed, showTrendFibo, trendFiboData, showVolumeProfile,
       showFnoOverlay, fnoLevels, strategyOverlay,
       indicators, indicatorResults, currentPriceOverride, timeframe,

@@ -2,7 +2,8 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { Timeframe, IndicatorType, IndicatorConfig, INDICATOR_DEFAULTS, OVERLAY_TYPES, PANEL_TYPES, getInstrumentDecimals } from '@/lib/types';
-import type { ChartType } from '@/lib/types';
+import type { ChartType, CandleColorConfig } from '@/lib/types';
+import { DEFAULT_CANDLE_COLORS } from '@/lib/types';
 import { ChartTemplate } from '@/lib/chartTemplates';
 import { SmcConfig, DEFAULT_SMC_CONFIG } from '@/lib/smcEngine';
 import { OrderFlowConfig, DEFAULT_ORDER_FLOW_CONFIG } from '@/lib/orderflow/types';
@@ -40,6 +41,7 @@ const ALL_INDICATOR_TYPES: IndicatorType[] = [
 interface ChartToolbarProps {
   timeframe: Timeframe;
   chartType: ChartType;
+  candleColors?: CandleColorConfig;
   showVolume: boolean;
   showVolumePanel: boolean;
   showSmcOverlay: boolean;
@@ -76,6 +78,7 @@ interface ChartToolbarProps {
   snapshotStatus?: 'idle' | 'captured';
   onTimeframeChange: (tf: Timeframe) => void;
   onChartTypeChange: (type: ChartType) => void;
+  onCandleColorsChange?: (colors: CandleColorConfig) => void;
   onToggleVolume: () => void;
   onToggleVolumePanel: () => void;
   onToggleSmcOverlay: () => void;
@@ -217,6 +220,7 @@ const MonoSwitch = ({
 export function ChartToolbar({
   timeframe,
   chartType,
+  candleColors = DEFAULT_CANDLE_COLORS,
   showVolume,
   showVolumePanel: _showVolumePanel,
   showSmcOverlay,
@@ -253,6 +257,7 @@ export function ChartToolbar({
   snapshotStatus = 'idle',
   onTimeframeChange,
   onChartTypeChange,
+  onCandleColorsChange,
   onToggleVolume,
   onToggleVolumePanel: _onToggleVolumePanel,
   onToggleSmcOverlay,
@@ -582,7 +587,7 @@ export function ChartToolbar({
           </button>
 
           {openMenu === 'CANDLES' && (
-            <div className="absolute top-full left-0 mt-1 w-44 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B0F19] shadow-xl py-1 z-[100] animate-in fade-in duration-75">
+            <div className="absolute top-full left-0 mt-1 w-60 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B0F19] shadow-xl py-1.5 z-[100] animate-in fade-in duration-75">
               <div className="px-3 py-1 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800">
                 Chart Style
               </div>
@@ -605,6 +610,102 @@ export function ChartToolbar({
                   {chartType === ct.value && <span className="text-emerald-600 dark:text-emerald-400 text-xs font-bold">✓</span>}
                 </button>
               ))}
+
+              {onCandleColorsChange && (
+                <div className="mt-1.5 pt-2 px-3 pb-1.5 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                      Candle Colors
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onCandleColorsChange(DEFAULT_CANDLE_COLORS)}
+                      className="text-[10px] font-bold text-slate-500 hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                    >
+                      Reset
+                    </button>
+                  </div>
+
+                  {/* Quick Presets */}
+                  <div className="grid grid-cols-4 gap-1">
+                    {[
+                      { name: 'Classic', bull: '#089981', bear: '#F23645' },
+                      { name: 'Vivid', bull: '#16A34A', bear: '#DC2626' },
+                      { name: 'Blue', bull: '#2563EB', bear: '#F59E0B' },
+                      { name: 'Mono', bull: '#0F172A', bear: '#94A3B8' },
+                    ].map((preset) => (
+                      <button
+                        key={preset.name}
+                        type="button"
+                        onClick={() =>
+                          onCandleColorsChange({
+                            bullBody: preset.bull,
+                            bearBody: preset.bear,
+                            bullWick: preset.bull,
+                            bearWick: preset.bear,
+                          })
+                        }
+                        title={preset.name}
+                        className="flex flex-col items-center gap-0.5 rounded-md border border-slate-200 dark:border-slate-700 py-1 hover:border-emerald-500 transition-colors cursor-pointer"
+                      >
+                        <span className="flex items-center gap-0.5">
+                          <span className="w-2.5 h-2.5 rounded-xs" style={{ backgroundColor: preset.bull }} />
+                          <span className="w-2.5 h-2.5 rounded-xs" style={{ backgroundColor: preset.bear }} />
+                        </span>
+                        <span className="text-[9px] font-semibold text-slate-600 dark:text-slate-300">{preset.name}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Custom Color Pickers */}
+                  <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                    <label className="flex items-center justify-between gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-[10.5px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                      <span>Bull Body</span>
+                      <input
+                        type="color"
+                        value={candleColors.bullBody}
+                        onChange={(e) =>
+                          onCandleColorsChange({ ...candleColors, bullBody: e.target.value })
+                        }
+                        className="w-4 h-4 rounded border-0 bg-transparent cursor-pointer p-0"
+                      />
+                    </label>
+                    <label className="flex items-center justify-between gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-[10.5px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                      <span>Bear Body</span>
+                      <input
+                        type="color"
+                        value={candleColors.bearBody}
+                        onChange={(e) =>
+                          onCandleColorsChange({ ...candleColors, bearBody: e.target.value })
+                        }
+                        className="w-4 h-4 rounded border-0 bg-transparent cursor-pointer p-0"
+                      />
+                    </label>
+                    <label className="flex items-center justify-between gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-[10.5px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                      <span>Bull Wick</span>
+                      <input
+                        type="color"
+                        value={candleColors.bullWick}
+                        onChange={(e) =>
+                          onCandleColorsChange({ ...candleColors, bullWick: e.target.value })
+                        }
+                        className="w-4 h-4 rounded border-0 bg-transparent cursor-pointer p-0"
+                      />
+                    </label>
+                    <label className="flex items-center justify-between gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-[10.5px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                      <span>Bear Wick</span>
+                      <input
+                        type="color"
+                        value={candleColors.bearWick}
+                        onChange={(e) =>
+                          onCandleColorsChange({ ...candleColors, bearWick: e.target.value })
+                        }
+                        className="w-4 h-4 rounded border-0 bg-transparent cursor-pointer p-0"
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

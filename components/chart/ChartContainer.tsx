@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Timeframe, MarketType, INSTRUMENTS } from '@/lib/types';
-import type { Candle, ChartType, IndicatorType, IndicatorConfig } from '@/lib/types';
+import type { Candle, ChartType, CandleColorConfig, IndicatorType, IndicatorConfig } from '@/lib/types';
+import { DEFAULT_CANDLE_COLORS } from '@/lib/types';
 import { getInstrumentDecimals, formatPriceValue } from '@/lib/types';
 import type { DrawingItem, DrawingToolType } from '@/lib/drawingTypes';
 import {
@@ -300,6 +301,30 @@ export function ChartContainer({
     return '1H';
   });
   const [chartType, setChartType] = useState<ChartType>('CANDLESTICK');
+  const [candleColors, setCandleColorsState] = useState<CandleColorConfig>(() => {
+    if (typeof window === 'undefined') return DEFAULT_CANDLE_COLORS;
+    try {
+      const raw = window.localStorage.getItem('mi007_candle_colors_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<CandleColorConfig>;
+        if (parsed.bullBody && parsed.bearBody) {
+          return {
+            bullBody: parsed.bullBody,
+            bearBody: parsed.bearBody,
+            bullWick: parsed.bullWick || parsed.bullBody,
+            bearWick: parsed.bearWick || parsed.bearBody,
+          };
+        }
+      }
+    } catch {}
+    return DEFAULT_CANDLE_COLORS;
+  });
+  const setCandleColors = useCallback((next: CandleColorConfig) => {
+    setCandleColorsState(next);
+    try {
+      window.localStorage.setItem('mi007_candle_colors_v1', JSON.stringify(next));
+    } catch {}
+  }, []);
   const [activeDrawingTool, setActiveDrawingTool] = useState<DrawingToolType>('NONE');
   const [cursorMode, setCursorMode] = useState<CursorMode>('crosshair');
   const [drawings, setDrawings] = useState<DrawingItem[]>([]);
@@ -2007,6 +2032,7 @@ export function ChartContainer({
       <ChartToolbar
         timeframe={timeframe}
         chartType={chartType}
+        candleColors={candleColors}
         showVolume={showVolume}
         showVolumePanel={showVolumePanel}
         showSmcOverlay={showSmcOverlay}
@@ -2052,6 +2078,7 @@ export function ChartContainer({
         onGoToRange={handleGoToRange}
         onTimeframeChange={setTimeframe}
         onChartTypeChange={setChartType}
+        onCandleColorsChange={setCandleColors}
         onToggleVolume={() => setShowVolume(v => !v)}
         onToggleVolumePanel={() => setShowVolumePanel(v => !v)}
         onToggleSmcOverlay={() => setShowSmcOverlay(v => !v)}
@@ -2118,6 +2145,7 @@ export function ChartContainer({
           <CandlestickCanvas
             candles={activeCandles}
             chartType={chartType}
+            candleColors={candleColors}
             showVolume={showVolume}
             showVolumePanel={showVolumePanel}
             showSmcOverlay={showSmcOverlay}
