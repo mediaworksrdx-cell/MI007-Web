@@ -80,6 +80,7 @@ interface ChartToolbarProps {
   onChartTypeChange: (type: ChartType) => void;
   onCandleColorsChange?: (colors: CandleColorConfig) => void;
   onOpenChartColors?: () => void;
+  onOpenSmcColors?: (tab: 'SMC' | 'GOLDEN') => void;
   onToggleVolume: () => void;
   onToggleVolumePanel: () => void;
   onToggleSmcOverlay: () => void;
@@ -260,6 +261,7 @@ export function ChartToolbar({
   onChartTypeChange,
   onCandleColorsChange: _onCandleColorsChange,
   onOpenChartColors,
+  onOpenSmcColors,
   onToggleVolume,
   onToggleVolumePanel: _onToggleVolumePanel,
   onToggleSmcOverlay,
@@ -1099,7 +1101,7 @@ export function ChartToolbar({
               {/* Main Institutional Dropdown (Strict Monochrome, Simple Words) */}
               {openMenu === 'MI007_HUB' && (
                 <div
-                  className="absolute top-full left-0 mt-1 w-48 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B0F19] shadow-xl z-[100] py-1 overflow-visible animate-in fade-in duration-75"
+                  className="absolute top-full left-0 mt-1 w-56 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B0F19] shadow-xl z-[100] py-1 overflow-visible animate-in fade-in duration-75"
                   onClick={(e) => e.stopPropagation()}
                   onMouseLeave={() => setHoveredMi007Sub(null)}
                 >
@@ -1107,19 +1109,51 @@ export function ChartToolbar({
                   <div
                     onMouseEnter={() => setHoveredMi007Sub('SMC')}
                     onClick={() => setHoveredMi007Sub('SMC')}
-                    className={`flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                    className={`flex items-center justify-between px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                       hoveredMi007Sub === 'SMC'
                         ? 'bg-slate-100 dark:bg-slate-800/80 text-slate-950 dark:text-white'
                         : 'text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/50'
                     }`}
                   >
-                    <div className="flex items-center gap-2">
-                      <span>SMC</span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="truncate">SMC</span>
                       {activeSmcConfig.enabled && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-slate-900 dark:bg-slate-100" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-slate-900 dark:bg-slate-100 shrink-0" />
                       )}
                     </div>
-                    <span className="text-slate-400 text-sm leading-none">›</span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {onOpenSmcColors && (
+                        <button
+                          type="button"
+                          title="Customize MI-007 SMC Colors"
+                          aria-label="Customize MI-007 SMC Colors"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setOpenMenu(null);
+                            setHoveredMi007Sub(null);
+                            onOpenSmcColors('SMC');
+                          }}
+                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-emerald-500 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+                        >
+                          <span
+                            className="w-2 h-2 rounded-full ring-1 ring-black/15"
+                            style={{ backgroundColor: activeSmcConfig.colors?.bullStructure || '#059669' }}
+                          />
+                          <span
+                            className="w-2 h-2 rounded-full ring-1 ring-black/15"
+                            style={{ backgroundColor: activeSmcConfig.colors?.bearStructure || '#DC2626' }}
+                          />
+                          <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+                            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+                            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+                            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+                            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+                          </svg>
+                        </button>
+                      )}
+                      <span className="text-slate-400 text-sm leading-none">›</span>
+                    </div>
                   </div>
 
                   {/* 2. Orderflow */}
@@ -1145,19 +1179,51 @@ export function ChartToolbar({
                   <div
                     onMouseEnter={() => setHoveredMi007Sub('GOLDEN')}
                     onClick={() => setHoveredMi007Sub('GOLDEN')}
-                    className={`flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                    className={`flex items-center justify-between px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                       hoveredMi007Sub === 'GOLDEN'
                         ? 'bg-slate-100 dark:bg-slate-800/80 text-slate-950 dark:text-white'
                         : 'text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/50'
                     }`}
                   >
-                    <div className="flex items-center gap-2">
-                      <span>Golden Flow SMC</span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="truncate">Golden Flow SMC</span>
                       {activeMi007.enabled && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-slate-900 dark:bg-slate-100" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-slate-900 dark:bg-slate-100 shrink-0" />
                       )}
                     </div>
-                    <span className="text-slate-400 text-sm leading-none">›</span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {onOpenSmcColors && (
+                        <button
+                          type="button"
+                          title="Customize Golden Flow SMC Colors"
+                          aria-label="Customize Golden Flow SMC Colors"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setOpenMenu(null);
+                            setHoveredMi007Sub(null);
+                            onOpenSmcColors('GOLDEN');
+                          }}
+                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-emerald-500 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+                        >
+                          <span
+                            className="w-2 h-2 rounded-full ring-1 ring-black/15"
+                            style={{ backgroundColor: activeMi007.colors?.vpPoc || '#F59E0B' }}
+                          />
+                          <span
+                            className="w-2 h-2 rounded-full ring-1 ring-black/15"
+                            style={{ backgroundColor: activeMi007.colors?.vpValueArea || '#0284C7' }}
+                          />
+                          <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+                            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+                            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+                            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+                            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+                          </svg>
+                        </button>
+                      )}
+                      <span className="text-slate-400 text-sm leading-none">›</span>
+                    </div>
                   </div>
 
                   <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
@@ -1187,7 +1253,28 @@ export function ChartToolbar({
                       <div className="w-[330px] rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B0F19] shadow-xl overflow-hidden animate-in fade-in duration-75">
                         {/* Header with Master Switch + Direction Filter Pills (Both / Bullish / Bearish) */}
                         <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 dark:border-slate-800 gap-2">
-                          <span className="text-xs font-semibold text-slate-900 dark:text-white">SMC</span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs font-semibold text-slate-900 dark:text-white">SMC</span>
+                            {onOpenSmcColors && (
+                              <button
+                                type="button"
+                                title="Customize SMC Colors"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setOpenMenu(null);
+                                  setHoveredMi007Sub(null);
+                                  onOpenSmcColors('SMC');
+                                }}
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 hover:border-emerald-500 text-[10px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
+                              >
+                                <span
+                                  className="w-2 h-2 rounded-full"
+                                  style={{ backgroundColor: activeSmcConfig.colors?.bullStructure || '#059669' }}
+                                />
+                                <span>Colors</span>
+                              </button>
+                            )}
+                          </div>
                           <div className="flex items-center gap-1">
                             {(() => {
                               const isBullOn = activeSmcConfig.showBullishSetups !== false;
@@ -1497,16 +1584,37 @@ export function ChartToolbar({
                       className="absolute top-0 left-full pl-1.5 z-[110]"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="w-52 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B0F19] shadow-xl overflow-hidden animate-in fade-in duration-75">
-                        <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 dark:border-slate-800">
-                          <span className="text-xs font-semibold text-slate-900 dark:text-white">Golden Flow SMC</span>
-                          <MonoSwitch
-                            checked={activeMi007.enabled}
-                            onToggle={(e) => {
-                              e.stopPropagation();
-                              updateMi007({ enabled: !activeMi007.enabled });
-                            }}
-                          />
+                      <div className="w-56 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B0F19] shadow-xl overflow-hidden animate-in fade-in duration-75">
+                        <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100 dark:border-slate-800 gap-2">
+                          <span className="text-xs font-semibold text-slate-900 dark:text-white truncate">Golden Flow SMC</span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {onOpenSmcColors && (
+                              <button
+                                type="button"
+                                title="Customize Golden Flow SMC Colors"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setOpenMenu(null);
+                                  setHoveredMi007Sub(null);
+                                  onOpenSmcColors('GOLDEN');
+                                }}
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 hover:border-emerald-500 text-[10px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
+                              >
+                                <span
+                                  className="w-2 h-2 rounded-full"
+                                  style={{ backgroundColor: activeMi007.colors?.vpPoc || '#F59E0B' }}
+                                />
+                                <span>Colors</span>
+                              </button>
+                            )}
+                            <MonoSwitch
+                              checked={activeMi007.enabled}
+                              onToggle={(e) => {
+                                e.stopPropagation();
+                                updateMi007({ enabled: !activeMi007.enabled });
+                              }}
+                            />
+                          </div>
                         </div>
                         <div className={`p-1.5 space-y-0.5 ${!activeMi007.enabled ? 'opacity-40 pointer-events-none' : ''}`}>
                           <MonoCheck

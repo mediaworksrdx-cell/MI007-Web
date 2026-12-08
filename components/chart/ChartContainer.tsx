@@ -45,6 +45,7 @@ import { DrawingToolbar, type CursorMode } from './DrawingToolbar';
 import { DrawingsManagerModal } from './DrawingsManagerModal';
 import { ChartHotkeysModal } from './ChartHotkeysModal';
 import { ChartColorsModal } from './ChartColorsModal';
+import { SmcColorsModal, type SmcColorModalTab } from './SmcColorsModal';
 import { ChartSymbolSearch, type ChartInstrumentItem } from './ChartSymbolSearch';
 import { getStrategyIndicatorSetup } from '@/lib/screener/strategyIndicatorMap';
 import { isSymbolMarketOpen, getSymbolMarket } from '@/lib/marketHours';
@@ -323,6 +324,7 @@ export function ChartContainer({
     return DEFAULT_CANDLE_COLORS;
   });
   const [isChartColorsOpen, setIsChartColorsOpen] = useState(false);
+  const [smcColorModalTab, setSmcColorModalTab] = useState<SmcColorModalTab | null>(null);
   const setCandleColors = useCallback((next: CandleColorConfig) => {
     setCandleColorsState(next);
     try {
@@ -2105,6 +2107,7 @@ export function ChartContainer({
         onChartTypeChange={setChartType}
         onCandleColorsChange={setCandleColors}
         onOpenChartColors={() => setIsChartColorsOpen(true)}
+        onOpenSmcColors={(tab) => setSmcColorModalTab(tab)}
         onToggleVolume={() => setShowVolume(v => !v)}
         onToggleVolumePanel={() => setShowVolumePanel(v => !v)}
         onToggleSmcOverlay={() => setShowSmcOverlay(v => !v)}
@@ -2348,6 +2351,17 @@ export function ChartContainer({
         colors={candleColors}
         onChange={setCandleColors}
         onClose={() => setIsChartColorsOpen(false)}
+      />
+
+      {/* ── MT4-Style MI-007 SMC & Golden Flow SMC Colors Modal ── */}
+      <SmcColorsModal
+        isOpen={smcColorModalTab !== null}
+        initialTab={smcColorModalTab || 'SMC'}
+        smcColors={smcConfig.colors}
+        mi007Colors={mi007Config.colors}
+        onChangeSmcColors={(colors) => handleSmcConfigChange({ ...smcConfig, colors })}
+        onChangeMi007Colors={(colors) => handleMi007ConfigChange({ colors })}
+        onClose={() => setSmcColorModalTab(null)}
       />
 
       {/* ── MI-007 Intelligence & Backtesting Lab Modal ── */}

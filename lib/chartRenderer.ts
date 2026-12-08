@@ -90,6 +90,19 @@ const PANEL_SEP = '#E2E8F0';
 const VOL_LABEL = '#0284C7';
 const VOL_AXIS = '#64748B';
 
+function hexToRgbaStr(hex: string, alpha: number): string {
+  const clean = hex.replace('#', '').trim();
+  const full = clean.length === 3
+    ? clean.split('').map(ch => ch + ch).join('')
+    : clean;
+  if (full.length !== 6) return `rgba(0, 0, 0, ${alpha})`;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  if ([r, g, b].some(Number.isNaN)) return `rgba(0, 0, 0, ${alpha})`;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 // TradingView standard typography stack
 export const TV_FONT_STACK = '-apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif';
 
@@ -1770,13 +1783,15 @@ export function renderChart(
       if (bTop + bH < 0 || bTop > chartH - volReservedH || rx < 0 || lx > chartW) continue;
 
       const isTarget = isTargetZone(ob);
-      let obColor = ob.isBullish ? '#0284C7' : '#EF4444';
+      const customBullOb = smcCfg.colors?.bullOb || '#0284C7';
+      const customBearOb = smcCfg.colors?.bearOb || '#EF4444';
+      let obColor = ob.isBullish ? customBullOb : customBearOb;
       let obBg = isTarget
-        ? (ob.isBullish ? 'rgba(2, 132, 199, 0.12)' : 'rgba(239, 68, 68, 0.12)')
-        : (ob.isBullish ? 'rgba(2, 132, 199, 0.035)' : 'rgba(239, 68, 68, 0.035)');
+        ? hexToRgbaStr(obColor, 0.12)
+        : hexToRgbaStr(obColor, 0.035);
       let obBorder = isTarget
-        ? (ob.isBullish ? 'rgba(2, 132, 199, 0.85)' : 'rgba(239, 68, 68, 0.85)')
-        : (ob.isBullish ? 'rgba(2, 132, 199, 0.35)' : 'rgba(239, 68, 68, 0.35)');
+        ? hexToRgbaStr(obColor, 0.85)
+        : hexToRgbaStr(obColor, 0.35);
 
       if (isInvalidOb) {
         obColor = '#DC2626';
@@ -1960,9 +1975,11 @@ export function renderChart(
       const bTop = Math.min(yT, yB);
       const bH = Math.max(Math.abs(yT - yB), 2 * dpr);
       if (bTop + bH < 0 || bTop > chartH - volReservedH || rx < 0 || lx > chartW) continue;
-      const base = fvg.isBullish
-        ? (fvg.isInverse ? [6, 182, 212] : [16, 185, 129])
-        : (fvg.isInverse ? [168, 85, 247] : [244, 63, 94]);
+      const customBullFvg = smcCfg.colors?.bullFvg || '#10B981';
+      const customBearFvg = smcCfg.colors?.bearFvg || '#F43F5E';
+      const fvgHex = fvg.isInverse
+        ? (fvg.isBullish ? '#06B6D4' : '#A855F7')
+        : (fvg.isBullish ? customBullFvg : customBearFvg);
       const fa = isMit ? (isDark ? 0.025 : 0.02) : (fvg.isInverse ? 0.04 : 0.035);
       const ba = isMit ? 0.25 : (fvg.isInverse ? 0.45 : 0.35);
 
@@ -1972,12 +1989,12 @@ export function renderChart(
       ctx.save();
       ctx.globalAlpha = alpha;
 
-      ctx.fillStyle = `rgba(${base},${fa})`;
+      ctx.fillStyle = hexToRgbaStr(fvgHex, fa);
       ctx.fillRect(lx, bTop, bw, bH);
       if (fvg.isInverse || isMit) {
         ctx.setLineDash([4 * dpr, 3 * dpr]);
       }
-      ctx.strokeStyle = `rgba(${base},${ba})`;
+      ctx.strokeStyle = hexToRgbaStr(fvgHex, ba);
       ctx.lineWidth = (fvg.isInverse ? 1.0 : 0.8) * dpr;
       ctx.strokeRect(lx, bTop, bw, bH);
       if (fvg.isInverse || isMit) {
@@ -1988,7 +2005,7 @@ export function renderChart(
       if (smcCfg.showFvgMidpoint && fvg.cePrice) {
         const yCe = priceToY(fvg.cePrice);
         ctx.setLineDash([4 * dpr, 3 * dpr]);
-        ctx.strokeStyle = fvg.isInverse ? (fvg.isBullish ? 'rgba(6, 182, 212, 0.6)' : 'rgba(168, 85, 247, 0.6)') : (fvg.isBullish ? 'rgba(16, 185, 129, 0.6)' : 'rgba(245, 158, 11, 0.6)');
+        ctx.strokeStyle = hexToRgbaStr(fvgHex, 0.6);
         ctx.lineWidth = 0.8 * dpr;
         ctx.beginPath();
         ctx.moveTo(lx, yCe);
@@ -2011,10 +2028,10 @@ export function renderChart(
       const badgeY = resolveZoneBadgeY(badgeX, bTop + 2 * dpr, tw, th);
       const fvgFont = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
       const fvgAlpha = ctx.globalAlpha;
-      const fvgStroke = `rgba(${base},${isMit ? 0.35 : 0.50})`;
+      const fvgStroke = hexToRgbaStr(fvgHex, isMit ? 0.35 : 0.50);
       const fvgTextColor = fvg.isInverse
         ? (fvg.isBullish ? '#0891B2' : '#9333EA')
-        : (fvg.isBullish ? '#059669' : '#DC2626');
+        : fvgHex;
       foregroundSmcCallbacks.push(() => {
         ctx.save();
         ctx.globalAlpha = fvgAlpha;
@@ -2093,7 +2110,9 @@ export function renderChart(
       const isLatestBreak = sbi === breaksToRender.length - 1;
       const isChoch = sb.breakType === 'CHoCH' || sb.breakType === 'MSS';
       const y = Math.max(14 * dpr, Math.min(chartH - 14 * dpr, priceToY(sb.price)));
-      const color = sb.isBullish ? '#059669' : '#DC2626';
+      const color = sb.isBullish
+        ? (smcCfg.colors?.bullStructure || '#059669')
+        : (smcCfg.colors?.bearStructure || '#DC2626');
 
       // Start at the actual broken swing point; terminate STRICTLY at the breakout candle
       const rawX1 = (sb.swingIndex - startIdx) * candleW + candleW / 2;
@@ -2167,9 +2186,7 @@ export function renderChart(
       const sbText = text;
       const sbFont = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
       const sbAlpha = ctx.globalAlpha;
-      const sbBg = isChoch
-        ? (sb.isBullish ? 'rgba(5, 150, 105, 0.95)' : 'rgba(220, 38, 38, 0.95)')
-        : (sb.isBullish ? 'rgba(5, 150, 105, 0.88)' : 'rgba(220, 38, 38, 0.88)');
+      const sbBg = hexToRgbaStr(color, isChoch ? 0.95 : 0.88);
       foregroundSmcCallbacks.push(() => {
         ctx.save();
         ctx.globalAlpha = sbAlpha;
@@ -2217,7 +2234,9 @@ export function renderChart(
         const yWick = Math.max(18 * dpr, Math.min(chartH - 18 * dpr, priceToY(sw.price)));
         const yLevel = sw.sweptLevelPrice ? Math.max(18 * dpr, Math.min(chartH - 18 * dpr, priceToY(sw.sweptLevelPrice))) : yWick;
         const isHigh = sw.isHighSweep;
-        const color = isHigh ? '#DC2626' : '#059669';
+        const color = isHigh
+          ? (smcCfg.colors?.bearSweep || '#DC2626')
+          : (smcCfg.colors?.bullSweep || '#059669');
         const label = sw.label;
 
         // Keep historical liquidity sweeps clearly readable across the full chart history
@@ -2284,7 +2303,7 @@ export function renderChart(
         const swW = tw;
         const swH = th;
         const swLabel = label;
-        const swBg = isHigh ? 'rgba(220, 38, 38, 0.92)' : 'rgba(5, 150, 105, 0.92)';
+        const swBg = hexToRgbaStr(color, 0.92);
         const swFont = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
         const swAlpha = ctx.globalAlpha;
         foregroundSmcCallbacks.push(() => {
@@ -2312,13 +2331,14 @@ export function renderChart(
       const { pdh, pdl } = smcData.sessionLevels;
       const pdStartX = isCleanMode ? Math.max(0, lastCandleX - 220 * dpr) : 0;
       const pdStopX = isCleanMode ? Math.min(chartW - 65 * dpr, lastCandleX - 16 * dpr) : chartW;
+      const pdColor = smcCfg.colors?.pdhPdl || '#2563EB';
       ctx.save();
       if (pdh && pdh > 0) {
         const yPdh = priceToY(pdh);
         if (yPdh >= -20 && yPdh <= chartH + 20) {
           const clampedY = Math.max(10 * dpr, Math.min(chartH - 10 * dpr, yPdh));
           ctx.setLineDash([6 * dpr, 4 * dpr]);
-          ctx.strokeStyle = 'rgba(59, 130, 246, 0.85)';
+          ctx.strokeStyle = hexToRgbaStr(pdColor, 0.85);
           ctx.lineWidth = 1.3 * dpr;
           ctx.beginPath();
           ctx.moveTo(pdStartX, clampedY);
@@ -2326,7 +2346,7 @@ export function renderChart(
           ctx.stroke();
           ctx.setLineDash([]);
           ctx.font = `bold ${8.5 * dpr}px "JetBrains Mono",monospace`;
-          ctx.fillStyle = '#2563EB';
+          ctx.fillStyle = pdColor;
           ctx.textAlign = 'left';
           ctx.fillText(`PDH: ${formatPrice(pdh, options.symbol)}`, pdStartX + 8 * dpr, clampedY - 3 * dpr);
         }
@@ -2336,7 +2356,7 @@ export function renderChart(
         if (yPdl >= -20 && yPdl <= chartH + 20) {
           const clampedY = Math.max(10 * dpr, Math.min(chartH - 10 * dpr, yPdl));
           ctx.setLineDash([6 * dpr, 4 * dpr]);
-          ctx.strokeStyle = 'rgba(59, 130, 246, 0.85)';
+          ctx.strokeStyle = hexToRgbaStr(pdColor, 0.85);
           ctx.lineWidth = 1.3 * dpr;
           ctx.beginPath();
           ctx.moveTo(pdStartX, clampedY);
@@ -2344,7 +2364,7 @@ export function renderChart(
           ctx.stroke();
           ctx.setLineDash([]);
           ctx.font = `bold ${8.5 * dpr}px "JetBrains Mono",monospace`;
-          ctx.fillStyle = '#2563EB';
+          ctx.fillStyle = pdColor;
           ctx.textAlign = 'left';
           ctx.fillText(`PDL: ${formatPrice(pdl, options.symbol)}`, pdStartX + 8 * dpr, clampedY + 11 * dpr);
         }

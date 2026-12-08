@@ -367,6 +367,30 @@ export interface SmcFilterOptions {
 
 export type SmcVisualizationMode = 'clean' | 'advanced' | 'analysis';
 
+export interface SmcColorConfig {
+  bullStructure: string;
+  bearStructure: string;
+  bullOb: string;
+  bearOb: string;
+  bullFvg: string;
+  bearFvg: string;
+  bullSweep: string;
+  bearSweep: string;
+  pdhPdl: string;
+}
+
+export const DEFAULT_SMC_COLORS: SmcColorConfig = {
+  bullStructure: '#059669',
+  bearStructure: '#DC2626',
+  bullOb: '#0284C7',
+  bearOb: '#EF4444',
+  bullFvg: '#10B981',
+  bearFvg: '#F43F5E',
+  bullSweep: '#059669',
+  bearSweep: '#DC2626',
+  pdhPdl: '#2563EB',
+};
+
 export interface SmcConfig {
   enabled: boolean;
   visualizationMode?: SmcVisualizationMode; // 'clean' (default) | 'advanced' | 'analysis'
@@ -432,6 +456,8 @@ export interface SmcConfig {
   htfCandles?: Candle[];
   /** Optional lower-timeframe candle dataset to deterministically resolve same-candle TP/SL conflicts */
   ltfCandles?: Candle[];
+  /** Optional custom color overrides for SMC visual layers */
+  colors?: Partial<SmcColorConfig>;
 }
 
 export const DEFAULT_SMC_CONFIG: SmcConfig = {

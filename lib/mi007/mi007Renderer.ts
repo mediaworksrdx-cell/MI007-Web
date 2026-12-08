@@ -1,5 +1,18 @@
 import { Candle } from '../types';
-import { Mi007AnalysisResult, Mi007Config, Mi007TrendFiboExtension } from './types';
+import { Mi007AnalysisResult, Mi007Config, Mi007TrendFiboExtension, DEFAULT_MI007_COLORS } from './types';
+
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace('#', '').trim();
+  const full = clean.length === 3
+    ? clean.split('').map((ch) => ch + ch).join('')
+    : clean;
+  if (full.length !== 6) return `rgba(0, 0, 0, ${alpha})`;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  if ([r, g, b].some(Number.isNaN)) return `rgba(0, 0, 0, ${alpha})`;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
 
 export interface RenderTrendFiboParams {
   ctx: CanvasRenderingContext2D;
@@ -209,6 +222,14 @@ export function renderMi007Overlay({
   const showSmc = config?.showSmc !== false;
   const showVolPro = config?.showVolPro !== false;
   const showFibo = config?.showFibo !== false;
+  const customColors = config?.colors;
+  const cVpPoc = customColors?.vpPoc || DEFAULT_MI007_COLORS.vpPoc;
+  const cVpVa = customColors?.vpValueArea || (isDark ? '#38BDF8' : DEFAULT_MI007_COLORS.vpValueArea);
+  const cVpOut = customColors?.vpOutside || (isDark ? '#E2E8F0' : DEFAULT_MI007_COLORS.vpOutside);
+  const cDeltaBull = customColors?.deltaBull || (isDark ? '#10B981' : DEFAULT_MI007_COLORS.deltaBull);
+  const cDeltaBear = customColors?.deltaBear || (isDark ? '#F97316' : DEFAULT_MI007_COLORS.deltaBear);
+  const cAbsorption = customColors?.absorptionRing || DEFAULT_MI007_COLORS.absorptionRing;
+  const cFiboInk = customColors?.fiboLine || (isDark ? '#F8FAFC' : DEFAULT_MI007_COLORS.fiboLine);
   const vp = data.volumeProfile;
 
   ctx.save();
@@ -244,10 +265,10 @@ export function renderMi007Overlay({
       const vW = (bin.volume / maxBinVol) * volMaxW;
       if (vW > 0.5) {
         ctx.fillStyle = isPocBin
-          ? '#F59E0B'
+          ? cVpPoc
           : inVa
-          ? (isDark ? 'rgba(14, 165, 233, 0.78)' : 'rgba(2, 132, 199, 0.72)')
-          : (isDark ? 'rgba(226, 232, 240, 0.35)' : 'rgba(100, 116, 139, 0.28)');
+          ? hexToRgba(cVpVa, isDark ? 0.78 : 0.72)
+          : hexToRgba(cVpOut, isDark ? 0.35 : 0.28);
         ctx.fillRect(spineX, yRect, vW, barH);
       }
 
@@ -256,8 +277,8 @@ export function renderMi007Overlay({
       const dW = (Math.abs(delta) / maxDelta) * deltaMaxW;
       if (dW > 0.5) {
         ctx.fillStyle = delta >= 0
-          ? (isDark ? 'rgba(16, 185, 129, 0.78)' : 'rgba(5, 150, 105, 0.72)')
-          : (isDark ? 'rgba(249, 115, 22, 0.82)' : 'rgba(225, 29, 72, 0.74)');
+          ? hexToRgba(cDeltaBull, isDark ? 0.78 : 0.72)
+          : hexToRgba(cDeltaBear, isDark ? 0.82 : 0.74);
         ctx.fillRect(spineX - dW, yRect, dW, barH);
       }
     }
@@ -280,12 +301,12 @@ export function renderMi007Overlay({
       vpLevels.push({ price, label, color, dashed, thick, y, badgeY: y });
     };
 
-    pushVpLevel(vp.fixedRange.poc, `POC ${formatPrice(vp.fixedRange.poc)}`, '#F59E0B', false, true);
+    pushVpLevel(vp.fixedRange.poc, `POC ${formatPrice(vp.fixedRange.poc)}`, cVpPoc, false, true);
     if (vp.daily && vp.daily.poc > 0 && Math.abs(vp.daily.poc - vp.fixedRange.poc) > (vp.fixedRange.vah - vp.fixedRange.val) * 0.05) {
       pushVpLevel(vp.daily.poc, `PD-POC ${formatPrice(vp.daily.poc)}`, '#EAB308', true, false);
     }
-    pushVpLevel(vp.fixedRange.vah, `VAH ${formatPrice(vp.fixedRange.vah)}`, isDark ? '#38BDF8' : '#0284C7', true, false);
-    pushVpLevel(vp.fixedRange.val, `VAL ${formatPrice(vp.fixedRange.val)}`, isDark ? '#38BDF8' : '#0284C7', true, false);
+    pushVpLevel(vp.fixedRange.vah, `VAH ${formatPrice(vp.fixedRange.vah)}`, cVpVa, true, false);
+    pushVpLevel(vp.fixedRange.val, `VAL ${formatPrice(vp.fixedRange.val)}`, cVpVa, true, false);
 
     // 1. Draw lines first (subtler opacity on secondary dashed levels so candles breathe)
     for (const lv of vpLevels) {
@@ -359,17 +380,17 @@ export function renderMi007Overlay({
       const isBuy = b.side === 'BUY';
 
       ctx.fillStyle = isBuy
-        ? (isDark ? 'rgba(16, 185, 129, 0.42)' : 'rgba(5, 150, 105, 0.36)')
-        : (isDark ? 'rgba(244, 63, 94, 0.46)' : 'rgba(225, 29, 72, 0.38)');
+        ? hexToRgba(cDeltaBull, isDark ? 0.42 : 0.36)
+        : hexToRgba(cDeltaBear, isDark ? 0.46 : 0.38);
       ctx.beginPath();
       ctx.arc(bx, by, radius, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.strokeStyle = b.isAbsorption
-        ? '#FACC15'
+        ? cAbsorption
         : isBuy
-        ? (isDark ? 'rgba(52, 211, 153, 0.90)' : 'rgba(4, 120, 87, 0.85)')
-        : (isDark ? 'rgba(251, 113, 133, 0.90)' : 'rgba(190, 18, 60, 0.85)');
+        ? hexToRgba(cDeltaBull, 0.88)
+        : hexToRgba(cDeltaBear, 0.88);
       ctx.lineWidth = b.isAbsorption ? 2.0 * dpr : 1.1 * dpr;
       ctx.stroke();
     }
@@ -392,7 +413,7 @@ export function renderMi007Overlay({
     const fibEndX = chartW - 4 * dpr;
 
     if (fibEndX > fibStartX + 20 * dpr) {
-      const ink = isDark ? '#F8FAFC' : '#000000';
+      const ink = cFiboInk;
       const pillBg = isDark ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.94)';
 
       // Thick black dashed diagonal anchor line connecting Swing Low <-> Swing High

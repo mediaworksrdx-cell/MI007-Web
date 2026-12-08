@@ -1,5 +1,25 @@
 import { SmcAnalysis, SmcOrderBlock, SmcFvg, SmcStructureBreak, SmcLiquiditySweep, SmcSwingPoint } from '../smcEngine';
 
+export interface Mi007ColorConfig {
+  vpPoc: string;
+  vpValueArea: string;
+  vpOutside: string;
+  deltaBull: string;
+  deltaBear: string;
+  absorptionRing: string;
+  fiboLine: string;
+}
+
+export const DEFAULT_MI007_COLORS: Mi007ColorConfig = {
+  vpPoc: '#F59E0B',
+  vpValueArea: '#0284C7',
+  vpOutside: '#64748B',
+  deltaBull: '#059669',
+  deltaBear: '#E11D48',
+  absorptionRing: '#FACC15',
+  fiboLine: '#000000',
+};
+
 export interface Mi007Config {
   enabled: boolean;
   showSmc: boolean;
@@ -7,6 +27,7 @@ export interface Mi007Config {
   showFibo: boolean;
   showTrendFibo?: boolean;
   showHud?: boolean;
+  colors?: Partial<Mi007ColorConfig>;
 }
 
 export const DEFAULT_MI007_CONFIG: Mi007Config = {
