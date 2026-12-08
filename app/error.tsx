@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 
 export default function ErrorBoundary({
@@ -10,10 +10,22 @@ export default function ErrorBoundary({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const reloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isProd = process.env.NODE_ENV === 'production';
+
   useEffect(() => {
     // Log runtime exception to console
     console.error('Terminal runtime error caught by boundary:', error);
   }, [error]);
+
+  useEffect(() => {
+    return () => {
+      if (reloadTimerRef.current !== null) {
+        clearTimeout(reloadTimerRef.current);
+        reloadTimerRef.current = null;
+      }
+    };
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#060A11] text-slate-200 flex flex-col items-center justify-center p-6 select-none font-mono">
@@ -32,9 +44,13 @@ export default function ErrorBoundary({
 
         {error && (
           <div className="mb-6 p-3 bg-rose-950/40 border border-rose-900/60 rounded-lg text-left overflow-auto max-h-48 text-[11px] font-mono text-rose-300 select-text">
-            <div className="font-bold text-rose-400 mb-1">Error: {error.message || String(error)}</div>
+            <div className="font-bold text-rose-400 mb-1">
+              {isProd
+                ? 'An unexpected runtime error occurred.'
+                : `Error: ${error.message || String(error)}`}
+            </div>
             {error.digest && <div className="text-slate-500 text-[10px]">Digest: {error.digest}</div>}
-            {error.stack && (
+            {!isProd && error.stack && (
               <pre className="text-[9px] text-slate-400 whitespace-pre-wrap mt-2 overflow-x-auto">
                 {error.stack}
               </pre>
@@ -45,14 +61,22 @@ export default function ErrorBoundary({
         <div className="flex items-center justify-center gap-3">
           <button
             onClick={() => {
+              if (reloadTimerRef.current !== null) {
+                clearTimeout(reloadTimerRef.current);
+                reloadTimerRef.current = null;
+              }
               try {
                 reset();
               } catch {
                 if (typeof window !== 'undefined') window.location.reload();
+                return;
               }
-              // If still in error boundary after 100ms (e.g. stale deployment chunk hashes), force clean reload
+              // If still in error boundary after 120ms (e.g. stale deployment chunk hashes), force clean reload
               if (typeof window !== 'undefined') {
-                setTimeout(() => window.location.reload(), 120);
+                reloadTimerRef.current = setTimeout(() => {
+                  reloadTimerRef.current = null;
+                  window.location.reload();
+                }, 120);
               }
             }}
             className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition-colors shadow-xs cursor-pointer"

@@ -124,7 +124,7 @@ export async function checkMi007ServiceHealth(): Promise<ServiceHealthItem[]> {
   } else {
     const t0 = Date.now();
     try {
-      const res = await fetch(`${tradeEngineUrl}/api/fno/status`, {
+      const res = await fetch(`${tradeEngineUrl}/fno/status`, {
         method: 'GET',
         signal: AbortSignal.timeout(2000),
       });

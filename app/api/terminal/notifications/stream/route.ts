@@ -19,15 +19,46 @@ export async function GET(request: NextRequest) {
 
   const encoder = new TextEncoder();
   let closed = false;
+  let pollTimer: ReturnType<typeof setInterval> | null = null;
+  let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+  let streamController: ReadableStreamDefaultController<Uint8Array> | null = null;
 
-  const stream = new ReadableStream({
+  const cleanup = () => {
+    if (closed) return;
+    closed = true;
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+    if (heartbeatTimer) {
+      clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
+    }
+    request.signal.removeEventListener('abort', cleanup);
+    if (streamController) {
+      try {
+        streamController.close();
+      } catch {}
+      streamController = null;
+    }
+  };
+
+  const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
+      streamController = controller;
+      if (request.signal.aborted) {
+        cleanup();
+        return;
+      }
+      request.signal.addEventListener('abort', cleanup, { once: true });
+
       let lastSignature = '';
 
       const pushSnapshot = async (forceSync = false) => {
-        if (closed) return;
+        if (closed || request.signal.aborted) return;
         try {
           const data = await getUserNotifications(user.id, { type: 'ALL', limit: 30, forceSync });
+          if (closed || request.signal.aborted) return;
           const sig = `${data.unreadCount}:${data.notifications.map((n) => `${n.id}:${n.isRead ? 1 : 0}`).join(',')}`;
           if (sig !== lastSignature) {
             lastSignature = sig;
@@ -48,34 +79,31 @@ export async function GET(request: NextRequest) {
 
       // Initial snapshot immediately on connect
       await pushSnapshot(false);
+      if (closed || request.signal.aborted) {
+        cleanup();
+        return;
+      }
 
       // Check SQLite WAL for new notifications every 4s (fast local read, ~0.1ms)
-      const pollTimer = setInterval(() => {
-        pushSnapshot(false);
+      pollTimer = setInterval(() => {
+        void pushSnapshot(false);
       }, 4_000);
 
       // Keep-alive heartbeat every 25s (prevents Nginx proxy timeout)
-      const heartbeatTimer = setInterval(() => {
-        if (closed) return;
+      heartbeatTimer = setInterval(() => {
+        if (closed || request.signal.aborted) {
+          cleanup();
+          return;
+        }
         try {
           controller.enqueue(encoder.encode(`: heartbeat ${Date.now()}\n\n`));
-        } catch {}
+        } catch {
+          cleanup();
+        }
       }, 25_000);
-
-      const cleanup = () => {
-        if (closed) return;
-        closed = true;
-        clearInterval(pollTimer);
-        clearInterval(heartbeatTimer);
-        try {
-          controller.close();
-        } catch {}
-      };
-
-      request.signal.addEventListener('abort', cleanup);
     },
     cancel() {
-      closed = true;
+      cleanup();
     },
   });
 

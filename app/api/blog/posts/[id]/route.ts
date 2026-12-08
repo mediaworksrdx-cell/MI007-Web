@@ -11,19 +11,24 @@ import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
-function resolveRequestActor(request: NextRequest): BlogActor | null {
+function resolveRequestActor(request: NextRequest): { actor: BlogActor | null; retryAfterSeconds?: number } {
   const session = getBlogSessionFromRequest(request);
   if (session) {
-    return { role: session.role, authorKeyId: session.id };
+    return { actor: { role: session.role, authorKeyId: session.id } };
   }
   const passkey = (request.headers.get('x-blog-passkey') || '').trim();
   if (passkey) {
+    const ip = getClientIp(request);
+    const rate = checkRateLimit('blog-admin-auth', ip, 10, 15 * 60_000);
+    if (!rate.allowed) {
+      return { actor: null, retryAfterSeconds: rate.retryAfterSeconds };
+    }
     const legacy = verifyBlogPasskey(passkey);
     if (legacy.role !== 'none') {
-      return { role: legacy.role, authorKeyId: legacy.authorKeyId };
+      return { actor: { role: legacy.role, authorKeyId: legacy.authorKeyId } };
     }
   }
-  return null;
+  return { actor: null };
 }
 
 export async function GET(
@@ -32,7 +37,14 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const actor = resolveRequestActor(request);
+    const resolved = resolveRequestActor(request);
+    if (resolved.retryAfterSeconds !== undefined) {
+      return NextResponse.json(
+        { success: false, error: `Too many authentication attempts. Retry in ${resolved.retryAfterSeconds}s.` },
+        { status: 429 }
+      );
+    }
+    const actor = resolved.actor;
     const allowDraft = Boolean(actor);
     const post = await getBlogPostBySlug(id, { allowDraft });
 
@@ -66,7 +78,14 @@ export async function PUT(
       );
     }
 
-    const actor = resolveRequestActor(request);
+    const resolved = resolveRequestActor(request);
+    if (resolved.retryAfterSeconds !== undefined) {
+      return NextResponse.json(
+        { success: false, error: `Too many authentication attempts. Retry in ${resolved.retryAfterSeconds}s.` },
+        { status: 429 }
+      );
+    }
+    const actor = resolved.actor;
     if (!actor) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
@@ -105,7 +124,14 @@ export async function DELETE(
       );
     }
 
-    const actor = resolveRequestActor(request);
+    const resolved = resolveRequestActor(request);
+    if (resolved.retryAfterSeconds !== undefined) {
+      return NextResponse.json(
+        { success: false, error: `Too many authentication attempts. Retry in ${resolved.retryAfterSeconds}s.` },
+        { status: 429 }
+      );
+    }
+    const actor = resolved.actor;
     if (!actor) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }

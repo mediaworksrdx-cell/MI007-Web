@@ -92,7 +92,7 @@ export async function runSymbolFeedRefresh(symbol?: string): Promise<SelfHealRes
   const tradeEngineUrl = (process.env.TRADE_ENGINE_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
   const t0 = Date.now();
   try {
-    const res = await fetch(`${tradeEngineUrl}/api/quote?symbol=${encodeURIComponent(target)}`, {
+    const res = await fetch(`${tradeEngineUrl}/quote?symbol=${encodeURIComponent(target)}`, {
       signal: AbortSignal.timeout(4500),
       cache: 'no-store',
     });

@@ -78,6 +78,7 @@ export async function POST(req: NextRequest) {
             launchOffer10Pct: String(applyLaunchOffer),
           },
         }),
+        signal: AbortSignal.timeout(8000),
       });
 
       if (!rzpRes.ok) {

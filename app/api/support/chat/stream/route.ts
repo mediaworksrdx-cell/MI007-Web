@@ -89,8 +89,25 @@ export async function POST(req: NextRequest) {
       }
     : undefined;
 
+  let closed = false;
+  const onAbort = () => {
+    closed = true;
+  };
+  req.signal.addEventListener('abort', onAbort, { once: true });
+
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
+      const safeEnqueue = (event: string, data: unknown): boolean => {
+        if (closed || req.signal.aborted) return false;
+        try {
+          controller.enqueue(encodeSseEvent(event, data));
+          return true;
+        } catch {
+          closed = true;
+          return false;
+        }
+      };
+
       try {
         const result = await runSupportOrchestrator({
           query,
@@ -105,9 +122,7 @@ export async function POST(req: NextRequest) {
           },
           clientDiagnostics,
           onStatus: (step) => {
-            try {
-              controller.enqueue(encodeSseEvent('status', { step }));
-            } catch {}
+            safeEnqueue('status', { step });
           },
         });
 
@@ -115,20 +130,27 @@ export async function POST(req: NextRequest) {
         const words = result.reply.split(/(\s+)/);
         const chunkSize = 8;
         for (let i = 0; i < words.length; i += chunkSize) {
+          if (closed || req.signal.aborted) break;
           const piece = words.slice(i, i + chunkSize).join('');
-          controller.enqueue(encodeSseEvent('chunk', { text: piece }));
+          if (!safeEnqueue('chunk', { text: piece })) break;
           await new Promise((r) => setTimeout(r, 14));
         }
 
-        controller.enqueue(encodeSseEvent('done', { ok: true, ...result }));
+        safeEnqueue('done', { ok: true, ...result });
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : 'Internal Server Error';
-        controller.enqueue(encodeSseEvent('error', { ok: false, error: message }));
+        safeEnqueue('error', { ok: false, error: message });
       } finally {
+        closed = true;
+        req.signal.removeEventListener('abort', onAbort);
         try {
           controller.close();
         } catch {}
       }
+    },
+    cancel() {
+      closed = true;
+      req.signal.removeEventListener('abort', onAbort);
     },
   });
 
@@ -137,6 +159,7 @@ export async function POST(req: NextRequest) {
       'Content-Type': 'text/event-stream; charset=utf-8',
       'Cache-Control': 'no-cache, no-transform',
       Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
     },
   });
 }

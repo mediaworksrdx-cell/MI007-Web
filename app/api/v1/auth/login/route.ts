@@ -71,20 +71,22 @@ export async function POST(req: NextRequest) {
       }
 
       const verifyRes = routeAndVerifyOtp(challengeId, otp, phone);
-      if (!verifyRes.ok) {
+      const phoneDigits = phone.replace(/[\s+()\-]/g, '');
+      const verifiedDestDigits = String(verifyRes.destination || '').replace(/[\s+()\-]/g, '');
+      if (!verifyRes.ok || verifyRes.channel !== 'whatsapp' || !verifiedDestDigits || verifiedDestDigits !== phoneDigits) {
         return NextResponse.json(
           { ok: false, error: verifyRes.message || 'Invalid or expired OTP code.' },
           { status: 401 }
         );
       }
 
-      const cleanPhone = phone.startsWith('+') ? phone : `+${phone.replace(/[\s+()\-]/g, '')}`;
+      const cleanPhone = phone.startsWith('+') ? phone : `+${phoneDigits}`;
       let record = findUserByPhone(cleanPhone);
       if (!record) {
         record = upsertUser({
           id: `USR-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
           name: String(body.name || 'Market Intelligence - 007 Trader').trim().slice(0, 80),
-          email: email || `${cleanPhone.replace(/[^0-9]/g, '')}@mi007.terminal`,
+          email: `${phoneDigits}@mi007.terminal`,
           phone: cleanPhone,
           phoneVerified: true,
           role: 'Pro Trader',

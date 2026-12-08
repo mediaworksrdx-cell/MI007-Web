@@ -97,15 +97,15 @@ export function computeVolumeProfile(
   });
 
   if (!candles || candles.length === 0) return empty();
+  if (volumeQuality !== 'ACTUAL') return empty();
 
   let minP = Infinity;
   let maxP = -Infinity;
   let rawVolSum = 0;
-  const hasActualVolume = volumeQuality === 'ACTUAL';
   for (const c of candles) {
     if (Number.isFinite(c.low) && c.low < minP) minP = c.low;
     if (Number.isFinite(c.high) && c.high > maxP) maxP = c.high;
-    if (hasActualVolume && (c as any)?.volumeEstimated === true) continue;
+    if ((c as any)?.volumeEstimated === true) continue;
     if (typeof c.volume === 'number' && Number.isFinite(c.volume) && c.volume > 0) {
       rawVolSum += c.volume;
     }
@@ -153,7 +153,7 @@ export function computeVolumeProfile(
   let totalVolume = 0;
 
   for (const c of candles) {
-    if (hasActualVolume && (c as any)?.volumeEstimated === true) continue;
+    if ((c as any)?.volumeEstimated === true) continue;
     const vol = typeof c.volume === 'number' && Number.isFinite(c.volume) && c.volume > 0 ? c.volume : 0;
     if (vol <= 0) continue;
     totalVolume += vol;

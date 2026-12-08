@@ -234,12 +234,13 @@ export function verifyOtpChallenge(
   destinationFallback?: string
 ): VerifyResult {
   const cleanInput = String(inputOtp || '').trim().replace(/[^0-9]/g, '');
-  const cleanDest = destinationFallback ? cleanDestination(destinationFallback, 'whatsapp') : '';
+  const rawFallback = String(destinationFallback || '').trim();
 
   // 1. Resolve challenge strictly from SQLite store (prevents replay & attempt-cap bypass)
   let challenge = getChallengeById(challengeId);
-  if (!challenge && cleanDest) {
-    challenge = getLatestChallengeByDestination(cleanDest);
+  if (!challenge && rawFallback) {
+    const fallbackChannel: OtpChannel = rawFallback.includes('@') ? 'email' : 'whatsapp';
+    challenge = getLatestChallengeByDestination(cleanDestination(rawFallback, fallbackChannel));
   }
 
   const now = Date.now();
@@ -250,6 +251,18 @@ export function verifyOtpChallenge(
       verified: false,
       message: 'Challenge not found or has expired. Please request a new code.',
     };
+  }
+
+  // Enforce destination binding when caller supplies a destination alongside challengeId
+  if (rawFallback) {
+    const expectedDest = cleanDestination(rawFallback, challenge.channel);
+    if (!expectedDest || challenge.destination !== expectedDest) {
+      return {
+        ok: false,
+        verified: false,
+        message: 'Verification code does not match the provided destination.',
+      };
+    }
   }
 
   if (challenge.verified) {

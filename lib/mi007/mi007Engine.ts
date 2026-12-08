@@ -1057,17 +1057,16 @@ function detectVolumeBubbles(
   closedCandles: Candle[],
   volumeQuality: Mi007VolumeQuality
 ): Mi007VolumeBubble[] {
-  if (closedCandles.length < 25) return [];
+  if (volumeQuality !== 'ACTUAL' || closedCandles.length < 25) return [];
 
   // Full-history O(N) trailing 20-bar volume SMA across 100% of loaded candles on all timeframes
   const bubbles: Mi007VolumeBubble[] = [];
   let winSum = 0;
   let winCnt = 0;
-  const isActual = volumeQuality === 'ACTUAL';
   const volOf = (idx: number) => {
     const bar = closedCandles[idx];
     if (!bar) return 0;
-    if (isActual && (bar as any).volumeEstimated === true) return 0;
+    if ((bar as any).volumeEstimated === true) return 0;
     const v = bar.volume;
     return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0;
   };

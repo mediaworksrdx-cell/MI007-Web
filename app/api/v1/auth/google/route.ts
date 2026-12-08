@@ -95,7 +95,8 @@ export async function POST(req: NextRequest) {
 
     // 1. Verify token audience with Google tokeninfo
     const tokenInfoRes = await fetch(
-      `https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${encodeURIComponent(accessToken)}`
+      `https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${encodeURIComponent(accessToken)}`,
+      { signal: AbortSignal.timeout(8000) }
     );
     if (!tokenInfoRes.ok) {
       return NextResponse.json(
@@ -114,6 +115,7 @@ export async function POST(req: NextRequest) {
     // 2. Fetch verified user profile
     const profileRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
       headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(8000),
     });
     if (!profileRes.ok) {
       return NextResponse.json(
@@ -152,9 +154,11 @@ export async function POST(req: NextRequest) {
       // Auto-activate 15-day free trial for brand-new Google signups
       claimServerFreeTrial(record);
     } else if (!record.emailVerified) {
+      // Clear any pre-registered unverified passwordHash to prevent OAuth pre-hijacking
       record = upsertUser({
         ...record,
         emailVerified: true,
+        passwordHash: '',
         name: record.name || (profile.name || '').trim().slice(0, 80) || record.name,
       });
     }

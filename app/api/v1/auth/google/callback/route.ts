@@ -57,6 +57,7 @@ export async function GET(req: NextRequest) {
         redirect_uri: redirectUri,
         grant_type: 'authorization_code',
       }).toString(),
+      signal: AbortSignal.timeout(8000),
     });
 
     if (!tokenRes.ok) {
@@ -74,6 +75,7 @@ export async function GET(req: NextRequest) {
 
     const profileRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
       headers: { Authorization: `Bearer ${tokenData.access_token}` },
+      signal: AbortSignal.timeout(8000),
     });
 
     if (!profileRes.ok) {
@@ -111,9 +113,11 @@ export async function GET(req: NextRequest) {
       // Auto-activate 15-day free trial for brand-new Google signups
       claimServerFreeTrial(record);
     } else if (!record.emailVerified) {
+      // Clear any pre-registered unverified passwordHash to prevent OAuth pre-hijacking
       record = upsertUser({
         ...record,
         emailVerified: true,
+        passwordHash: '',
         name: record.name || (profile.name || '').trim().slice(0, 80) || record.name,
       });
     }

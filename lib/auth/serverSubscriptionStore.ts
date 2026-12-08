@@ -293,54 +293,62 @@ function ensureSubsMigrated(): void {
   }
 }
 
-function loadStore(): SubscriptionStoreData {
+function withImmediateTx<T>(fn: (db: ReturnType<typeof getAppDb>) => T): T {
   ensureSubsMigrated();
-  const store = emptyStore();
+  const db = getAppDb();
+  db.exec('BEGIN IMMEDIATE');
   try {
-    const db = getAppDb();
-
-    for (const row of db.prepare(`SELECT user_id, data_json FROM subscriptions`).all()) {
-      try {
-        store.subscriptions[String(row.user_id)] = JSON.parse(String(row.data_json));
-      } catch {}
-    }
-    for (const row of db.prepare(`SELECT order_id, data_json FROM payment_orders`).all()) {
-      try {
-        store.orders[String(row.order_id)] = JSON.parse(String(row.data_json));
-      } catch {}
-    }
-    for (const row of db.prepare(`SELECT payment_id, order_id, user_id, processed_at FROM processed_payments`).all()) {
-      const pid = String(row.payment_id);
-      store.processedPayments[pid] = {
-        paymentId: pid,
-        orderId: String(row.order_id),
-        userId: String(row.user_id),
-        processedAt: String(row.processed_at),
-      };
-    }
-    for (const row of db.prepare(`SELECT claim_key, user_id, email, phone, claimed_at FROM trial_claims`).all()) {
-      store.trialClaims[String(row.claim_key)] = {
-        userId: String(row.user_id),
-        email: String(row.email),
-        phone: String(row.phone),
-        claimedAt: String(row.claimed_at),
-      };
-    }
-    for (const row of db.prepare(`SELECT event_id, processed_at FROM processed_webhooks`).all()) {
-      store.processedWebhooks[String(row.event_id)] = String(row.processed_at);
-    }
+    const result = fn(db);
+    db.exec('COMMIT');
+    return result;
   } catch (err) {
-    console.warn('[serverSubscriptionStore] SQLite load warning:', err);
+    try {
+      db.exec('ROLLBACK');
+    } catch {}
+    throw err;
   }
-  return store;
 }
 
-function saveStore(store: SubscriptionStoreData): void {
+function getOrderRow(db: ReturnType<typeof getAppDb>, orderId: string): StoredPaymentOrder | null {
+  const row = db.prepare(`SELECT data_json FROM payment_orders WHERE order_id = ? LIMIT 1`).get(orderId);
+  if (!row?.data_json) return null;
   try {
-    persistStoreToSqlite(store);
-  } catch (err) {
-    console.warn('[serverSubscriptionStore] SQLite save error:', err);
+    return JSON.parse(String(row.data_json)) as StoredPaymentOrder;
+  } catch {
+    return null;
   }
+}
+
+function getSubscriptionRow(db: ReturnType<typeof getAppDb>, userId: string): ServerSubscriptionRecord | null {
+  const row = db.prepare(`SELECT data_json FROM subscriptions WHERE user_id = ? LIMIT 1`).get(userId);
+  if (!row?.data_json) return null;
+  try {
+    return JSON.parse(String(row.data_json)) as ServerSubscriptionRecord;
+  } catch {
+    return null;
+  }
+}
+
+function getProcessedPaymentRow(db: ReturnType<typeof getAppDb>, paymentId: string): ProcessedPaymentEntry | null {
+  const row = db
+    .prepare(`SELECT payment_id, order_id, user_id, processed_at FROM processed_payments WHERE payment_id = ? LIMIT 1`)
+    .get(paymentId);
+  if (!row) return null;
+  return {
+    paymentId: String(row.payment_id),
+    orderId: String(row.order_id),
+    userId: String(row.user_id),
+    processedAt: String(row.processed_at),
+  };
+}
+
+function hasTrialClaimRow(db: ReturnType<typeof getAppDb>, keys: string[]): boolean {
+  if (keys.length === 0) return false;
+  const placeholders = keys.map(() => '?').join(', ');
+  const row = db
+    .prepare(`SELECT 1 AS found FROM trial_claims WHERE claim_key IN (${placeholders}) LIMIT 1`)
+    .get(...keys);
+  return Boolean(row);
 }
 
 // ── Timing-Safe Razorpay Signature Verification ─────────────────────────────
@@ -387,7 +395,6 @@ export function verifyRazorpayWebhookSignature(
 // ── Order & Payment Lifecycle ───────────────────────────────────────────────
 
 export function recordPendingOrder(input: Omit<StoredPaymentOrder, 'status' | 'createdAt' | 'updatedAt'>): StoredPaymentOrder {
-  const store = loadStore();
   const now = new Date().toISOString();
   const order: StoredPaymentOrder = {
     ...input,
@@ -395,15 +402,20 @@ export function recordPendingOrder(input: Omit<StoredPaymentOrder, 'status' | 'c
     createdAt: now,
     updatedAt: now,
   };
-  store.orders[order.orderId] = order;
-  saveStore(store);
+  withImmediateTx((db) => {
+    db.prepare(
+      `INSERT OR REPLACE INTO payment_orders (order_id, user_id, status, data_json, created_at)
+       VALUES (?, ?, ?, ?, ?)`
+    ).run(order.orderId, order.userId, order.status, JSON.stringify(order), order.createdAt);
+  });
+  invalidateSubscriptionAccessCache(order.userId);
   return order;
 }
 
 export function findOrderById(orderId: string): StoredPaymentOrder | null {
   if (!orderId) return null;
-  const store = loadStore();
-  return store.orders[orderId] || null;
+  ensureSubsMigrated();
+  return getOrderRow(getAppDb(), orderId);
 }
 
 const USER_ORDERS_CACHE = new Map<string, { value: StoredPaymentOrder[]; expiresAt: number }>();
@@ -417,24 +429,17 @@ export function listOrdersForUser(userId: string, limit = 20): StoredPaymentOrde
     return cached.value;
   }
 
-  let orders: StoredPaymentOrder[] = [];
-  try {
-    const rows = getAppDb()
-      .prepare(
-        `SELECT data_json FROM payment_orders WHERE user_id = ? ORDER BY created_at DESC LIMIT ?`
-      )
-      .all(userId, limit);
-    for (const r of rows) {
-      try {
-        orders.push(JSON.parse(String(r.data_json)) as StoredPaymentOrder);
-      } catch {}
-    }
-  } catch {
-    const store = loadStore();
-    orders = Object.values(store.orders)
-      .filter((o) => o.userId === userId)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(0, limit);
+  ensureSubsMigrated();
+  const orders: StoredPaymentOrder[] = [];
+  const rows = getAppDb()
+    .prepare(
+      `SELECT data_json FROM payment_orders WHERE user_id = ? ORDER BY created_at DESC LIMIT ?`
+    )
+    .all(userId, limit);
+  for (const r of rows) {
+    try {
+      orders.push(JSON.parse(String(r.data_json)) as StoredPaymentOrder);
+    } catch {}
   }
 
   if (USER_ORDERS_CACHE.size > 10_000) USER_ORDERS_CACHE.clear();
@@ -458,146 +463,195 @@ export function activatePaidOrder(params: {
   source: 'VERIFY' | 'WEBHOOK';
 }): ActivatePaidOrderResult {
   const { orderId, paymentId, expectedUserId, source } = params;
-  const store = loadStore();
-  const order = store.orders[orderId];
 
-  if (!order) {
-    return { ok: false, code: 'ORDER_NOT_FOUND', error: 'Order not found on server.' };
-  }
+  const result = withImmediateTx<ActivatePaidOrderResult>((db) => {
+    const order = getOrderRow(db, orderId);
 
-  if (expectedUserId && order.userId !== expectedUserId) {
-    return { ok: false, code: 'USER_MISMATCH', error: 'Order does not belong to the authenticated user.' };
-  }
-
-  if (order.status === 'REFUNDED') {
-    return { ok: false, code: 'ORDER_REFUNDED', error: 'Order has already been refunded.' };
-  }
-
-  // Replay & idempotency check
-  const existingPayment = store.processedPayments[paymentId];
-  if (existingPayment) {
-    if (existingPayment.orderId !== orderId || existingPayment.userId !== order.userId) {
-      return { ok: false, code: 'REPLAY_PAYMENT', error: 'Payment ID has already been used for a different order.' };
+    if (!order) {
+      return { ok: false, code: 'ORDER_NOT_FOUND', error: 'Order not found on server.' };
     }
-    const existingSub = store.subscriptions[order.userId];
-    if (existingSub) {
-      return { ok: true, idempotent: true, order, subscription: existingSub };
+
+    if (expectedUserId && order.userId !== expectedUserId) {
+      return { ok: false, code: 'USER_MISMATCH', error: 'Order does not belong to the authenticated user.' };
     }
-  }
 
-  if (order.status === 'PAID' && order.paymentId && order.paymentId !== paymentId) {
-    return { ok: false, code: 'REPLAY_PAYMENT', error: 'Order is already paid with a different payment ID.' };
-  }
-
-  const nowMs = Date.now();
-  const nowIso = new Date(nowMs).toISOString();
-  const durationDays = order.billingCycle === 'ANNUAL' ? 365 : 30;
-  const durationMs = durationDays * 86_400_000;
-
-  // Preserve remaining paid time when renewing/upgrading an active paid subscription
-  const currentSub = store.subscriptions[order.userId];
-  let baseStartMs = nowMs;
-  if (
-    currentSub &&
-    currentSub.status === 'ACTIVE' &&
-    currentSub.planId !== 'TRIAL' &&
-    currentSub.validUntil
-  ) {
-    const existingEndMs = new Date(currentSub.validUntil).getTime();
-    if (Number.isFinite(existingEndMs) && existingEndMs > nowMs) {
-      baseStartMs = existingEndMs;
+    if (order.status === 'REFUNDED') {
+      return { ok: false, code: 'ORDER_REFUNDED', error: 'Order has already been refunded.' };
     }
+
+    // Replay & idempotency check
+    const existingPayment = getProcessedPaymentRow(db, paymentId);
+    if (existingPayment) {
+      if (existingPayment.orderId !== orderId || existingPayment.userId !== order.userId) {
+        return { ok: false, code: 'REPLAY_PAYMENT', error: 'Payment ID has already been used for a different order.' };
+      }
+      const existingSub = getSubscriptionRow(db, order.userId);
+      if (existingSub) {
+        return { ok: true, idempotent: true, order, subscription: existingSub };
+      }
+    }
+
+    if (order.status === 'PAID' && order.paymentId && order.paymentId !== paymentId) {
+      return { ok: false, code: 'REPLAY_PAYMENT', error: 'Order is already paid with a different payment ID.' };
+    }
+
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+    const durationDays = order.billingCycle === 'ANNUAL' ? 365 : 30;
+    const durationMs = durationDays * 86_400_000;
+
+    // Preserve remaining paid time when renewing/upgrading an active paid subscription
+    const currentSub = getSubscriptionRow(db, order.userId);
+    let baseStartMs = nowMs;
+    if (
+      currentSub &&
+      currentSub.status === 'ACTIVE' &&
+      currentSub.planId !== 'TRIAL' &&
+      currentSub.validUntil
+    ) {
+      const existingEndMs = new Date(currentSub.validUntil).getTime();
+      if (Number.isFinite(existingEndMs) && existingEndMs > nowMs) {
+        baseStartMs = existingEndMs;
+      }
+    }
+
+    const validUntil = new Date(baseStartMs + durationMs).toISOString();
+
+    order.status = 'PAID';
+    order.paymentId = paymentId;
+    order.paidAt = order.paidAt || nowIso;
+    order.updatedAt = nowIso;
+
+    const subRecord: ServerSubscriptionRecord = {
+      userId: order.userId,
+      planId: order.planId,
+      billingCycle: order.billingCycle,
+      paymentId,
+      orderId: order.orderId,
+      status: 'ACTIVE',
+      activatedAt: nowIso,
+      validUntil,
+      updatedAt: nowIso,
+      source,
+    };
+
+    db.prepare(
+      `INSERT OR REPLACE INTO payment_orders (order_id, user_id, status, data_json, created_at)
+       VALUES (?, ?, ?, ?, ?)`
+    ).run(order.orderId, order.userId, order.status, JSON.stringify(order), order.createdAt || nowIso);
+
+    db.prepare(
+      `INSERT OR REPLACE INTO subscriptions (user_id, tier, status, expires_at, data_json, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    ).run(order.userId, subRecord.planId, subRecord.status, subRecord.validUntil, JSON.stringify(subRecord), nowIso);
+
+    db.prepare(
+      `INSERT OR REPLACE INTO processed_payments (payment_id, order_id, user_id, processed_at)
+       VALUES (?, ?, ?, ?)`
+    ).run(paymentId, order.orderId, order.userId, nowIso);
+
+    return { ok: true, idempotent: false, order, subscription: subRecord };
+  });
+
+  if (result.ok && !result.idempotent && result.order) {
+    invalidateSubscriptionAccessCache(result.order.userId);
   }
-
-  const validUntil = new Date(baseStartMs + durationMs).toISOString();
-
-  order.status = 'PAID';
-  order.paymentId = paymentId;
-  order.paidAt = order.paidAt || nowIso;
-  order.updatedAt = nowIso;
-
-  const subRecord: ServerSubscriptionRecord = {
-    userId: order.userId,
-    planId: order.planId,
-    billingCycle: order.billingCycle,
-    paymentId,
-    orderId: order.orderId,
-    status: 'ACTIVE',
-    activatedAt: nowIso,
-    validUntil,
-    updatedAt: nowIso,
-    source,
-  };
-
-  store.subscriptions[order.userId] = subRecord;
-  store.processedPayments[paymentId] = {
-    paymentId,
-    orderId: order.orderId,
-    userId: order.userId,
-    processedAt: nowIso,
-  };
-
-  saveStore(store);
-  invalidateSubscriptionAccessCache(order.userId);
-  return { ok: true, idempotent: false, order, subscription: subRecord };
+  return result;
 }
 
 export function markOrderFailed(orderId: string, paymentId?: string): boolean {
-  const store = loadStore();
-  const order = store.orders[orderId];
-  if (!order || order.status === 'PAID' || order.status === 'REFUNDED') return false;
-  order.status = 'FAILED';
-  if (paymentId) order.paymentId = paymentId;
-  order.updatedAt = new Date().toISOString();
-  saveStore(store);
-  invalidateSubscriptionAccessCache(order.userId);
+  const affectedUserId = withImmediateTx<string | null>((db) => {
+    const order = getOrderRow(db, orderId);
+    if (!order || order.status === 'PAID' || order.status === 'REFUNDED') return null;
+    order.status = 'FAILED';
+    if (paymentId) order.paymentId = paymentId;
+    order.updatedAt = new Date().toISOString();
+    db.prepare(
+      `INSERT OR REPLACE INTO payment_orders (order_id, user_id, status, data_json, created_at)
+       VALUES (?, ?, ?, ?, ?)`
+    ).run(order.orderId, order.userId, order.status, JSON.stringify(order), order.createdAt || order.updatedAt);
+    return order.userId;
+  });
+  if (!affectedUserId) return false;
+  invalidateSubscriptionAccessCache(affectedUserId);
   return true;
 }
 
 export function markPaymentRefunded(paymentId: string): boolean {
   if (!paymentId) return false;
-  const store = loadStore();
-  const paymentEntry = store.processedPayments[paymentId];
-  const order = paymentEntry
-    ? store.orders[paymentEntry.orderId]
-    : Object.values(store.orders).find((o) => o.paymentId === paymentId);
+  const affectedUserId = withImmediateTx<string | null>((db) => {
+    const paymentEntry = getProcessedPaymentRow(db, paymentId);
+    let order: StoredPaymentOrder | null = paymentEntry ? getOrderRow(db, paymentEntry.orderId) : null;
+    if (!order) {
+      const rows = db.prepare(`SELECT data_json FROM payment_orders`).all();
+      for (const r of rows) {
+        try {
+          const parsed = JSON.parse(String(r.data_json)) as StoredPaymentOrder;
+          if (parsed.paymentId === paymentId) {
+            order = parsed;
+            break;
+          }
+        } catch {}
+      }
+    }
+    if (!order) return null;
 
-  if (!order) return false;
+    const nowIso = new Date().toISOString();
+    order.status = 'REFUNDED';
+    order.updatedAt = nowIso;
 
-  const nowIso = new Date().toISOString();
-  order.status = 'REFUNDED';
-  order.updatedAt = nowIso;
+    db.prepare(
+      `INSERT OR REPLACE INTO payment_orders (order_id, user_id, status, data_json, created_at)
+       VALUES (?, ?, ?, ?, ?)`
+    ).run(order.orderId, order.userId, order.status, JSON.stringify(order), order.createdAt || nowIso);
 
-  const sub = store.subscriptions[order.userId];
-  if (sub && (sub.paymentId === paymentId || sub.orderId === order.orderId)) {
-    sub.status = 'EXPIRED';
-    sub.refundedAt = nowIso;
-    sub.updatedAt = nowIso;
-  }
+    const sub = getSubscriptionRow(db, order.userId);
+    if (sub && (sub.paymentId === paymentId || sub.orderId === order.orderId)) {
+      sub.status = 'EXPIRED';
+      sub.refundedAt = nowIso;
+      sub.updatedAt = nowIso;
+      db.prepare(
+        `INSERT OR REPLACE INTO subscriptions (user_id, tier, status, expires_at, data_json, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      ).run(order.userId, sub.planId || 'TRIAL', sub.status, sub.validUntil || nowIso, JSON.stringify(sub), nowIso);
+    }
 
-  saveStore(store);
-  invalidateSubscriptionAccessCache(order.userId);
+    return order.userId;
+  });
+
+  if (!affectedUserId) return false;
+  invalidateSubscriptionAccessCache(affectedUserId);
   return true;
 }
 
 export function isWebhookEventProcessed(eventId: string): boolean {
   if (!eventId) return false;
-  const store = loadStore();
-  return Boolean(store.processedWebhooks[eventId]);
+  ensureSubsMigrated();
+  const row = getAppDb()
+    .prepare(`SELECT 1 AS found FROM processed_webhooks WHERE event_id = ? LIMIT 1`)
+    .get(eventId);
+  return Boolean(row);
 }
 
 export function markWebhookEventProcessed(eventId: string): void {
   if (!eventId) return;
-  const store = loadStore();
-  const keys = Object.keys(store.processedWebhooks);
-  if (keys.length > 5000) {
-    // Keep store bounded by dropping oldest entries
-    for (const k of keys.slice(0, 1000)) {
-      delete store.processedWebhooks[k];
+  const nowIso = new Date().toISOString();
+  withImmediateTx((db) => {
+    db.prepare(
+      `INSERT OR REPLACE INTO processed_webhooks (event_id, processed_at)
+       VALUES (?, ?)`
+    ).run(eventId, nowIso);
+
+    const countRow = db.prepare(`SELECT COUNT(*) AS cnt FROM processed_webhooks`).get() as { cnt?: number } | undefined;
+    if (Number(countRow?.cnt || 0) > 5000) {
+      db.prepare(
+        `DELETE FROM processed_webhooks
+         WHERE event_id NOT IN (
+           SELECT event_id FROM processed_webhooks ORDER BY processed_at DESC LIMIT 4000
+         )`
+      ).run();
     }
-  }
-  store.processedWebhooks[eventId] = new Date().toISOString();
-  saveStore(store);
+  });
 }
 
 // ── Server-Side Trial Claims (1 per userId / email / phone) ─────────────────
@@ -612,53 +666,62 @@ function trialKeysForUser(user: Pick<StoredUserRecord, 'id' | 'email' | 'phone'>
 }
 
 export function hasUserClaimedTrial(user: Pick<StoredUserRecord, 'id' | 'email' | 'phone'>): boolean {
-  const store = loadStore();
-  return trialKeysForUser(user).some((k) => Boolean(store.trialClaims[k]));
+  ensureSubsMigrated();
+  return hasTrialClaimRow(getAppDb(), trialKeysForUser(user));
 }
 
 export function claimServerFreeTrial(
   user: StoredUserRecord
 ): { ok: true; subscription: ServerSubscriptionRecord } | { ok: false; error: string } {
-  const store = loadStore();
-  if (hasUserClaimedTrial(user)) {
-    return { ok: false, error: 'Free 15-day look-in trial has already been claimed for this account.' };
+  const keys = trialKeysForUser(user);
+  const result = withImmediateTx<
+    { ok: true; subscription: ServerSubscriptionRecord } | { ok: false; error: string }
+  >((db) => {
+    if (hasTrialClaimRow(db, keys)) {
+      return { ok: false, error: 'Free 15-day look-in trial has already been claimed for this account.' };
+    }
+
+    const existing = getSubscriptionRow(db, user.id);
+    if (existing && existing.status === 'ACTIVE' && new Date(existing.validUntil).getTime() > Date.now()) {
+      return { ok: false, error: 'An active subscription is already present on this account.' };
+    }
+
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+    const validUntil = new Date(nowMs + FREE_LOOK_IN_DAYS * 86_400_000).toISOString();
+
+    const sub: ServerSubscriptionRecord = {
+      userId: user.id,
+      planId: 'TRIAL',
+      billingCycle: 'TRIAL_15D',
+      paymentId: `trial_${nowMs.toString(36)}`,
+      status: 'ACTIVE',
+      activatedAt: nowIso,
+      validUntil,
+      updatedAt: nowIso,
+      source: 'TRIAL',
+    };
+
+    db.prepare(
+      `INSERT OR REPLACE INTO subscriptions (user_id, tier, status, expires_at, data_json, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    ).run(user.id, sub.planId, sub.status, sub.validUntil, JSON.stringify(sub), nowIso);
+
+    const upsertTrial = db.prepare(
+      `INSERT OR REPLACE INTO trial_claims (claim_key, user_id, email, phone, claimed_at)
+       VALUES (?, ?, ?, ?, ?)`
+    );
+    for (const k of keys) {
+      upsertTrial.run(k, user.id, user.email || '', user.phone || '', nowIso);
+    }
+
+    return { ok: true, subscription: sub };
+  });
+
+  if (result.ok) {
+    invalidateSubscriptionAccessCache(user.id);
   }
-
-  const existing = store.subscriptions[user.id];
-  if (existing && existing.status === 'ACTIVE' && new Date(existing.validUntil).getTime() > Date.now()) {
-    return { ok: false, error: 'An active subscription is already present on this account.' };
-  }
-
-  const nowMs = Date.now();
-  const nowIso = new Date(nowMs).toISOString();
-  const validUntil = new Date(nowMs + FREE_LOOK_IN_DAYS * 86_400_000).toISOString();
-
-  const sub: ServerSubscriptionRecord = {
-    userId: user.id,
-    planId: 'TRIAL',
-    billingCycle: 'TRIAL_15D',
-    paymentId: `trial_${nowMs.toString(36)}`,
-    status: 'ACTIVE',
-    activatedAt: nowIso,
-    validUntil,
-    updatedAt: nowIso,
-    source: 'TRIAL',
-  };
-
-  store.subscriptions[user.id] = sub;
-  const claimEntry: TrialClaimEntry = {
-    userId: user.id,
-    email: user.email,
-    phone: user.phone,
-    claimedAt: nowIso,
-  };
-  for (const k of trialKeysForUser(user)) {
-    store.trialClaims[k] = claimEntry;
-  }
-
-  saveStore(store);
-  invalidateSubscriptionAccessCache(user.id);
-  return { ok: true, subscription: sub };
+  return result;
 }
 
 // ── Server-Side Entitlement Evaluation & API Route Guard ────────────────────
@@ -724,11 +787,11 @@ export function evaluateServerSubscriptionForUser(user: StoredUserRecord | null)
 }
 
 function evaluateServerSubscriptionUncached(user: StoredUserRecord): ServerSubscriptionAccessState {
-
-  const store = loadStore();
+  ensureSubsMigrated();
+  const db = getAppDb();
   const publicUser = toPublicUser(user);
-  const hasClaimedTrial = hasUserClaimedTrial(user);
-  const sub = store.subscriptions[user.id] || null;
+  const hasClaimedTrial = hasTrialClaimRow(db, trialKeysForUser(user));
+  const sub = getSubscriptionRow(db, user.id);
 
   if (!sub) {
     return {
