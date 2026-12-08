@@ -391,15 +391,15 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
         scrolled ? 'shadow-sm backdrop-blur-md' : 'backdrop-blur-sm'
       }`}
     >
-      <div className="mx-auto flex h-14 sm:h-[60px] max-w-[1600px] items-center justify-between px-4 lg:px-6">
+      <div className="mx-auto flex h-14 sm:h-[60px] max-w-[1600px] items-center justify-between gap-2 px-2.5 sm:px-4 lg:px-6">
         {/* ── Cyber Falcon Logo with Interactive 3D Pop-Up (Zero Background) ── */}
         <Link
           href="/"
-          className="flex items-center gap-2.5 sm:gap-3.5 select-none group min-w-0"
+          className="flex items-center gap-2 sm:gap-3.5 select-none group min-w-0 flex-1 sm:flex-initial overflow-hidden"
           onMouseEnter={() => setBrandHovered(true)}
           onMouseLeave={() => setBrandHovered(false)}
         >
-          <div className="relative z-50 h-[46px] w-[46px] sm:h-[50px] sm:w-[50px] flex-shrink-0 flex items-center justify-center overflow-visible">
+          <div className="relative z-50 h-9 w-9 sm:h-[50px] sm:w-[50px] flex-shrink-0 flex items-center justify-center overflow-visible">
             <Falcon3DLogo
               src="/images/logo-falcon-transparent.png"
               alt="MARKET INTELLIGENCE - 007"
@@ -413,11 +413,12 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
             />
           </div>
           <div className="flex flex-col leading-none min-w-0 justify-center">
-            <span className="navbar-brand-title brand-title-dark text-[13px] xs:text-[14.5px] sm:text-[16px] md:text-[17px] font-black tracking-[0.06em] uppercase whitespace-nowrap shrink-0">
-              MARKET INTELLIGENCE - 007
+            <span className="navbar-brand-title brand-title-dark text-[13.5px] sm:text-[16px] md:text-[17px] font-black tracking-[0.06em] uppercase whitespace-nowrap truncate">
+              <span className="sm:hidden">MI - 007</span>
+              <span className="hidden sm:inline">MARKET INTELLIGENCE - 007</span>
             </span>
             {/* Tagline Always Visible */}
-            <span className="navbar-brand-subtitle text-[8px] sm:text-[9.5px] tracking-[0.18em] sm:tracking-[0.2em] font-semibold uppercase font-mono mt-1 opacity-75 truncate block">
+            <span className="navbar-brand-subtitle text-[7.5px] sm:text-[9.5px] tracking-[0.14em] sm:tracking-[0.2em] font-semibold uppercase font-mono mt-0.5 sm:mt-1 opacity-75 truncate block">
               {t('nav.tagline')}
             </span>
           </div>
@@ -465,21 +466,23 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
         </nav>
 
         {/* ── Top-Right Institutional Cluster: Single Terminal CTA + 1 Unified Account/Settings Icon ── */}
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           {/* ── Single Launch / Exit Terminal Button (Directly before Bell Icon) ── */}
           {isTerminalOrDashboard && currentUser ? (
             <Link
               href="/"
-              className="inline-flex items-center justify-center rounded-md bg-rose-600 hover:bg-rose-700 text-white border border-rose-600 px-3.5 py-1.5 text-[11px] font-mono font-bold tracking-wider transition-all shadow-xs cursor-pointer active:scale-95"
+              className="inline-flex items-center justify-center whitespace-nowrap rounded-md bg-rose-600 hover:bg-rose-700 text-white border border-rose-600 px-2.5 sm:px-3.5 py-1.5 text-[10px] sm:text-[11px] font-mono font-bold tracking-wider transition-all shadow-xs cursor-pointer active:scale-95"
             >
-              <span>EXIT TERMINAL</span>
+              <span className="sm:hidden">EXIT</span>
+              <span className="hidden sm:inline">EXIT TERMINAL</span>
             </Link>
           ) : (
             <Link
               href="/terminal"
-              className="inline-flex items-center justify-center rounded-md bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600 px-3.5 py-1.5 text-[11px] font-mono font-bold tracking-wider transition-all shadow-xs cursor-pointer active:scale-95"
+              className="inline-flex items-center justify-center whitespace-nowrap rounded-md bg-emerald-600 hover:bg-emerald-700 text-white border border-emerald-600 px-2.5 sm:px-3.5 py-1.5 text-[10px] sm:text-[11px] font-mono font-bold tracking-wider transition-all shadow-xs cursor-pointer active:scale-95"
             >
-              <span>{t('nav.launchTerminal')}</span>
+              <span className="sm:hidden">TERMINAL</span>
+              <span className="hidden sm:inline">{t('nav.launchTerminal')}</span>
             </Link>
           )}
 

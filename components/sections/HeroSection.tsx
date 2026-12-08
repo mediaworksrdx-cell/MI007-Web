@@ -211,10 +211,10 @@ export default function HeroSection() {
           <div className="hidden xl:block w-px h-8 hero-stats-divider shrink-0" />
 
           {/* Right: Global L3 Feed with Infinite Marquee (Contained, Never Overflows) */}
-          <div className="w-full xl:w-auto xl:flex-1 min-w-0 flex items-center gap-3 sm:gap-4 overflow-hidden relative">
-            <div className="flex items-center gap-2 text-emerald-500 text-[14px] sm:text-[15px] font-black tracking-wide shrink-0">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>{t('home.globalL3Feed')}</span>
+          <div className="w-full xl:w-auto xl:flex-1 min-w-0 flex items-center gap-2.5 sm:gap-4 overflow-hidden relative">
+            <div className="flex items-center gap-1.5 sm:gap-2 text-emerald-500 text-[11.5px] sm:text-[15px] font-black tracking-wide shrink-0 pr-2 sm:pr-0 border-r border-current/15 sm:border-r-0">
+              <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+              <span className="whitespace-nowrap">{t('home.globalL3Feed')}</span>
             </div>
 
             {/* Edge fade masks */}
@@ -223,7 +223,7 @@ export default function HeroSection() {
 
             {/* Scrolling Ticker Stream (Contained within boundaries) */}
             <div className="flex-1 min-w-0 overflow-hidden">
-              <div className="l3-marquee-track flex items-center gap-6 whitespace-nowrap text-[14px] sm:text-[15px] font-semibold hero-l3-stream">
+              <div className="l3-marquee-track flex items-center gap-4 sm:gap-6 whitespace-nowrap text-[12px] sm:text-[15px] font-semibold hero-l3-stream">
                 {/* Loop Sequence 1 */}
                 {heroStreamItems.map((item, i) => {
                   const isUp = item.chg >= 0;
