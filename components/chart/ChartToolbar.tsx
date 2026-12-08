@@ -612,10 +612,10 @@ export function ChartToolbar({
               ))}
 
               {onCandleColorsChange && (
-                <div className="mt-1.5 pt-2 px-3 pb-1.5 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                <div className="mt-1.5 pt-2 px-3 pb-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                      Candle Colors
+                      Candle Palette
                     </span>
                     <button
                       type="button"
@@ -626,80 +626,113 @@ export function ChartToolbar({
                     </button>
                   </div>
 
-                  {/* Quick Presets */}
-                  <div className="grid grid-cols-4 gap-1">
-                    {[
-                      { name: 'Classic', bull: '#089981', bear: '#F23645' },
-                      { name: 'Vivid', bull: '#16A34A', bear: '#DC2626' },
-                      { name: 'Blue', bull: '#2563EB', bear: '#F59E0B' },
-                      { name: 'Mono', bull: '#0F172A', bear: '#94A3B8' },
-                    ].map((preset) => (
-                      <button
-                        key={preset.name}
-                        type="button"
-                        onClick={() =>
-                          onCandleColorsChange({
-                            bullBody: preset.bull,
-                            bearBody: preset.bear,
-                            bullWick: preset.bull,
-                            bearWick: preset.bear,
-                          })
-                        }
-                        title={preset.name}
-                        className="flex flex-col items-center gap-0.5 rounded-md border border-slate-200 dark:border-slate-700 py-1 hover:border-emerald-500 transition-colors cursor-pointer"
-                      >
-                        <span className="flex items-center gap-0.5">
-                          <span className="w-2.5 h-2.5 rounded-xs" style={{ backgroundColor: preset.bull }} />
-                          <span className="w-2.5 h-2.5 rounded-xs" style={{ backgroundColor: preset.bear }} />
-                        </span>
-                        <span className="text-[9px] font-semibold text-slate-600 dark:text-slate-300">{preset.name}</span>
-                      </button>
-                    ))}
+                  {/* Bull / Bear Target Selector */}
+                  <div className="grid grid-cols-2 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setCandleColorTarget('BULL')}
+                      className={`flex items-center justify-center gap-1.5 rounded-md border py-1 text-[10.5px] font-bold transition-colors cursor-pointer ${
+                        candleColorTarget === 'BULL'
+                          ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                          : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-400'
+                      }`}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full ring-1 ring-black/15"
+                        style={{ backgroundColor: candleColors.bullBody }}
+                      />
+                      <span>Bullish</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCandleColorTarget('BEAR')}
+                      className={`flex items-center justify-center gap-1.5 rounded-md border py-1 text-[10.5px] font-bold transition-colors cursor-pointer ${
+                        candleColorTarget === 'BEAR'
+                          ? 'border-rose-500 bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                          : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-400'
+                      }`}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full ring-1 ring-black/15"
+                        style={{ backgroundColor: candleColors.bearBody }}
+                      />
+                      <span>Bearish</span>
+                    </button>
                   </div>
 
-                  {/* Custom Color Pickers */}
-                  <div className="grid grid-cols-2 gap-1.5 pt-0.5">
-                    <label className="flex items-center justify-between gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-[10.5px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
-                      <span>Bull Body</span>
+                  {/* Visual 18-Color Swatch Palette */}
+                  <div className="grid grid-cols-6 gap-1.5 py-0.5">
+                    {[
+                      '#089981', '#10B981', '#16A34A', '#22C55E', '#06B6D4', '#2563EB',
+                      '#F23645', '#EF4444', '#E11D48', '#F97316', '#F59E0B', '#EAB308',
+                      '#8B5CF6', '#EC4899', '#0F172A', '#334155', '#64748B', '#94A3B8',
+                    ].map((hex) => {
+                      const activeHex =
+                        candleColorTarget === 'BULL' ? candleColors.bullBody : candleColors.bearBody;
+                      const isSelected = activeHex.toLowerCase() === hex.toLowerCase();
+                      return (
+                        <button
+                          key={hex}
+                          type="button"
+                          title={hex}
+                          onClick={() => {
+                            if (candleColorTarget === 'BULL') {
+                              onCandleColorsChange({
+                                ...candleColors,
+                                bullBody: hex,
+                                bullWick: syncWickColor ? hex : candleColors.bullWick,
+                              });
+                            } else {
+                              onCandleColorsChange({
+                                ...candleColors,
+                                bearBody: hex,
+                                bearWick: syncWickColor ? hex : candleColors.bearWick,
+                              });
+                            }
+                          }}
+                          className={`h-5 w-full rounded-md transition-transform hover:scale-110 cursor-pointer ${
+                            isSelected
+                              ? 'ring-2 ring-offset-1 ring-slate-900 dark:ring-white scale-105'
+                              : 'ring-1 ring-black/15'
+                          }`}
+                          style={{ backgroundColor: hex }}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  {/* Custom Color Wheel + Match Wicks Toggle */}
+                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+                    <label className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
                       <input
-                        type="color"
-                        value={candleColors.bullBody}
-                        onChange={(e) =>
-                          onCandleColorsChange({ ...candleColors, bullBody: e.target.value })
-                        }
-                        className="w-4 h-4 rounded border-0 bg-transparent cursor-pointer p-0"
+                        type="checkbox"
+                        checked={syncWickColor}
+                        onChange={(e) => setSyncWickColor(e.target.checked)}
+                        className="rounded border-slate-300 accent-emerald-600 cursor-pointer"
                       />
+                      <span>Match Wicks</span>
                     </label>
-                    <label className="flex items-center justify-between gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-[10.5px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
-                      <span>Bear Body</span>
+                    <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:text-slate-200 hover:border-emerald-500 cursor-pointer">
+                      <span>Custom</span>
                       <input
                         type="color"
-                        value={candleColors.bearBody}
-                        onChange={(e) =>
-                          onCandleColorsChange({ ...candleColors, bearBody: e.target.value })
-                        }
-                        className="w-4 h-4 rounded border-0 bg-transparent cursor-pointer p-0"
-                      />
-                    </label>
-                    <label className="flex items-center justify-between gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-[10.5px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
-                      <span>Bull Wick</span>
-                      <input
-                        type="color"
-                        value={candleColors.bullWick}
-                        onChange={(e) =>
-                          onCandleColorsChange({ ...candleColors, bullWick: e.target.value })
-                        }
-                        className="w-4 h-4 rounded border-0 bg-transparent cursor-pointer p-0"
-                      />
-                    </label>
-                    <label className="flex items-center justify-between gap-1.5 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-[10.5px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
-                      <span>Bear Wick</span>
-                      <input
-                        type="color"
-                        value={candleColors.bearWick}
-                        onChange={(e) =>
-                          onCandleColorsChange({ ...candleColors, bearWick: e.target.value })
-                        }
+                        value={candleColorTarget === 'BULL' ? candleColors.bullBody : candleColors.bearBody}
+                        onChange={(e) => {
+                          const hex = e.target.value;
+                          if (candleColorTarget === 'BULL') {
+                            onCandleColorsChange({
+                              ...candleColors,
+                              bullBody: hex,
+                              bullWick: syncWickColor ? hex : candleColors.bullWick,
+                            });
+                          } else {
+                            onCandleColorsChange({
+                              ...candleColors,
+                              bearBody: hex,
+                              bearWick: syncWickColor ? hex : candleColors.bearWick,
+                            });
+                          }
+                        }}
                         className="w-4 h-4 rounded border-0 bg-transparent cursor-pointer p-0"
                       />
                     </label>
