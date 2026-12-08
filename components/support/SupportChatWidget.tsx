@@ -231,19 +231,21 @@ export function SupportChatWidget({ compact = false }: { compact?: boolean } = {
         </button>
       </div>
 
-      {/* Pinned Top 3D Avatar Stage */}
+      {/* Pinned Top 3D Pop-Out Avatar Stage */}
       <div className="relative shrink-0 flex flex-col items-center justify-center py-3.5 px-4 border-b border-[var(--theme-card-border)] bg-gradient-to-b from-emerald-500/[0.06] via-[var(--theme-card-surface)]/70 to-transparent overflow-hidden">
         <div
-          className={`relative flex items-center justify-center transition-transform duration-300 ${
+          className={`relative h-[80px] w-[72px] flex items-end justify-center transition-transform duration-300 ${
             stageStatus === 'THINKING' ? 'scale-[1.04]' : 'scale-100'
           }`}
         >
-          <div className="absolute inset-0 rounded-full bg-emerald-500/15 blur-xl scale-90 pointer-events-none" />
-          <img
-            src="/mi007-support-avatar-3d.png"
-            alt="MI007 Support Specialist"
-            className="relative h-[74px] w-auto object-contain select-none drop-shadow-[0_8px_16px_rgba(0,0,0,0.22)]"
-          />
+          <div className="absolute bottom-0 inset-x-0 h-[70px] w-[70px] mx-auto rounded-full bg-gradient-to-b from-[#142342] via-[#0B1324] to-[#060B16] ring-2 ring-emerald-500/75 shadow-[0_8px_20px_rgba(6,11,22,0.35)]" />
+          <div className="relative z-10 h-[80px] w-[70px] rounded-b-full overflow-hidden flex items-end justify-center">
+            <img
+              src="/mi007-support-avatar-3d.png"
+              alt="MI007 Support Specialist"
+              className="h-[78px] w-auto object-contain select-none drop-shadow-[0_4px_10px_rgba(0,0,0,0.35)]"
+            />
+          </div>
         </div>
 
         <div
