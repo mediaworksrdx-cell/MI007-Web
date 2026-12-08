@@ -163,22 +163,12 @@ export default function BlogPostReaderPage() {
         {/* Author Byline */}
         <div className="mt-8 pt-6 border-t border-[var(--theme-card-border)] flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            {post.author.avatar ? (
-              <img
-                src={post.author.avatar}
-                alt={post.author.name}
-                className="w-11 h-11 rounded-full object-cover border-2 border-[var(--theme-card-border)] shadow-md"
-              />
-            ) : (
-              <img
-                src="/aarkaai-logo.png"
-                alt={post.author.name}
-                className="w-11 h-11 rounded-xl object-contain bg-white p-1 border border-[var(--theme-card-border)] shadow-xs"
-              />
-            )}
-            <div>
-              <div className="text-sm font-black text-[var(--theme-card-text)]">{post.author.name}</div>
-            </div>
+            <img
+              src="/aarkaai-logo.png"
+              alt="AarkaAI"
+              className="w-11 h-11 rounded-xl object-contain bg-white p-1 border border-[var(--theme-card-border)] shadow-xs"
+            />
+            <div className="text-sm font-black text-[var(--theme-card-text)]">AarkaAI</div>
           </div>
 
           {/* Social Share Pills */}
@@ -262,12 +252,12 @@ export default function BlogPostReaderPage() {
         {/* ── Author Footer Card (Clean Logo + Name Only) ── */}
         <div className="mt-10 rounded-2xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] shadow-sm px-5 py-4 flex items-center gap-3.5">
           <img
-            src={post.author.avatar || '/aarkaai-logo.png'}
-            alt={post.author.name}
+            src="/aarkaai-logo.png"
+            alt="AarkaAI"
             className="w-11 h-11 rounded-xl object-contain bg-white p-1 border border-[var(--theme-card-border)] shrink-0 shadow-xs"
           />
           <h4 className="text-base font-black text-[var(--theme-card-text)] tracking-tight">
-            {post.author.name}
+            AarkaAI
           </h4>
         </div>
       </article>

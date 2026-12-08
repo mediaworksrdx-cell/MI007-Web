@@ -249,21 +249,12 @@ export default function BlogIndexPage() {
                   {/* Author Card Footer */}
                   <div className="pt-5 mt-6 border-t border-[var(--theme-card-border)] flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                      {featuredPost.author.avatar ? (
-                        <img
-                          src={featuredPost.author.avatar}
-                          alt={featuredPost.author.name}
-                          className="w-8 h-8 rounded-full object-cover border border-[var(--theme-card-border)]"
-                        />
-                      ) : (
-                        <div className="w-8 h-8 rounded-full bg-[var(--theme-card-surface)] border border-[var(--theme-card-border)] text-[var(--theme-card-text)] font-bold text-xs flex items-center justify-center">
-                          {featuredPost.author.name[0]}
-                        </div>
-                      )}
-                      <div>
-                        <div className="text-xs font-semibold text-[var(--theme-card-text)]">{featuredPost.author.name}</div>
-                        <div className="text-[10px] text-[var(--theme-card-text-muted)] font-mono">{featuredPost.author.role}</div>
-                      </div>
+                      <img
+                        src="/aarkaai-logo.png"
+                        alt="AarkaAI"
+                        className="w-8 h-8 rounded-lg object-contain bg-white p-0.5 border border-[var(--theme-card-border)] shadow-xs"
+                      />
+                      <div className="text-xs font-bold text-[var(--theme-card-text)]">AarkaAI</div>
                     </div>
 
                     <Link
@@ -335,19 +326,13 @@ export default function BlogIndexPage() {
                     {/* Card Footer */}
                     <div className="p-4 pt-3 border-t border-[var(--theme-card-border)] flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        {post.author.avatar ? (
-                          <img
-                            src={post.author.avatar}
-                            alt={post.author.name}
-                            className="w-6 h-6 rounded-full object-cover border border-[var(--theme-card-border)]"
-                          />
-                        ) : (
-                          <div className="w-6 h-6 rounded-full bg-[var(--theme-card-surface)] border border-[var(--theme-card-border)] text-[var(--theme-card-text)] font-bold text-[10px] flex items-center justify-center">
-                            {post.author.name[0]}
-                          </div>
-                        )}
-                        <span className="text-[11px] font-medium text-[var(--theme-card-text)] truncate max-w-[120px]">
-                          {post.author.name}
+                        <img
+                          src="/aarkaai-logo.png"
+                          alt="AarkaAI"
+                          className="w-6 h-6 rounded-md object-contain bg-white p-0.5 border border-[var(--theme-card-border)] shadow-xs"
+                        />
+                        <span className="text-[11px] font-bold text-[var(--theme-card-text)]">
+                          AarkaAI
                         </span>
                       </div>
 
