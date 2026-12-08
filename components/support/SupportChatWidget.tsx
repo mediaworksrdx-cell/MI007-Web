@@ -20,7 +20,10 @@ interface UiMessage {
 
 const STORAGE_KEY = 'mi007_support_session_id';
 
-export function SupportChatWidget({ compact = false }: { compact?: boolean } = {}) {
+export function SupportChatWidget({
+  compact = false,
+  maxHeightPx,
+}: { compact?: boolean; maxHeightPx?: number } = {}) {
   const pathname = usePathname();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<UiMessage[]>([
@@ -210,8 +213,9 @@ export function SupportChatWidget({ compact = false }: { compact?: boolean } = {
 
   return (
     <div
+      style={maxHeightPx ? { height: `${maxHeightPx}px` } : undefined}
       className={`relative rounded-2xl border-2 inst-card shadow-xl overflow-hidden flex flex-col ${
-        compact ? 'h-[540px]' : 'h-[640px]'
+        maxHeightPx ? '' : compact ? 'h-[520px]' : 'h-[640px]'
       }`}
     >
       {/* Clean Header */}
