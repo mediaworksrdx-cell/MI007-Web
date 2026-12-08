@@ -1082,7 +1082,7 @@ function detectVolumeBubbles(
     if (vol > 0 && winCnt >= 10) {
       const avgVol = winSum / winCnt;
       const relVolume = avgVol > 0 ? vol / avgVol : 0;
-      if (relVolume >= 1.4) {
+      if (relVolume >= 1.15) {
         const range = Math.max(1e-9, c.high - c.low);
         const body = Math.abs(c.close - c.open);
         const bodyRatio = body / range;

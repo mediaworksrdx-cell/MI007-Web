@@ -379,23 +379,29 @@ export function renderMi007Overlay({
       const by = priceToY(b.price);
       if (by < 8 * dpr || by > chartH - 8 * dpr) continue;
 
-      const radius = Math.max(4.5 * dpr, Math.min(15 * dpr, (3.5 + b.relVolume * 2.4) * dpr));
+      const radius = Math.max(8 * dpr, Math.min(28 * dpr, (6.5 + b.relVolume * 5.2) * dpr));
       const isBuy = b.side === 'BUY';
+      const baseHex = isBuy ? cBubbleBuy : cBubbleSell;
 
-      ctx.fillStyle = isBuy
-        ? hexToRgba(cBubbleBuy, isDark ? 0.42 : 0.36)
-        : hexToRgba(cBubbleSell, isDark ? 0.46 : 0.38);
+      // Translucent institutional volume bubble fill
+      ctx.fillStyle = hexToRgba(baseHex, isDark ? 0.46 : 0.40);
       ctx.beginPath();
       ctx.arc(bx, by, radius, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = b.isAbsorption
-        ? cAbsorption
-        : isBuy
-        ? hexToRgba(cBubbleBuy, 0.88)
-        : hexToRgba(cBubbleSell, 0.88);
-      ctx.lineWidth = b.isAbsorption ? 2.0 * dpr : 1.1 * dpr;
+      // Crisp outer border (thicker gold halo on passive absorption)
+      ctx.strokeStyle = b.isAbsorption ? cAbsorption : hexToRgba(baseHex, 0.92);
+      ctx.lineWidth = b.isAbsorption ? 2.6 * dpr : 1.5 * dpr;
       ctx.stroke();
+
+      // Show relative surge multiplier inside prominent bubbles
+      if (radius >= 15 * dpr && b.relVolume >= 1.8) {
+        ctx.font = `bold ${Math.round(7.5 * dpr)}px "JetBrains Mono",monospace`;
+        ctx.fillStyle = isDark ? '#F8FAFC' : '#0F172A';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${b.relVolume.toFixed(1)}x`, bx, by);
+      }
     }
     ctx.restore();
   }
