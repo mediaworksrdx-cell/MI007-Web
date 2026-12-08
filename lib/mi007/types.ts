@@ -10,6 +10,8 @@ export interface Mi007ColorConfig {
   bubbleSell: string;
   absorptionRing: string;
   fiboLine: string;
+  /** Multiplier for Volume Profile bubble radius (0.5 to 2.5, default 1.0) */
+  bubbleSizeScale?: number;
 }
 
 export const DEFAULT_MI007_COLORS: Mi007ColorConfig = {
@@ -22,6 +24,7 @@ export const DEFAULT_MI007_COLORS: Mi007ColorConfig = {
   bubbleSell: '#E11D48',
   absorptionRing: '#FACC15',
   fiboLine: '#000000',
+  bubbleSizeScale: 1.0,
 };
 
 export interface Mi007Config {

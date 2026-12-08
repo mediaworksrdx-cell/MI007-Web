@@ -222,7 +222,9 @@ const SMC_ROWS: { key: keyof SmcColorConfig; label: string; hint: string }[] = [
   { key: 'pdhPdl', label: 'PDH / PDL Levels', hint: 'Previous day high & low' },
 ];
 
-const GOLDEN_ROWS: { key: keyof Mi007ColorConfig; label: string; hint: string }[] = [
+type GoldenColorStringKey = Exclude<keyof Mi007ColorConfig, 'bubbleSizeScale'>;
+
+const GOLDEN_ROWS: { key: GoldenColorStringKey; label: string; hint: string }[] = [
   { key: 'vpPoc', label: 'POC Level & Bar', hint: 'Point of Control (Gold)' },
   { key: 'vpValueArea', label: '70% Value Area', hint: 'VA bars + VAH / VAL lines' },
   { key: 'vpOutside', label: 'Outside Value Area', hint: 'Non-VA volume histogram' },
@@ -299,8 +301,15 @@ export function SmcColorsModal({
     onChangeSmcColors(next);
   };
 
-  const updateGoldenField = (key: keyof Mi007ColorConfig, hex: string) => {
+  const updateGoldenField = (key: GoldenColorStringKey, hex: string) => {
     const next = { ...draftGolden, [key]: hex };
+    setDraftGolden(next);
+    onChangeMi007Colors(next);
+  };
+
+  const updateBubbleScale = (scale: number) => {
+    const clamped = Math.max(0.5, Math.min(2.5, Number(scale.toFixed(2))));
+    const next = { ...draftGolden, bubbleSizeScale: clamped };
     setDraftGolden(next);
     onChangeMi007Colors(next);
   };
@@ -343,13 +352,15 @@ export function SmcColorsModal({
   const matchedGoldenScheme =
     GOLDEN_SCHEMES.find(
       (s) =>
-        (Object.keys(DEFAULT_MI007_COLORS) as (keyof Mi007ColorConfig)[]).every(
-          (k) => s.colors[k].toLowerCase() === draftGolden[k].toLowerCase()
+        GOLDEN_ROWS.every(
+          (r) => (s.colors[r.key] || '').toLowerCase() === (draftGolden[r.key] || '').toLowerCase()
         ) &&
         (Object.keys(DEFAULT_SMC_COLORS) as (keyof SmcColorConfig)[]).every(
           (k) => s.smcColors[k].toLowerCase() === draftSmc[k].toLowerCase()
         )
     )?.id || 'custom';
+
+  const previewBubbleScale = Math.max(0.5, Math.min(2.5, draftGolden.bubbleSizeScale ?? 1.0));
 
   const modalContent = (
     <div
@@ -579,9 +590,9 @@ export function SmcColorsModal({
                   <text x="116" y="164" fill={draftSmc.bullOb} fontSize="6.5" fontWeight="bold" fontFamily="monospace">+OB</text>
 
                   {/* Order Flow Volume Bubbles + Absorption Ring */}
-                  <circle cx="136" cy="144" r="10" fill={draftGolden.bubbleBuy} fillOpacity="0.38" stroke={draftGolden.absorptionRing} strokeWidth="2.2" />
-                  <circle cx="174" cy="96" r="8" fill={draftGolden.bubbleBuy} fillOpacity="0.38" stroke={draftGolden.bubbleBuy} strokeWidth="1.2" />
-                  <circle cx="204" cy="54" r="9" fill={draftGolden.bubbleSell} fillOpacity="0.40" stroke={draftGolden.absorptionRing} strokeWidth="2.2" />
+                  <circle cx="136" cy="144" r={Math.min(18, 10 * previewBubbleScale)} fill={draftGolden.bubbleBuy} fillOpacity="0.40" stroke={draftGolden.absorptionRing} strokeWidth="2.2" />
+                  <circle cx="174" cy="96" r={Math.min(15, 8 * previewBubbleScale)} fill={draftGolden.bubbleBuy} fillOpacity="0.40" stroke={draftGolden.bubbleBuy} strokeWidth="1.3" />
+                  <circle cx="204" cy="54" r={Math.min(17, 9 * previewBubbleScale)} fill={draftGolden.bubbleSell} fillOpacity="0.42" stroke={draftGolden.absorptionRing} strokeWidth="2.2" />
                 </svg>
               )}
             </div>
@@ -630,9 +641,10 @@ export function SmcColorsModal({
                   onChange={(e) => {
                     const preset = GOLDEN_SCHEMES.find((s) => s.id === e.target.value);
                     if (preset) {
-                      setDraftGolden({ ...preset.colors });
+                      const nextGolden = { ...preset.colors, bubbleSizeScale: previewBubbleScale };
+                      setDraftGolden(nextGolden);
                       setDraftSmc({ ...preset.smcColors });
-                      onChangeMi007Colors({ ...preset.colors });
+                      onChangeMi007Colors(nextGolden);
                       onChangeSmcColors({ ...preset.smcColors });
                     }
                   }}
@@ -658,7 +670,7 @@ export function SmcColorsModal({
                   const value =
                     group === 'SMC'
                       ? draftSmc[row.key as keyof SmcColorConfig]
-                      : draftGolden[row.key as keyof Mi007ColorConfig];
+                      : draftGolden[row.key as GoldenColorStringKey];
                   const pickerId = `${activeTab}:${group}:${row.key}`;
                   const isOpenPalette = activePicker === pickerId;
 
@@ -666,7 +678,7 @@ export function SmcColorsModal({
                     if (group === 'SMC') {
                       updateSmcField(row.key as keyof SmcColorConfig, hex);
                     } else {
-                      updateGoldenField(row.key as keyof Mi007ColorConfig, hex);
+                      updateGoldenField(row.key as GoldenColorStringKey, hex);
                     }
                   };
 
@@ -756,7 +768,36 @@ export function SmcColorsModal({
                 return (
                   <>
                     <div className="px-1 pt-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                      Vol Pro &amp; Fibo
+                      Vol Pro, Bubbles &amp; Fibo
+                    </div>
+                    {/* Volume Bubble Size Slider */}
+                    <div className="rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/40 px-2.5 py-2 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <div className="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-tight">
+                            Vol Bubble Size
+                          </div>
+                          <div className="text-[10px] text-slate-400 dark:text-slate-500 leading-tight">
+                            Scale volume surge bubbles (50% – 250%)
+                          </div>
+                        </div>
+                        <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                          {Math.round(previewBubbleScale * 100)}%
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-mono text-slate-400">S</span>
+                        <input
+                          type="range"
+                          min={0.5}
+                          max={2.5}
+                          step={0.1}
+                          value={previewBubbleScale}
+                          onChange={(e) => updateBubbleScale(parseFloat(e.target.value))}
+                          className="flex-1 h-1.5 accent-emerald-600 cursor-pointer"
+                        />
+                        <span className="text-[10px] font-mono text-slate-400">XL</span>
+                      </div>
                     </div>
                     {GOLDEN_ROWS.map((row) => renderColorRow('GOLDEN', row))}
                     <div className="px-1 pt-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 border-t border-slate-100 dark:border-slate-800">

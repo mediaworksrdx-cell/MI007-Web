@@ -231,6 +231,7 @@ export function renderMi007Overlay({
   const cDeltaBear = customColors?.deltaBear || (isDark ? '#F97316' : DEFAULT_MI007_COLORS.deltaBear);
   const cBubbleBuy = customColors?.bubbleBuy || cDeltaBull;
   const cBubbleSell = customColors?.bubbleSell || cDeltaBear;
+  const bubbleScale = Math.max(0.5, Math.min(2.5, customColors?.bubbleSizeScale ?? 1.0));
   const cAbsorption = customColors?.absorptionRing || DEFAULT_MI007_COLORS.absorptionRing;
   const cFiboInk = customColors?.fiboLine || (isDark ? '#F8FAFC' : DEFAULT_MI007_COLORS.fiboLine);
   const vp = data.volumeProfile;
@@ -379,7 +380,8 @@ export function renderMi007Overlay({
       const by = priceToY(b.price);
       if (by < 8 * dpr || by > chartH - 8 * dpr) continue;
 
-      const radius = Math.max(8 * dpr, Math.min(28 * dpr, (6.5 + b.relVolume * 5.2) * dpr));
+      const baseRadius = Math.max(8 * dpr, Math.min(28 * dpr, (6.5 + b.relVolume * 5.2) * dpr));
+      const radius = baseRadius * bubbleScale;
       const isBuy = b.side === 'BUY';
       const baseHex = isBuy ? cBubbleBuy : cBubbleSell;
 
