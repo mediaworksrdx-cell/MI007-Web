@@ -180,6 +180,10 @@ export interface CandleColorConfig {
   bearBody: string;
   bullWick: string;
   bearWick: string;
+  lineColor?: string;
+  background?: string;
+  gridColor?: string;
+  axisTextColor?: string;
 }
 
 export const DEFAULT_CANDLE_COLORS: CandleColorConfig = {
@@ -187,6 +191,10 @@ export const DEFAULT_CANDLE_COLORS: CandleColorConfig = {
   bearBody: '#F23645',
   bullWick: '#089981',
   bearWick: '#F23645',
+  lineColor: '#2563EB',
+  background: '#FFFFFF',
+  gridColor: '#E2E8F0',
+  axisTextColor: '#334155',
 };
 
 export interface ChartOptions {

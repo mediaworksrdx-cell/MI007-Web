@@ -44,6 +44,7 @@ import { IndicatorSettingsModal } from './IndicatorSettingsModal';
 import { DrawingToolbar, type CursorMode } from './DrawingToolbar';
 import { DrawingsManagerModal } from './DrawingsManagerModal';
 import { ChartHotkeysModal } from './ChartHotkeysModal';
+import { ChartColorsModal } from './ChartColorsModal';
 import { ChartSymbolSearch, type ChartInstrumentItem } from './ChartSymbolSearch';
 import { getStrategyIndicatorSetup } from '@/lib/screener/strategyIndicatorMap';
 import { isSymbolMarketOpen, getSymbolMarket } from '@/lib/marketHours';
@@ -309,6 +310,8 @@ export function ChartContainer({
         const parsed = JSON.parse(raw) as Partial<CandleColorConfig>;
         if (parsed.bullBody && parsed.bearBody) {
           return {
+            ...DEFAULT_CANDLE_COLORS,
+            ...parsed,
             bullBody: parsed.bullBody,
             bearBody: parsed.bearBody,
             bullWick: parsed.bullWick || parsed.bullBody,
@@ -319,11 +322,33 @@ export function ChartContainer({
     } catch {}
     return DEFAULT_CANDLE_COLORS;
   });
+  const [isChartColorsOpen, setIsChartColorsOpen] = useState(false);
   const setCandleColors = useCallback((next: CandleColorConfig) => {
     setCandleColorsState(next);
     try {
       window.localStorage.setItem('mi007_candle_colors_v1', JSON.stringify(next));
     } catch {}
+  }, []);
+
+  // MT4 Desktop shortcut: Press F8 to open Chart Properties (Colors)
+  useEffect(() => {
+    const handleF8 = (e: KeyboardEvent) => {
+      if (e.key !== 'F8') return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      setIsChartColorsOpen((prev) => !prev);
+    };
+    window.addEventListener('keydown', handleF8);
+    return () => window.removeEventListener('keydown', handleF8);
   }, []);
   const [activeDrawingTool, setActiveDrawingTool] = useState<DrawingToolType>('NONE');
   const [cursorMode, setCursorMode] = useState<CursorMode>('crosshair');
@@ -2079,6 +2104,7 @@ export function ChartContainer({
         onTimeframeChange={setTimeframe}
         onChartTypeChange={setChartType}
         onCandleColorsChange={setCandleColors}
+        onOpenChartColors={() => setIsChartColorsOpen(true)}
         onToggleVolume={() => setShowVolume(v => !v)}
         onToggleVolumePanel={() => setShowVolumePanel(v => !v)}
         onToggleSmcOverlay={() => setShowSmcOverlay(v => !v)}
@@ -2314,6 +2340,14 @@ export function ChartContainer({
       <ChartHotkeysModal
         isOpen={isHotkeysOpen}
         onClose={() => setIsHotkeysOpen(false)}
+      />
+
+      {/* ── MT4-Style Chart Properties — Colors Modal ('F8') ── */}
+      <ChartColorsModal
+        isOpen={isChartColorsOpen}
+        colors={candleColors}
+        onChange={setCandleColors}
+        onClose={() => setIsChartColorsOpen(false)}
       />
 
       {/* ── MI-007 Intelligence & Backtesting Lab Modal ── */}

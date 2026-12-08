@@ -1064,7 +1064,14 @@ export function renderChart(
   const RM = CHART_RIGHT_MARGIN * dpr;  // institutional right price axis margin
   const BM = CHART_BOTTOM_MARGIN * dpr; // institutional bottom time axis margin
 
-  const themeColors = getChartThemeColors();
+  const baseThemeColors = getChartThemeColors();
+  const customChartColors = options.candleColors;
+  const themeColors: ChartThemeColors = {
+    ...baseThemeColors,
+    bg: customChartColors?.background || baseThemeColors.bg,
+    gridColor: customChartColors?.gridColor || baseThemeColors.gridColor,
+    axisTextColor: customChartColors?.axisTextColor || baseThemeColors.axisTextColor,
+  };
   const isDark = themeColors.isDark;
 
   // Always clear canvas with theme background before any early return (prevents stale frames on empty data)
@@ -3291,13 +3298,15 @@ export function renderChart(
   const haCandles = options.chartType === 'HEIKIN_ASHI' ? toHeikinAshi(candles) : candles;
   const drawCandles = options.chartType === 'HEIKIN_ASHI' ? haCandles : candles;
 
+  const activeLineColor = options.candleColors?.lineColor || LINE_COLOR;
+
   if (options.chartType === 'LINE') {
     ctx.beginPath(); let started = false;
     for (let i = safeStart; i < safeEnd; i++) {
       const x = (i-startIdx)*candleW + candleW/2, y = priceToY(candles[i].close);
       if (!started) { ctx.moveTo(x,y); started=true; } else ctx.lineTo(x,y);
     }
-    ctx.strokeStyle = LINE_COLOR; ctx.lineWidth = 1.5*dpr; ctx.stroke();
+    ctx.strokeStyle = activeLineColor; ctx.lineWidth = 1.5*dpr; ctx.stroke();
   } else if (options.chartType === 'AREA') {
     const pts: {x:number;y:number}[] = [];
     for (let i = safeStart; i < safeEnd; i++) {
@@ -3312,7 +3321,7 @@ export function renderChart(
       // Line
       ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
       pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
-      ctx.strokeStyle = LINE_COLOR; ctx.lineWidth = 1.5*dpr; ctx.stroke();
+      ctx.strokeStyle = activeLineColor; ctx.lineWidth = 1.5*dpr; ctx.stroke();
     }
   } else if (!isOrderFlowActive || (candleW / dpr < 8)) {
     // Candlestick, Hollow, Heikin-Ashi (standard rendering when footprint is off or ultra-condensed)
@@ -3383,8 +3392,8 @@ export function renderChart(
       } else {
         ctx.fillStyle = color;
         ctx.fillRect(bLeft, rTop, bWidth, bHeight);
-        // Subtle 1px outer stroke for high visual definition against light canvas
-        if (bWidth >= 3 * dpr && bHeight >= 3 * dpr) {
+        // Subtle 1px outer stroke for high visual definition (supports MT4 Black-on-White hollow/light bodies)
+        if (bWidth >= 2 * dpr && bHeight >= 2 * dpr) {
           ctx.strokeStyle = strokeColor;
           ctx.lineWidth = 1 * dpr;
           ctx.strokeRect(bLeft + 0.5 * dpr, rTop + 0.5 * dpr, bWidth - 1 * dpr, bHeight - 1 * dpr);
