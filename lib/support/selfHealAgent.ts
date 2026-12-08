@@ -4,7 +4,9 @@ import type { AccountSupportSnapshot, SupportClientAction } from './types';
 export type SelfHealActionKind =
   | 'SYNC_SUBSCRIPTION'
   | 'RESET_WORKSPACE'
-  | 'CHECK_ALERT_DELIVERY';
+  | 'CHECK_ALERT_DELIVERY'
+  | 'RESET_CHART_COLORS'
+  | 'REFRESH_SYMBOL_FEED';
 
 export interface SelfHealResult {
   action: SelfHealActionKind;
@@ -44,7 +46,90 @@ export function detectSelfHealAction(query: string): SelfHealActionKind | null {
     return 'CHECK_ALERT_DELIVERY';
   }
 
+  if (
+    /\b(reset\s+(my\s+)?(candle|chart|smc|golden\s+flow)?\s*colou?rs?|colou?rs?\s+(are\s+)?(broken|invisible|messed\s+up|wrong))\b/.test(
+      q
+    )
+  ) {
+    return 'RESET_CHART_COLORS';
+  }
+
+  if (
+    /\b(refresh\s+(live\s+)?(feed|price|quote|candles?)|price\s+(is\s+)?stuck|quote\s+not\s+updating|feed\s+frozen)\b/.test(
+      q
+    )
+  ) {
+    return 'REFRESH_SYMBOL_FEED';
+  }
+
   return null;
+}
+
+/**
+ * Tier-2 Safe Self-Heal 4: Resets custom chart / candlestick / SMC color overrides in local browser cache.
+ */
+export function runChartColorReset(): SelfHealResult {
+  return {
+    action: 'RESET_CHART_COLORS',
+    ok: true,
+    summary: 'Triggered local chart & candlestick color reset to MI-007 defaults.',
+    details: [
+      '**Chart & Candlestick Colors Reset**',
+      '- Restored default **MI-007 Classic** candlestick, background, grid, SMC, and Golden Flow SMC colors in your browser.',
+      '- Reload your chart tab (or press `F8`) to confirm the clean default palette.',
+    ].join('\n'),
+    clientActions: [
+      { type: 'RESET_CHART_COLORS', label: 'Restored default MI-007 chart & candle colors' },
+    ],
+  };
+}
+
+/**
+ * Tier-2 Safe Self-Heal 5: Live-probes the trade-engine feed for the user's active symbol.
+ */
+export async function runSymbolFeedRefresh(symbol?: string): Promise<SelfHealResult> {
+  const target = (symbol || 'NIFTY').toUpperCase().replace(/[^A-Z0-9._-]/g, '').slice(0, 20) || 'NIFTY';
+  const tradeEngineUrl = (process.env.TRADE_ENGINE_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
+  const t0 = Date.now();
+  try {
+    const res = await fetch(`${tradeEngineUrl}/api/quote?symbol=${encodeURIComponent(target)}`, {
+      signal: AbortSignal.timeout(4500),
+      cache: 'no-store',
+    });
+    const ms = Date.now() - t0;
+    if (res.ok) {
+      return {
+        action: 'REFRESH_SYMBOL_FEED',
+        ok: true,
+        summary: `Verified live trade-engine feed for ${target} (${ms}ms).`,
+        details: [
+          `**Live Feed Check — \`${target}\`**`,
+          `- Trade-engine responded **HTTP ${res.status}** in **${ms}ms**.`,
+          '- If your chart still looks stale, click the timeframe selector once or refresh the chart tab.',
+        ].join('\n'),
+      };
+    }
+    return {
+      action: 'REFRESH_SYMBOL_FEED',
+      ok: false,
+      summary: `Trade-engine returned HTTP ${res.status} for ${target}.`,
+      details: [
+        `**Live Feed Check — \`${target}\`**`,
+        `- Upstream quote check returned **HTTP ${res.status}** (${ms}ms).`,
+        '- The market may currently be closed or the provider is rate-limited; try switching timeframe or check `/terminal`.',
+      ].join('\n'),
+    };
+  } catch {
+    return {
+      action: 'REFRESH_SYMBOL_FEED',
+      ok: false,
+      summary: `Could not reach trade-engine quote endpoint for ${target}.`,
+      details: [
+        `**Live Feed Check — \`${target}\`**`,
+        '- Live quote probe timed out. Your browser may be on fallback/cached candles until the feed reconnects.',
+      ].join('\n'),
+    };
+  }
 }
 
 /**

@@ -91,6 +91,16 @@ export async function POST(req: NextRequest) {
         timeframe?: unknown;
         errorCode?: unknown;
         page?: unknown;
+        activeOverlays?: unknown;
+        theme?: unknown;
+        language?: unknown;
+        recentError?: unknown;
+        attachment?: {
+          name?: unknown;
+          mimeType?: unknown;
+          sizeBytes?: unknown;
+          note?: unknown;
+        };
       };
     } | null;
 
@@ -136,6 +146,29 @@ export async function POST(req: NextRequest) {
             timeframe: typeof body.clientDiagnostics.timeframe === 'string' ? body.clientDiagnostics.timeframe : undefined,
             errorCode: typeof body.clientDiagnostics.errorCode === 'string' ? body.clientDiagnostics.errorCode : undefined,
             page: typeof body.clientDiagnostics.page === 'string' ? body.clientDiagnostics.page : undefined,
+            activeOverlays: Array.isArray(body.clientDiagnostics.activeOverlays)
+              ? body.clientDiagnostics.activeOverlays.filter((v): v is string => typeof v === 'string').slice(0, 10)
+              : undefined,
+            theme: typeof body.clientDiagnostics.theme === 'string' ? body.clientDiagnostics.theme : undefined,
+            language: typeof body.clientDiagnostics.language === 'string' ? body.clientDiagnostics.language : undefined,
+            recentError: typeof body.clientDiagnostics.recentError === 'string' ? body.clientDiagnostics.recentError.slice(0, 300) : undefined,
+            attachment:
+              body.clientDiagnostics.attachment &&
+              typeof body.clientDiagnostics.attachment.name === 'string' &&
+              typeof body.clientDiagnostics.attachment.mimeType === 'string'
+                ? {
+                    name: body.clientDiagnostics.attachment.name.slice(0, 120),
+                    mimeType: body.clientDiagnostics.attachment.mimeType.slice(0, 60),
+                    sizeBytes:
+                      typeof body.clientDiagnostics.attachment.sizeBytes === 'number'
+                        ? body.clientDiagnostics.attachment.sizeBytes
+                        : 0,
+                    note:
+                      typeof body.clientDiagnostics.attachment.note === 'string'
+                        ? body.clientDiagnostics.attachment.note.slice(0, 300)
+                        : undefined,
+                  }
+                : undefined,
           }
         : undefined,
     });

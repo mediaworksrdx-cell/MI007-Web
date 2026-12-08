@@ -204,8 +204,36 @@ export interface SupportApprovalRequestRecord {
 }
 
 export interface SupportClientAction {
-  type: 'SYNC_SUBSCRIPTION' | 'RESET_LOCAL_CHART_LAYOUT';
+  type: 'SYNC_SUBSCRIPTION' | 'RESET_LOCAL_CHART_LAYOUT' | 'RESET_CHART_COLORS';
   label: string;
+}
+
+export interface SupportQuickAction {
+  id: string;
+  label: string;
+  kind: 'LINK' | 'PROMPT' | 'CLIENT_ACTION';
+  href?: string;
+  prompt?: string;
+  clientAction?: SupportClientAction['type'];
+}
+
+export interface SupportAttachmentMeta {
+  name: string;
+  mimeType: string;
+  sizeBytes: number;
+  note?: string;
+}
+
+export interface SupportClientDiagnostics {
+  symbol?: string;
+  timeframe?: string;
+  errorCode?: string;
+  page?: string;
+  activeOverlays?: string[];
+  theme?: string;
+  language?: string;
+  recentError?: string;
+  attachment?: SupportAttachmentMeta;
 }
 
 export interface SupportToolExecution {
@@ -218,7 +246,9 @@ export interface SupportToolExecution {
     | 'create_approval_escalation'
     | 'sync_subscription_state'
     | 'reset_user_workspace'
-    | 'check_alert_delivery';
+    | 'check_alert_delivery'
+    | 'reset_chart_colors'
+    | 'refresh_symbol_feed';
   status: 'OK' | 'AUTH_REQUIRED';
   summary: string;
 }
@@ -241,4 +271,5 @@ export interface SupportOrchestratorResult {
   tickets?: SupportTicketRecord[];
   approvalRequest?: SupportApprovalRequestRecord | null;
   clientActions?: SupportClientAction[];
+  quickActions?: SupportQuickAction[];
 }

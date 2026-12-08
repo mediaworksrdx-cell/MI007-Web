@@ -9,7 +9,9 @@ import { retrieveSupportKnowledge, toCitations } from './rag';
 import {
   detectSelfHealAction,
   runAlertDeliveryDiagnostic,
+  runChartColorReset,
   runSubscriptionResync,
+  runSymbolFeedRefresh,
   runWorkspaceResetForUser,
 } from './selfHealAgent';
 import {
@@ -35,8 +37,10 @@ import type {
   SupportAgentRole,
   SupportApprovalRequestRecord,
   SupportClientAction,
+  SupportClientDiagnostics,
   SupportIntent,
   SupportOrchestratorResult,
+  SupportQuickAction,
   SupportSessionState,
   SupportTicketRecord,
   SupportToolExecution,
@@ -73,12 +77,13 @@ function buildGroundedAarkaPrompt(params: {
   matches: RagMatch[];
   session: SupportSessionState;
   user: SupportVerifiedUserContext;
+  clientDiagnostics?: SupportClientDiagnostics;
   userMemorySummary?: string;
   accountSummary?: string;
   diagnosticsSummary?: string;
   ticketSummary?: string;
 }): string {
-  const { query, intent, matches, session, user, userMemorySummary, accountSummary, diagnosticsSummary, ticketSummary } = params;
+  const { query, intent, matches, session, user, clientDiagnostics, userMemorySummary, accountSummary, diagnosticsSummary, ticketSummary } = params;
   const recentHistory = session.messages
     .slice(-6)
     .map((m) => `${m.role === 'user' ? 'Customer' : 'MI007 Support'}: ${m.content}`)
@@ -94,6 +99,22 @@ function buildGroundedAarkaPrompt(params: {
           .join('\n\n')
       : 'NO_VERIFIED_DOCS_FOUND';
 
+  const pageContextLines: string[] = [];
+  if (clientDiagnostics?.page) pageContextLines.push(`Current Page: ${clientDiagnostics.page}`);
+  if (clientDiagnostics?.symbol) pageContextLines.push(`Active Symbol: ${clientDiagnostics.symbol}`);
+  if (clientDiagnostics?.timeframe) pageContextLines.push(`Active Timeframe: ${clientDiagnostics.timeframe}`);
+  if (clientDiagnostics?.activeOverlays && clientDiagnostics.activeOverlays.length > 0) {
+    pageContextLines.push(`Active Overlays: ${clientDiagnostics.activeOverlays.join(', ')}`);
+  }
+  if (clientDiagnostics?.theme) pageContextLines.push(`UI Theme: ${clientDiagnostics.theme}`);
+  if (clientDiagnostics?.language) pageContextLines.push(`UI Language: ${clientDiagnostics.language}`);
+  if (clientDiagnostics?.recentError) pageContextLines.push(`Recent Browser Error: ${clientDiagnostics.recentError}`);
+  if (clientDiagnostics?.attachment) {
+    pageContextLines.push(
+      `Attached Screenshot/File: ${clientDiagnostics.attachment.name} (${clientDiagnostics.attachment.mimeType}, ${Math.round(clientDiagnostics.attachment.sizeBytes / 1024)}KB)${clientDiagnostics.attachment.note ? ` — ${clientDiagnostics.attachment.note}` : ''}`
+    );
+  }
+
   return [
     'You are MI007 Customer Support powered by AARKA AI.',
     'STRICT RULES:',
@@ -102,10 +123,11 @@ function buildGroundedAarkaPrompt(params: {
     '3. Stay strictly within MI007 Customer Support. Do not discuss or cross over into AARKA Academy.',
     '4. Cite relevant source titles, ticket numbers, or routes (e.g. /chart, /terminal, /account, /contact) concisely.',
     '5. If the verified sources and tools do not cover the question, state clearly that you do not have verified data and recommend escalating to MI007 Human Support.',
+    '6. MULTILINGUAL AUTO-MATCH: Reply in the same language the customer wrote in (English, Hindi, Hinglish, Arabic, etc.), keeping MI007 product names and routes exact.',
     '',
     `Detected Intent: ${intent}`,
     `Customer Auth Status: ${user.authenticated ? `Authenticated (${user.role || 'TRADER'})` : 'Guest (Unauthenticated)'}`,
-    '',
+    pageContextLines.length > 0 ? `LIVE PAGE & CHART CONTEXT:\n${pageContextLines.join('\n')}\n` : '',
     userMemorySummary ? `PERSISTENT USER MEMORY (CROSS-SESSION):\n${userMemorySummary}\n` : '',
     accountSummary ? `VERIFIED READ-ONLY ACCOUNT AGENT OUTPUT:\n${accountSummary}\n` : '',
     diagnosticsSummary ? `VERIFIED READ-ONLY TECHNICAL DIAGNOSTICS OUTPUT:\n${diagnosticsSummary}\n` : '',
@@ -116,6 +138,94 @@ function buildGroundedAarkaPrompt(params: {
     recentHistory ? `RECENT CONVERSATION:\n${recentHistory}\n` : '',
     `CUSTOMER QUESTION:\n${query}`,
   ].join('\n');
+}
+
+function buildSuggestedQuickActions(params: {
+  query: string;
+  intent: SupportIntent;
+  escalated: boolean;
+  clientDiagnostics?: SupportClientDiagnostics;
+}): SupportQuickAction[] {
+  const q = params.query.toLowerCase();
+  const actions: SupportQuickAction[] = [];
+  const sym = params.clientDiagnostics?.symbol || 'NIFTY';
+
+  if (/\b(colou?r|candle|mt4|f8|bubble|smc|golden\s+flow|chart|fibo|vol\s+pro)\b/.test(q)) {
+    actions.push({
+      id: 'open-chart',
+      label: `Open ${sym} Chart`,
+      kind: 'LINK',
+      href: `/chart/${encodeURIComponent(sym)}`,
+    });
+    actions.push({
+      id: 'reset-colors',
+      label: 'Reset Chart Colors',
+      kind: 'CLIENT_ACTION',
+      clientAction: 'RESET_CHART_COLORS',
+    });
+  }
+
+  if (params.intent === 'ACCOUNT_SUBSCRIPTION' || /\b(plan|price|pricing|pro|trial|billing|invoice|upgrade|subscription)\b/.test(q)) {
+    actions.push({
+      id: 'open-pricing',
+      label: 'View Plans & Pricing',
+      kind: 'LINK',
+      href: '/pricing',
+    });
+    actions.push({
+      id: 'sync-sub',
+      label: 'Sync Subscription',
+      kind: 'CLIENT_ACTION',
+      clientAction: 'SYNC_SUBSCRIPTION',
+    });
+  }
+
+  if (params.intent === 'TECHNICAL_DIAGNOSTICS' || /\b(stuck|slow|error|loading|feed|blank|broken|cache)\b/.test(q)) {
+    actions.push({
+      id: 'reset-layout',
+      label: 'Reset Chart Cache',
+      kind: 'CLIENT_ACTION',
+      clientAction: 'RESET_LOCAL_CHART_LAYOUT',
+    });
+    actions.push({
+      id: 'refresh-feed',
+      label: `Check ${sym} Feed`,
+      kind: 'PROMPT',
+      prompt: `Refresh live feed for ${sym}`,
+    });
+  }
+
+  if (/\b(alert|whatsapp|notification|email)\b/.test(q)) {
+    actions.push({
+      id: 'open-terminal',
+      label: 'Open Alerts in Terminal',
+      kind: 'LINK',
+      href: '/terminal',
+    });
+    actions.push({
+      id: 'test-alerts',
+      label: 'Check Alert Readiness',
+      kind: 'PROMPT',
+      prompt: 'Test my alerts delivery status',
+    });
+  }
+
+  if (params.escalated) {
+    actions.push({
+      id: 'contact-human',
+      label: 'Contact Human Support',
+      kind: 'LINK',
+      href: '/contact',
+    });
+  }
+
+  // Deduplicate and cap at 3 crisp action buttons
+  const seen = new Set<string>();
+  return actions.filter((a) => {
+    if (seen.has(a.id)) return false;
+    seen.add(a.id);
+    return true;
+  }).slice(0, 3);
 }
 
 function extractAarkaReply(data: unknown): string | null {
@@ -189,16 +299,13 @@ export async function runSupportOrchestrator(params: {
   query: string;
   sessionId?: string;
   user: SupportVerifiedUserContext;
-  clientDiagnostics?: {
-    symbol?: string;
-    timeframe?: string;
-    errorCode?: string;
-    page?: string;
-  };
+  clientDiagnostics?: SupportClientDiagnostics;
+  onStatus?: (step: string) => void;
 }): Promise<SupportOrchestratorResult> {
   const startedAt = Date.now();
   const traceId = createTraceId();
   const cleanQuery = params.query.trim();
+  params.onStatus?.('Understanding your question & page context…');
 
   // 1. Load or initialize stateful session in Redis (or memory fallback)
   let session: SupportSessionState | null = params.sessionId
@@ -380,6 +487,7 @@ export async function runSupportOrchestrator(params: {
       }
       topConfidence = Math.max(topConfidence, 0.9);
     } else if (selfHealKind === 'CHECK_ALERT_DELIVERY') {
+      params.onStatus?.('Auditing email & WhatsApp alert delivery…');
       const res = runAlertDeliveryDiagnostic(params.user.accountSnapshot);
       diagnosticsSummary = res.details;
       toolsUsed.push({
@@ -388,6 +496,27 @@ export async function runSupportOrchestrator(params: {
         summary: res.summary,
       });
       topConfidence = Math.max(topConfidence, 0.9);
+    } else if (selfHealKind === 'RESET_CHART_COLORS') {
+      params.onStatus?.('Restoring default MI-007 chart colors…');
+      const res = runChartColorReset();
+      diagnosticsSummary = res.details;
+      if (res.clientActions) clientActions.push(...res.clientActions);
+      toolsUsed.push({
+        tool: 'reset_chart_colors',
+        status: 'OK',
+        summary: res.summary,
+      });
+      topConfidence = Math.max(topConfidence, 0.92);
+    } else if (selfHealKind === 'REFRESH_SYMBOL_FEED') {
+      params.onStatus?.(`Probing live trade-engine feed for ${params.clientDiagnostics?.symbol || 'NIFTY'}…`);
+      const res = await runSymbolFeedRefresh(params.clientDiagnostics?.symbol);
+      diagnosticsSummary = res.details;
+      toolsUsed.push({
+        tool: 'refresh_symbol_feed',
+        status: 'OK',
+        summary: res.summary,
+      });
+      topConfidence = Math.max(topConfidence, 0.88);
     }
   }
 
@@ -545,12 +674,14 @@ export async function runSupportOrchestrator(params: {
   const threeTierMemory = params.user.userId ? getThreeTierUserMemory(params.user.userId) : null;
   const userMemorySummary = threeTierMemory ? formatThreeTierMemoryForPrompt(threeTierMemory) : '';
 
+  params.onStatus?.('Synthesizing grounded answer with AARKA AI…');
   const groundedPrompt = buildGroundedAarkaPrompt({
     query: cleanQuery,
     intent,
     matches: ragMatches,
     session,
     user: params.user,
+    clientDiagnostics: params.clientDiagnostics,
     userMemorySummary,
     accountSummary,
     diagnosticsSummary,
@@ -615,6 +746,13 @@ export async function runSupportOrchestrator(params: {
     latencyMs: Date.now() - startedAt,
   });
 
+  const quickActions = buildSuggestedQuickActions({
+    query: cleanQuery,
+    intent,
+    escalated: shouldEscalate,
+    clientDiagnostics: params.clientDiagnostics,
+  });
+
   return {
     sessionId: session.sessionId,
     reply: finalReply,
@@ -632,5 +770,6 @@ export async function runSupportOrchestrator(params: {
     ticket: ticketRecord,
     tickets: ticketList,
     clientActions: clientActions.length > 0 ? clientActions : undefined,
+    quickActions: quickActions.length > 0 ? quickActions : undefined,
   };
 }

@@ -1,4 +1,5 @@
 import { MI007_SUPPORT_KNOWLEDGE_BASE } from './knowledgeBase';
+import { getDynamicSupportKnowledgeDocs } from './learnedKnowledge';
 import type { RagDocument, RagMatch, SupportCitation } from './types';
 
 const STOP_WORDS = new Set([
@@ -44,7 +45,7 @@ export function retrieveSupportKnowledge(
   const qTokens = tokenize(query);
   if (qTokens.length === 0) return [];
 
-  const docs = MI007_SUPPORT_KNOWLEDGE_BASE;
+  const docs = [...MI007_SUPPORT_KNOWLEDGE_BASE, ...getDynamicSupportKnowledgeDocs()];
   const N = docs.length;
 
   const docTokenLists = docs.map((d) => tokenize(buildDocText(d)));

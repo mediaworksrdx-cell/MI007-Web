@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { recordSupportFeedbackLocal } from '@/lib/support/learnedKnowledge';
 import { emitLangfuseFeedbackScore } from '@/lib/support/telemetry';
 
 export const runtime = 'nodejs';
@@ -34,6 +35,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: 'helpful boolean is required.' }, { status: 400 });
     }
 
+    recordSupportFeedbackLocal({
+      traceId,
+      helpful: body.helpful,
+      comment: typeof body.comment === 'string' ? body.comment : undefined,
+    });
+
     const sent = await emitLangfuseFeedbackScore({
       traceId,
       name: 'user_csat',
@@ -41,7 +48,7 @@ export async function POST(req: NextRequest) {
       comment: typeof body.comment === 'string' ? body.comment : undefined,
     });
 
-    return NextResponse.json({ ok: true, recordedInLangfuse: sent });
+    return NextResponse.json({ ok: true, recordedInLangfuse: sent, recordedLocally: true });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Internal Server Error';
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
