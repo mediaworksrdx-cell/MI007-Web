@@ -203,6 +203,11 @@ export interface SupportApprovalRequestRecord {
   createdAt: string;
 }
 
+export interface SupportClientAction {
+  type: 'SYNC_SUBSCRIPTION' | 'RESET_LOCAL_CHART_LAYOUT';
+  label: string;
+}
+
 export interface SupportToolExecution {
   tool:
     | 'get_account_subscription'
@@ -210,7 +215,10 @@ export interface SupportToolExecution {
     | 'create_support_ticket'
     | 'list_user_tickets'
     | 'get_ticket_status'
-    | 'create_approval_escalation';
+    | 'create_approval_escalation'
+    | 'sync_subscription_state'
+    | 'reset_user_workspace'
+    | 'check_alert_delivery';
   status: 'OK' | 'AUTH_REQUIRED';
   summary: string;
 }
@@ -232,4 +240,5 @@ export interface SupportOrchestratorResult {
   ticket?: SupportTicketRecord | null;
   tickets?: SupportTicketRecord[];
   approvalRequest?: SupportApprovalRequestRecord | null;
+  clientActions?: SupportClientAction[];
 }

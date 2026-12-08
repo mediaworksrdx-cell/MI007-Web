@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import type { SupportCitation } from '@/lib/support/types';
+import { fetchServerSubscriptionStatus } from '@/lib/auth/subscriptionAccess';
+import type { SupportCitation, SupportClientAction } from '@/lib/support/types';
 
 interface UiMessage {
   id: string;
@@ -16,13 +17,6 @@ interface UiMessage {
   traceId?: string;
   feedback?: 'up' | 'down';
 }
-
-const SUGGESTED_PROMPTS = [
-  'How do MI-007 strategy toggles and SMC work?',
-  'What plans and pricing are available on MI007?',
-  'How do I set up WhatsApp and Email alerts?',
-  'Why is Volume Profile hidden on forex feeds?',
-];
 
 const STORAGE_KEY = 'mi007_support_session_id';
 
@@ -128,6 +122,34 @@ export function SupportChatWidget({ compact = false }: { compact?: boolean } = {
         }
       }
 
+      // Execute safe, reversible Tier-1 self-healing client actions (never touches auth)
+      if (Array.isArray(data.clientActions)) {
+        for (const act of data.clientActions as SupportClientAction[]) {
+          if (act.type === 'SYNC_SUBSCRIPTION') {
+            void fetchServerSubscriptionStatus();
+          } else if (act.type === 'RESET_LOCAL_CHART_LAYOUT') {
+            try {
+              const keysToClear: string[] = [];
+              for (let i = 0; i < window.localStorage.length; i++) {
+                const k = window.localStorage.key(i);
+                if (
+                  k &&
+                  (k.startsWith('mi007_chart') ||
+                    k.startsWith('mi007_template') ||
+                    k.startsWith('mi007_layout') ||
+                    k.startsWith('mi007_drawing'))
+                ) {
+                  keysToClear.push(k);
+                }
+              }
+              keysToClear.forEach((k) => window.localStorage.removeItem(k));
+            } catch {
+              // Ignore storage access errors
+            }
+          }
+        }
+      }
+
       setMessages((prev) => [
         ...prev,
         {
@@ -179,39 +201,77 @@ export function SupportChatWidget({ compact = false }: { compact?: boolean } = {
     ]);
   };
 
+  const latestAssistant = [...messages].reverse().find((m) => m.role === 'assistant');
+  const stageStatus: 'THINKING' | 'ESCALATED' | 'ONLINE' = loading
+    ? 'THINKING'
+    : latestAssistant?.escalated
+      ? 'ESCALATED'
+      : 'ONLINE';
+
   return (
     <div
       className={`relative rounded-2xl border-2 inst-card shadow-xl overflow-hidden flex flex-col ${
-        compact ? 'h-[520px]' : 'h-[620px]'
+        compact ? 'h-[540px]' : 'h-[640px]'
       }`}
     >
       {/* Clean Header */}
-      <div className="flex items-center justify-between gap-3 px-4 py-3.5 border-b border-[var(--theme-card-border)] bg-[var(--theme-card-surface)]">
-        <div className="flex items-center gap-3">
-          <div className="relative shrink-0">
-            <img
-              src="/mi007-support-avatar.svg"
-              alt="MI007 Support"
-              className="h-9 w-9 rounded-full ring-2 ring-emerald-500/60"
-            />
-            <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[var(--theme-card-surface)]" />
-          </div>
-          <div>
-            <h2 className="text-sm sm:text-base font-black inst-card-text tracking-tight">
-              MI007 Support
-            </h2>
-            <p className="text-[11px] font-medium inst-card-text-muted">
-              Instant Support • Transfers to Human Agent if needed
-            </p>
-          </div>
+      <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--theme-card-border)] bg-[var(--theme-card-surface)]">
+        <div className="flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <h2 className="text-sm font-black inst-card-text tracking-tight">
+            MI007 Support
+          </h2>
         </div>
         <button
           type="button"
           onClick={resetSession}
-          className="shrink-0 whitespace-nowrap rounded-md border border-[var(--theme-card-border)] px-2.5 py-1.5 text-[11px] font-bold inst-card-text-muted hover:inst-card-text transition-colors cursor-pointer"
+          className="shrink-0 whitespace-nowrap rounded-md border border-[var(--theme-card-border)] px-2.5 py-1 text-[11px] font-bold inst-card-text-muted hover:inst-card-text transition-colors cursor-pointer"
         >
           New Chat
         </button>
+      </div>
+
+      {/* Pinned Top 3D Avatar Stage */}
+      <div className="relative shrink-0 flex flex-col items-center justify-center py-3.5 px-4 border-b border-[var(--theme-card-border)] bg-gradient-to-b from-emerald-500/[0.06] via-[var(--theme-card-surface)]/70 to-transparent overflow-hidden">
+        <div
+          className={`relative flex items-center justify-center transition-transform duration-300 ${
+            stageStatus === 'THINKING' ? 'scale-[1.04]' : 'scale-100'
+          }`}
+        >
+          <div className="absolute inset-0 rounded-full bg-emerald-500/15 blur-xl scale-90 pointer-events-none" />
+          <img
+            src="/mi007-support-avatar-3d.png"
+            alt="MI007 Support Specialist"
+            className="relative h-[74px] w-auto object-contain select-none drop-shadow-[0_8px_16px_rgba(0,0,0,0.22)]"
+          />
+        </div>
+
+        <div
+          className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-black mono uppercase tracking-[0.14em] border shadow-xs ${
+            stageStatus === 'ESCALATED'
+              ? 'bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/40'
+              : stageStatus === 'THINKING'
+                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/45'
+                : 'bg-[var(--theme-card-surface)] inst-card-text border-[var(--theme-card-border)]'
+          }`}
+        >
+          <span
+            className={`w-1.5 h-1.5 rounded-full ${
+              stageStatus === 'ESCALATED'
+                ? 'bg-amber-500'
+                : stageStatus === 'THINKING'
+                  ? 'bg-emerald-500 animate-ping'
+                  : 'bg-emerald-500'
+            }`}
+          />
+          <span>
+            {stageStatus === 'ESCALATED'
+              ? 'Transferred to Human Support'
+              : stageStatus === 'THINKING'
+                ? 'Thinking...'
+                : 'Online • Instant Support'}
+          </span>
+        </div>
       </div>
 
       {/* Messages */}
@@ -311,22 +371,6 @@ export function SupportChatWidget({ compact = false }: { compact?: boolean } = {
           </div>
         )}
       </div>
-
-      {/* Quick Suggestions */}
-      {messages.length <= 1 && (
-        <div className="px-4 py-2.5 border-t border-[var(--theme-card-border)] flex flex-wrap gap-1.5 bg-[var(--theme-card-surface)]/50">
-          {SUGGESTED_PROMPTS.map((q) => (
-            <button
-              key={q}
-              type="button"
-              onClick={() => void sendMessage(q)}
-              className="text-left text-[11px] font-semibold inst-card-text-muted hover:inst-card-text rounded-lg border border-[var(--theme-card-border)] px-2.5 py-1 hover:border-emerald-500/40 transition-colors cursor-pointer"
-            >
-              {q}
-            </button>
-          ))}
-        </div>
-      )}
 
       {/* Error Bar */}
       {error && (

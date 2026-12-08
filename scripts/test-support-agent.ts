@@ -271,7 +271,95 @@ async function main() {
   assert.ok(formattedMem.includes('1. USER PROFILE') && formattedMem.includes('2. LONG-TERM MEMORY') && formattedMem.includes('3. DAILY MEMORY LOGS'));
   assert.equal(getLatestUserConversation(`usr_other_${Date.now()}`), null, 'Cross-user conversation isolation');
 
-  console.log('ALL 14 MI007 SUPPORT AGENT (PHASES 1-4 + 3-TIER MEMORY) TESTS PASSED');
+  // 15. Tier-1 Safe Self-Healing Tools (Subscription Re-Sync, Workspace Reset, Alert Delivery Check)
+  const resyncRes = await runSupportOrchestrator({
+    query: 'I upgraded to Pro but my features are still locked, please sync my subscription',
+    user: {
+      authenticated: true,
+      userId: memUid,
+      role: 'TRADER',
+      accountSnapshot: {
+        authenticated: true,
+        profile: {
+          name: 'Priya',
+          role: 'TRADER',
+          deskId: 'D1',
+          emailVerified: true,
+          phoneVerified: false,
+          memberSince: '2026-01-01T00:00:00.000Z',
+        },
+        subscription: {
+          tier: 'PRO',
+          tierLabel: 'MARKET PRO (Edge Pro)',
+          status: 'ACTIVE',
+          daysRemaining: 20,
+          isTrialActive: false,
+          isTrialExpired: false,
+          isLockedOut: false,
+          feedMode: 'LIVE',
+          entitlements: {
+            maxPortfolioTrades: 8,
+            allowUnlimitedBacktest: false,
+            allowOptionsAlgorithm: false,
+            allowFullStrategyBuilder: true,
+            allowLiveHistoricalToi: false,
+            allowWhatsappEmailAlerts: true,
+          },
+        },
+      },
+    },
+  });
+  assert.equal(resyncRes.toolsUsed?.[0]?.tool, 'sync_subscription_state');
+  assert.equal(resyncRes.clientActions?.[0]?.type, 'SYNC_SUBSCRIPTION');
+
+  const wsResetRes = await runSupportOrchestrator({
+    query: 'My chart layout is corrupted, please reset my chart workspace',
+    user: { authenticated: true, userId: memUid, role: 'TRADER' },
+  });
+  assert.equal(wsResetRes.toolsUsed?.[0]?.tool, 'reset_user_workspace');
+  assert.equal(wsResetRes.clientActions?.[0]?.type, 'RESET_LOCAL_CHART_LAYOUT');
+
+  const alertDiagRes = await runSupportOrchestrator({
+    query: 'My WhatsApp alerts are not arriving',
+    user: {
+      authenticated: true,
+      userId: memUid,
+      role: 'TRADER',
+      accountSnapshot: {
+        authenticated: true,
+        profile: {
+          name: 'Priya',
+          role: 'TRADER',
+          deskId: 'D1',
+          emailVerified: true,
+          phoneVerified: false,
+          memberSince: '2026-01-01T00:00:00.000Z',
+        },
+        subscription: {
+          tier: 'PRO',
+          tierLabel: 'MARKET PRO (Edge Pro)',
+          status: 'ACTIVE',
+          daysRemaining: 20,
+          isTrialActive: false,
+          isTrialExpired: false,
+          isLockedOut: false,
+          feedMode: 'LIVE',
+          entitlements: {
+            maxPortfolioTrades: 8,
+            allowUnlimitedBacktest: false,
+            allowOptionsAlgorithm: false,
+            allowFullStrategyBuilder: true,
+            allowLiveHistoricalToi: false,
+            allowWhatsappEmailAlerts: true,
+          },
+        },
+      },
+    },
+  });
+  assert.equal(alertDiagRes.toolsUsed?.[0]?.tool, 'check_alert_delivery');
+  assert.ok(alertDiagRes.reply.includes('phone number is not yet verified'), 'Expected unverified phone blocker');
+
+  console.log('ALL 15 MI007 SUPPORT AGENT (PHASES 1-4 + 3-TIER MEMORY + SELF-HEAL) TESTS PASSED');
 }
 
 main().catch((err) => {

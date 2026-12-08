@@ -7,6 +7,12 @@ import {
 } from './memoryStore';
 import { retrieveSupportKnowledge, toCitations } from './rag';
 import {
+  detectSelfHealAction,
+  runAlertDeliveryDiagnostic,
+  runSubscriptionResync,
+  runWorkspaceResetForUser,
+} from './selfHealAgent';
+import {
   appendSessionMessage,
   createSupportSessionId,
   getSupportSession,
@@ -28,6 +34,7 @@ import type {
   RagMatch,
   SupportAgentRole,
   SupportApprovalRequestRecord,
+  SupportClientAction,
   SupportIntent,
   SupportOrchestratorResult,
   SupportSessionState,
@@ -337,8 +344,54 @@ export async function runSupportOrchestrator(params: {
   let ticketRecord: SupportTicketRecord | null | undefined;
   let ticketList: SupportTicketRecord[] | undefined;
   let ticketSummary: string | undefined;
+  const clientActions: SupportClientAction[] = [];
 
-  if (intent === 'ACCOUNT_SUBSCRIPTION') {
+  // Tier-1 Safe Self-Healing Detection (Subscription Re-Sync, Workspace Reset, Alert Delivery Check)
+  const selfHealKind = detectSelfHealAction(cleanQuery);
+  if (selfHealKind) {
+    if (selfHealKind === 'SYNC_SUBSCRIPTION') {
+      const res = runSubscriptionResync(params.user.accountSnapshot);
+      accountSummary = res.details;
+      if (res.clientActions) clientActions.push(...res.clientActions);
+      toolsUsed.push({
+        tool: 'sync_subscription_state',
+        status: params.user.authenticated ? 'OK' : 'AUTH_REQUIRED',
+        summary: res.summary,
+      });
+      topConfidence = Math.max(topConfidence, 0.9);
+    } else if (selfHealKind === 'RESET_WORKSPACE') {
+      if (params.user.authenticated && params.user.userId) {
+        const res = runWorkspaceResetForUser(params.user.userId);
+        diagnosticsSummary = res.details;
+        if (res.clientActions) clientActions.push(...res.clientActions);
+        toolsUsed.push({
+          tool: 'reset_user_workspace',
+          status: 'OK',
+          summary: res.summary,
+        });
+      } else {
+        diagnosticsSummary =
+          'Please sign in at `/account` so I can safely reset your synced chart workspace, or clear your browser chart layout locally.';
+        toolsUsed.push({
+          tool: 'reset_user_workspace',
+          status: 'AUTH_REQUIRED',
+          summary: 'Authentication required to reset synced workspace.',
+        });
+      }
+      topConfidence = Math.max(topConfidence, 0.9);
+    } else if (selfHealKind === 'CHECK_ALERT_DELIVERY') {
+      const res = runAlertDeliveryDiagnostic(params.user.accountSnapshot);
+      diagnosticsSummary = res.details;
+      toolsUsed.push({
+        tool: 'check_alert_delivery',
+        status: params.user.authenticated ? 'OK' : 'AUTH_REQUIRED',
+        summary: res.summary,
+      });
+      topConfidence = Math.max(topConfidence, 0.9);
+    }
+  }
+
+  if (intent === 'ACCOUNT_SUBSCRIPTION' && !accountSummary) {
     accountSnapshot = params.user.accountSnapshot ?? {
       authenticated: false,
       profile: null,
@@ -355,7 +408,7 @@ export async function runSupportOrchestrator(params: {
     topConfidence = Math.max(topConfidence, 0.85);
   }
 
-  if (intent === 'TECHNICAL_DIAGNOSTICS') {
+  if (intent === 'TECHNICAL_DIAGNOSTICS' && !diagnosticsSummary) {
     diagnosticsReport = await runTechnicalDiagnostics({
       query: cleanQuery,
       symbol: params.clientDiagnostics?.symbol,
@@ -578,5 +631,6 @@ export async function runSupportOrchestrator(params: {
     accountSnapshot,
     ticket: ticketRecord,
     tickets: ticketList,
+    clientActions: clientActions.length > 0 ? clientActions : undefined,
   };
 }

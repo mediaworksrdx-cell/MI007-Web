@@ -72,7 +72,7 @@ export function FloatingSupportBubble() {
         <div
           role="dialog"
           aria-label="MI007 Support"
-          style={{ bottom: `${bottomPx + 54}px` }}
+          style={{ bottom: `${bottomPx + 78}px` }}
           className="fixed right-4 sm:right-6 z-[60] w-[min(400px,calc(100vw-2rem))] drop-shadow-2xl transition-[bottom] duration-75"
         >
           <div className="flex items-center justify-end gap-2 mb-1.5 px-1">
@@ -103,46 +103,13 @@ export function FloatingSupportBubble() {
         aria-expanded={open}
         title="MI007 Support"
         style={{ bottom: `${bottomPx}px` }}
-        className="fixed right-4 sm:right-6 z-[60] group inline-flex items-center gap-2 rounded-full backdrop-blur-xl px-4 py-2.5 border video-overlay-ctrl cursor-pointer transition-[bottom,transform,border-color] duration-150 hover:scale-[1.03] active:scale-[0.98]"
+        className="fixed right-4 sm:right-6 z-[60] group bg-transparent border-0 p-0 cursor-pointer transition-[bottom,transform] duration-150 hover:scale-110 active:scale-95 focus:outline-none"
       >
-        {open ? (
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-3.5 w-3.5 opacity-80"
-            aria-hidden="true"
-          >
-            <path d="M18 6 6 18" />
-            <path d="m6 6 12 12" />
-          </svg>
-        ) : (
-          <span className="relative flex items-center justify-center text-emerald-500">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-4 w-4"
-              aria-hidden="true"
-            >
-              <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
-              <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
-            </svg>
-            <span className="absolute -top-0.5 -right-1 flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-            </span>
-          </span>
-        )}
-        <span className="mono text-[11px] font-black tracking-[0.14em] uppercase leading-none">
-          {open ? 'CLOSE' : 'SUPPORT'}
-        </span>
+        <img
+          src="/mi007-support-avatar-3d.png"
+          alt="MI007 Support"
+          className="h-[68px] w-auto object-contain select-none pointer-events-none drop-shadow-[0_8px_18px_rgba(0,0,0,0.28)]"
+        />
       </button>
     </>
   );
