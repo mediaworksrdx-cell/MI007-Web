@@ -170,13 +170,14 @@ export default function BlogPostReaderPage() {
                 className="w-11 h-11 rounded-full object-cover border-2 border-[var(--theme-card-border)] shadow-md"
               />
             ) : (
-              <div className="w-11 h-11 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 font-black text-base flex items-center justify-center">
-                {post.author.name[0]}
-              </div>
+              <img
+                src="/aarkaai-logo.png"
+                alt={post.author.name}
+                className="w-11 h-11 rounded-xl object-contain bg-white p-1 border border-[var(--theme-card-border)] shadow-xs"
+              />
             )}
             <div>
               <div className="text-sm font-black text-[var(--theme-card-text)]">{post.author.name}</div>
-              <div className="text-xs text-[var(--theme-card-text-muted)] font-mono">{post.author.role}</div>
             </div>
           </div>
 
@@ -258,27 +259,16 @@ export default function BlogPostReaderPage() {
           ))}
         </div>
 
-        {/* ── Author Bio Footer Card ── */}
-        <div className="mt-10 rounded-2xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] shadow-sm p-6 flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">
-          {post.author.avatar ? (
-            <img
-              src={post.author.avatar}
-              alt={post.author.name}
-              className="w-14 h-14 rounded-full object-cover border-2 border-[var(--theme-card-border)] shrink-0"
-            />
-          ) : (
-            <div className="w-14 h-14 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 font-black text-xl flex items-center justify-center shrink-0">
-              {post.author.name[0]}
-            </div>
-          )}
-          <div className="flex-1">
-            <div className="text-xs font-mono uppercase tracking-wider text-emerald-700 dark:text-emerald-400 font-bold">Published By</div>
-            <h4 className="text-base font-black text-[var(--theme-card-text)] mt-0.5">{post.author.name}</h4>
-            <div className="text-xs text-[var(--theme-card-text-muted)] font-mono">{post.author.role}</div>
-            {post.author.bio && (
-              <p className="mt-2 text-xs text-[var(--theme-card-text-muted)] leading-relaxed">{post.author.bio}</p>
-            )}
-          </div>
+        {/* ── Author Footer Card (Clean Logo + Name Only) ── */}
+        <div className="mt-10 rounded-2xl border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] shadow-sm px-5 py-4 flex items-center gap-3.5">
+          <img
+            src={post.author.avatar || '/aarkaai-logo.png'}
+            alt={post.author.name}
+            className="w-11 h-11 rounded-xl object-contain bg-white p-1 border border-[var(--theme-card-border)] shrink-0 shadow-xs"
+          />
+          <h4 className="text-base font-black text-[var(--theme-card-text)] tracking-tight">
+            {post.author.name}
+          </h4>
         </div>
       </article>
 
