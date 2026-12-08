@@ -92,11 +92,17 @@ const SMC_SCHEMES: { id: string; label: string; colors: SmcColorConfig }[] = [
   },
 ];
 
-const GOLDEN_SCHEMES: { id: string; label: string; colors: Mi007ColorConfig }[] = [
+const GOLDEN_SCHEMES: {
+  id: string;
+  label: string;
+  colors: Mi007ColorConfig;
+  smcColors: SmcColorConfig;
+}[] = [
   {
     id: 'default',
     label: 'Golden Flow Institutional (Default)',
     colors: { ...DEFAULT_MI007_COLORS },
+    smcColors: { ...DEFAULT_SMC_COLORS },
   },
   {
     id: 'gold-emerald',
@@ -109,6 +115,17 @@ const GOLDEN_SCHEMES: { id: string; label: string; colors: Mi007ColorConfig }[] 
       deltaBear: '#DC2626',
       absorptionRing: '#F59E0B',
       fiboLine: '#0F172A',
+    },
+    smcColors: {
+      bullStructure: '#059669',
+      bearStructure: '#DC2626',
+      bullOb: '#10B981',
+      bearOb: '#DC2626',
+      bullFvg: '#22C55E',
+      bearFvg: '#EF4444',
+      bullSweep: '#059669',
+      bearSweep: '#B91C1C',
+      pdhPdl: '#D97706',
     },
   },
   {
@@ -123,6 +140,17 @@ const GOLDEN_SCHEMES: { id: string; label: string; colors: Mi007ColorConfig }[] 
       absorptionRing: '#FACC15',
       fiboLine: '#1E293B',
     },
+    smcColors: {
+      bullStructure: '#2563EB',
+      bearStructure: '#EF4444',
+      bullOb: '#0284C7',
+      bearOb: '#F97316',
+      bullFvg: '#38BDF8',
+      bearFvg: '#F43F5E',
+      bullSweep: '#2563EB',
+      bearSweep: '#DC2626',
+      pdhPdl: '#F97316',
+    },
   },
   {
     id: 'neon-violet',
@@ -136,6 +164,17 @@ const GOLDEN_SCHEMES: { id: string; label: string; colors: Mi007ColorConfig }[] 
       absorptionRing: '#F59E0B',
       fiboLine: '#334155',
     },
+    smcColors: {
+      bullStructure: '#06B6D4',
+      bearStructure: '#EC4899',
+      bullOb: '#14B8A6',
+      bearOb: '#A855F7',
+      bullFvg: '#06B6D4',
+      bearFvg: '#EC4899',
+      bullSweep: '#089981',
+      bearSweep: '#9333EA',
+      pdhPdl: '#F59E0B',
+    },
   },
   {
     id: 'high-contrast',
@@ -148,6 +187,17 @@ const GOLDEN_SCHEMES: { id: string; label: string; colors: Mi007ColorConfig }[] 
       deltaBear: '#64748B',
       absorptionRing: '#F59E0B',
       fiboLine: '#000000',
+    },
+    smcColors: {
+      bullStructure: '#0F172A',
+      bearStructure: '#64748B',
+      bullOb: '#0F172A',
+      bearOb: '#475569',
+      bullFvg: '#334155',
+      bearFvg: '#94A3B8',
+      bullSweep: '#0F172A',
+      bearSweep: '#475569',
+      pdhPdl: '#F59E0B',
     },
   },
 ];
@@ -251,9 +301,12 @@ export function SmcColorsModal({
       setDraftSmc(def);
       onChangeSmcColors(def);
     } else {
-      const def = { ...DEFAULT_MI007_COLORS };
-      setDraftGolden(def);
-      onChangeMi007Colors(def);
+      const defG = { ...DEFAULT_MI007_COLORS };
+      const defS = { ...DEFAULT_SMC_COLORS };
+      setDraftGolden(defG);
+      setDraftSmc(defS);
+      onChangeMi007Colors(defG);
+      onChangeSmcColors(defS);
     }
     setActivePicker(null);
   };
@@ -278,10 +331,14 @@ export function SmcColorsModal({
     )?.id || 'custom';
 
   const matchedGoldenScheme =
-    GOLDEN_SCHEMES.find((s) =>
-      (Object.keys(DEFAULT_MI007_COLORS) as (keyof Mi007ColorConfig)[]).every(
-        (k) => s.colors[k].toLowerCase() === draftGolden[k].toLowerCase()
-      )
+    GOLDEN_SCHEMES.find(
+      (s) =>
+        (Object.keys(DEFAULT_MI007_COLORS) as (keyof Mi007ColorConfig)[]).every(
+          (k) => s.colors[k].toLowerCase() === draftGolden[k].toLowerCase()
+        ) &&
+        (Object.keys(DEFAULT_SMC_COLORS) as (keyof SmcColorConfig)[]).every(
+          (k) => s.smcColors[k].toLowerCase() === draftSmc[k].toLowerCase()
+        )
     )?.id || 'custom';
 
   const modalContent = (
@@ -500,6 +557,17 @@ export function SmcColorsModal({
                     </g>
                   ))}
 
+                  {/* SMC Overlay Preview inside Golden Flow (+OB, -OB, +BOS) */}
+                  <rect x="112" y="34" width="96" height="15" fill={draftSmc.bearOb} fillOpacity="0.14" stroke={draftSmc.bearOb} strokeWidth="1" />
+                  <text x="116" y="44" fill={draftSmc.bearOb} fontSize="6.5" fontWeight="bold" fontFamily="monospace">-OB</text>
+
+                  <line x1="112" y1="86" x2="188" y2="86" stroke={draftSmc.bullStructure} strokeWidth="1.2" />
+                  <rect x="136" y="80" width="28" height="11" rx="2" fill={draftSmc.bullStructure} />
+                  <text x="150" y="88" textAnchor="middle" fill="#FFFFFF" fontSize="6.5" fontWeight="bold" fontFamily="monospace">+BOS</text>
+
+                  <rect x="112" y="154" width="96" height="15" fill={draftSmc.bullOb} fillOpacity="0.14" stroke={draftSmc.bullOb} strokeWidth="1" />
+                  <text x="116" y="164" fill={draftSmc.bullOb} fontSize="6.5" fontWeight="bold" fontFamily="monospace">+OB</text>
+
                   {/* Order Flow Volume Bubbles + Absorption Ring */}
                   <circle cx="136" cy="144" r="10" fill={draftGolden.deltaBull} fillOpacity="0.38" stroke={draftGolden.absorptionRing} strokeWidth="2.2" />
                   <circle cx="174" cy="96" r="8" fill={draftGolden.deltaBull} fillOpacity="0.38" stroke={draftGolden.deltaBull} strokeWidth="1.2" />
@@ -553,7 +621,9 @@ export function SmcColorsModal({
                     const preset = GOLDEN_SCHEMES.find((s) => s.id === e.target.value);
                     if (preset) {
                       setDraftGolden({ ...preset.colors });
+                      setDraftSmc({ ...preset.smcColors });
                       onChangeMi007Colors({ ...preset.colors });
+                      onChangeSmcColors({ ...preset.smcColors });
                     }
                   }}
                   className="flex-1 max-w-[225px] h-7 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-emerald-500 cursor-pointer"
@@ -570,100 +640,122 @@ export function SmcColorsModal({
 
             {/* Color Rows */}
             <div className="space-y-1.5 max-h-[295px] overflow-y-auto pr-0.5">
-              {(activeTab === 'SMC' ? SMC_ROWS : GOLDEN_ROWS).map((row) => {
-                const value =
-                  activeTab === 'SMC'
-                    ? draftSmc[row.key as keyof SmcColorConfig]
-                    : draftGolden[row.key as keyof Mi007ColorConfig];
-                const pickerId = `${activeTab}:${row.key}`;
-                const isOpenPalette = activePicker === pickerId;
+              {(() => {
+                const renderColorRow = (
+                  group: 'SMC' | 'GOLDEN',
+                  row: { key: string; label: string; hint: string }
+                ) => {
+                  const value =
+                    group === 'SMC'
+                      ? draftSmc[row.key as keyof SmcColorConfig]
+                      : draftGolden[row.key as keyof Mi007ColorConfig];
+                  const pickerId = `${activeTab}:${group}:${row.key}`;
+                  const isOpenPalette = activePicker === pickerId;
 
-                const onPick = (hex: string) => {
-                  if (activeTab === 'SMC') {
-                    updateSmcField(row.key as keyof SmcColorConfig, hex);
-                  } else {
-                    updateGoldenField(row.key as keyof Mi007ColorConfig, hex);
-                  }
+                  const onPick = (hex: string) => {
+                    if (group === 'SMC') {
+                      updateSmcField(row.key as keyof SmcColorConfig, hex);
+                    } else {
+                      updateGoldenField(row.key as keyof Mi007ColorConfig, hex);
+                    }
+                  };
+
+                  return (
+                    <div
+                      key={pickerId}
+                      className="rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/40 px-2.5 py-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-tight">
+                            {row.label}
+                          </div>
+                          <div className="text-[10px] text-slate-400 dark:text-slate-500 leading-tight">
+                            {row.hint}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setActivePicker(isOpenPalette ? null : pickerId)}
+                          className={`flex items-center gap-2 h-7 px-2 rounded-md border text-[11px] font-mono transition-colors cursor-pointer ${
+                            isOpenPalette
+                              ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-500/10'
+                              : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-slate-400'
+                          }`}
+                        >
+                          <span
+                            className="w-5 h-3.5 rounded-sm border border-black/20 shrink-0"
+                            style={{ backgroundColor: value }}
+                          />
+                          <span className="uppercase text-slate-700 dark:text-slate-200 w-[54px] text-left">
+                            {value}
+                          </span>
+                          <span className="text-[9px] text-slate-400">
+                            {isOpenPalette ? '▲' : '▼'}
+                          </span>
+                        </button>
+                      </div>
+
+                      {isOpenPalette && (
+                        <div className="mt-2 pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
+                          <div className="grid grid-cols-8 gap-1.5">
+                            {PALETTE_SWATCHES.map((hex) => {
+                              const selected = value.toLowerCase() === hex.toLowerCase();
+                              return (
+                                <button
+                                  key={hex}
+                                  type="button"
+                                  title={hex}
+                                  onClick={() => onPick(hex)}
+                                  className={`h-5 w-full rounded transition-transform hover:scale-110 cursor-pointer ${
+                                    selected
+                                      ? 'ring-2 ring-offset-1 ring-emerald-500 scale-105'
+                                      : 'ring-1 ring-black/20'
+                                  }`}
+                                  style={{ backgroundColor: hex }}
+                                />
+                              );
+                            })}
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                              Pick any custom shade:
+                            </span>
+                            <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5 text-[10.5px] font-bold text-slate-700 dark:text-slate-200 hover:border-emerald-500 cursor-pointer">
+                              <span>Custom…</span>
+                              <input
+                                type="color"
+                                value={value}
+                                onChange={(e) => onPick(e.target.value)}
+                                className="w-4 h-4 border-0 bg-transparent p-0 cursor-pointer"
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
                 };
 
+                if (activeTab === 'SMC') {
+                  return SMC_ROWS.map((row) => renderColorRow('SMC', row));
+                }
+
                 return (
-                  <div
-                    key={pickerId}
-                    className="rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/40 px-2.5 py-1.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-tight">
-                          {row.label}
-                        </div>
-                        <div className="text-[10px] text-slate-400 dark:text-slate-500 leading-tight">
-                          {row.hint}
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setActivePicker(isOpenPalette ? null : pickerId)}
-                        className={`flex items-center gap-2 h-7 px-2 rounded-md border text-[11px] font-mono transition-colors cursor-pointer ${
-                          isOpenPalette
-                            ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-500/10'
-                            : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-slate-400'
-                        }`}
-                      >
-                        <span
-                          className="w-5 h-3.5 rounded-sm border border-black/20 shrink-0"
-                          style={{ backgroundColor: value }}
-                        />
-                        <span className="uppercase text-slate-700 dark:text-slate-200 w-[54px] text-left">
-                          {value}
-                        </span>
-                        <span className="text-[9px] text-slate-400">
-                          {isOpenPalette ? '▲' : '▼'}
-                        </span>
-                      </button>
+                  <>
+                    <div className="px-1 pt-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                      Vol Pro &amp; Fibo
                     </div>
-
-                    {isOpenPalette && (
-                      <div className="mt-2 pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
-                        <div className="grid grid-cols-8 gap-1.5">
-                          {PALETTE_SWATCHES.map((hex) => {
-                            const selected = value.toLowerCase() === hex.toLowerCase();
-                            return (
-                              <button
-                                key={hex}
-                                type="button"
-                                title={hex}
-                                onClick={() => onPick(hex)}
-                                className={`h-5 w-full rounded transition-transform hover:scale-110 cursor-pointer ${
-                                  selected
-                                    ? 'ring-2 ring-offset-1 ring-emerald-500 scale-105'
-                                    : 'ring-1 ring-black/20'
-                                }`}
-                                style={{ backgroundColor: hex }}
-                              />
-                            );
-                          })}
-                        </div>
-
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                            Pick any custom shade:
-                          </span>
-                          <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5 text-[10.5px] font-bold text-slate-700 dark:text-slate-200 hover:border-emerald-500 cursor-pointer">
-                            <span>Custom…</span>
-                            <input
-                              type="color"
-                              value={value}
-                              onChange={(e) => onPick(e.target.value)}
-                              className="w-4 h-4 border-0 bg-transparent p-0 cursor-pointer"
-                            />
-                          </label>
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                    {GOLDEN_ROWS.map((row) => renderColorRow('GOLDEN', row))}
+                    <div className="px-1 pt-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 border-t border-slate-100 dark:border-slate-800">
+                      SMC Layers (BOS · OB · FVG · Sweeps)
+                    </div>
+                    {SMC_ROWS.map((row) => renderColorRow('SMC', row))}
+                  </>
                 );
-              })}
+              })()}
             </div>
           </div>
         </div>
