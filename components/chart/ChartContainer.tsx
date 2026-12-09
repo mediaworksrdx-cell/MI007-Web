@@ -2137,6 +2137,7 @@ export function ChartContainer({
         timeframe={timeframe}
         currentPrice={hoveredCandle ? hoveredCandle.close : displayPrice}
         isLive={!hoveredCandle && isLiveFromEngine && isSymbolMarketOpen(selectedSymbol, new Date(), effectiveMarket)}
+        onTimeframeChange={setTimeframe}
       />
 
       {/* ── Main Chart Workspace: Left Institutional Drawing Toolbar + Canvas Area ── */}

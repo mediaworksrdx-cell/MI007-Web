@@ -1803,6 +1803,7 @@ export function FnoCandlestickChartTab({
               timeframe={timeframe}
               currentPrice={hoveredCandle ? hoveredCandle.close : activeDisplayPrice}
               isLive={!hoveredCandle && isLiveFromEngine && isMarketOpen}
+              onTimeframeChange={setTimeframe}
             />
 
             <div
@@ -2032,6 +2033,7 @@ export function FnoCandlestickChartTab({
                     hoveredFuturesCandle ? hoveredFuturesCandle.close : currentFuture?.ltp || liveSpot
                   }
                   isLive={!hoveredFuturesCandle && isLiveFromEngine && isMarketOpen}
+                  onTimeframeChange={setTimeframe}
                 />
                 <div className={`w-full relative ${isFullscreen ? 'flex-1 min-h-0' : 'h-[480px]'}`}>
                   <CandlestickCanvas
@@ -2093,6 +2095,7 @@ export function FnoCandlestickChartTab({
                   timeframe={timeframe}
                   currentPrice={hoveredCandle ? hoveredCandle.close : activeOptionContract?.ltp || 0}
                   isLive={!hoveredCandle && isLiveFromEngine && isMarketOpen}
+                  onTimeframeChange={setTimeframe}
                 />
                 <div
                   ref={chartWrapperRef}
