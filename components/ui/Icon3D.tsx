@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useId } from 'react';
 
 export type Icon3DName =
   | 'globe'
@@ -38,7 +38,8 @@ const SIZE_MAP = {
 
 export function Icon3D({ name, size = 'md', className = '' }: Icon3DProps) {
   const { box, icon, radius } = SIZE_MAP[size];
-  const uid = `i2d-${name}-${size}`;
+  const reactId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const uid = `i2d-${name}-${size}-${reactId}`;
 
   return (
     <div

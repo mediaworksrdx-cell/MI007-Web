@@ -1623,3 +1623,22 @@ body {
   }
 }
 
+
+/* Live Ticker Ribbon Marquee (moved out of body <style> for W3C HTML validity) */
+@keyframes tickerMarqueeRoll {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+.ticker-ribbon-belt {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  white-space: nowrap !important;
+  width: max-content !important;
+  will-change: transform;
+  animation: tickerMarqueeRoll 40s linear infinite !important;
+}
+.ticker-ribbon-belt:hover {
+  animation-play-state: paused !important;
+}

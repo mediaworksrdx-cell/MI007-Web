@@ -63,20 +63,20 @@ export function FloatingSupportBubble() {
             title="MI007 Support"
             className="group bg-transparent border-0 p-0 cursor-pointer transition-transform duration-150 hover:scale-105 active:scale-95 focus:outline-none"
           >
-            <div className="relative h-[64px] w-[58px] flex items-end justify-center">
-              <div className="absolute bottom-0 inset-x-0 h-[56px] w-[56px] mx-auto rounded-full bg-gradient-to-b from-[#142342] via-[#0B1324] to-[#060B16] ring-2 ring-emerald-500/80 group-hover:ring-emerald-400 shadow-[0_10px_24px_rgba(6,11,22,0.45)]" />
-              <div className="relative z-10 h-[64px] w-[56px] rounded-b-full overflow-hidden flex items-end justify-center">
+            <span className="relative h-[64px] w-[58px] flex items-end justify-center">
+              <span className="block absolute bottom-0 inset-x-0 h-[56px] w-[56px] mx-auto rounded-full bg-gradient-to-b from-[#142342] via-[#0B1324] to-[#060B16] ring-2 ring-emerald-500/80 group-hover:ring-emerald-400 shadow-[0_10px_24px_rgba(6,11,22,0.45)]" />
+              <span className="relative z-10 h-[64px] w-[56px] rounded-b-full overflow-hidden flex items-end justify-center">
                 <img
                   src="/mi007-support-avatar-3d.png"
                   alt="MI007 Support"
                   className="h-[62px] w-auto object-contain select-none pointer-events-none drop-shadow-[0_4px_10px_rgba(0,0,0,0.35)]"
                 />
-              </div>
+              </span>
               <span className="absolute bottom-0.5 right-0.5 z-20 flex h-3 w-3">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 ring-2 ring-[#0B1324]" />
               </span>
-            </div>
+            </span>
           </button>
 
           {/* WhatsApp Channel Button directly below avatar */}

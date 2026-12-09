@@ -98,12 +98,12 @@ export function Footer() {
 
           {/* 2. Platform Column */}
           <div className="sm:col-span-1 lg:col-span-1 flex flex-col">
-            <h4
+            <p
               className="text-[12.5px] font-black tracking-widest uppercase mb-2 footer-heading text-white"
               style={{ color: '#FFFFFF' }}
             >
               {t('footer.platform')}
-            </h4>
+            </p>
             <ul className="flex flex-col gap-1.5">
               <li>
                 <Link
@@ -137,12 +137,12 @@ export function Footer() {
 
           {/* 3. Our Products Column */}
           <div className="sm:col-span-1 lg:col-span-2 flex flex-col">
-            <h4
+            <p
               className="text-[12.5px] font-black tracking-widest uppercase mb-2 footer-heading text-white"
               style={{ color: '#FFFFFF' }}
             >
               {t('footer.ourProducts')}
-            </h4>
+            </p>
             <ul className="flex flex-col gap-1.5">
               <li>
                 <a
@@ -171,12 +171,12 @@ export function Footer() {
 
           {/* 4. Coverage Column */}
           <div className="sm:col-span-2 lg:col-span-3 flex flex-col">
-            <h4
+            <p
               className="text-[12.5px] font-black tracking-widest uppercase mb-2 footer-heading text-white"
               style={{ color: '#FFFFFF' }}
             >
               {t('footer.coverage')}
-            </h4>
+            </p>
             <ul className="flex flex-col gap-1.5 text-[11.5px] font-medium font-mono footer-list text-white">
               <li className="flex items-center gap-2 whitespace-nowrap">
                 <span className="w-5 shrink-0 opacity-60">US</span>
@@ -209,12 +209,12 @@ export function Footer() {
 
           {/* 5. Connect / Socials Column */}
           <div className="sm:col-span-2 lg:col-span-2 flex flex-col sm:items-start lg:items-end">
-            <h4
+            <p
               className="text-[12.5px] font-black tracking-widest uppercase mb-2 footer-heading text-white"
               style={{ color: '#FFFFFF' }}
             >
               {t('footer.connect')}
-            </h4>
+            </p>
             <div className="flex items-center gap-2">
               {/* 1. LinkedIn */}
               <a

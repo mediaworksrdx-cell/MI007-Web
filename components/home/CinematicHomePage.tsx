@@ -28,32 +28,32 @@ export default function CinematicHomePage() {
         </div>
 
         {/* 02. Market Movement — The Infinite Candlestick Avenue */}
-        <div id="movement" className="bg-transparent" style={{ minHeight: '100vh', pointerEvents: 'auto' }}>
+        <div className="bg-transparent" style={{ minHeight: '100vh', pointerEvents: 'auto' }}>
           <AboutSection />
         </div>
 
         {/* 03. AI Analysis — Bull Acceleration vs Bear Capitulation */}
-        <div id="ai-analysis" className="bg-transparent" style={{ minHeight: '100vh', pointerEvents: 'auto' }}>
+        <div className="bg-transparent" style={{ minHeight: '100vh', pointerEvents: 'auto' }}>
           <HowItWorksSection />
         </div>
 
         {/* 04. Intelligence Engine — The 8 Algorithmic Modules */}
-        <div id="intelligence-engine" className="bg-transparent" style={{ minHeight: '100vh', pointerEvents: 'auto' }}>
+        <div className="bg-transparent" style={{ minHeight: '100vh', pointerEvents: 'auto' }}>
           <CapabilitiesSection />
         </div>
 
         {/* 05. Interactive Terminal — Real-time Multi-Exchange Execution */}
-        <div id="terminal" className="bg-transparent" style={{ minHeight: '100vh', pointerEvents: 'auto' }}>
+        <div className="bg-transparent" style={{ minHeight: '100vh', pointerEvents: 'auto' }}>
           <MarketTerminalSection />
         </div>
 
         {/* 06. Market Intelligence — Quantitative Microstructure Reasoning */}
-        <div id="market-intelligence" className="bg-transparent" style={{ minHeight: '100vh', pointerEvents: 'auto' }}>
+        <div className="bg-transparent" style={{ minHeight: '100vh', pointerEvents: 'auto' }}>
           <WhySection />
         </div>
 
         {/* 07. Final CTA — Institutional Access */}
-        <div id="final-cta" className="bg-transparent" style={{ pointerEvents: 'auto' }}>
+        <div className="bg-transparent" style={{ pointerEvents: 'auto' }}>
           <FinalCTASection />
         </div>
 

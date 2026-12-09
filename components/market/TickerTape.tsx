@@ -73,31 +73,6 @@ export function TickerTape({ market: propMarket, currency: propCurrency }: Ticke
         minHeight: '36px',
       }}
     >
-      {/* Strict inline CSS: guaranteed non-wrapping horizontal ribbon marquee */}
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-            @keyframes tickerMarqueeRoll {
-              0% { transform: translate3d(0, 0, 0); }
-              100% { transform: translate3d(-50%, 0, 0); }
-            }
-            .ticker-ribbon-belt {
-              display: flex !important;
-              flex-direction: row !important;
-              flex-wrap: nowrap !important;
-              align-items: center !important;
-              white-space: nowrap !important;
-              width: max-content !important;
-              will-change: transform;
-              animation: tickerMarqueeRoll 40s linear infinite !important;
-            }
-            .ticker-ribbon-belt:hover {
-              animation-play-state: paused !important;
-            }
-          `,
-        }}
-      />
-
       {/* Marquee viewport container spanning full ribbon */}
       <div className="flex-1 overflow-hidden relative h-full flex items-center">
         {/* Edge gradient fade masks for smooth ribbon entry/exit */}
