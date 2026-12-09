@@ -502,7 +502,15 @@ export function CompanyAnalysisView({
           { label: 'Dividend Yield', val: company.dividendYield ? `${company.dividendYield.toFixed(2)}%` : '—' },
           { label: 'ROCE', val: company.roce ? `${company.roce.toFixed(1)}%` : '—', good: true },
           { label: 'ROE', val: company.roe ? `${company.roe.toFixed(1)}%` : '—', good: true },
-          { label: 'Face Value', val: `${company.currencySymbol}1.00` },
+          {
+            label: 'Face Value',
+            val:
+              typeof (company as { faceValue?: number | null }).faceValue === 'number' &&
+              Number.isFinite((company as { faceValue?: number | null }).faceValue) &&
+              ((company as { faceValue?: number | null }).faceValue as number) > 0
+                ? `${company.currencySymbol}${((company as { faceValue?: number | null }).faceValue as number).toFixed(2)}`
+                : '—',
+          },
           { label: 'Debt to Equity', val: company.debtToEquity !== null ? `${company.debtToEquity.toFixed(2)}x` : '—' },
           { label: '3Y Sales Growth', val: company.salesGrowth3Y ? `${company.salesGrowth3Y.toFixed(1)}%` : '—' },
           { label: '3Y Profit Growth', val: company.profitGrowth3Y ? `${company.profitGrowth3Y.toFixed(1)}%` : '—' },

@@ -292,8 +292,8 @@ export function ScreenerCompanyChartCard({
     };
   }, [allCandles, dma50Full, dma200Full, range, metricMode, pe, roce, roe, debtToEquity, currentPrice, historicalRatios, balanceSheet, annualProfitLoss]);
 
-  // SVG Geometry
-  const W = 960;
+  // SVG Geometry (wide 1240×330 aspect fills desktop card edge-to-edge without blank side gutters)
+  const W = 1240;
   const H = 330;
   const PAD_L = 64;
   const PAD_R = 58;
