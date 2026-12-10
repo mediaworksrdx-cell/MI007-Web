@@ -55,7 +55,19 @@ export function TickerTape({ market: propMarket, currency: propCurrency }: Ticke
       const found = macroData.find(
         md => md.symbol.toUpperCase() === m.symbol.toUpperCase()
       );
-      return found ? { ...m, displayVal: found.value } : m;
+      if (!found) return m;
+      const pct = typeof found.changePercent === 'number' && Number.isFinite(found.changePercent)
+        ? found.changePercent
+        : m.changePct;
+      const chg = typeof found.change === 'number' && Number.isFinite(found.change)
+        ? found.change
+        : m.change;
+      return {
+        ...m,
+        displayVal: found.value,
+        change: chg,
+        changePct: pct,
+      };
     });
 
     return [...updatedBase, ...updatedMacros];
@@ -109,16 +121,14 @@ export function TickerTape({ market: propMarket, currency: propCurrency }: Ticke
                       })}`}
                 </span>
 
-                {!isMacro && (
-                  <span
-                    className={`font-bold flex items-center gap-0.5 ${
-                      isUp ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
-                    }`}
-                  >
-                    {isUp ? '▲' : '▼'}
-                    {Math.abs(item.changePct).toFixed(2)}%
-                  </span>
-                )}
+                <span
+                  className={`font-bold flex items-center gap-0.5 ${
+                    isUp ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+                  }`}
+                >
+                  {isUp ? '▲' : '▼'}
+                  {Math.abs(item.changePct).toFixed(2)}%
+                </span>
                 <span className="ticker-tape-pipe ml-2.5 opacity-35 font-normal">|</span>
               </Link>
             );

@@ -22,6 +22,8 @@ export interface TradeEngineCrypto {
 export interface TradeEngineMacro {
   symbol: string;
   value: string;
+  change?: number;
+  changePercent?: number;
 }
 
 export interface TradeEngineTick {
