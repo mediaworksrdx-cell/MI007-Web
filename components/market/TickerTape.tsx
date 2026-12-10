@@ -19,6 +19,7 @@ const MACRO_ITEMS = [
   { symbol: 'XAG/USD', displayVal: '42.39', isMacro: true, change: -0.42, changePct: -0.98, price: 42.39 },
   { symbol: 'US10Y', displayVal: '4.24%', isMacro: true, change: 0, changePct: 0, price: 4.24 },
   { symbol: 'BRENT', displayVal: '$58.67', isMacro: true, change: 0.45, changePct: 0.55, price: 58.67 },
+  { symbol: 'WTI', displayVal: '81.78', isMacro: true, change: -0.23, changePct: -0.28, price: 81.78 },
   { symbol: 'VIX', displayVal: '19.57', isMacro: true, change: 1.65, changePct: 9.21, price: 19.57 },
 ];
 
