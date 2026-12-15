@@ -21,6 +21,11 @@ import {
   UserAccount,
 } from '@/lib/auth/userAccount';
 import {
+  evaluateSubscriptionAccess,
+  fetchServerSubscriptionStatus,
+  SubscriptionAccessState,
+} from '@/lib/auth/subscriptionAccess';
+import {
   AppNotification,
   NotificationPreferences,
   NotificationType,
@@ -56,6 +61,60 @@ const TERMINAL_NAV_LINKS: { href: string; labelKey: TranslationKey }[] = [
   { href: '/calendar',          labelKey: 'nav.calendar' },
   { href: '/news',              labelKey: 'nav.news' },
 ];
+
+function getPlanBadge(access: SubscriptionAccessState | null): {
+  label: string;
+  title: string;
+  className: string;
+} {
+  if (!access) {
+    return {
+      label: 'FREE',
+      title: 'Checking plan status',
+      className: 'border-current/20 bg-current/[0.05]',
+    };
+  }
+  switch (access.tier) {
+    case 'MASTER_PRO':
+      return {
+        label: 'MASTER PRO',
+        title: access.tierLabel || 'Market Master Pro',
+        className: 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400',
+      };
+    case 'PRO':
+      return {
+        label: 'PRO',
+        title: access.tierLabel || 'Market Pro',
+        className: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+      };
+    case 'PULSE':
+      return {
+        label: 'PULSE',
+        title: access.tierLabel || 'Market Pulse',
+        className: 'border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-400',
+      };
+    case 'TRIAL':
+      return {
+        label: access.daysRemaining > 0 ? `TRIAL · ${access.daysRemaining}D` : 'TRIAL',
+        title: access.tierLabel || '15-Day Free Trial',
+        className: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+      };
+    case 'UNSUBSCRIBED':
+      return {
+        label: access.isTrialExpired ? 'EXPIRED' : 'FREE',
+        title: access.tierLabel || 'No Active Subscription',
+        className: access.isTrialExpired
+          ? 'border-rose-500/35 bg-rose-500/10 text-rose-600 dark:text-rose-400'
+          : 'border-current/20 bg-current/[0.05]',
+      };
+    default:
+      return {
+        label: 'FREE',
+        title: access.tierLabel || 'Free Account',
+        className: 'border-current/20 bg-current/[0.05]',
+      };
+  }
+}
 
 
 export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange, activeTerminalTab, onTerminalTabChange }: NavbarProps) {
@@ -95,6 +154,8 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
   const unreadCount = useMemo(() => notifications.filter((n) => !n.isRead).length, [notifications]);
   const seenNotificationIdsRef = useRef<Set<string>>(new Set());
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
+  const [planAccess, setPlanAccess] = useState<SubscriptionAccessState | null>(null);
+  const planBadge = useMemo(() => getPlanBadge(planAccess), [planAccess]);
 
   const [brandHovered, setBrandHovered] = useState(false);
 
@@ -289,8 +350,10 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
 
   useEffect(() => {
     setCurrentUser(getUserAccount());
+    setPlanAccess(evaluateSubscriptionAccess());
     const unsubscribe = onAuthChange((acc) => {
       setCurrentUser(acc);
+      setPlanAccess(evaluateSubscriptionAccess());
       // Immediately switch SQLite inbox & cloud workspace on login / logout / account switch
       setNotifications([]);
       setNotifPrefsOpen(false);
@@ -313,6 +376,38 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
       unsubSync();
     };
   }, [loadNotifications]);
+
+  // Sync authoritative server subscription tier (PRO / MASTER PRO / PULSE / TRIAL)
+  useEffect(() => {
+    if (!currentUser) {
+      setPlanAccess(null);
+      return;
+    }
+    let cancelled = false;
+    setPlanAccess(evaluateSubscriptionAccess());
+    fetchServerSubscriptionStatus().then((serverState) => {
+      if (!cancelled && serverState) {
+        setPlanAccess(serverState);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.id]);
+
+  // Refresh badge when opening the account dropdown so plan upgrades reflect immediately
+  useEffect(() => {
+    if (!accountMenuOpen || !currentUser) return;
+    let cancelled = false;
+    fetchServerSubscriptionStatus().then((serverState) => {
+      if (!cancelled && serverState) {
+        setPlanAccess(serverState);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [accountMenuOpen, currentUser]);
 
   // Automatic cross-device cloud workspace sync (watchlists, templates, drawings, F&O strategies, SMC alerts)
   useEffect(() => {
@@ -856,8 +951,11 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
                         <span className="font-semibold text-[13px] truncate">
                           {currentUser.name}
                         </span>
-                        <span className="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded border border-current/20 bg-current/[0.05] shrink-0">
-                          {currentUser.deskId || 'DESK-007'}
+                        <span
+                          title={planBadge.title}
+                          className={`text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded border shrink-0 ${planBadge.className}`}
+                        >
+                          {planBadge.label}
                         </span>
                       </div>
                       <div className="text-[11px] font-mono opacity-65 truncate">
