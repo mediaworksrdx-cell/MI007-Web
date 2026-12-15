@@ -332,6 +332,12 @@ export default function ContactPage() {
                   </p>
                   <div className="mt-3 flex flex-col gap-1.5">
                     <a
+                      href="mailto:support@marketintelligence-007.com"
+                      className="text-base sm:text-lg inst-card-text font-semibold hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors break-all"
+                    >
+                      support@marketintelligence-007.com
+                    </a>
+                    <a
                       href="mailto:care@synthetixanalytics.com"
                       className="text-base sm:text-lg inst-card-text font-semibold hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors break-all"
                     >
