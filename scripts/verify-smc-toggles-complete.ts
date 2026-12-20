@@ -10,17 +10,7 @@ interface ToggleSpec {
 }
 
 const toggleSpecs: ToggleSpec[] = [
-  // 1. Show mitigated FVGs
-  {
-    name: 'Show mitigated FVGs',
-    configKey: 'showMitigatedFvg',
-    checkIndicationCount: (smc, cfg, { startIdx, endIdx }) => {
-      if (!cfg.showMitigatedFvg) return 0;
-      return smc.fvgs.filter((f: any) => (f.isMitigated || f.isInvalidated) && f.startIndex <= endIdx && f.endIndex >= startIdx).length;
-    },
-  },
-
-  // 2. Consequent Encroachment
+  // 1. Consequent Encroachment
   {
     name: 'Consequent Encroachment',
     configKey: 'showFvgMidpoint',
@@ -35,90 +25,75 @@ const toggleSpecs: ToggleSpec[] = [
     },
   },
 
-  // 3. Bearish Inverse FVG
+  // 2. Bearish Inverse FVG
   {
     name: 'Bearish Inverse FVG',
     configKey: 'showBearishIfvg',
-    masterDependencies: ['showMitigatedFvg'],
     checkIndicationCount: (smc, cfg, { startIdx, endIdx }) => {
       if (!cfg.showBearishIfvg || cfg.showBearishSetups === false) return 0;
-      return smc.fvgs.filter((f: any) => !f.isBullish && f.isInverse && (!f.isInvalidated || cfg.showMitigatedFvg) && f.startIndex <= endIdx && (f.endIndex >= startIdx || !f.isInvalidated)).length;
+      return smc.fvgs.filter((f: any) => !f.isBullish && f.isInverse && !f.isInvalidated && f.startIndex <= endIdx).length;
     },
   },
 
-  // 4. Bullish Inverse FVG
+  // 3. Bullish Inverse FVG
   {
     name: 'Bullish Inverse FVG',
     configKey: 'showBullishIfvg',
-    masterDependencies: ['showMitigatedFvg'],
     checkIndicationCount: (smc, cfg, { startIdx, endIdx }) => {
       if (!cfg.showBullishIfvg || cfg.showBullishSetups === false) return 0;
-      return smc.fvgs.filter((f: any) => f.isBullish && f.isInverse && (!f.isInvalidated || cfg.showMitigatedFvg) && f.startIndex <= endIdx && (f.endIndex >= startIdx || !f.isInvalidated)).length;
+      return smc.fvgs.filter((f: any) => f.isBullish && f.isInverse && !f.isInvalidated && f.startIndex <= endIdx).length;
     },
   },
 
-  // 5. Bullish Imbalance
+  // 4. Bullish Imbalance
   {
     name: 'Bullish Imbalance',
     configKey: 'showBullishFvg',
-    masterDependencies: ['showMitigatedFvg'],
     checkIndicationCount: (smc, cfg, { startIdx, endIdx }) => {
       if (!cfg.showBullishFvg || cfg.showBullishSetups === false) return 0;
-      return smc.fvgs.filter((f: any) => f.isBullish && !f.isInverse && (!f.isMitigated || cfg.showMitigatedFvg) && f.startIndex <= endIdx && (f.endIndex >= startIdx || !f.isMitigated)).length;
+      return smc.fvgs.filter((f: any) => f.isBullish && !f.isInverse && !f.isMitigated && !f.isInvalidated && f.startIndex <= endIdx).length;
     },
   },
 
-  // 6. Show Mitigated Blocks
-  {
-    name: 'Show Mitigated Blocks',
-    configKey: 'showMitigatedOb',
-    checkIndicationCount: (smc, cfg, { startIdx, endIdx }) => {
-      if (!cfg.showMitigatedOb) return 0;
-      return smc.orderBlocks.filter((ob: any) => ob.isMitigated && ob.startIndex <= endIdx && ob.endIndex >= startIdx).length;
-    },
-  },
-
-  // 7. Bearish Breakers
+  // 5. Bearish Breakers
   {
     name: 'Bearish Breakers',
     configKey: 'showBearishBreakers',
-    masterDependencies: ['showBreakers', 'showMitigatedOb'],
+    masterDependencies: ['showBreakers'],
     checkIndicationCount: (smc, cfg, { startIdx, endIdx }) => {
       if (!cfg.showBreakers || !cfg.showBearishBreakers || cfg.showBearishSetups === false) return 0;
-      return smc.breakers.filter((b: any) => !b.isBullish && (!b.isMitigated || cfg.showMitigatedOb) && b.startIndex <= endIdx && (b.endIndex >= startIdx || !b.isMitigated)).length;
+      return smc.breakers.filter((b: any) => !b.isBullish && !b.isMitigated && b.startIndex <= endIdx).length;
     },
   },
 
-  // 8. Bullish Breakers
+  // 6. Bullish Breakers
   {
     name: 'Bullish Breakers',
     configKey: 'showBullishBreakers',
-    masterDependencies: ['showBreakers', 'showMitigatedOb'],
+    masterDependencies: ['showBreakers'],
     checkIndicationCount: (smc, cfg, { startIdx, endIdx }) => {
       if (!cfg.showBreakers || !cfg.showBullishBreakers || cfg.showBullishSetups === false) return 0;
-      return smc.breakers.filter((b: any) => b.isBullish && (!b.isMitigated || cfg.showMitigatedOb) && b.startIndex <= endIdx && (b.endIndex >= startIdx || !b.isMitigated)).length;
+      return smc.breakers.filter((b: any) => b.isBullish && !b.isMitigated && b.startIndex <= endIdx).length;
     },
   },
 
-  // 9. Breaker Blocks
+  // 7. Breaker Blocks
   {
     name: 'Breaker Blocks',
     configKey: 'showBreakers',
-    masterDependencies: ['showMitigatedOb'],
     checkIndicationCount: (smc, cfg, { startIdx, endIdx }) => {
       if (!cfg.showBreakers) return 0;
-      return smc.breakers.filter((b: any) => (!b.isMitigated || cfg.showMitigatedOb) && b.startIndex <= endIdx && (b.endIndex >= startIdx || !b.isMitigated)).length;
+      return smc.breakers.filter((b: any) => !b.isMitigated && b.startIndex <= endIdx).length;
     },
   },
 
-  // 10. Demand Order Blocks
+  // 8. Demand Order Blocks
   {
     name: 'Demand Order Blocks',
     configKey: 'showBullishOb',
-    masterDependencies: ['showMitigatedOb'],
     checkIndicationCount: (smc, cfg, { startIdx, endIdx }) => {
       if (!cfg.showBullishOb || cfg.showBullishSetups === false) return 0;
-      return smc.orderBlocks.filter((ob: any) => (!ob.isBreaker || cfg.showMitigatedOb) && ob.isBullish && (!ob.isMitigated || cfg.showMitigatedOb) && ob.startIndex <= endIdx && (ob.endIndex >= startIdx || !ob.isMitigated)).length;
+      return smc.orderBlocks.filter((ob: any) => !ob.isBreaker && ob.isBullish && !ob.isMitigated && ob.startIndex <= endIdx).length;
     },
   },
 

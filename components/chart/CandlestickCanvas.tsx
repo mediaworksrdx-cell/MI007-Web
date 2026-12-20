@@ -2048,7 +2048,7 @@ export function CandlestickCanvas({
         if (ob.isBullish && hoverCfg.showBullishOb !== true) continue;
         if (!ob.isBullish && hoverCfg.showBearishOb !== true) continue;
       }
-      if (ob.isMitigated && hoverCfg.showMitigatedOb !== true) continue;
+      if (ob.isMitigated) continue;
 
       const lx = Math.max(0, ob.startIndex - startIdx) * candleW;
       const rx = Math.min(visCnt, ob.endIndex - startIdx) * candleW + candleW;
@@ -2090,12 +2090,11 @@ export function CandlestickCanvas({
       if (fvg.isInverse) {
         if (fvg.isBullish && hoverCfg.showBullishIfvg !== true) continue;
         if (!fvg.isBullish && hoverCfg.showBearishIfvg !== true) continue;
-        if (fvg.isInvalidated && hoverCfg.showMitigatedFvg !== true) continue;
+        if (fvg.isInvalidated) continue;
       } else {
         if (fvg.isBullish && hoverCfg.showBullishFvg !== true) continue;
         if (!fvg.isBullish && hoverCfg.showBearishFvg !== true) continue;
-        if (fvg.isMitigated && hoverCfg.showMitigatedFvg !== true) continue;
-        if (fvg.isInvalidated && hoverCfg.showMitigatedFvg !== true) continue;
+        if (fvg.isMitigated || fvg.isInvalidated) continue;
       }
 
       const lx = Math.max(0, fvg.startIndex - startIdx) * candleW;

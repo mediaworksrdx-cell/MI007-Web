@@ -34,7 +34,7 @@ function runValidation() {
     isClosed: true,
   }));
 
-  const smcConfig = { ...DEFAULT_SMC_CONFIG, showMitigatedOb: true, showMitigatedFvg: true };
+  const smcConfig = { ...DEFAULT_SMC_CONFIG };
   const smc = calculateSMC(candles, smcConfig, 'NIFTY', '1D');
 
   // 1. Swing Points
@@ -127,7 +127,7 @@ function runValidation() {
   assert(rendererCode.includes('+IFVG') && rendererCode.includes('-IFVG'), '11e. chartRenderer renders Inverse FVGs (+IFVG / -IFVG)');
   assert(rendererCode.includes('50% CE:'), '11f. chartRenderer renders Consequent Encroachment (50% CE) midline and badge');
   assert(rendererCode.includes('badgeY = Math.max(4 * dpr, Math.min(chartH - th - 4 * dpr, rawBadgeY))'), '11g. chartRenderer clamps Liquidity Sweep badges within viewport bounds');
-  assert(rendererCode.includes('[MITIGATED]'), '11h. chartRenderer renders historical mitigated blocks when showMitigatedOb is active');
+  assert(!rendererCode.includes('showMitigatedOb') && !rendererCode.includes('showMitigatedFvg'), '11h. chartRenderer permanently excludes mitigated OB/FVG toggles and rendering');
 
   console.log('\n═══════════════════════════════════════════════════════════════');
   console.log(`RESULTS: ${passed} PASSED, ${failed} FAILED`);

@@ -4,7 +4,7 @@
 > This document defines the **non-negotiable product features, mathematical invariants, UI contracts, and data-integrity rules** of `mediaworksrdx-cell/MI007-Web`.
 > **No developer or automated agent may override, remove, dilute, or regress any specification below without explicit written approval from the repository owner.**
 >
-> *Last Updated: 2026-12-08*
+> *Last Updated: 2026-12-16*
 
 ---
 
@@ -28,7 +28,7 @@
 1. **Consolidated Monochrome `MI-007` Hub Dropdown (`components/chart/ChartToolbar.tsx`):**
    - Exact naming: **`MI-007`** (Quantum AI is **permanently removed** — do not re-introduce).
    - Houses 4 clean entries in a 2-column hover flyout:
-     - **`SMC`** — 2-column institutional toggle grid with `Bull` / `Bear` direction filter pills, strict toggle isolation across BOS, CHoCH, Order Blocks, Mitigated OB, FVG, Mitigated FVG, Swings, Sweeps, Breakers & IFVG, Premium/Discount, PDH/PDL, and Trade Brackets (auto-deduplicating brackets when `Golden Flow SMC` owns an active tradeable bracket).
+     - **`SMC`** — 2-column institutional toggle grid with `Bull` / `Bear` direction filter pills, strict toggle isolation across BOS, CHoCH, Order Blocks, FVG, Swings, Sweeps, Breakers & IFVG, Premium/Discount, PDH/PDL, and Trade Brackets (auto-deduplicating brackets when `Golden Flow SMC` owns an active tradeable bracket). **`Mitigated OB` and `Mitigated FVG` toggles & chart rendering are permanently removed** (owner-approved 2026-12-16) so only active/unmitigated zones render.
      - **`Orderflow`** — Institutional footprint & order-flow flyout.
      - **`Golden Flow SMC`** — Master toggle + sub-toggles (`SMC`, `Vol Pro`, `Vol Bubbles`, `Fibo`, and optional `HUD Card` hidden by default). Enabling `Golden Flow SMC` + `SMC` automatically renders the SMC overlay layer even if standalone `SMC` is OFF.
      - **`Fibo Extn`** — Independent 3-point A-B-C Trend-Based Fibonacci Extension switch (Entry `0.618–0.786`, Target `1.272–1.414`).
@@ -62,7 +62,7 @@
 6. **Unbiased `setupHistory` (`SMC-A`):**
    - `SmcAnalysis` must always expose `setupHistory` containing **all validated setups** including stopped-out (`INVALIDATED`) and `EXPIRED` outcomes so no win-rate or backtest calculation suffers survivorship bias.
 7. **Chart Rendering Rules (`lib/chartRenderer.ts`):**
-   - **Full history across all timeframes** for `BOS`, `CHoCH`, `Swings (HH/HL/LH/LL)`, `FVGs`, and `Order Blocks` (filtered/ranked by visible viewport `(pMin + pMax) / 2`, no 90-bar cutoff).
+   - **Full history across all timeframes** for `BOS`, `CHoCH`, `Swings (HH/HL/LH/LL)`, and active/unmitigated `FVGs` & `Order Blocks` (filtered/ranked by visible viewport `(pMin + pMax) / 2`, no 90-bar cutoff). Mitigated OBs and mitigated FVGs are permanently excluded from chart rendering and hover hit-testing (internal engine `isMitigated` tracking remains intact for setup validity).
    - **Single active Trade Setup bracket** only (no historical trade setup clutter), dynamically expanding to the latest live candle, at **100% solid opacity** for live setups/unmitigated zones, and automatically filtering out any SL-violated dead setups (`isSlViolatedByPrice`).
 
 ---
@@ -116,7 +116,7 @@ Both **Chart VPVR** (`calculateVolumeProfile` in `lib/chartRenderer.ts`) and **M
 
 1. **Kotlin `trade-engine` Single Feed Source (`MarketFeedService.kt`):**
    - Web routes (`/api/live-prices`, `/api/crypto-prices`, `/api/macro-data`, `/api/quote`) proxy to `trade-engine`.
-   - Twelve Data US budget hard-capped at **≤ 750 credits/day** (staggered ETF-driven US core indices `SPX`, `NASDAQ`, `DJI`, `VIX` with 429 UTC circuit-breaker and key rotation).
+   - Twelve Data US budget dynamically scales at **≤ 750 credits/day per API key** (`2,250/day` across 3 keys, `1,500/day` across 2 keys, `750/day` for 1 key) with round-robin key rotation, per-key `65s` minute-window spacing (`≤ 7/8 credits/min` per key), `2.5 min` live refresh with 3 keys (`3.5 min` with 2 keys, `7 min` with 1 key), and 429 UTC circuit-breaker.
 2. **Honest Feed Provenance & Live Badges:**
    - `/api/live-prices` emits `X-MI007-Feed-Source: live | cache | stale | seed` (with 60s stale cutoff) and flags gap-filled fallback entries with `isSeeded: true`.
    - Dashboard tiles only display green `● LIVE` / `LIVE` / `24/7` when `isOpen && engineStatus === 'connected' && hasLiveStream && !live.isSeeded`; otherwise show amber `SYNC` (when open) or `CLOSED`.

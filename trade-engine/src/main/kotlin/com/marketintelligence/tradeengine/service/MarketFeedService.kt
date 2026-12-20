@@ -48,22 +48,25 @@ object MarketFeedService {
     private const val MACRO_CACHE_TTL_MS = 15_000L
     private const val QUOTE_CACHE_TTL_MS = 15_000L
 
-    // Twelve Data US Stocks (7) + US Index ETFs (4) = 11 credits/cycle, staggered >= 65s apart (peak 7/8 per min)
-    // Open (6.5h @ 7m = 56 cycles × 11 = 616) + Closed (17.5h @ 90m = 12 cycles × 11 = 132) = 748/day (hard-capped at 750/day)
-    private const val TD_US_OPEN_TTL_MS = 7 * 60 * 1000L
-    private const val TD_US_CLOSED_TTL_MS = 90 * 60 * 1000L
-    private const val TD_MIN_BATCH_SPACING_MS = 65_000L
-    private const val TD_DAILY_CREDIT_CAP = 750
+    // Twelve Data Free Tier = 800 credits/day & 8 credits/min PER API key (safe cap: 750/day per key).
+    // US Stocks (7) + US Index ETFs (4) = 11 credits/cycle.
+    // Dynamically scales refresh cadence & daily cap by configured key count (1, 2, or 3 keys) with round-robin rotation:
+    //   1 key  (750/day):  Open 7.0m (56×11=616)  + Closed 90m (12×11=132) =  748/day
+    //   2 keys (1500/day): Open 3.5m (112×11=1232)+ Closed 60m (18×11=198) = 1430/day
+    //   3 keys (2250/day): Open 2.5m (156×11=1716)+ Closed 60m (18×11=198) = 1914/day (leaves ~486/day headroom for chart/F&O)
+    private const val TD_PER_KEY_DAILY_CAP = 750
+    private const val TD_PER_KEY_MIN_SPACING_MS = 65_000L
 
     private val tdMutex = Mutex()
     @Volatile private var tdUsStockCache: Map<String, LivePrice> = emptyMap()
     @Volatile private var tdUsLastFetchTs: Long = 0L
     @Volatile private var tdUsIndexCache: Map<String, LivePrice> = emptyMap()
     @Volatile private var tdUsIndexLastFetchTs: Long = 0L
-    @Volatile private var tdLastAnyCallTs: Long = 0L
     private val tdDailyCreditsUsed = AtomicInteger(0)
+    private val tdKeyRotationIdx = AtomicInteger(0)
     @Volatile private var tdUtcDay: Int = utcDayOfYear()
     private val tdExhaustedUntilUtcMs = ConcurrentHashMap<String, Long>()
+    private val tdKeyLastCallTs = ConcurrentHashMap<String, Long>()
 
     // Daily-calibrated Cash-Index-to-ETF scale ratios (updated once per hour from Yahoo so SPX/NASDAQ/DJI/VIX match exact cash index levels)
     private val cashToEtfRatios = ConcurrentHashMap<String, Double>(
@@ -247,28 +250,52 @@ object MarketFeedService {
         return (value * factor).roundToLong() / factor
     }
 
+    private fun getConfiguredTwelveDataKeys(): List<String> =
+        listOf(AppConfig.twelveDataApiKey, AppConfig.twelveDataBackupKey, AppConfig.twelveDataKey3)
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+
+    private fun getTdUsOpenTtlMs(): Long = when (getConfiguredTwelveDataKeys().size) {
+        0, 1 -> 7 * 60 * 1000L        // 1 key: 7.0 min (748/750 credits/day)
+        else -> 210_000L              // 2+ keys: 3.5 min (1430 credits/day, ample headroom for US + on-demand)
+    }
+
+    private fun getTdUsClosedTtlMs(): Long =
+        if (getConfiguredTwelveDataKeys().size >= 2) 60 * 60 * 1000L else 90 * 60 * 1000L
+
     private fun getAvailableTwelveDataKeys(now: Long, batchCost: Int): List<String> {
         val today = utcDayOfYear()
         if (today != tdUtcDay) {
             tdUtcDay = today
             tdDailyCreditsUsed.set(0)
             tdExhaustedUntilUtcMs.clear()
+            tdKeyLastCallTs.clear()
         }
-        if (tdDailyCreditsUsed.get() + batchCost > TD_DAILY_CREDIT_CAP) return emptyList()
+        val configured = getConfiguredTwelveDataKeys()
+        if (configured.isEmpty()) return emptyList()
 
-        return listOf(AppConfig.twelveDataApiKey, AppConfig.twelveDataBackupKey, AppConfig.twelveDataKey3)
-            .map { it.trim() }
-            .filter { it.isNotBlank() }
-            .distinct()
-            .filter { key ->
-                val until = tdExhaustedUntilUtcMs[key] ?: 0L
-                if (until <= now) {
-                    if (until > 0L) tdExhaustedUntilUtcMs.remove(key)
-                    true
-                } else {
-                    false
-                }
+        val totalDailyCap = TD_PER_KEY_DAILY_CAP * configured.size
+        if (tdDailyCreditsUsed.get() + batchCost > totalDailyCap) return emptyList()
+
+        val active = configured.filter { key ->
+            val until = tdExhaustedUntilUtcMs[key] ?: 0L
+            if (until <= now) {
+                if (until > 0L) tdExhaustedUntilUtcMs.remove(key)
+                true
+            } else {
+                false
             }
+        }
+        if (active.isEmpty()) return emptyList()
+
+        // Round-robin rotation starting at next index, preferring keys whose 65s per-key minute window is clear
+        val start = Math.floorMod(tdKeyRotationIdx.getAndIncrement(), active.size)
+        val rotated = (0 until active.size).map { active[(start + it) % active.size] }
+        return rotated.filter { key ->
+            val lastCall = tdKeyLastCallTs[key] ?: 0L
+            lastCall == 0L || (now - lastCall >= TD_PER_KEY_MIN_SPACING_MS)
+        }
     }
 
     private data class YahooQuote(
@@ -332,23 +359,25 @@ object MarketFeedService {
                 conn.setRequestProperty("Accept", "application/json")
 
                 val status = conn.responseCode
-                if (status == 429) {
-                    tdExhaustedUntilUtcMs[apiKey] = nextUtcMidnightMs()
-                    continue
-                }
-
                 val stream = if (status in 200..299) conn.inputStream else conn.errorStream
                 val body = stream?.bufferedReader()?.use { it.readText() } ?: ""
                 val root = try { jsonParser.parseToJsonElement(body).jsonObject } catch (_: Exception) { null }
                 val errCode = root?.get("code")?.jsonPrimitive?.content?.toIntOrNull()
                 val errMsg = root?.get("message")?.jsonPrimitive?.content?.lowercase() ?: ""
-                if (errCode == 429 || (root?.get("status")?.jsonPrimitive?.content == "error" && (errMsg.contains("run out of api credits") || errMsg.contains("daily limit")))) {
-                    tdExhaustedUntilUtcMs[apiKey] = nextUtcMidnightMs()
+                val isDailyExhausted = errMsg.contains("for the day") || errMsg.contains("daily limit") || errMsg.contains("daily")
+                val isMinuteThrottled = errMsg.contains("current minute") || errMsg.contains("per minute")
+                if (status == 429 || errCode == 429 || (root?.get("status")?.jsonPrimitive?.content == "error" && (errMsg.contains("run out of api credits") || isDailyExhausted))) {
+                    if (isDailyExhausted && !isMinuteThrottled) {
+                        tdExhaustedUntilUtcMs[apiKey] = nextUtcMidnightMs()
+                    } else {
+                        // Per-minute 429 resets in 60s — cool down this key for 65s instead of blacklisting until UTC midnight
+                        tdKeyLastCallTs[apiKey] = now
+                    }
                     continue
                 }
 
                 tdDailyCreditsUsed.addAndGet(batchCost)
-                tdLastAnyCallTs = now
+                tdKeyLastCallTs[apiKey] = now
                 if (status in 200..299 && root != null) {
                     symbols.forEachIndexed { idx, sym ->
                         val item = root[sym]?.jsonObject ?: return@forEachIndexed
@@ -356,14 +385,13 @@ object MarketFeedService {
                         if (price > 0.0) {
                             val chg = item["change"]?.jsonPrimitive?.doubleOrNull ?: 0.0
                             val pct = item["percent_change"]?.jsonPrimitive?.doubleOrNull ?: 0.0
-                            val ts = item["timestamp"]?.jsonPrimitive?.content?.toLongOrNull()?.times(1000L) ?: now
                             freshMap[sym] = LivePrice(
                                 instrumentToken = tokenBase + idx,
                                 symbol = sym,
                                 ltp = roundTo(price, 2),
                                 change = roundTo(chg, 2),
                                 changePercent = roundTo(pct, 2),
-                                timestamp = ts
+                                timestamp = now
                             )
                         }
                     }
@@ -401,43 +429,35 @@ object MarketFeedService {
     }
 
     private suspend fun refreshTwelveDataUsStocksIfNeeded(now: Long): Map<String, LivePrice> {
-        val ttl = if (isUsMarketOpenNow()) TD_US_OPEN_TTL_MS else TD_US_CLOSED_TTL_MS
+        val ttl = if (isUsMarketOpenNow()) getTdUsOpenTtlMs() else getTdUsClosedTtlMs()
         if (now - tdUsLastFetchTs < ttl && tdUsStockCache.isNotEmpty()) {
             return tdUsStockCache
         }
         return tdMutex.withLock {
             val lockedNow = System.currentTimeMillis()
-            val lockedTtl = if (isUsMarketOpenNow()) TD_US_OPEN_TTL_MS else TD_US_CLOSED_TTL_MS
+            val lockedTtl = if (isUsMarketOpenNow()) getTdUsOpenTtlMs() else getTdUsClosedTtlMs()
             if (lockedNow - tdUsLastFetchTs < lockedTtl && tdUsStockCache.isNotEmpty()) {
-                return@withLock tdUsStockCache
-            }
-            // Enforce >= 65s spacing between Twelve Data batches so peak rate never exceeds 7/8 per minute
-            if (tdLastAnyCallTs > 0L && lockedNow - tdLastAnyCallTs < TD_MIN_BATCH_SPACING_MS && tdUsStockCache.isNotEmpty()) {
                 return@withLock tdUsStockCache
             }
 
             val fresh = fetchTwelveDataBatch(US_STOCKS, 600000L, lockedNow)
             if (fresh.isNotEmpty()) {
                 tdUsStockCache = fresh
+                tdUsLastFetchTs = lockedNow
             }
-            tdUsLastFetchTs = lockedNow
             tdUsStockCache
         }
     }
 
     private suspend fun refreshTwelveDataUsIndicesIfNeeded(now: Long): Map<String, LivePrice> {
-        val ttl = if (isUsMarketOpenNow()) TD_US_OPEN_TTL_MS else TD_US_CLOSED_TTL_MS
+        val ttl = if (isUsMarketOpenNow()) getTdUsOpenTtlMs() else getTdUsClosedTtlMs()
         if (now - tdUsIndexLastFetchTs < ttl && tdUsIndexCache.isNotEmpty()) {
             return tdUsIndexCache
         }
         return tdMutex.withLock {
             val lockedNow = System.currentTimeMillis()
-            val lockedTtl = if (isUsMarketOpenNow()) TD_US_OPEN_TTL_MS else TD_US_CLOSED_TTL_MS
+            val lockedTtl = if (isUsMarketOpenNow()) getTdUsOpenTtlMs() else getTdUsClosedTtlMs()
             if (lockedNow - tdUsIndexLastFetchTs < lockedTtl && tdUsIndexCache.isNotEmpty()) {
-                return@withLock tdUsIndexCache
-            }
-            // Enforce >= 65s spacing after US stocks batch so peak rate stays <= 7/8 per minute
-            if (tdLastAnyCallTs > 0L && lockedNow - tdLastAnyCallTs < TD_MIN_BATCH_SPACING_MS) {
                 return@withLock tdUsIndexCache
             }
 
@@ -473,8 +493,8 @@ object MarketFeedService {
                 project("VIX", listOf("VIX"), "VIXY", 650040L)
 
                 tdUsIndexCache = out
+                tdUsIndexLastFetchTs = lockedNow
             }
-            tdUsIndexLastFetchTs = lockedNow
             tdUsIndexCache
         }
     }

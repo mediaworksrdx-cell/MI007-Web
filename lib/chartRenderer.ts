@@ -1052,8 +1052,6 @@ export const MI007_SMC_PRESET: Partial<SmcConfig> = {
   showSweeps: false,
   showSslSweeps: false,
   showBslSweeps: false,
-  showMitigatedOb: false,
-  showMitigatedFvg: false,
   showBreakers: false,
   showBullishBreakers: false,
   showBearishBreakers: false,
@@ -1577,12 +1575,10 @@ export function renderChart(
       ctx.restore();
     }
 
-    // 4. Order Blocks & Breakers (Demand, Supply, Breakers) — Full History across Visible Viewport
+    // 4. Order Blocks & Breakers (Demand, Supply, Breakers) — Unmitigated Active Zones across Visible Viewport
     const lastPrice = candles[candles.length - 1]?.close || (pMin + pMax) / 2;
     const isTargetedMode = Boolean(options.targetSetupId);
     const baseQuota = isTargetedMode ? 1 : 8;
-    const includeHistoricalMitigatedOb = smcCfg.showMitigatedOb !== false;
-    const mitigatedQuota = isTargetedMode ? 1 : (includeHistoricalMitigatedOb ? 8 : 0);
 
     const sortZonesByProximity = <T extends { topPrice: number; bottomPrice: number; startIndex: number; isMitigated?: boolean }>(zones: T[]): T[] => {
       const vpMid = (pMin + pMax) / 2;
@@ -1614,13 +1610,12 @@ export function renderChart(
       return false;
     };
 
-    // Pure Order Blocks (Demand & Supply) — Institutional quotas respecting Bullish/Bearish & Mitigated toggles
+    // Pure Order Blocks (Demand & Supply) — Unmitigated zones only (mitigated OB rendering permanently removed)
     // Direct toggle precedence: smcCfg.showBullishOb & smcCfg.showBearishOb govern display directly (never draws +BRK/-BRK)
     const showDemandBlocks = smcCfg.showBullishOb === true && smcCfg.showBullishSetups !== false;
     const showSupplyBlocks = smcCfg.showBearishOb === true && smcCfg.showBearishSetups !== false;
     const isViewingHistory = endIdx < candles.length - 10;
     const maxObPerSide = Math.max(smcCfg.maxVisibleZones || 8, isViewingHistory ? 12 : 8);
-    const maxMitigatedObPerSide = isViewingHistory ? 12 : 6;
     const maxInvalidObPerSide = isViewingHistory ? 12 : 6;
     const isNotBreakerOb = (ob: SmcOrderBlock) =>
       !ob.isBreaker && !(ob.label && ob.label.toUpperCase().includes('BRK'));
@@ -1650,18 +1645,17 @@ export function renderChart(
         ob.isBullish &&
         isNotBreakerOb(ob) &&
         !isInvalidInViewport(ob) &&
+        !isMitigatedInViewport(ob) &&
+        !ob.isMitigated &&
         ob.startIndex <= endIdx &&
         (ob.startIndex >= startIdx || isTargetZone(ob)) &&
-        (isMitigatedInViewport(ob) ? ob.endIndex >= startIdx : passesObCriteria(ob)) &&
+        passesObCriteria(ob) &&
         ob.topPrice >= pMin &&
         ob.bottomPrice <= pMax
       );
     const unmitigatedDemand = dedupeVerticalZones(
-      sortZonesByProximity(allCandidateDemand.filter(ob => !isMitigatedInViewport(ob)))
+      sortZonesByProximity(allCandidateDemand)
     ).slice(0, maxObPerSide);
-    const mitigatedDemand = (smcCfg.showMitigatedOb === true || isViewingHistory)
-      ? dedupeVerticalZones(sortZonesByProximity(allCandidateDemand.filter(ob => isMitigatedInViewport(ob) && ob.endIndex >= startIdx))).slice(0, maxMitigatedObPerSide)
-      : [];
     const invalidDemand = (showDemandBlocks ? smcData.orderBlocks : [])
       .filter((ob) =>
         ob.isBullish &&
@@ -1673,25 +1667,24 @@ export function renderChart(
         ob.bottomPrice <= pMax
       )
       .slice(-maxInvalidObPerSide);
-    const demandBlocks = [...unmitigatedDemand, ...mitigatedDemand, ...invalidDemand];
+    const demandBlocks = [...unmitigatedDemand, ...invalidDemand];
 
     const allCandidateSupply = (showSupplyBlocks ? smcData.orderBlocks : [])
       .filter((ob) =>
         !ob.isBullish &&
         isNotBreakerOb(ob) &&
         !isInvalidInViewport(ob) &&
+        !isMitigatedInViewport(ob) &&
+        !ob.isMitigated &&
         ob.startIndex <= endIdx &&
         (ob.startIndex >= startIdx || isTargetZone(ob)) &&
-        (isMitigatedInViewport(ob) ? ob.endIndex >= startIdx : passesObCriteria(ob)) &&
+        passesObCriteria(ob) &&
         ob.topPrice >= pMin &&
         ob.bottomPrice <= pMax
       );
     const unmitigatedSupply = dedupeVerticalZones(
-      sortZonesByProximity(allCandidateSupply.filter(ob => !isMitigatedInViewport(ob)))
+      sortZonesByProximity(allCandidateSupply)
     ).slice(0, maxObPerSide);
-    const mitigatedSupply = (smcCfg.showMitigatedOb === true || isViewingHistory)
-      ? dedupeVerticalZones(sortZonesByProximity(allCandidateSupply.filter(ob => isMitigatedInViewport(ob) && ob.endIndex >= startIdx))).slice(0, maxMitigatedObPerSide)
-      : [];
     const invalidSupply = (showSupplyBlocks ? smcData.orderBlocks : [])
       .filter((ob) =>
         !ob.isBullish &&
@@ -1703,7 +1696,7 @@ export function renderChart(
         ob.bottomPrice <= pMax
       )
       .slice(-maxInvalidObPerSide);
-    const supplyBlocks = [...unmitigatedSupply, ...mitigatedSupply, ...invalidSupply];
+    const supplyBlocks = [...unmitigatedSupply, ...invalidSupply];
 
     // Breaker Blocks (+BRK Support & -BRK Resistance) — ONLY rendered when "Breakers & Inverse FVG" toggle is explicitly ON
     const shouldCheckBreakers = smcCfg.showBreakers === true && (smcCfg.showBullishBreakers === true || smcCfg.showBearishBreakers === true);
@@ -1906,40 +1899,31 @@ export function renderChart(
       ctx.restore();
     }
 
-    // 5. Fair Value Gaps (FVG) & Inverse FVGs (IFVG) — Strictly separated by FVG toggle vs Breakers & Inverse FVG toggle
+    // 5. Fair Value Gaps (FVG) & Inverse FVGs (IFVG) — Unmitigated active gaps only (mitigated FVG rendering permanently removed)
     const fvgBaseQuota = 8;
-    const includeHistoricalMitigatedFvg = Boolean(smcCfg.showMitigatedFvg === true);
-    const fvgMitigatedQuota = includeHistoricalMitigatedFvg ? 6 : 0;
 
     const inWindowFvgs = smcData.fvgs.filter((fvg) => {
       if (fvg.isBullish && smcCfg.showBullishSetups === false) return false;
       if (!fvg.isBullish && smcCfg.showBearishSetups === false) return false;
+      if (fvg.isMitigated || fvg.isInvalidated) return false;
       if (fvg.isInverse) {
         if (smcCfg.showBullishIfvg !== true && smcCfg.showBearishIfvg !== true) return false;
         if (fvg.isBullish && smcCfg.showBullishIfvg !== true) return false;
         if (!fvg.isBullish && smcCfg.showBearishIfvg !== true) return false;
-        if (fvg.isMitigated || fvg.isInvalidated) return false;
       } else {
         if (smcCfg.showBullishFvg !== true && smcCfg.showBearishFvg !== true) return false;
         if (fvg.isBullish && smcCfg.showBullishFvg !== true) return false;
         if (!fvg.isBullish && smcCfg.showBearishFvg !== true) return false;
-        if ((fvg.isMitigated || fvg.isInvalidated) && !includeHistoricalMitigatedFvg) return false;
       }
       if (fvg.startIndex > endIdx) return false;
       if (fvg.startIndex < startIdx && !isTargetZone(fvg)) return false;
       if (fvg.topPrice < pMin || fvg.bottomPrice > pMax) return false;
-      const isMit = fvg.isMitigated || fvg.isInvalidated;
-      if (isMit && fvg.endIndex < startIdx) return false;
       return true;
     });
 
     const getFvgGroup = (filterFn: (f: SmcFvg) => boolean) => {
       const candidates = inWindowFvgs.filter(filterFn);
-      const unmit = sortZonesByProximity(candidates.filter(f => !f.isMitigated && !f.isInvalidated)).slice(0, fvgBaseQuota);
-      const mit = includeHistoricalMitigatedFvg
-        ? sortZonesByProximity(candidates.filter(f => (f.isMitigated || f.isInvalidated) && f.endIndex >= startIdx)).slice(0, fvgMitigatedQuota)
-        : [];
-      return [...unmit, ...mit];
+      return sortZonesByProximity(candidates).slice(0, fvgBaseQuota);
     };
 
     const bullishFvgs = getFvgGroup((f) => f.isBullish && !f.isInverse);
@@ -5981,12 +5965,11 @@ export function renderOverlay(
       const allowBullObHover = overlaySmcCfg.showBullishOb === true;
       const allowBearObHover = overlaySmcCfg.showBearishOb === true;
       const allowBreakerHover = overlaySmcCfg.showBreakers === true;
-      const isViewingHistoryHover = endIdx < candles.length - 10;
       const candidateObs = (allowBullObHover || allowBearObHover)
         ? (smcData.orderBlocks || []).filter((ob) =>
             !ob.isBreaker &&
             ((ob.isBullish && allowBullObHover) || (!ob.isBullish && allowBearObHover)) &&
-            (!ob.isMitigated || overlaySmcCfg.showMitigatedOb === true || isViewingHistoryHover || ob.mitigationState === 'INVALIDATED')
+            (!ob.isMitigated || ob.mitigationState === 'INVALIDATED')
           )
         : [];
       const candidateBrks = allowBreakerHover
@@ -6061,7 +6044,7 @@ export function renderOverlay(
             if (!fvg.isBullish && !allowBearFvg) continue;
           }
           const isMit = fvg.isMitigated || fvg.isInvalidated;
-          if (isMit && !overlaySmcCfg.showMitigatedFvg && !fvg.isInvalidated) continue;
+          if (isMit) continue;
           if (fvg.endIndex < startIdx || fvg.startIndex > endIdx) continue;
           const lx = Math.max(0, fvg.startIndex - startIdx) * candleW;
           const rx = isMit

@@ -423,7 +423,6 @@ export interface SmcConfig {
   showBreakers: boolean;            // Master Breaker Blocks toggle
   showBullishBreakers: boolean;     // Bullish demand breaker block
   showBearishBreakers: boolean;     // Bearish supply breaker block
-  showMitigatedOb: boolean;
 
   // ── Fair Value Gaps (FVG) & Inverse FVGs (IFVG) ──
   showBullishFvg: boolean;          // Bullish FVG
@@ -431,7 +430,6 @@ export interface SmcConfig {
   showBullishIfvg: boolean;         // Bullish Inverse FVG (support flip)
   showBearishIfvg: boolean;         // Bearish Inverse FVG (resistance flip)
   showFvgMidpoint: boolean;         // 50% CE Midline
-  showMitigatedFvg: boolean;
 
   // ── Confluence & Reversal Setups ──
   showBullishConfluence: boolean;   // Bullish confluence and reversal setups
@@ -493,7 +491,6 @@ export const DEFAULT_SMC_CONFIG: SmcConfig = {
   showBreakers: false,
   showBullishBreakers: false,
   showBearishBreakers: false,
-  showMitigatedOb: false,
 
   // FVGs & IFVGs
   showBullishFvg: true,
@@ -501,7 +498,6 @@ export const DEFAULT_SMC_CONFIG: SmcConfig = {
   showBullishIfvg: false,
   showBearishIfvg: false,
   showFvgMidpoint: false,
-  showMitigatedFvg: false,
 
   // Confluence Setups
   showBullishConfluence: true,

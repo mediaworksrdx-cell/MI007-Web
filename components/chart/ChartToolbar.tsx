@@ -354,13 +354,11 @@ export function ChartToolbar({
         showBreakers: true,
         showBullishBreakers: true,
         showBearishBreakers: true,
-        showMitigatedOb: true,
         showBullishFvg: true,
         showBearishFvg: true,
         showBullishIfvg: true,
         showBearishIfvg: true,
         showFvgMidpoint: true,
-        showMitigatedFvg: true,
         showBullishConfluence: true,
         showBearishConfluence: true,
         showPremiumDiscount: true,
@@ -388,13 +386,11 @@ export function ChartToolbar({
         showBreakers: true,
         showBullishBreakers: true,
         showBearishBreakers: false,
-        showMitigatedOb: true,
         showBullishFvg: true,
         showBearishFvg: false,
         showBullishIfvg: true,
         showBearishIfvg: false,
         showFvgMidpoint: true,
-        showMitigatedFvg: true,
         showBullishConfluence: true,
         showBearishConfluence: false,
         showPremiumDiscount: true,
@@ -422,13 +418,11 @@ export function ChartToolbar({
         showBreakers: true,
         showBullishBreakers: false,
         showBearishBreakers: true,
-        showMitigatedOb: true,
         showBullishFvg: false,
         showBearishFvg: true,
         showBullishIfvg: false,
         showBearishIfvg: true,
         showFvgMidpoint: true,
-        showMitigatedFvg: true,
         showBullishConfluence: false,
         showBearishConfluence: true,
         showPremiumDiscount: true,
@@ -1404,42 +1398,12 @@ export function ChartToolbar({
                             }
                           />
                           <MonoCheck
-                            label="Mitigated OB"
-                            checked={Boolean(activeSmcConfig.showMitigatedOb)}
-                            onChange={(v) =>
-                              handleUpdateSmc({
-                                showMitigatedOb: v,
-                                ...(v && !activeSmcConfig.showBullishOb && !activeSmcConfig.showBearishOb
-                                  ? {
-                                      showBullishOb: activeSmcConfig.showBullishSetups !== false,
-                                      showBearishOb: activeSmcConfig.showBearishSetups !== false,
-                                    }
-                                  : {}),
-                              })
-                            }
-                          />
-                          <MonoCheck
                             label="FVG"
                             checked={Boolean(activeSmcConfig.showBullishFvg || activeSmcConfig.showBearishFvg)}
                             onChange={(v) =>
                               handleUpdateSmc({
                                 showBullishFvg: v && activeSmcConfig.showBullishSetups !== false,
                                 showBearishFvg: v && activeSmcConfig.showBearishSetups !== false,
-                              })
-                            }
-                          />
-                          <MonoCheck
-                            label="Mitigated FVG"
-                            checked={Boolean(activeSmcConfig.showMitigatedFvg)}
-                            onChange={(v) =>
-                              handleUpdateSmc({
-                                showMitigatedFvg: v,
-                                ...(v && !activeSmcConfig.showBullishFvg && !activeSmcConfig.showBearishFvg
-                                  ? {
-                                      showBullishFvg: activeSmcConfig.showBullishSetups !== false,
-                                      showBearishFvg: activeSmcConfig.showBearishSetups !== false,
-                                    }
-                                  : {}),
                               })
                             }
                           />
@@ -1512,8 +1476,6 @@ export function ChartToolbar({
                                   showBearishBreakers: false,
                                   showBullishIfvg: false,
                                   showBearishIfvg: false,
-                                  showMitigatedOb: false,
-                                  showMitigatedFvg: false,
                                   showFvgMidpoint: false,
                                   showSwings: false,
                                   showPdhPdl: false,
