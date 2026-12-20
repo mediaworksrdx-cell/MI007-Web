@@ -189,20 +189,29 @@ export default function HeroSection() {
         className="w-full relative z-20 pointer-events-auto hero-theatre-gutter mt-7 mb-12 sm:mb-16"
       >
         <div className="w-full rounded-2xl border-2 hero-stats-panel px-4 sm:px-8 py-3 sm:py-4 shadow-lg flex flex-col xl:flex-row items-center justify-between gap-3 sm:gap-4 xl:gap-6 mono overflow-hidden relative">
-          {/* Left: Momentum Telemetry (Static High-Priority) */}
+          {/* Left: Momentum Telemetry (Live-Anchored Context) */}
           <div className="flex items-center flex-wrap sm:flex-nowrap justify-center xl:justify-start gap-3 sm:gap-6 shrink-0 text-center sm:text-left">
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div
+              className="flex items-center gap-1.5 sm:gap-2 cursor-help"
+              title="Live intraday bullish order-flow momentum derived from NIFTY 50 directional tape pressure"
+            >
               <span className="font-extrabold text-[12px] xs:text-[14px] sm:text-[15px] tracking-wide hero-stats-label">{t('home.bullMomentum')}</span>
               <strong className="font-mono font-black text-[var(--theme-card-text)] text-[14px] xs:text-[16px] sm:text-[18px]">+{bullDelta}%</strong>
             </div>
             <span className="hero-stats-pipe font-bold hidden sm:inline text-lg">|</span>
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div
+              className="flex items-center gap-1.5 sm:gap-2 cursor-help"
+              title="Live overhead supply resistance pressure estimated from NIFTY 50 intraday range"
+            >
               <span className="font-extrabold text-[12px] xs:text-[14px] sm:text-[15px] tracking-wide hero-stats-label">{t('home.bearResistance')}</span>
               <strong className="font-mono font-black text-rose-500 text-[14px] xs:text-[16px] sm:text-[18px]">{bearDelta}%</strong>
             </div>
             <span className="hero-stats-pipe font-bold hidden md:inline text-lg">|</span>
-            <div className="hidden md:flex items-center gap-2">
-              <span className="font-extrabold text-[14px] sm:text-[15px] tracking-wide hero-stats-label">{t('home.equilibrium')}</span>
+            <div
+              className="hidden md:flex items-center gap-2 cursor-help"
+              title="Live NIFTY 50 spot / last traded price benchmark (session equilibrium reference)"
+            >
+              <span className="font-extrabold text-[14px] sm:text-[15px] tracking-wide hero-stats-label">NIFTY SPOT ({t('home.equilibrium')})</span>
               <strong className="font-mono font-black text-[16px] sm:text-[18px] hero-stats-val">{niftyPrice}</strong>
             </div>
           </div>

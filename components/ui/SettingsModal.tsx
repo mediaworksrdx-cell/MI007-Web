@@ -91,11 +91,46 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     }
   };
 
+  const handleExportData = async () => {
+    setSecurityBusy(true);
+    setSecurityMsg(null);
+    try {
+      const res = await fetch('/api/v1/user/export', {
+        method: 'GET',
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        setSecurityMsg(
+          res.status === 401
+            ? 'Please sign in to export your account data.'
+            : errData?.error || 'Unable to export account data.'
+        );
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `mi007-account-export-${user?.id ? user.id.slice(0, 8) : 'data'}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setSecurityMsg('Account data exported (JSON).');
+    } catch {
+      setSecurityMsg('Network error while exporting account data.');
+    } finally {
+      setSecurityBusy(false);
+    }
+  };
+
   const selectClass =
     'min-w-[190px] sm:min-w-[220px] px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] text-xs font-semibold focus:outline-none focus:border-current/60 cursor-pointer';
 
   return createPortal(
     <div
+      dir="ltr"
       className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={onClose}
       role="dialog"
@@ -267,12 +302,14 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               >
                 ⚡ Plans &amp; Pricing
               </Link>
-              <a
-                href="/api/v1/user/export"
-                className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-current/45 text-xs font-semibold transition-colors"
+              <button
+                type="button"
+                disabled={securityBusy}
+                onClick={handleExportData}
+                className="px-3 py-1.5 rounded-lg border border-[var(--theme-card-border)] bg-[var(--theme-card-surface)] hover:border-current/45 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-40"
               >
                 📦 Export Data (JSON)
-              </a>
+              </button>
               <button
                 type="button"
                 disabled={securityBusy || !user}

@@ -163,6 +163,21 @@ export function DrawingSettingsModal({
     setRiskRewardRatio(String(drawing.riskRewardRatio || 2.0));
     setFibLevels(drawing.fibLevels && drawing.fibLevels.length > 0 ? drawing.fibLevels : DEFAULT_FIB_LEVELS);
 
+    if (Array.isArray(drawing.visibilityIntervals)) {
+      const visSet = new Set(drawing.visibilityIntervals.map((v) => v.toLowerCase()));
+      setVisSeconds(visSet.has('1s') || visSet.has('5s') || visSet.has('15s'));
+      setVisMinutes(visSet.has('1m') || visSet.has('3m') || visSet.has('5m') || visSet.has('15m') || visSet.has('30m'));
+      setVisHours(visSet.has('1h') || visSet.has('2h') || visSet.has('4h'));
+      setVisDays(visSet.has('1d'));
+      setVisWeeks(visSet.has('1w') || visSet.has('1mo') || visSet.has('1mth'));
+    } else {
+      setVisSeconds(true);
+      setVisMinutes(true);
+      setVisHours(true);
+      setVisDays(true);
+      setVisWeeks(true);
+    }
+
     if (drawing.points && drawing.points.length > 0) {
       const pts = drawing.tool === 'PIVOT_POINTS' ? [drawing.points[0]] : drawing.points;
       setPointCoords(
@@ -328,11 +343,11 @@ export function DrawingSettingsModal({
       riskRewardRatio: isRiskRewardTool ? (Number.isFinite(parseFloat(riskRewardRatio)) && parseFloat(riskRewardRatio) > 0 ? parseFloat(riskRewardRatio) : 2.0) : drawing.riskRewardRatio,
       fibLevels: isFibTool ? fibLevels : drawing.fibLevels,
       visibilityIntervals: [
-        ...(visSeconds ? ['1s'] : []),
-        ...(visMinutes ? ['1m', '5m', '15m'] : []),
-        ...(visHours ? ['1h', '4h'] : []),
+        ...(visSeconds ? ['1s', '5s', '15s'] : []),
+        ...(visMinutes ? ['1m', '3m', '5m', '15m', '30m'] : []),
+        ...(visHours ? ['1h', '2h', '4h'] : []),
         ...(visDays ? ['1D'] : []),
-        ...(visWeeks ? ['1W'] : []),
+        ...(visWeeks ? ['1W', '1MTH'] : []),
       ],
     };
 
@@ -341,14 +356,42 @@ export function DrawingSettingsModal({
   };
 
   const handleReset = () => {
+    // Reset Style tab
     setColor('#2563EB');
     setLineWidth(2);
     setLineStyle('solid');
+    setFillColor('rgba(37, 99, 235, 0.15)');
     setExtendLeft(false);
     setExtendRight(false);
-    setText('');
     setFibLevels(DEFAULT_FIB_LEVELS);
     setRiskRewardRatio('2.0');
+    // Reset Text tab
+    setText('');
+    setFontSize(13);
+    setTextAlign('left');
+    // Reset Coordinates tab back to original drawing points
+    if (drawing?.points && drawing.points.length > 0) {
+      const pts = drawing.tool === 'PIVOT_POINTS' ? [drawing.points[0]] : drawing.points;
+      setPointCoords(
+        pts.map((p) => {
+          const resolvedIdx = (candles && candles.length > 0)
+            ? resolveDrawingPointIndex(p, candles)
+            : p.index;
+          return {
+            price: p.price != null ? String(Number(p.price.toFixed(2))) : '0',
+            index: String(resolvedIdx ?? 0),
+            priceEdited: false,
+            indexEdited: false,
+          };
+        })
+      );
+    }
+    // Reset Visibility tab (all timeframes visible)
+    setVisSeconds(true);
+    setVisMinutes(true);
+    setVisHours(true);
+    setVisDays(true);
+    setVisWeeks(true);
   };
 
   return (
@@ -635,8 +678,8 @@ export function DrawingSettingsModal({
                 </div>
               </div>
 
-              {/* Extend Left / Right (for Lines, Rays, Channels) */}
-              {isLineTool && (
+              {/* Extend Left / Right (Trendline only) */}
+              {drawing.tool === 'TRENDLINE' && (
                 <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
                   <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                     Line Extension

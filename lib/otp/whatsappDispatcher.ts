@@ -58,20 +58,27 @@ export async function dispatchWhatsAppOtp(
       return { ok: true, messageId: data?.messageId || `wa_${Date.now()}` };
     }
 
-    // Return upstream Meta error or gateway error if available, without internal code leakage
+    const rawErr = metaResult.error || data?.error || '';
+    const isMetaSandboxRestriction =
+      rawErr.includes('131030') || rawErr.toLowerCase().includes('not in allowed list');
+
     return {
       ok: false,
-      error:
-        metaResult.error ||
-        data?.error ||
-        'Unable to deliver WhatsApp OTP. Please ensure your number is valid and capable of receiving WhatsApp messages.',
+      error: isMetaSandboxRestriction
+        ? 'WhatsApp OTP is currently restricted to approved numbers while our WhatsApp Business line completes Meta Live verification. Please use Email OTP or Google Sign-In instead.'
+        : rawErr ||
+          'Unable to deliver WhatsApp OTP. Please ensure your number is valid and capable of receiving WhatsApp messages.',
     };
   } catch {
+    const rawErr = metaResult.error || '';
+    const isMetaSandboxRestriction =
+      rawErr.includes('131030') || rawErr.toLowerCase().includes('not in allowed list');
     return {
       ok: false,
-      error:
-        metaResult.error ||
-        'WhatsApp delivery service temporarily unavailable. Please try again.',
+      error: isMetaSandboxRestriction
+        ? 'WhatsApp OTP is currently restricted to approved numbers while our WhatsApp Business line completes Meta Live verification. Please use Email OTP or Google Sign-In instead.'
+        : rawErr ||
+          'WhatsApp delivery service temporarily unavailable. Please try again.',
     };
   }
 }

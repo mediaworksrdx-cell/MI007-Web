@@ -77,6 +77,8 @@ export default function MarketTerminalSection() {
   const [showMacd, setShowMacd] = useState(true);
   const [showPatterns, setShowPatterns] = useState(true);
   const [showSignals, setShowSignals] = useState(true);
+  const [showMa, setShowMa] = useState(true);
+  const [showVolume, setShowVolume] = useState(true);
 
   // Interactive Hover Inspection State
   const [hoveredCandle, setHoveredCandle] = useState<CandleData | null>(null);
@@ -330,9 +332,11 @@ export default function MarketTerminalSection() {
       const color = isBull ? '#10B981' : '#EF4444';
 
       // Volume bar
-      const volH = (c.volume / maxVol) * (mainH * 0.16);
-      ctx.fillStyle = isBull ? 'rgba(16, 185, 129, 0.22)' : 'rgba(239, 68, 68, 0.22)';
-      ctx.fillRect(x, mainH - volH, bodyW, volH);
+      if (showVolume) {
+        const volH = (c.volume / maxVol) * (mainH * 0.16);
+        ctx.fillStyle = isBull ? 'rgba(16, 185, 129, 0.22)' : 'rgba(239, 68, 68, 0.22)';
+        ctx.fillRect(x, mainH - volH, bodyW, volH);
+      }
 
       // Candlestick Wick
       ctx.strokeStyle = color;
@@ -371,16 +375,18 @@ export default function MarketTerminalSection() {
     });
 
     // ── 5. EMA 21 Dynamic Overlaid Line ──
-    ctx.strokeStyle = '#0284C7';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    candles.forEach((c, i) => {
-      const x = i * candleW + candleW / 2;
-      const y = getY(c.close) + Math.sin(i * 0.3) * 3;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.stroke();
+    if (showMa) {
+      ctx.strokeStyle = '#0284C7';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      candles.forEach((c, i) => {
+        const x = i * candleW + candleW / 2;
+        const y = getY(c.close) + Math.sin(i * 0.3) * 3;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
 
     // ── 6. Subpanels: RSI (14) & MACD ──
     const subBg =
@@ -516,7 +522,7 @@ export default function MarketTerminalSection() {
       const y = getY(p);
       ctx.fillText(p.toFixed(p > 1000 ? 0 : 2), w - 62, y + 4);
     }
-  }, [candles, showRsi, showMacd, showPatterns, showSignals, hoverPosition, theme, isDark]);
+  }, [candles, showRsi, showMacd, showPatterns, showSignals, showMa, showVolume, hoverPosition, theme, isDark]);
 
   // Handle pointer hover on canvas
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -605,6 +611,22 @@ export default function MarketTerminalSection() {
                 }`}
               >
                 {t('home.signals')} {showSignals ? 'ON' : 'OFF'}
+              </button>
+              <button
+                onClick={() => setShowMa((v) => !v)}
+                className={`px-2 sm:px-3 py-1.5 rounded-lg border font-bold transition-colors ${
+                  showMa ? 'border-cyan-500 text-cyan-700 bg-cyan-50' : 'border-slate-200 text-black bg-white hover:bg-slate-50'
+                }`}
+              >
+                MA {showMa ? 'ON' : 'OFF'}
+              </button>
+              <button
+                onClick={() => setShowVolume((v) => !v)}
+                className={`px-2 sm:px-3 py-1.5 rounded-lg border font-bold transition-colors ${
+                  showVolume ? 'border-emerald-500 text-emerald-700 bg-emerald-50' : 'border-slate-200 text-black bg-white hover:bg-slate-50'
+                }`}
+              >
+                VOL {showVolume ? 'ON' : 'OFF'}
               </button>
               <button
                 onClick={() => setShowRsi((r) => !r)}

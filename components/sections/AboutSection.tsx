@@ -4,6 +4,7 @@ import { motion, useInView } from 'framer-motion';
 import { useRef, useState } from 'react';
 import { Icon3D, Icon3DName } from '@/components/ui/Icon3D';
 import { useLanguage, type TranslationKey } from '@/lib/i18n/languageContext';
+import { useTradeEngine } from '@/lib/tradeEngineContext';
 
 const forces: {
   id: string;
@@ -22,9 +23,20 @@ const forces: {
 
 export default function AboutSection() {
   const { t } = useLanguage();
+  const { livePrices } = useTradeEngine();
   const containerRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(containerRef, { once: true, margin: '-100px' });
   const [activeZone, setActiveZone] = useState<'support' | 'resistance' | 'breakout' | 'rejection' | null>(null);
+
+  // Dynamically anchor Support & Resistance levels to live NIFTY 50 spot
+  const rawSpot =
+    livePrices.get('NIFTY')?.price ||
+    livePrices.get('NIFTY 50')?.price ||
+    livePrices.get('NIFTY50')?.price ||
+    25700;
+  const liveSpot = rawSpot > 1000 ? rawSpot : 25700;
+  const resistanceLevel = (Math.round((liveSpot * 1.012) / 10) * 10).toLocaleString('en-IN');
+  const supportLevel = (Math.round((liveSpot * 0.988) / 10) * 10).toLocaleString('en-IN');
 
   return (
     <section
@@ -125,7 +137,7 @@ export default function AboutSection() {
             >
               <div className="flex items-center gap-1.5 sm:gap-2 mono text-[11px] sm:text-[14px] font-black text-rose-400">
                 <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0" />
-                <span>RESISTANCE 25,240</span>
+                <span>RESISTANCE {resistanceLevel}</span>
               </div>
             </div>
 
@@ -137,7 +149,7 @@ export default function AboutSection() {
             >
               <div className="flex items-center gap-1.5 sm:gap-2 mono text-[11px] sm:text-[14px] font-black text-emerald-400">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                <span>SUPPORT 24,580</span>
+                <span>SUPPORT {supportLevel}</span>
               </div>
             </div>
 
@@ -164,8 +176,8 @@ export default function AboutSection() {
               <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shrink-0" />
               <span className="font-bold">
                 {activeZone === 'breakout' && 'Aggressive buyer imbalance pushing through structural supply.'}
-                {activeZone === 'resistance' && 'Institutional limit orders capping upward price discovery at 25,240.'}
-                {activeZone === 'support' && 'Deep liquidity absorption defending structural floor at 24,580.'}
+                {activeZone === 'resistance' && `Institutional limit orders capping upward price discovery at ${resistanceLevel}.`}
+                {activeZone === 'support' && `Deep liquidity absorption defending structural floor at ${supportLevel}.`}
                 {activeZone === 'rejection' && 'Heavy seller distribution triggering down-channel price rejection.'}
               </span>
             </motion.div>

@@ -468,13 +468,23 @@ export function dismissUserNotifications(userId: string, ids?: string[]): void {
     return;
   }
 
-  // Clear All: advance watermark so no prior global or private items ever reappear
+  // Clear All: advance watermark AND explicitly dismiss all existing global events
+  // (including future-scheduled Macro Calendar items whose timestamp > now) so nothing reappears on refresh.
   db.prepare(`UPDATE user_notifications SET is_dismissed = 1, is_read = 1 WHERE user_id = ?`).run(userId);
   db.prepare(`UPDATE user_notification_prefs SET cleared_before_ts = ?, updated_at = ? WHERE user_id = ?`).run(
     now,
     now,
     userId
   );
+  const allGlobalIds = db.prepare(`SELECT id FROM global_events`).all();
+  const dismissGlobal = db.prepare(`
+    INSERT INTO user_event_state (user_id, event_id, is_read, is_dismissed, updated_at)
+    VALUES (?, ?, 1, 1, ?)
+    ON CONFLICT(user_id, event_id) DO UPDATE SET is_dismissed = 1, is_read = 1, updated_at = excluded.updated_at
+  `);
+  for (const row of allGlobalIds) {
+    dismissGlobal.run(userId, String(row.id), now);
+  }
 }
 
 /** Permanently delete all notification rows for a user (DPDP / GDPR right to erasure) */

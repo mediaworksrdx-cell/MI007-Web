@@ -72,6 +72,8 @@ export function DrawingContextMenu({
       style={{ left: `${left}px`, top: `${top}px` }}
       className="fixed z-[9998] min-w-[155px] rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B0F19] text-slate-800 dark:text-slate-200 shadow-xl py-1 text-[11px] select-none animate-in fade-in zoom-in-95 duration-100"
       onClick={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();

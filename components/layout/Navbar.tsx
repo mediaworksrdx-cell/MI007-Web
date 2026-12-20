@@ -167,7 +167,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
     try {
       if (!silent) setNotifLoading(true);
       const url = force ? '/api/terminal/notifications?refresh=1' : '/api/terminal/notifications';
-      const res = await fetch(url, { cache: 'no-store' });
+      const res = await fetch(url, { cache: 'no-store', credentials: 'include' });
       if (res.ok) {
         const data = await res.json();
         setNotifAuthenticated(Boolean(data.authenticated));
@@ -179,8 +179,9 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
         if (Array.isArray(data.notifications)) {
           const active: AppNotification[] = data.notifications;
 
-          // Fire desktop notifications for newly arrived high-priority alerts if granted
-          if (silent && data.authenticated && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+          // Fire desktop notifications for newly arrived high-priority alerts only if granted AND not muted in-app
+          const isMuted = typeof window !== 'undefined' && localStorage.getItem('mi007_desktop_alerts_muted') === 'true';
+          if (silent && data.authenticated && !isMuted && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
             for (const n of active) {
               if (!seenNotificationIdsRef.current.has(n.id) && !n.isRead && n.priority === 'HIGH') {
                 try {
@@ -233,7 +234,8 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
         if (data.preferences) setNotifPrefs(data.preferences);
         if (Array.isArray(data.notifications)) {
           const active: AppNotification[] = data.notifications;
-          if ('Notification' in window && Notification.permission === 'granted') {
+          const isMuted = typeof window !== 'undefined' && localStorage.getItem('mi007_desktop_alerts_muted') === 'true';
+          if (!isMuted && 'Notification' in window && Notification.permission === 'granted') {
             for (const n of active) {
               if (!seenNotificationIdsRef.current.has(n.id) && !n.isRead && n.priority === 'HIGH') {
                 try {
@@ -254,23 +256,39 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
     };
   }, [notifAuthenticated]);
 
-  // Check desktop browser notification permission
+  // Check desktop browser notification permission & in-app mute state
   useEffect(() => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
-      setDesktopAlertsEnabled(Notification.permission === 'granted');
+      const isMuted = localStorage.getItem('mi007_desktop_alerts_muted') === 'true';
+      setDesktopAlertsEnabled(Notification.permission === 'granted' && !isMuted);
     }
   }, []);
 
+  const disableDesktopAlerts = () => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('mi007_desktop_alerts_muted', 'true');
+    }
+    setDesktopAlertsEnabled(false);
+  };
+
   const requestDesktopPermission = async () => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
+      // If currently enabled, clicking toggles desktop alerts OFF immediately without needing browser settings
+      if (desktopAlertsEnabled) {
+        disableDesktopAlerts();
+        return;
+      }
       try {
-        const perm = await Notification.requestPermission();
-        setDesktopAlertsEnabled(perm === 'granted');
+        const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
         if (perm === 'granted') {
+          localStorage.setItem('mi007_desktop_alerts_muted', 'false');
+          setDesktopAlertsEnabled(true);
           new Notification('MI-007 Notifications Activated', {
             body: 'You will receive real-time alerts for Breaking Market News, Macro Calendar releases, and SMC triggers.',
             icon: '/favicon.ico',
           });
+        } else {
+          setDesktopAlertsEnabled(false);
         }
       } catch (err) {
         console.warn('Desktop notification error:', err);
@@ -284,6 +302,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
     try {
       await fetch('/api/terminal/notifications/read', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
       });
@@ -296,6 +315,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
     try {
       await fetch('/api/terminal/notifications/dismiss', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ids: [id] }),
       });
@@ -308,6 +328,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
     try {
       await fetch('/api/terminal/notifications/dismiss', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
       });
@@ -868,22 +889,28 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
                     </Link>
                   </div>
 
-                  {/* Browser Desktop Notification Activation */}
+                  {/* Browser Desktop Notification Toggle */}
                   <div className="pt-1.5 border-t border-current/10 flex items-center justify-between">
                     <button
                       type="button"
                       onClick={requestDesktopPermission}
-                      className="text-[10px] font-mono opacity-70 hover:opacity-100 flex items-center gap-1.5 cursor-pointer transition-opacity"
+                      className="text-[10px] font-mono opacity-75 hover:opacity-100 flex items-center gap-1.5 cursor-pointer transition-opacity"
+                      title={desktopAlertsEnabled ? 'Click to mute desktop/browser alerts' : 'Click to enable desktop/browser alerts'}
                     >
                       <span className={`w-1.5 h-1.5 rounded-full ${desktopAlertsEnabled ? 'bg-emerald-500' : 'bg-current/40'}`} />
-                      <span>{desktopAlertsEnabled ? 'Desktop alerts enabled' : 'Enable browser alerts'}</span>
+                      <span>{desktopAlertsEnabled ? 'Desktop alerts ON (click to pause)' : 'Enable browser alerts'}</span>
                     </button>
                     <button
                       type="button"
-                      onClick={() => setNotificationMenuOpen(false)}
-                      className="text-[10px] font-mono opacity-55 hover:opacity-100 cursor-pointer"
+                      onClick={() => {
+                        if (desktopAlertsEnabled) {
+                          disableDesktopAlerts();
+                        }
+                        setNotificationMenuOpen(false);
+                      }}
+                      className="text-[10px] font-mono opacity-65 hover:opacity-100 cursor-pointer"
                     >
-                      Dismiss
+                      {desktopAlertsEnabled ? 'Mute & Dismiss' : 'Dismiss'}
                     </button>
                   </div>
                 </div>

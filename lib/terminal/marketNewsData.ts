@@ -527,7 +527,7 @@ export function filterMarketNews(
     limit?: number;
   }
 ): NewsItem[] {
-  const { category = 'ALL', market = 'ALL', search = '', ticker = '', limit = 30 } = options;
+  const { category = 'ALL', market = 'ALL', search = '', ticker = '', limit = 60 } = options;
 
   let filtered = newsList;
 
@@ -559,5 +559,14 @@ export function filterMarketNews(
     );
   }
 
-  return filtered.slice(0, limit);
+  // Strictly sort newest-first by publishedAt so recent articles always appear at the top
+  const sorted = [...filtered].sort((a, b) => {
+    const ta = Date.parse(a.publishedAt || '');
+    const tb = Date.parse(b.publishedAt || '');
+    const va = Number.isFinite(ta) ? ta : 0;
+    const vb = Number.isFinite(tb) ? tb : 0;
+    return vb - va;
+  });
+
+  return sorted.slice(0, limit);
 }

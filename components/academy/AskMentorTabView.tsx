@@ -462,6 +462,7 @@ export function AskMentorTabView({ initialQuery, niftySpot = 22687.65 }: AskMent
       // Stream directly from Aarka AI with 4096 output token capability
       const res = await fetch('/api/aarkaai/stream', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query }),
         signal: controller.signal,
@@ -537,6 +538,7 @@ export function AskMentorTabView({ initialQuery, niftySpot = 22687.65 }: AskMent
         try {
           const promptRes = await fetch('/api/aarkaai/prompt', {
             method: 'POST',
+            credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ query }),
             signal: controller.signal,

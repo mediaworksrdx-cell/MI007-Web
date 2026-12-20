@@ -3617,8 +3617,63 @@ export function renderChart(
       return (idx - startIdx) * candleW + candleW / 2;
     };
 
+    const applyDrawingLineStyle = (style?: 'solid' | 'dashed' | 'dotted') => {
+      if (style === 'dashed') ctx.setLineDash([6 * dpr, 4 * dpr]);
+      else if (style === 'dotted') ctx.setLineDash([2 * dpr, 2 * dpr]);
+      else ctx.setLineDash([]);
+    };
+
+    const drawToolLabel = (
+      labelText: string | undefined,
+      leftX: number,
+      rightX: number,
+      yPos: number,
+      labelColor: string,
+      align?: 'left' | 'center' | 'right',
+      fontSize?: number
+    ) => {
+      if (!labelText || !labelText.trim()) return;
+      const effAlign = align || 'left';
+      const minBound = Math.max(6 * dpr, Math.min(leftX, rightX));
+      const maxBound = Math.min(chartW - 6 * dpr, Math.max(leftX, rightX));
+      const xPos =
+        effAlign === 'right'
+          ? maxBound - 6 * dpr
+          : effAlign === 'center'
+          ? (minBound + maxBound) / 2
+          : minBound + 6 * dpr;
+      ctx.save();
+      ctx.font = `bold ${(fontSize || 11) * dpr}px "JetBrains Mono",monospace`;
+      ctx.fillStyle = labelColor;
+      ctx.textAlign = effAlign;
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(labelText, xPos, Math.max((fontSize || 11) * dpr + 4 * dpr, yPos));
+      ctx.restore();
+    };
+
+    const isDrawingVisibleOnTimeframe = (item: { visibilityIntervals?: string[] }, tf?: string): boolean => {
+      if (!Array.isArray(item.visibilityIntervals)) return true;
+      if (item.visibilityIntervals.length === 0) return false;
+      const activeTf = (tf || options.timeframe || '15m').trim();
+      const lowerSet = new Set(item.visibilityIntervals.map((v: string) => v.toLowerCase()));
+      // Exact match (case-insensitive, distinguishing '1m' minutes vs '1M' monthly)
+      if (activeTf === '1M') {
+        return lowerSet.has('1mth') || lowerSet.has('1mo') || lowerSet.has('1w');
+      }
+      if (lowerSet.has(activeTf.toLowerCase())) return true;
+      // Group match for minute / hour / day / week intervals
+      const tfLow = activeTf.toLowerCase();
+      if (tfLow.endsWith('s')) return lowerSet.has('1s') || lowerSet.has('5s') || lowerSet.has('15s');
+      if (tfLow.endsWith('m')) return lowerSet.has('1m') || lowerSet.has('3m') || lowerSet.has('5m') || lowerSet.has('15m') || lowerSet.has('30m');
+      if (tfLow.endsWith('h')) return lowerSet.has('1h') || lowerSet.has('2h') || lowerSet.has('4h');
+      if (tfLow.endsWith('d')) return lowerSet.has('1d');
+      if (tfLow.endsWith('w')) return lowerSet.has('1w');
+      return true;
+    };
+
     for (const item of allDrawings) {
       if (item.hidden || !item.points || item.points.length === 0) continue;
+      if (item !== options.activeDrawing && !isDrawingVisibleOnTimeframe(item, options.timeframe)) continue;
       const p1 = item.points[0];
       const x1 = getPointX(p1);
       const y1 = priceToY(p1.price);
@@ -3630,27 +3685,21 @@ export function renderChart(
 
       if (item.tool === 'HORIZONTAL') {
         ctx.save();
-        if (item.lineStyle === 'solid') ctx.setLineDash([]);
-        else if (item.lineStyle === 'dotted') ctx.setLineDash([2 * dpr, 2 * dpr]);
-        else ctx.setLineDash([6 * dpr, 4 * dpr]);
+        applyDrawingLineStyle(item.lineStyle);
         ctx.beginPath(); ctx.moveTo(0, y1); ctx.lineTo(chartW, y1); ctx.stroke();
         ctx.restore();
-        ctx.font = `bold ${11 * dpr}px "JetBrains Mono",monospace`;
         const label = item.text ? `${item.text}: ${formatPrice(p1.price)}` : `H-Line: ${formatPrice(p1.price)}`;
-        ctx.fillText(label, 6 * dpr, y1 - 5 * dpr);
+        drawToolLabel(label, 0, chartW, y1 - 5 * dpr, color, item.textAlign || 'left', item.fontSize || 11);
       } else if (item.tool === 'HORIZONTAL_RAY') {
         ctx.save();
-        if (item.lineStyle === 'solid') ctx.setLineDash([]);
-        else if (item.lineStyle === 'dotted') ctx.setLineDash([2 * dpr, 2 * dpr]);
-        else ctx.setLineDash([6 * dpr, 4 * dpr]);
+        applyDrawingLineStyle(item.lineStyle);
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(chartW, y1); ctx.stroke();
         ctx.restore();
-        ctx.font = `bold ${11 * dpr}px "JetBrains Mono",monospace`;
         const label = item.text ? `${item.text}: ${formatPrice(p1.price)}` : `H-Ray: ${formatPrice(p1.price)}`;
-        ctx.fillText(label, x1 + 6 * dpr, y1 - 5 * dpr);
+        drawToolLabel(label, x1, chartW, y1 - 5 * dpr, color, item.textAlign || 'left', item.fontSize || 11);
       } else if (item.tool === 'VERTICAL_LINE') {
         ctx.save();
-        ctx.setLineDash([6 * dpr, 4 * dpr]);
+        applyDrawingLineStyle(item.lineStyle);
         ctx.beginPath(); ctx.moveTo(x1, 0); ctx.lineTo(x1, chartH); ctx.stroke();
         ctx.restore();
         const cTime = candles[Math.min(Math.max(0, p1.index), candles.length - 1)]?.openTime;
@@ -3659,15 +3708,15 @@ export function renderChart(
           ctx.font = `bold ${10.5 * dpr}px "JetBrains Mono",monospace`;
           ctx.fillText(tText, Math.max(4 * dpr, x1 - 35 * dpr), 15 * dpr);
         }
+        drawToolLabel(item.text, Math.max(0, x1 - 80 * dpr), Math.min(chartW, x1 + 80 * dpr), 32 * dpr, color, item.textAlign || 'center', item.fontSize);
       } else if (item.tool === 'CROSS_LINE') {
         ctx.save();
-        ctx.setLineDash([5 * dpr, 4 * dpr]);
+        applyDrawingLineStyle(item.lineStyle);
         ctx.beginPath(); ctx.moveTo(0, y1); ctx.lineTo(chartW, y1); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(x1, 0); ctx.lineTo(x1, chartH); ctx.stroke();
         ctx.restore();
-        ctx.font = `bold ${10.5 * dpr}px "JetBrains Mono",monospace`;
-        ctx.fillStyle = color;
-        ctx.fillText(`+ ${formatPrice(p1.price)}`, Math.max(6 * dpr, x1 + 6 * dpr), y1 - 5 * dpr);
+        const crossLabel = item.text ? `${item.text} (${formatPrice(p1.price)})` : `+ ${formatPrice(p1.price)}`;
+        drawToolLabel(crossLabel, item.text ? 0 : x1, chartW, y1 - 5 * dpr, color, item.textAlign || 'left', item.fontSize || 10.5);
       } else if (item.tool === 'TEXT') {
         const textContent = item.text || 'Annotation';
         const lines = textContent.split('\n');
@@ -3923,13 +3972,16 @@ export function renderChart(
           ctx.setLineDash([]);
 
           if (item.text) {
-            ctx.save();
-            ctx.font = `bold ${(item.fontSize || 10) * dpr}px "JetBrains Mono",monospace`;
-            ctx.fillStyle = item.color || '#2563EB';
-            const midX = (x1 + x2) / 2;
-            const midY = (y1 + y2) / 2;
-            ctx.fillText(item.text, midX + 4 * dpr, midY - 6 * dpr);
-            ctx.restore();
+            const effAlign = item.textAlign || 'center';
+            const leftPt = x1 <= x2 ? { x: x1, y: y1 } : { x: x2, y: y2 };
+            const rightPt = x1 <= x2 ? { x: x2, y: y2 } : { x: x1, y: y1 };
+            const lblY =
+              effAlign === 'left'
+                ? leftPt.y - 6 * dpr
+                : effAlign === 'right'
+                ? rightPt.y - 6 * dpr
+                : (y1 + y2) / 2 - 6 * dpr;
+            drawToolLabel(item.text, leftPt.x, rightPt.x, lblY, item.color || '#2563EB', effAlign, item.fontSize);
           }
 
           ctx.beginPath(); ctx.arc(x1, y1, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
@@ -3947,6 +3999,7 @@ export function renderChart(
             ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(rayX, rayY); ctx.stroke();
           }
           ctx.setLineDash([]);
+          drawToolLabel(item.text, Math.min(x1, x2), Math.max(x1, x2, chartW - 20 * dpr), (y1 + y2) / 2 - 6 * dpr, color, item.textAlign || 'left', item.fontSize);
           ctx.beginPath(); ctx.arc(x1, y1, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
           ctx.beginPath(); ctx.arc(x2, y2, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
         } else if (item.tool === 'EXTENDED_LINE') {
@@ -3963,6 +4016,7 @@ export function renderChart(
             ctx.beginPath(); ctx.moveTo(x1, 0); ctx.lineTo(x1, chartH); ctx.stroke();
           }
           ctx.setLineDash([]);
+          drawToolLabel(item.text, 0, chartW, (y1 + y2) / 2 - 6 * dpr, color, item.textAlign || 'center', item.fontSize);
           ctx.beginPath(); ctx.arc(x1, y1, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
           ctx.beginPath(); ctx.arc(x2, y2, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
         } else if (item.tool === 'CHANNEL') {
@@ -3980,10 +4034,11 @@ export function renderChart(
           ctx.save();
           ctx.beginPath();
           ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x2, y2p); ctx.lineTo(x1, y1p); ctx.closePath();
-          ctx.fillStyle = 'rgba(37, 99, 235, 0.08)';
+          ctx.fillStyle = item.fillColor || 'rgba(37, 99, 235, 0.08)';
           ctx.fill();
 
-          // Rails
+          // Rails (honor user lineStyle: solid / dashed / dotted)
+          applyDrawingLineStyle(item.lineStyle);
           ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(x1, y1p); ctx.lineTo(x2, y2p); ctx.stroke();
 
@@ -3991,6 +4046,8 @@ export function renderChart(
           ctx.setLineDash([4 * dpr, 4 * dpr]);
           ctx.beginPath(); ctx.moveTo(x1, y1m); ctx.lineTo(x2, y2m); ctx.stroke();
           ctx.restore();
+
+          drawToolLabel(item.text, Math.min(x1, x2), Math.max(x1, x2), Math.min(y1, y2, y1p, y2p) - 6 * dpr, color, item.textAlign || 'center', item.fontSize);
 
           // Anchors
           ctx.beginPath(); ctx.arc(x1, y1, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
@@ -4177,13 +4234,14 @@ export function renderChart(
             if (pVal <= 0) continue;
             ctx.save();
             ctx.strokeStyle = itemFib.color;
-            ctx.setLineDash([3 * dpr, 3 * dpr]);
+            applyDrawingLineStyle(item.lineStyle);
             ctx.beginPath(); ctx.moveTo(drawMinX, ly); ctx.lineTo(drawMaxX, ly); ctx.stroke();
             ctx.restore();
             ctx.font = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
             ctx.fillStyle = itemFib.color;
             ctx.fillText(`${itemFib.label} (${formatPrice(pVal)})`, drawMinX + 4 * dpr, ly - 3 * dpr);
           }
+          drawToolLabel(item.text, drawMinX, drawMaxX, Math.min(y1, y2) - 8 * dpr, color, item.textAlign || 'left', item.fontSize);
         } else if (item.tool === 'FIBONACCI_EXTENSION') {
           const p3 = item.points[2] || p2;
           const baseRange = p2.price - p1.price;
@@ -4209,7 +4267,7 @@ export function renderChart(
               const ly = priceToY(targetP);
               ctx.save();
               ctx.strokeStyle = ext.color;
-              ctx.setLineDash([4 * dpr, 4 * dpr]);
+              applyDrawingLineStyle(item.lineStyle);
               ctx.beginPath(); ctx.moveTo(minX, ly); ctx.lineTo(maxX, ly); ctx.stroke();
               ctx.restore();
               ctx.font = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
@@ -4217,6 +4275,7 @@ export function renderChart(
               ctx.fillText(`${ext.label}: ${formatPrice(targetP)}`, minX + 6 * dpr, ly - 3 * dpr);
             }
           }
+          drawToolLabel(item.text, minX, maxX, Math.min(y1, y2) - 8 * dpr, color, item.textAlign || 'left', item.fontSize);
         } else if (item.tool === 'MEASURE') {
           const deltaPrice = p2.price - p1.price;
           const pct = p1.price !== 0 ? (deltaPrice / p1.price) * 100 : 0;
@@ -4261,7 +4320,10 @@ export function renderChart(
           ctx.fillText(infoStr, bX + bW / 2, bY + bH / 2);
           ctx.restore();
         } else if (item.tool === 'INFO_LINE') {
+          ctx.save();
+          applyDrawingLineStyle(item.lineStyle);
           ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          ctx.restore();
           ctx.beginPath(); ctx.arc(x1, y1, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
           ctx.beginPath(); ctx.arc(x2, y2, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
           const dP = p2.price - p1.price;
@@ -4280,8 +4342,12 @@ export function renderChart(
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText(info, midX, midY - 7.5 * dpr);
           ctx.restore();
+          drawToolLabel(item.text, Math.min(x1, x2), Math.max(x1, x2), midY - 18 * dpr, color, item.textAlign || 'center', item.fontSize);
         } else if (item.tool === 'TREND_ANGLE') {
+          ctx.save();
+          applyDrawingLineStyle(item.lineStyle);
           ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          ctx.restore();
           ctx.save();
           ctx.setLineDash([3 * dpr, 3 * dpr]);
           ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y1); ctx.stroke();
@@ -4295,6 +4361,7 @@ export function renderChart(
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText(`${angle}°`, x1 + 26 * dpr, y1 - 5.5 * dpr);
           ctx.restore();
+          drawToolLabel(item.text, Math.min(x1, x2), Math.max(x1, x2), Math.min(y1, y2) - 8 * dpr, color, item.textAlign || 'center', item.fontSize);
           // Anchors: Origin (p1) and angle terminal endpoint (p2)
           ctx.beginPath(); ctx.arc(x1, y1, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
           ctx.beginPath(); ctx.arc(x2, y2, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
@@ -4302,13 +4369,17 @@ export function renderChart(
           const p3 = item.points[2] || { price: p2.price, index: p2.index };
           const x3 = getPointX(p3);
           const y3 = priceToY(p3.price);
+          ctx.save();
+          applyDrawingLineStyle(item.lineStyle);
           ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(x1, y1 + (y3 - y2)); ctx.lineTo(x3, y3); ctx.stroke();
+          ctx.restore();
           ctx.save();
-          ctx.fillStyle = 'rgba(37, 99, 235, 0.08)';
+          ctx.fillStyle = item.fillColor || 'rgba(37, 99, 235, 0.08)';
           ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.lineTo(x1, y1 + (y3 - y2)); ctx.closePath();
           ctx.fill();
           ctx.restore();
+          drawToolLabel(item.text, Math.min(x1, x2, x3), Math.max(x1, x2, x3), Math.min(y1, y2, y3) - 6 * dpr, color, item.textAlign || 'center', item.fontSize);
           // Anchors
           ctx.beginPath(); ctx.arc(x1, y1, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
           ctx.beginPath(); ctx.arc(x2, y2, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
@@ -4361,16 +4432,31 @@ export function renderChart(
           const x3 = getPointX(p3), y3 = priceToY(p3.price);
           const yBaseAtX3 = Math.abs(x2 - x1) > 0.001 ? y1 + ((x3 - x1) / (x2 - x1)) * (y2 - y1) : y1;
           const baseDy = y3 - yBaseAtX3;
-          const fibRatios = [0, 0.382, 0.5, 0.618, 1.0, 1.618];
+          const channelLevels = (item.fibLevels && item.fibLevels.length > 0)
+            ? item.fibLevels
+                .filter((f) => f.enabled !== false)
+                .map((f) => ({ lvl: f.lvl, color: f.color || color, label: f.label || `${f.lvl}` }))
+            : [
+                { lvl: 0, color, label: '0' },
+                { lvl: 0.382, color, label: '0.382' },
+                { lvl: 0.5, color, label: '0.5' },
+                { lvl: 0.618, color, label: '0.618' },
+                { lvl: 1.0, color, label: '1.0' },
+                { lvl: 1.618, color, label: '1.618' },
+                { lvl: 2.618, color, label: '2.618' },
+              ];
           ctx.save();
-          for (const r of fibRatios) {
-            const off = baseDy * r;
-            ctx.setLineDash(r === 0 || r === 1.0 ? [] : [3 * dpr, 3 * dpr]);
+          for (const lv of channelLevels) {
+            const off = baseDy * lv.lvl;
+            ctx.strokeStyle = lv.color;
+            ctx.fillStyle = lv.color;
+            applyDrawingLineStyle(item.lineStyle);
             ctx.beginPath(); ctx.moveTo(x1, y1 + off); ctx.lineTo(x2, y2 + off); ctx.stroke();
-            ctx.font = `bold ${7 * dpr}px "JetBrains Mono",monospace`;
-            ctx.fillText(`${r}`, x2 + 4 * dpr, y2 + off);
+            ctx.font = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
+            ctx.fillText(lv.label, x2 + 4 * dpr, y2 + off);
           }
           ctx.restore();
+          drawToolLabel(item.text, Math.min(x1, x2), Math.max(x1, x2), Math.min(y1, y2, y3) - 8 * dpr, color, item.textAlign || 'left', item.fontSize);
           ctx.beginPath(); ctx.arc(x1, y1, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
           ctx.beginPath(); ctx.arc(x2, y2, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
           ctx.beginPath(); ctx.arc(x3, y3, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
@@ -5666,14 +5752,24 @@ export function renderOverlay(
       const x1 = getPointX(p1);
       const y1 = priceToY(p1.price);
 
+      const applyPreviewDash = (style?: 'solid' | 'dashed' | 'dotted') => {
+        if (style === 'dashed') ctx.setLineDash([6 * dpr, 4 * dpr]);
+        else if (style === 'dotted') ctx.setLineDash([2 * dpr, 2 * dpr]);
+        else ctx.setLineDash([]);
+      };
+
       if (item.tool === 'HORIZONTAL') {
-        ctx.setLineDash([6 * dpr, 4 * dpr]);
+        applyPreviewDash(item.lineStyle);
         ctx.beginPath(); ctx.moveTo(0, y1); ctx.lineTo(chartW, y1); ctx.stroke();
       } else if (item.tool === 'HORIZONTAL_RAY') {
-        ctx.setLineDash([6 * dpr, 4 * dpr]);
+        applyPreviewDash(item.lineStyle);
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(chartW, y1); ctx.stroke();
       } else if (item.tool === 'VERTICAL_LINE') {
-        ctx.setLineDash([6 * dpr, 4 * dpr]);
+        applyPreviewDash(item.lineStyle);
+        ctx.beginPath(); ctx.moveTo(x1, 0); ctx.lineTo(x1, chartH); ctx.stroke();
+      } else if (item.tool === 'CROSS_LINE') {
+        applyPreviewDash(item.lineStyle);
+        ctx.beginPath(); ctx.moveTo(0, y1); ctx.lineTo(chartW, y1); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(x1, 0); ctx.lineTo(x1, chartH); ctx.stroke();
       } else if (item.tool === 'PIVOT_POINTS') {
         ctx.setLineDash([4 * dpr, 3 * dpr]);
@@ -5763,7 +5859,29 @@ export function renderOverlay(
           ctx.fill(); ctx.stroke();
           ctx.beginPath(); ctx.arc(x1, y1, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
           ctx.beginPath(); ctx.arc(x2, y2, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
+        } else if (item.tool === 'INFO_LINE') {
+          applyPreviewDash(item.lineStyle);
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.beginPath(); ctx.arc(x1, y1, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(x2, y2, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
+        } else if (item.tool === 'DISJOINT_CHANNEL') {
+          applyPreviewDash(item.lineStyle);
+          if (item.points.length >= 3) {
+            const p3 = item.points[2];
+            const x3 = getPointX(p3), y3 = priceToY(p3.price);
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x1, y1 + (y3 - y2)); ctx.lineTo(x3, y3); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.beginPath(); ctx.arc(x3, y3, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+            ctx.setLineDash([]);
+          }
+          ctx.beginPath(); ctx.arc(x1, y1, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(x2, y2, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
         } else if (item.tool === 'TREND_ANGLE') {
+          applyPreviewDash(item.lineStyle);
           ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
           ctx.save();
           ctx.setLineDash([3 * dpr, 3 * dpr]);
@@ -5781,7 +5899,7 @@ export function renderOverlay(
           ctx.beginPath(); ctx.arc(x1, y1, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
           ctx.beginPath(); ctx.arc(x2, y2, 3.5 * dpr, 0, Math.PI * 2); ctx.fill();
         } else {
-          ctx.setLineDash([4 * dpr, 3 * dpr]);
+          applyPreviewDash(item.lineStyle);
           ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
           ctx.setLineDash([]);
         }

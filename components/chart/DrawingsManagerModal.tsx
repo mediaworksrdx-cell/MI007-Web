@@ -209,10 +209,24 @@ export function DrawingsManagerModal({
 
         {/* Footer Actions */}
         {drawings.length > 0 && (
-          <div className="p-3.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex items-center justify-between">
-            <span className="text-[11px] font-mono text-slate-500">
-              Click any item to highlight on chart
-            </span>
+          <div className="p-3.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex items-center justify-between gap-2">
+            {drawings.some((d) => d.hidden) ? (
+              <button
+                type="button"
+                onClick={() => {
+                  drawings.forEach((d) => {
+                    if (d.hidden) onUpdateDrawing({ ...d, hidden: false });
+                  });
+                }}
+                className="px-2.5 py-1 rounded-lg bg-blue-600/15 hover:bg-blue-600/25 text-blue-600 dark:text-blue-400 text-[11px] font-mono font-bold transition-colors cursor-pointer"
+              >
+                Show All Hidden ({drawings.filter((d) => d.hidden).length})
+              </button>
+            ) : (
+              <span className="text-[11px] font-mono text-slate-500">
+                Click any item to highlight on chart
+              </span>
+            )}
             <button
               type="button"
               disabled={isAllDrawingsLocked || drawings.every((d) => d.locked)}
@@ -242,5 +256,10 @@ export function DrawingsManagerModal({
     </div>
   );
 
-  return createPortal(content, document.body);
+  const portalTarget =
+    typeof document !== 'undefined'
+      ? (document.fullscreenElement as HTMLElement | null) || document.body
+      : null;
+  if (!portalTarget) return null;
+  return createPortal(content, portalTarget);
 }

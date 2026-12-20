@@ -65,13 +65,14 @@ export function MarketNewsView() {
     return () => clearInterval(interval);
   }, [loadData]);
 
-  // Compute filtered news
+  // Compute filtered news (strictly newest-first)
   const filteredNews = useMemo(() => {
     let list = filterMarketNews(news, {
       category,
       market,
       search,
       ticker: selectedTicker,
+      limit: 60,
     });
     if (sentimentFilter !== 'ALL') {
       list = list.filter((n) => n.sentiment === sentimentFilter);
