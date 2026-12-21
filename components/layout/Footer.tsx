@@ -70,6 +70,13 @@ export function Footer() {
                 >
                   <span>{t('footer.productBy')}</span>
                 </div>
+
+                <div
+                  className="text-[9px] sm:text-[9.5px] font-bold uppercase tracking-[0.18em] mono mt-0.5"
+                  style={{ color: '#94A3B8' }}
+                >
+                  <span>INDIA | UAE | CANADA</span>
+                </div>
               </div>
             </Link>
 
