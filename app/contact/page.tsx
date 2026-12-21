@@ -328,6 +328,15 @@ export default function ContactPage() {
 
                 <div>
                   <p className="mono text-[11px] font-bold uppercase tracking-[0.22em] text-emerald-600 dark:text-emerald-400">
+                    GLOBAL COLLABORATION
+                  </p>
+                  <p className="text-base sm:text-lg inst-card-text font-semibold mt-3 leading-relaxed">
+                    USA &bull; United Arab Emirates &bull; Canada
+                  </p>
+                </div>
+
+                <div>
+                  <p className="mono text-[11px] font-bold uppercase tracking-[0.22em] text-emerald-600 dark:text-emerald-400">
                     DIRECT CONTACT
                   </p>
                   <div className="mt-3 flex flex-col gap-1.5">
