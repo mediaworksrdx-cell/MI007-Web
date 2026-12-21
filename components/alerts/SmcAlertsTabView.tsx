@@ -350,11 +350,13 @@ export function SmcAlertsTabView() {
       // 1. Browser Notification + Sound
       if (itemChannels.browser && settings.browserEnabled) {
         if (settings.soundEnabled) playAlertChime();
-        if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+        const isDesktopMuted = typeof window !== 'undefined' && localStorage.getItem('mi007_desktop_alerts_muted') === 'true';
+        if (!isDesktopMuted && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
           try {
             const dirLabel = alert.direction === 'BULLISH' ? '▲ LONG' : '▼ SHORT';
             new Notification(`MI-007 SMC ${dirLabel}: ${alert.symbol} (${alert.timeframe})`, {
               body: `${alert.setupName} • Q${alert.qualityScore} • Entry ${formatPriceVal(alert.entryPrice)} | SL ${formatPriceVal(alert.stopLoss)} | TP1 ${formatPriceVal(alert.targetPrice)} (${alert.statusLabel})`,
+              tag: alert.id,
             });
             delivery.browser = 'sent';
           } catch {

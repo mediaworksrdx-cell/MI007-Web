@@ -162,6 +162,46 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const notificationMenuRef = useRef<HTMLDivElement>(null);
 
+  const hasHydratedNotifsRef = useRef(false);
+
+  const fireDesktopAlertsSafely = useCallback((active: AppNotification[]) => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    if (Notification.permission !== 'granted') return;
+    // Strictly opt-in: only fire OS popups when user explicitly enabled them and has not muted them
+    const explicitlyEnabled = localStorage.getItem('mi007_desktop_alerts_enabled') === 'true';
+    const isMuted = localStorage.getItem('mi007_desktop_alerts_muted') === 'true';
+    if (!explicitlyEnabled || isMuted) return;
+
+    // Never fire a burst of popups on initial page load / hydration
+    if (!hasHydratedNotifsRef.current) return;
+
+    let persistedIds: string[] = [];
+    try {
+      const raw = localStorage.getItem('mi007_notified_desktop_ids');
+      if (raw) persistedIds = JSON.parse(raw);
+    } catch {}
+    const notifiedSet = new Set<string>(persistedIds);
+
+    // Cap to at most 1 OS popup per sync cycle and deduplicate via persisted IDs + OS tag
+    let fired = 0;
+    for (const n of active) {
+      if (fired >= 1) break;
+      if (!seenNotificationIdsRef.current.has(n.id) && !notifiedSet.has(n.id) && !n.isRead && n.priority === 'HIGH') {
+        try {
+          new Notification(n.title, { body: n.desc, icon: '/favicon.ico', tag: n.id });
+          notifiedSet.add(n.id);
+          fired++;
+        } catch {}
+      }
+    }
+
+    if (fired > 0) {
+      try {
+        localStorage.setItem('mi007_notified_desktop_ids', JSON.stringify(Array.from(notifiedSet).slice(-200)));
+      } catch {}
+    }
+  }, []);
+
   // Load strictly per-user SQLite notifications from API
   const loadNotifications = useCallback(async (silent = false, force = false) => {
     try {
@@ -179,19 +219,12 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
         if (Array.isArray(data.notifications)) {
           const active: AppNotification[] = data.notifications;
 
-          // Fire desktop notifications for newly arrived high-priority alerts only if granted AND not muted in-app
-          const isMuted = typeof window !== 'undefined' && localStorage.getItem('mi007_desktop_alerts_muted') === 'true';
-          if (silent && data.authenticated && !isMuted && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
-            for (const n of active) {
-              if (!seenNotificationIdsRef.current.has(n.id) && !n.isRead && n.priority === 'HIGH') {
-                try {
-                  new Notification(n.title, { body: n.desc, icon: '/favicon.ico' });
-                } catch {}
-              }
-            }
+          if (silent && data.authenticated) {
+            fireDesktopAlertsSafely(active);
           }
 
           seenNotificationIdsRef.current = new Set(active.map((n) => n.id));
+          hasHydratedNotifsRef.current = true;
           setNotifications(active);
         }
       }
@@ -200,7 +233,7 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
     } finally {
       if (!silent) setNotifLoading(false);
     }
-  }, []);
+  }, [fireDesktopAlertsSafely]);
 
   useEffect(() => {
     loadNotifications(true);
@@ -234,17 +267,9 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
         if (data.preferences) setNotifPrefs(data.preferences);
         if (Array.isArray(data.notifications)) {
           const active: AppNotification[] = data.notifications;
-          const isMuted = typeof window !== 'undefined' && localStorage.getItem('mi007_desktop_alerts_muted') === 'true';
-          if (!isMuted && 'Notification' in window && Notification.permission === 'granted') {
-            for (const n of active) {
-              if (!seenNotificationIdsRef.current.has(n.id) && !n.isRead && n.priority === 'HIGH') {
-                try {
-                  new Notification(n.title, { body: n.desc, icon: '/favicon.ico' });
-                } catch {}
-              }
-            }
-          }
+          fireDesktopAlertsSafely(active);
           seenNotificationIdsRef.current = new Set(active.map((n) => n.id));
+          hasHydratedNotifsRef.current = true;
           setNotifications(active);
         }
       } catch {}
@@ -254,18 +279,20 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
       es.removeEventListener('notifications', onNotifications as EventListener);
       es.close();
     };
-  }, [notifAuthenticated]);
+  }, [notifAuthenticated, fireDesktopAlertsSafely]);
 
-  // Check desktop browser notification permission & in-app mute state
+  // Check desktop browser notification opt-in & mute state (OFF by default to prevent unsolicited OS popups)
   useEffect(() => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
+      const explicitlyEnabled = localStorage.getItem('mi007_desktop_alerts_enabled') === 'true';
       const isMuted = localStorage.getItem('mi007_desktop_alerts_muted') === 'true';
-      setDesktopAlertsEnabled(Notification.permission === 'granted' && !isMuted);
+      setDesktopAlertsEnabled(Notification.permission === 'granted' && explicitlyEnabled && !isMuted);
     }
   }, []);
 
   const disableDesktopAlerts = () => {
     if (typeof window !== 'undefined') {
+      localStorage.setItem('mi007_desktop_alerts_enabled', 'false');
       localStorage.setItem('mi007_desktop_alerts_muted', 'true');
     }
     setDesktopAlertsEnabled(false);
@@ -281,11 +308,13 @@ export function Navbar({ market: propMarket, onMarketChange: propOnMarketChange,
       try {
         const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
         if (perm === 'granted') {
+          localStorage.setItem('mi007_desktop_alerts_enabled', 'true');
           localStorage.setItem('mi007_desktop_alerts_muted', 'false');
           setDesktopAlertsEnabled(true);
           new Notification('MI-007 Notifications Activated', {
             body: 'You will receive real-time alerts for Breaking Market News, Macro Calendar releases, and SMC triggers.',
             icon: '/favicon.ico',
+            tag: 'mi007-activated',
           });
         } else {
           setDesktopAlertsEnabled(false);
