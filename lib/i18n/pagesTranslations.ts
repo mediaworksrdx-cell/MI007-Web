@@ -166,7 +166,7 @@ export const PAGE_TRANSLATIONS: Record<AppLanguage, Record<PageTranslationKey, s
     'home.bearResistance': 'BEAR RESISTANCE:',
     'home.equilibrium': 'EQUILIBRIUM:',
     'home.globalL3Feed': 'GLOBAL L3 FEED',
-    'home.heroSubtitle': 'Multi-dimensional technical synthesis and real-time liquidity sweep detection engineered for institutional execution—a collaborative product development initiative between India, UAE, and Canada.',
+    'home.heroSubtitle': 'Multi-dimensional technical synthesis and real-time liquidity sweep detection engineered for institutional execution—a collaborative product development initiative between India, UAE, USA, and Canada.',
     'home.enterSystem': 'ENTER THE SYSTEM',
     'home.discoverForces': 'DISCOVER THE FORCES',
     'home.avenueTitlePrefix': 'The Infinite',
