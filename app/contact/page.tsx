@@ -331,7 +331,7 @@ export default function ContactPage() {
                     GLOBAL COLLABORATION
                   </p>
                   <p className="text-base sm:text-lg inst-card-text font-semibold mt-3 leading-relaxed">
-                    USA &bull; UAE &bull; Canada
+                    UAE &bull; USA &bull; Canada
                   </p>
                 </div>
 
