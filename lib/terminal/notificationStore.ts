@@ -213,10 +213,15 @@ export async function syncGlobalLiveEvents(force = false): Promise<void> {
     fetchLiveEconomicCalendar(force),
   ]);
 
+  // Insert new events once; on conflict only update text/badge without bumping timestamp/created_at
+  // so updated RSS pubDates or macro release refreshes never re-trigger dismissed/cleared notifications.
   const upsert = db.prepare(`
-    INSERT OR REPLACE INTO global_events
+    INSERT INTO global_events
       (id, type, icon, badge, title, desc, market, symbol, href, is_breaking, priority, timestamp, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      badge = excluded.badge,
+      desc = excluded.desc
   `);
 
   // 1. Live Breaking / Recent Financial News (top 12 newest stories)
@@ -226,7 +231,11 @@ export async function syncGlobalLiveEvents(force = false): Promise<void> {
       const validTs = Number.isFinite(pubTs) ? pubTs : now;
       const sym = n.tickers[0] || (n.market === 'INDIA' ? 'NIFTY' : 'SPX');
       const desc = n.summary.length > 180 ? `${n.summary.slice(0, 177)}...` : n.summary;
-      const stableId = `g-news-${n.source.toLowerCase().replace(/[^a-z0-9]/g, '')}-${validTs.toString(36)}-${n.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 18)}`;
+      // Stable ID strictly by source + normalized title (NO timestamp) so RSS "Live updates" pubDate bumps
+      // never spawn duplicate notifications for the same story.
+      const normSource = n.source.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const normTitle = n.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 48);
+      const stableId = `g-news-${normSource}-${normTitle}`;
 
       upsert.run(
         stableId,
@@ -382,11 +391,16 @@ export async function getUserNotifications(
     merged.push(item);
   }
 
+  const seenTitleKeys = new Set<string>();
   for (const r of globalRows) {
     const item = mapRow(r);
     if (item.type === 'NEWS' && !prefs.newsEnabled) continue;
     if (item.type === 'CALENDAR' && !prefs.calendarEnabled) continue;
     if (prefs.highImpactOnly && item.priority !== 'HIGH') continue;
+    // Deduplicate by normalized (type + title) so the same news/calendar item can never appear twice
+    const titleKey = `${item.type}:${item.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 60)}`;
+    if (seenTitleKeys.has(titleKey)) continue;
+    seenTitleKeys.add(titleKey);
     merged.push(item);
   }
 
