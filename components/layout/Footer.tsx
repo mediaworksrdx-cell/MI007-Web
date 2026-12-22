@@ -186,26 +186,21 @@ export function Footer() {
             </p>
             <ul className="flex flex-col gap-1.5 text-[11.5px] font-medium font-mono footer-list text-white">
               <li className="flex items-center gap-2 whitespace-nowrap">
-                <span className="w-5 shrink-0 opacity-60">US</span>
                 <span style={{ color: '#F1F5F9' }}>S&amp;P 500 · NASDAQ 100 · DOW</span>
               </li>
               <li className="flex items-center gap-2 whitespace-nowrap">
-                <span className="w-5 shrink-0 opacity-60">IN</span>
                 <span style={{ color: '#F1F5F9' }}>NIFTY 50 · BANKNIFTY · SENSEX</span>
               </li>
               <li className="flex items-center gap-2 whitespace-nowrap">
-                <span className="w-5 shrink-0 opacity-60">AE</span>
                 <span style={{ color: '#F1F5F9' }}>DFMGI · ADXGI · FTSE ADX 15</span>
               </li>
               <li className="flex items-center gap-2 whitespace-nowrap">
-                <span className="w-5 shrink-0 opacity-60">EU</span>
                 <span style={{ color: '#F1F5F9' }}>DAX · FTSE 100 · CAC 40</span>
                 <span className="footer-coming-soon text-[8.5px] mono font-semibold px-1.5 py-0.2 rounded shrink-0">
                   {t('footer.soon')}
                 </span>
               </li>
               <li className="flex items-center gap-2 whitespace-nowrap">
-                <span className="w-5 shrink-0 opacity-60">AU</span>
                 <span style={{ color: '#F1F5F9' }}>ASX 200 · SPI 200</span>
                 <span className="footer-coming-soon text-[8.5px] mono font-semibold px-1.5 py-0.2 rounded shrink-0">
                   {t('footer.soon')}
