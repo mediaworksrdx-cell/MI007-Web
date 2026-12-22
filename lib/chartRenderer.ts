@@ -1236,6 +1236,26 @@ export function renderChart(
         ctx.font=`900 ${8*dpr}px "JetBrains Mono",monospace`; ctx.fillStyle='#FF5252'; ctx.textAlign='left';
         ctx.fillText(`POC: ${formatPrice(vpData.pocPrice)}`, 4*dpr, py-4*dpr); ctx.restore();
       }
+    } else {
+      // VP1: Zero-volume cash indices / forex feeds cannot render fabricated volume; show clear notice instead of silent no-op
+      const msg = 'VPVR: NO EXCHANGE VOLUME ON THIS FEED (USE STOCKS / CRYPTO / FUTURES)';
+      ctx.save();
+      ctx.font = `bold ${9 * dpr}px "JetBrains Mono",monospace`;
+      const tw = ctx.measureText(msg).width;
+      const bx = 12 * dpr;
+      const by = 32 * dpr;
+      const bw = tw + 16 * dpr;
+      const bh = 20 * dpr;
+      ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.92)';
+      ctx.strokeStyle = isDark ? 'rgba(245, 158, 11, 0.55)' : 'rgba(217, 119, 6, 0.55)';
+      ctx.lineWidth = 1 * dpr;
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.fillStyle = isDark ? '#FBBF24' : '#B45309';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(msg, bx + 8 * dpr, by + bh / 2);
+      ctx.restore();
     }
   }
 
