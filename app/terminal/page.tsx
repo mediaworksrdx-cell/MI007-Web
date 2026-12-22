@@ -610,7 +610,9 @@ const CryptoTile = React.memo(function CryptoTile({
   const up = currentPct >= 0;
   const isLiveStreaming = engineStatus === 'connected' && hasLiveStream && !live?.isSeeded;
 
-  const flash = usePriceFlash(price, true);
+  const displayDecimals = price < 0.001 ? 6 : price < 1 ? 4 : 2;
+  const displayPrice = Number(price.toFixed(displayDecimals));
+  const flash = usePriceFlash(displayPrice, true);
 
   return (
     <div className="relative group">
@@ -646,7 +648,7 @@ const CryptoTile = React.memo(function CryptoTile({
               ? 'text-rose-400 bg-rose-500/20 ring-1 ring-rose-500/30'
               : 'inst-card-text'
           }`}>
-            ${price.toLocaleString(undefined, { minimumFractionDigits: price < 1 ? 4 : 2, maximumFractionDigits: price < 1 ? 7 : 2 })}
+            ${displayPrice.toLocaleString(undefined, { minimumFractionDigits: displayDecimals, maximumFractionDigits: displayDecimals })}
           </span>
           <span className={`mono text-[11.5px] sm:text-[12px] font-bold ${up ? 'text-emerald-500' : 'text-rose-500'}`}>
             {up ? '▲' : '▼'} {Math.abs(currentPct).toFixed(2)}%
