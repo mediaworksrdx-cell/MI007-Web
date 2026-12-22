@@ -22,7 +22,7 @@ export function LoginModal({
   initialMode = 'signup',
 }: LoginModalProps) {
   const [mode, setMode] = useState<'signin' | 'signup'>(initialMode);
-  const [signInMethod, setSignInMethod] = useState<'otp' | 'password'>('otp');
+  const [signInMethod, setSignInMethod] = useState<'otp' | 'password'>('password');
 
   useEffect(() => {
     if (isOpen) {
@@ -270,6 +270,7 @@ export function LoginModal({
     try {
       const res = await fetch('/api/v1/auth/login', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           type: 'email_password',
@@ -348,6 +349,7 @@ export function LoginModal({
           try {
             const res = await fetch('/api/v1/auth/google', {
               method: 'POST',
+              credentials: 'include',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ accessToken: tokenResponse.access_token }),
             });

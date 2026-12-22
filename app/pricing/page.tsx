@@ -429,6 +429,12 @@ const IS_BETA_BILLING_DISABLED = true;
                 Paid plan purchases are disabled during Beta. Preview upcoming tiers below and use the terminal free during our Beta rollout.
               </span>
             </div>
+            <Link
+              href="/terminal"
+              className="shrink-0 rounded-md bg-amber-900 dark:bg-amber-500 px-3.5 py-1.5 text-xs font-semibold text-white dark:text-slate-950 hover:bg-amber-950 dark:hover:bg-amber-400 transition-colors"
+            >
+              Launch Terminal →
+            </Link>
           </div>
         )}
 
@@ -528,7 +534,7 @@ const IS_BETA_BILLING_DISABLED = true;
       <LoginModal
         isOpen={loginOpen}
         onClose={() => setLoginOpen(false)}
-        initialMode="signin"
+        initialMode="signup"
         onLoginSuccess={() => {
           setLoginOpen(false);
           refreshStatus();

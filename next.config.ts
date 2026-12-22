@@ -6,7 +6,7 @@ const cspDirectives = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
-  "connect-src 'self' https://accounts.google.com https://api.razorpay.com https://lumberjack.razorpay.com https://marketintelligence-007.com wss://marketintelligence-007.com https://synthetixanalytics.com wss://synthetixanalytics.com https://aarka-ai.com",
+  "connect-src 'self' https://accounts.google.com https://api.razorpay.com https://lumberjack.razorpay.com https://marketintelligence-007.com wss://marketintelligence-007.com https://www.marketintelligence-007.com wss://www.marketintelligence-007.com https://synthetixanalytics.com wss://synthetixanalytics.com https://aarka-ai.com",
   "frame-src 'self' https://accounts.google.com https://api.razorpay.com https://checkout.razorpay.com https://www.google.com",
   "worker-src 'self' blob:",
   "object-src 'none'",
