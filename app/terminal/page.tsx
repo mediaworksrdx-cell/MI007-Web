@@ -1716,22 +1716,6 @@ export default function TerminalPage() {
                         : 'Add New Instrument to Dashboard'}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {(['AUTO', 'STOCK', 'INDEX', 'COMMODITY', 'FOREX', 'CRYPTO'] as const).map(cat => (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setTargetCategory(cat)}
-                        className={`px-2.5 py-1 rounded-lg mono text-[11px] font-bold transition-all cursor-pointer ${
-                          targetCategory === cat
- ? 'inst-primary-btn font-black shadow-xs'
-                            : 'border border-[var(--theme-card-border)] bg-[var(--theme-card-bg)] text-[var(--theme-card-text-muted)] hover:text-[var(--theme-card-text)]'
-                        }`}
-                      >
-                        {cat === 'AUTO' ? 'Auto-Detect' : cat}
-                      </button>
-                    ))}
-                  </div>
                 </div>
 
                 {/* Input + Add Button row */}
