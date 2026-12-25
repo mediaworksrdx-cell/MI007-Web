@@ -810,19 +810,23 @@ export function ChartToolbar({
                                 >
                                   {cfg.enabled !== false ? 'Hide' : 'Show'}
                                 </button>
-                                <button
-                                  type="button"
-                                  onPointerDown={(e) => e.stopPropagation()}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    onOpenIndicatorSettings?.(id);
-                                    setOpenMenu(null);
-                                  }}
-                                  title="Settings"
-                                  className="w-5 h-5 flex items-center justify-center rounded text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] cursor-pointer"
-                                >
-                                  ⚙
-                                </button>
+                                {onOpenIndicatorSettings && (
+                                  <button
+                                    type="button"
+                                    onMouseDown={(e) => e.stopPropagation()}
+                                    onPointerDown={(e) => e.stopPropagation()}
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      setOpenMenu(null);
+                                      onOpenIndicatorSettings(id);
+                                    }}
+                                    title="Settings"
+                                    className="w-5 h-5 flex items-center justify-center rounded text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] cursor-pointer"
+                                  >
+                                    ⚙
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   onPointerDown={(e) => e.stopPropagation()}

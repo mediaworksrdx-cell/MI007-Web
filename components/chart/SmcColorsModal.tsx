@@ -842,5 +842,7 @@ export function SmcColorsModal({
     </div>
   );
 
-  return createPortal(modalContent, document.body);
+  const portalTarget = typeof document !== 'undefined' ? (document.fullscreenElement || document.body) : null;
+  if (!portalTarget) return null;
+  return createPortal(modalContent, portalTarget);
 }

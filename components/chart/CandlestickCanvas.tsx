@@ -557,10 +557,12 @@ export function CandlestickCanvas({
     }
 
     const spanBars = Math.max(1, toIdx - fromIdx + 1);
-    const pad = spanBars <= 3 ? 4 : Math.max(1, Math.min(6, Math.round(spanBars * 0.06)));
+    // Ensure a readable minimum viewport (>= 30 bars when available) so short ranges never over-zoom/distort candles
+    const minReadableBars = Math.min(cleanCandles.length, 30);
+    const pad = spanBars <= 10 ? Math.max(4, Math.ceil((minReadableBars - spanBars) / 2)) : Math.max(2, Math.min(10, Math.round(spanBars * 0.08)));
     const lockedStartIdx = Math.max(0, fromIdx - pad);
     const lockedEndIdx = Math.min(cleanCandles.length + 2, toIdx + 1 + pad);
-    const lockedVisibleCount = Math.max(8, lockedEndIdx - lockedStartIdx);
+    const lockedVisibleCount = Math.max(minReadableBars, lockedEndIdx - lockedStartIdx);
 
     return {
       fromIdx,
@@ -724,11 +726,16 @@ export function CandlestickCanvas({
 
     // Jump, zoom, and scroll directly to the requested Date & Time period candles (keeping pan/zoom unlocked)
     if (lockedRangeInfo) {
-      const targetVisible = Math.max(8, lockedRangeInfo.lockedVisibleCount);
-      const targetZoom = Math.max(0.15, Math.min(18, +(baseVisible / targetVisible).toFixed(3)));
+      const minReadableVisible = Math.min(Math.max(20, cleanCandles.length), 30);
+      const targetVisible = Math.max(minReadableVisible, lockedRangeInfo.lockedVisibleCount);
+      // Cap Go-To zoom at 4.5x (450%) so candles remain properly proportioned and never distort at 1750%
+      const targetZoom = Math.max(0.15, Math.min(4.5, +(baseVisible / targetVisible).toFixed(3)));
+      const actualVisible = Math.max(minReadableVisible, Math.round(baseVisible / targetZoom));
+      const rangeCenter = (lockedRangeInfo.fromIdx + lockedRangeInfo.toIdx + 1) / 2;
+      const desiredEndIdx = Math.round(rangeCenter + actualVisible / 2);
       const targetScroll = Math.max(
         minScrollOffset,
-        Math.min(maxScrollOffset, Math.round(cleanCandles.length + RIGHT_BUFFER_BARS - lockedRangeInfo.lockedEndIdx))
+        Math.min(maxScrollOffset, cleanCandles.length + RIGHT_BUFFER_BARS - desiredEndIdx)
       );
       setZoom(targetZoom);
       setScrollOffset(targetScroll);

@@ -90,7 +90,7 @@ const TIMEFRAME_MS: Record<string, number> = {
 
 const DEFAULT_PERIOD_PROGRESSIONS: Partial<Record<IndicatorType, number[]>> = {
   EMA: [9, 21, 50, 200, 100],
-  SMA: [20, 50, 200, 100],
+  SMA: [20, 50, 100, 200],
   RSI: [14, 7, 21],
   BOLLINGER_BANDS: [20, 50],
   SUPERTREND: [10, 14],

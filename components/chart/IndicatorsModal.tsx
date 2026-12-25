@@ -260,5 +260,7 @@ export function IndicatorsModal({
     </div>
   );
 
-  return createPortal(content, document.body);
+  const portalTarget = typeof document !== 'undefined' ? (document.fullscreenElement || document.body) : null;
+  if (!portalTarget) return null;
+  return createPortal(content, portalTarget);
 }

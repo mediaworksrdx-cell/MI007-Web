@@ -154,8 +154,8 @@ export function IndicatorSettingsModal({ indicator, isOpen, onClose, onSave }: I
 
   const content = (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/40 dark:bg-black/70 backdrop-blur-xs p-4 select-none animate-in fade-in duration-150"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      className="fixed inset-0 z-[10050] flex items-center justify-center bg-slate-900/40 dark:bg-black/70 backdrop-blur-xs p-4 select-none animate-in fade-in duration-150"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0E1726] text-slate-900 dark:text-slate-100 p-5 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
         {/* Header */}
@@ -352,5 +352,7 @@ export function IndicatorSettingsModal({ indicator, isOpen, onClose, onSave }: I
     </div>
   );
 
-  return createPortal(content, document.body);
+  const portalTarget = typeof document !== 'undefined' ? (document.fullscreenElement || document.body) : null;
+  if (!portalTarget) return null;
+  return createPortal(content, portalTarget);
 }
