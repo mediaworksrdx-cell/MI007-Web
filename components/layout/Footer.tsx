@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Falcon3DLogo } from '@/components/3d/logos/Falcon3DLogo';
 import { FloatingSupportBubble } from '@/components/support/FloatingSupportBubble';
+import { GoogleAdUnit } from '@/components/ads/GoogleAdUnit';
+import { ADSENSE_FOOTER_SLOT } from '@/lib/ads/googleAds';
 import { useLanguage } from '@/lib/i18n/languageContext';
 
 export function Footer() {
@@ -12,6 +14,11 @@ export function Footer() {
 
   return (
     <div className="mt-auto w-full">
+      <GoogleAdUnit
+        slot={ADSENSE_FOOTER_SLOT}
+        format="horizontal"
+        className="py-3 px-4 border-t border-current/10"
+      />
       <FloatingSupportBubble />
       <footer className="border-t footer-panel">
       <div className="mx-auto max-w-[1600px] px-4 sm:px-6 py-4 sm:py-5">

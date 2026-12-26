@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { Falcon3DLogo } from '@/components/3d/logos/Falcon3DLogo';
 import { saveUserAccount, UserAccount } from '@/lib/auth/userAccount';
 import { GLOBAL_COUNTRY_CODES } from '@/lib/countryCodes';
+import { trackGoogleAdsConversion } from '@/lib/ads/googleAds';
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -250,6 +251,7 @@ export function LoginModal({
 
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok && data.user) {
+        trackGoogleAdsConversion('signup');
         handleFinishLogin(data.user);
       } else {
         setErrorMessage(data.error || 'Failed to register account.');

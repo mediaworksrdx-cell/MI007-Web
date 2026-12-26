@@ -6,6 +6,7 @@ import { ThemeProvider } from '@/lib/themeContext';
 import { LanguageProvider } from '@/lib/i18n/languageContext';
 import { TradeEngineProvider } from '@/lib/tradeEngineContext';
 import { GlobalCommandPalette } from '@/components/ui/GlobalCommandPalette';
+import { GoogleAdsScripts } from '@/components/ads/GoogleAdsScripts';
 
 const ibmPlexSans = IBM_Plex_Sans({
   subsets: ['latin'],
@@ -55,9 +56,11 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const adsenseClient = (process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID || '').trim();
   return (
     <html lang="en" suppressHydrationWarning className={`${ibmPlexSans.variable} ${ibmPlexMono.variable}`}>
       <head>
+        {adsenseClient && <meta name="google-adsense-account" content={adsenseClient} />}
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -93,6 +96,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <TradeEngineProvider>
                 {children}
                 <GlobalCommandPalette />
+                <GoogleAdsScripts />
               </TradeEngineProvider>
             </MarketProvider>
           </ThemeProvider>
