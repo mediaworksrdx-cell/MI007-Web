@@ -37,6 +37,14 @@ export interface BacktestConfig {
   maxHoldBars?: number;
   /** Walk-forward evaluation step (1 = every bar, 2 = every 2nd bar for speed) */
   stepBars?: number;
+  /** Causal regime filter: avoid counter-trend entries against strong opposite daily trend (default: true) */
+  trendAlignedOnly?: boolean;
+  /** Minimum stop-loss distance in ATR multiples to prevent micro-wick stop-outs (default: 1.0) */
+  atrStopFloor?: number;
+  /** Institutional TP1 scaling: bank 50% at tp1RR and trail remainder to breakeven (default: true) */
+  enableTp1Breakeven?: boolean;
+  /** First partial take-profit R-multiple when enableTp1Breakeven is true (default: 1.0) */
+  tp1RR?: number;
 }
 
 export interface BacktestTrade {
@@ -235,6 +243,10 @@ export function runMi007Backtest(
   const transactionCostBps = Math.max(0, config.transactionCostBps ?? 3);
   const maxHoldBars = Math.max(5, config.maxHoldBars ?? 40);
   const stepBars = Math.max(1, config.stepBars ?? 2);
+  const trendAlignedOnly = config.trendAlignedOnly ?? true;
+  const atrStopFloor = Math.max(0, config.atrStopFloor ?? 1.0);
+  const enableTp1Breakeven = config.enableTp1Breakeven ?? true;
+  const tp1RR = Math.max(0.5, Math.min(targetRR, config.tp1RR ?? 1.0));
 
   const tfMs = config.timeframe ? timeframeToMs(config.timeframe) : inferCandleIntervalMs(candles);
   const nowMs = Date.now();
@@ -306,21 +318,45 @@ export function runMi007Backtest(
       continue;
     }
 
+    // Causal trend-alignment filter: skip counter-trend entries against a strong opposite regime
+    if (trendAlignedOnly) {
+      const preRegime = classifyRegimeAt(closed, i, atrSeries, signal.bias);
+      // Also check causal 50-bar SMA slope using only closed[0..i]
+      const smaLen = Math.min(50, i + 1);
+      let smaSum = 0;
+      for (let sIdx = i - smaLen + 1; sIdx <= i; sIdx++) smaSum += closed[sIdx].close;
+      const sma50 = smaSum / smaLen;
+      const closeNow = closed[i].close;
+      if (
+        (signal.direction === 'BULLISH' && (preRegime.condition === 'TRENDING_DOWN' || closeNow < sma50 * 0.995)) ||
+        (signal.direction === 'BEARISH' && (preRegime.condition === 'TRENDING_UP' || closeNow > sma50 * 1.005))
+      ) {
+        i += stepBars;
+        continue;
+      }
+    }
+
     const isBull = signal.direction === 'BULLISH';
     const rawEntry = signal.entryPrice;
-    const sl = signal.stopLoss;
-    const riskDist = isBull ? rawEntry - sl : sl - rawEntry;
+    const rawSl = signal.stopLoss;
+    const rawRiskDist = isBull ? rawEntry - rawSl : rawSl - rawEntry;
 
-    if (!Number.isFinite(riskDist) || riskDist <= 0 || rawEntry <= 0) {
+    if (!Number.isFinite(rawRiskDist) || rawRiskDist <= 0 || rawEntry <= 0) {
       i += stepBars;
       continue;
     }
+
+    // Causal ATR stop-loss floor prevents micro-wick / overnight-gap stop-outs on tight zones
+    const currentAtr = atrSeries[i] > 0 ? atrSeries[i] : rawRiskDist;
+    const riskDist = atrStopFloor > 0 ? Math.max(rawRiskDist, currentAtr * atrStopFloor) : rawRiskDist;
+    const sl = isBull ? rawEntry - riskDist : rawEntry + riskDist;
 
     // Apply entry slippage
     const slipFrac = slippageBps / 10_000;
     const entryPrice = isBull ? rawEntry * (1 + slipFrac) : rawEntry * (1 - slipFrac);
     const takeProfit = isBull ? entryPrice + riskDist * targetRR : entryPrice - riskDist * targetRR;
-    if (takeProfit <= 0 || sl <= 0) {
+    const tp1Price = isBull ? entryPrice + riskDist * tp1RR : entryPrice - riskDist * tp1RR;
+    if (takeProfit <= 0 || sl <= 0 || tp1Price <= 0) {
       i += stepBars;
       continue;
     }
@@ -341,44 +377,79 @@ export function runMi007Backtest(
       continue;
     }
 
-    // Simulate bar-by-bar exit starting AT entryIndex so entry-bar stop hits are never missed
+    // Simulate bar-by-bar exit starting AT entryIndex so entry-bar stop hits are never missed.
+    // When enableTp1Breakeven is true, 50% scales out at TP1 (tp1RR) and remainder trails to breakeven.
     let exitIndex = Math.min(closed.length - 1, entryIndex + maxHoldBars);
     let exitPrice = closed[exitIndex].close;
     let outcome: 'WIN' | 'LOSS' | 'EXPIRED' = 'EXPIRED';
+    let tp1Hit = false;
+    let activeSl = sl;
+    let grossR = 0;
 
     for (let k = entryIndex; k <= Math.min(closed.length - 1, entryIndex + maxHoldBars); k++) {
       const bar = closed[k];
-      const hitTp = isBull ? bar.high >= takeProfit : bar.low <= takeProfit;
-      const hitSl = isBull ? bar.low <= sl : bar.high >= sl;
+      const hitTp2 = isBull ? bar.high >= takeProfit : bar.low <= takeProfit;
+      const hitTp1 = enableTp1Breakeven && !tp1Hit && (isBull ? bar.high >= tp1Price : bar.low <= tp1Price);
+      const hitSl = isBull ? bar.low <= activeSl : bar.high >= activeSl;
 
-      if (hitTp && hitSl) {
+      if (hitTp2 && hitSl) {
         const nextOpen = closed[k + 1]?.openTime ?? bar.openTime + tfMs;
-        const res = resolveSameBarTpSlOrder(bar, nextOpen, isBull, sl, takeProfit);
+        const res = resolveSameBarTpSlOrder(bar, nextOpen, isBull, activeSl, takeProfit);
         if (res.order === 'TP_FIRST') {
           outcome = 'WIN';
           exitPrice = takeProfit;
+          grossR = enableTp1Breakeven ? 0.5 * tp1RR + 0.5 * targetRR : targetRR;
+        } else if (tp1Hit) {
+          outcome = 'WIN';
+          exitPrice = entryPrice;
+          grossR = 0.5 * tp1RR;
         } else {
           outcome = 'LOSS';
-          exitPrice = sl;
+          exitPrice = activeSl;
+          grossR = -1;
         }
         exitIndex = k;
         break;
-      } else if (hitSl) {
-        outcome = 'LOSS';
-        exitPrice = sl;
-        exitIndex = k;
-        break;
-      } else if (hitTp) {
-        outcome = 'WIN';
-        exitPrice = takeProfit;
+      }
+
+      // Conservative ordering: if SL and TP1 both trigger on the same bar before TP1 was locked, resolve SL-first
+      if (hitSl) {
+        if (tp1Hit) {
+          outcome = 'WIN';
+          exitPrice = activeSl;
+          grossR = 0.5 * tp1RR;
+        } else {
+          outcome = 'LOSS';
+          exitPrice = activeSl;
+          grossR = -1;
+        }
         exitIndex = k;
         break;
       }
+
+      if (hitTp2) {
+        outcome = 'WIN';
+        exitPrice = takeProfit;
+        grossR = enableTp1Breakeven ? 0.5 * tp1RR + 0.5 * targetRR : targetRR;
+        exitIndex = k;
+        break;
+      }
+
+      if (hitTp1) {
+        tp1Hit = true;
+        activeSl = entryPrice; // Move stop to breakeven for the remaining 50% runner
+      }
     }
 
-    const grossR = isBull
-      ? (exitPrice - entryPrice) / riskDist
-      : (entryPrice - exitPrice) / riskDist;
+    if (outcome === 'EXPIRED') {
+      const rawEndR = isBull
+        ? (exitPrice - entryPrice) / riskDist
+        : (entryPrice - exitPrice) / riskDist;
+      grossR = tp1Hit ? 0.5 * tp1RR + 0.5 * rawEndR : rawEndR;
+      if (tp1Hit && grossR > 0) {
+        outcome = 'WIN';
+      }
+    }
 
     const targetRiskDollars = equity * (riskPerTradePct / 100);
     const uncappedNotional = (targetRiskDollars / riskDist) * entryPrice;
