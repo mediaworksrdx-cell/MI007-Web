@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import {
   attachSessionCookie,
+  claimUnverifiedEmailAccount,
   findUserByEmail,
   toPublicUser,
   upsertUser,
@@ -113,13 +114,8 @@ export async function GET(req: NextRequest) {
       // Auto-activate 15-day free trial for brand-new Google signups
       claimServerFreeTrial(record);
     } else if (!record.emailVerified) {
-      // Clear any pre-registered unverified passwordHash to prevent OAuth pre-hijacking
-      record = upsertUser({
-        ...record,
-        emailVerified: true,
-        passwordHash: '',
-        name: record.name || (profile.name || '').trim().slice(0, 80) || record.name,
-      });
+      // Someone else may have created this account: remove their password, phone and sessions
+      record = claimUnverifiedEmailAccount(record.id, profile.name);
     }
 
     const publicUser = toPublicUser(record);

@@ -4,7 +4,8 @@ import { routeAndVerifyOtp } from '@/lib/otp/router';
 import {
   attachSessionCookie,
   findUserByEmail,
-  findUserByPhone,
+  findUserByVerifiedPhone,
+  releaseUnverifiedPhoneClaims,
   toPublicUser,
   upsertUser,
   verifyPassword,
@@ -81,12 +82,14 @@ export async function POST(req: NextRequest) {
       }
 
       const cleanPhone = phone.startsWith('+') ? phone : `+${phoneDigits}`;
-      let record = findUserByPhone(cleanPhone);
+      let record = findUserByVerifiedPhone(cleanPhone);
       if (!record) {
+        releaseUnverifiedPhoneClaims(cleanPhone);
         record = upsertUser({
           id: `USR-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
           name: String(body.name || 'Market Intelligence - 007 Trader').trim().slice(0, 80),
-          email: `${phoneDigits}@mi007.terminal`,
+          // Random suffix: the address can't be registered in advance
+          email: `${phoneDigits}.${crypto.randomBytes(6).toString('hex')}@mi007.terminal`,
           phone: cleanPhone,
           phoneVerified: true,
           role: 'Pro Trader',
@@ -95,8 +98,6 @@ export async function POST(req: NextRequest) {
         });
         // Auto-activate 15-day free trial for brand-new OTP signups
         claimServerFreeTrial(record);
-      } else if (!record.phoneVerified) {
-        record = upsertUser({ ...record, phoneVerified: true });
       }
 
       const publicUser = toPublicUser(record);

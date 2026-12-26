@@ -174,6 +174,54 @@ export function findUserByPhone(phone: string): StoredUserRecord | undefined {
   return row ? rowToUserRecord(row) : undefined;
 }
 
+/** The only phone lookup that may be used to sign someone in. */
+export function findUserByVerifiedPhone(phone: string): StoredUserRecord | undefined {
+  ensureUsersMigrated();
+  const digits = normalizePhoneDigits(phone);
+  if (!digits) return undefined;
+  const row = getAppDb()
+    .prepare(`SELECT * FROM users WHERE phone_digits = ? AND phone_verified = 1 ORDER BY created_at LIMIT 1`)
+    .get(digits);
+  return row ? rowToUserRecord(row) : undefined;
+}
+
+/** Call once someone has proved they own `phone`: drops it from accounts that only typed it in. */
+export function releaseUnverifiedPhoneClaims(phone: string): void {
+  ensureUsersMigrated();
+  const digits = normalizePhoneDigits(phone);
+  if (!digits) return;
+  const db = getAppDb();
+  const rows = db.prepare(`SELECT id FROM users WHERE phone_digits = ? AND phone_verified = 0`).all(digits);
+  db.prepare(`UPDATE users SET phone = '', phone_digits = '' WHERE phone_digits = ? AND phone_verified = 0`).run(digits);
+  for (const r of rows) invalidateAuthCacheForUser(String(r.id));
+}
+
+/**
+ * For an account whose email was never verified, when the email's real owner arrives:
+ * remove every way in that the creator chose (password, phone, sessions).
+ */
+export function claimUnverifiedEmailAccount(userId: string, verifiedName?: string): StoredUserRecord {
+  revokeAllUserSessions(userId);
+  const cleanName = (verifiedName || '').trim().slice(0, 80);
+  if (cleanName) {
+    getAppDb()
+      .prepare(
+        `UPDATE users SET name = ?, email_verified = 1, password_hash = NULL, phone = '', phone_digits = '',
+         phone_verified = 0, updated_at = ? WHERE id = ?`
+      )
+      .run(cleanName, new Date().toISOString(), userId);
+  } else {
+    getAppDb()
+      .prepare(
+        `UPDATE users SET email_verified = 1, password_hash = NULL, phone = '', phone_digits = '',
+         phone_verified = 0, updated_at = ? WHERE id = ?`
+      )
+      .run(new Date().toISOString(), userId);
+  }
+  invalidateAuthCacheForUser(userId);
+  return findUserById(userId)!;
+}
+
 export function findUserById(id: string): StoredUserRecord | undefined {
   ensureUsersMigrated();
   if (!id) return undefined;
@@ -185,14 +233,10 @@ export function upsertUser(record: StoredUserRecord): StoredUserRecord {
   ensureUsersMigrated();
   const db = getAppDb();
   const emailLower = record.email.trim().toLowerCase();
-  const phoneDigits = normalizePhoneDigits(record.phone || '');
   const nowIso = new Date().toISOString();
 
-  // Account unification: match existing account by id, email, or verified phone so Gmail + Mobile unify cleanly
-  let existing = findUserById(record.id) || findUserByEmail(emailLower);
-  if (!existing && phoneDigits.length >= 7) {
-    existing = findUserByPhone(phoneDigits);
-  }
+  // Match by id or email only. A shared phone number is not proof that two records are the same person.
+  const existing = findUserById(record.id) || findUserByEmail(emailLower);
 
   const unifiedId = existing ? existing.id : record.id;
   const merged: StoredUserRecord = {

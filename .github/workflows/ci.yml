@@ -25,6 +25,9 @@ jobs:
       - name: TypeScript Strict Check
         run: npx tsc --noEmit
 
+      - name: Run account takeover regression tests
+        run: npm run test:auth
+
       - name: Run MI-007 & SMC Regression Suite
         run: npm run test:mi007
 

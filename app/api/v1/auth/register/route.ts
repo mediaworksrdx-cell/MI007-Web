@@ -4,6 +4,8 @@ import {
   attachSessionCookie,
   findUserByEmail,
   findUserByPhone,
+  findUserByVerifiedPhone,
+  releaseUnverifiedPhoneClaims,
   hashPassword,
   toPublicUser,
   upsertUser,
@@ -50,7 +52,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!email || !email.includes('@') || !email.includes('.')) {
+    if (!email || !email.includes('@') || !email.includes('.') || email.endsWith('@mi007.terminal')) {
       return NextResponse.json(
         { ok: false, error: 'Please enter a valid email address.' },
         { status: 400 }
@@ -60,14 +62,6 @@ export async function POST(req: NextRequest) {
     if (!password || password.length < 8) {
       return NextResponse.json(
         { ok: false, error: 'Password must be at least 8 characters long.' },
-        { status: 400 }
-      );
-    }
-
-    if (findUserByEmail(email) || findUserByPhone(cleanPhone)) {
-      // Generic response prevents email and phone enumeration
-      return NextResponse.json(
-        { ok: false, error: 'Unable to complete registration with the provided details.' },
         { status: 400 }
       );
     }
@@ -85,6 +79,19 @@ export async function POST(req: NextRequest) {
         phoneVerified = true;
       }
     }
+
+    if (
+      findUserByEmail(email) ||
+      (phoneVerified ? findUserByVerifiedPhone(cleanPhone) : findUserByPhone(cleanPhone))
+    ) {
+      // Generic response prevents email and phone enumeration
+      return NextResponse.json(
+        { ok: false, error: 'Unable to complete registration with the provided details.' },
+        { status: 400 }
+      );
+    }
+
+    if (phoneVerified) releaseUnverifiedPhoneClaims(cleanPhone);
 
     let emailVerified = false;
     const emailChallengeId = String(body.email_challenge_id || body.emailChallengeId || '').trim();
