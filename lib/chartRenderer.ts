@@ -720,10 +720,16 @@ export function calculateCVD(candles: Candle[]): CvdResult {
   return { cvdLine, deltaBars };
 }
 
-export function calculateVolumeProfile(candles: Candle[], _priceMin?: number, _priceMax?: number, bucketCount = 40): VolumeProfileData {
-  const res = computeVolumeProfile(candles, { bucketCount });
+export function calculateVolumeProfile(
+  candles: Candle[],
+  _priceMin?: number,
+  _priceMax?: number,
+  bucketCount = 40,
+  allowEstimated = false
+): VolumeProfileData {
+  const res = computeVolumeProfile(candles, { bucketCount, allowEstimated });
   if (!res.hasVolume || res.buckets.length === 0) {
-    return { buckets: [], pocPrice: 0, vahPrice: 0, valPrice: 0, maxBucketVolume: 0 };
+    return { buckets: [], pocPrice: 0, vahPrice: 0, valPrice: 0, maxBucketVolume: 0, volumeQuality: res.volumeQuality };
   }
   return {
     buckets: res.buckets.map((b) => ({
@@ -737,6 +743,7 @@ export function calculateVolumeProfile(candles: Candle[], _priceMin?: number, _p
     vahPrice: res.vahPrice,
     valPrice: res.valPrice,
     maxBucketVolume: res.maxBucketVolume,
+    volumeQuality: res.volumeQuality,
   };
 }
 
@@ -1197,7 +1204,8 @@ export function renderChart(
   const mi007OwnsVolPro = Boolean(options.showMi007 && options.mi007Config?.showVolPro !== false && (options.mi007Data?.volumeProfile?.bins?.length ?? 0) > 0);
   if (options.showVolumeProfile && !mi007OwnsVolPro) {
     const visCandles = candles.slice(safeStart, safeEnd);
-    const vpData = calculateVolumeProfile(visCandles, pMin, pMax, 40);
+    const vpData = calculateVolumeProfile(visCandles, pMin, pMax, 40, true);
+    const estTag = vpData.volumeQuality === 'ESTIMATED' ? ' (EST)' : '';
     if (vpData.buckets.length > 0 && vpData.maxBucketVolume > 0) {
       const maxBarW = chartW * 0.22;
       for (const b of vpData.buckets) {
@@ -1220,21 +1228,21 @@ export function renderChart(
         ctx.save(); ctx.setLineDash([4*dpr,4*dpr]); ctx.strokeStyle='rgba(66,165,245,0.7)'; ctx.lineWidth=1*dpr;
         ctx.beginPath(); ctx.moveTo(0,vy); ctx.lineTo(chartW,vy); ctx.stroke(); ctx.setLineDash([]);
         ctx.font=`bold ${8*dpr}px "JetBrains Mono",monospace`; ctx.fillStyle='rgba(66,165,245,0.9)'; ctx.textAlign='left';
-        ctx.fillText(`VAH: ${formatPrice(vpData.vahPrice)}`, 4*dpr, vy-4*dpr); ctx.restore();
+        ctx.fillText(`VAH${estTag}: ${formatPrice(vpData.vahPrice)}`, 4*dpr, vy-4*dpr); ctx.restore();
       }
       if (vpData.valPrice >= pMin && vpData.valPrice <= pMax) {
         const vy = priceToY(vpData.valPrice);
         ctx.save(); ctx.setLineDash([4*dpr,4*dpr]); ctx.strokeStyle='rgba(66,165,245,0.7)'; ctx.lineWidth=1*dpr;
         ctx.beginPath(); ctx.moveTo(0,vy); ctx.lineTo(chartW,vy); ctx.stroke(); ctx.setLineDash([]);
         ctx.font=`bold ${8*dpr}px "JetBrains Mono",monospace`; ctx.fillStyle='rgba(66,165,245,0.9)'; ctx.textAlign='left';
-        ctx.fillText(`VAL: ${formatPrice(vpData.valPrice)}`, 4*dpr, vy+2*dpr); ctx.restore();
+        ctx.fillText(`VAL${estTag}: ${formatPrice(vpData.valPrice)}`, 4*dpr, vy+2*dpr); ctx.restore();
       }
       if (vpData.pocPrice >= pMin && vpData.pocPrice <= pMax) {
         const py = priceToY(vpData.pocPrice);
         ctx.save(); ctx.strokeStyle='#FF5252'; ctx.lineWidth=1.5*dpr;
         ctx.beginPath(); ctx.moveTo(0,py); ctx.lineTo(chartW,py); ctx.stroke();
         ctx.font=`900 ${8*dpr}px "JetBrains Mono",monospace`; ctx.fillStyle='#FF5252'; ctx.textAlign='left';
-        ctx.fillText(`POC: ${formatPrice(vpData.pocPrice)}`, 4*dpr, py-4*dpr); ctx.restore();
+        ctx.fillText(`POC${estTag}: ${formatPrice(vpData.pocPrice)}`, 4*dpr, py-4*dpr); ctx.restore();
       }
     } else {
       // VP1: Zero-volume cash indices / forex feeds cannot render fabricated volume; show clear notice instead of silent no-op

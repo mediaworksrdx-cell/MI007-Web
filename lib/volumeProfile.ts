@@ -31,6 +31,8 @@ export interface UnifiedVolumeProfile {
 export interface ComputeVolumeProfileOptions {
   bucketCount?: number;
   valueAreaPct?: number; // default 0.70 (70% Value Area)
+  /** When true and feed volumeQuality is ESTIMATED (e.g. cash indices with estimated volume), render visual profile while preserving volumeQuality: 'ESTIMATED'. Zero-volume feeds still return empty. */
+  allowEstimated?: boolean;
 }
 
 function roundPrice(v: number): number {
@@ -97,7 +99,8 @@ export function computeVolumeProfile(
   });
 
   if (!candles || candles.length === 0) return empty();
-  if (volumeQuality !== 'ACTUAL') return empty();
+  const includeEstimatedBars = Boolean(options.allowEstimated && volumeQuality === 'ESTIMATED');
+  if (volumeQuality !== 'ACTUAL' && !includeEstimatedBars) return empty();
 
   let minP = Infinity;
   let maxP = -Infinity;
@@ -105,7 +108,7 @@ export function computeVolumeProfile(
   for (const c of candles) {
     if (Number.isFinite(c.low) && c.low < minP) minP = c.low;
     if (Number.isFinite(c.high) && c.high > maxP) maxP = c.high;
-    if ((c as any)?.volumeEstimated === true) continue;
+    if (!includeEstimatedBars && (c as any)?.volumeEstimated === true) continue;
     if (typeof c.volume === 'number' && Number.isFinite(c.volume) && c.volume > 0) {
       rawVolSum += c.volume;
     }
@@ -153,7 +156,7 @@ export function computeVolumeProfile(
   let totalVolume = 0;
 
   for (const c of candles) {
-    if ((c as any)?.volumeEstimated === true) continue;
+    if (!includeEstimatedBars && (c as any)?.volumeEstimated === true) continue;
     const vol = typeof c.volume === 'number' && Number.isFinite(c.volume) && c.volume > 0 ? c.volume : 0;
     if (vol <= 0) continue;
     totalVolume += vol;

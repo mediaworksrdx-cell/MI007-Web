@@ -75,7 +75,8 @@ Both **Chart VPVR** (`calculateVolumeProfile` in `lib/chartRenderer.ts`) and **M
    - Never invent synthetic `range × 1000` volume on zero-volume feeds.
    - When `totalVolume <= 0`, return `hasVolume: false`, `pocPrice: 0`, `buckets: []` (never collapse POC to bin 0).
 2. **Volume Quality & Estimated Bar Exclusion (`Critical 01`):**
-   - Any individual candle flagged `volumeEstimated === true` is **100% excluded** from `detectVolumeQuality` counts, Volume Profile bucket accumulation, and Volume Bubbles.
+   - Any individual candle flagged `volumeEstimated === true` is **100% excluded** from `detectVolumeQuality` counts and from actual-volume profiles.
+   - **Owner-Approved Visual Index Exception (2026-12-27):** When an entire feed is classified `volumeQuality === 'ESTIMATED'` (such as spot indices `NIFTY`, `BANKNIFTY`, `SENSEX` that carry positive estimated candle volumes), visual **Vol Pro**, **VPVR**, and **Volume Bubbles** render clearly labeled `(EST)` (`EST. DELTA | VOL PRO (EST)`), while `volumeQuality` stays `'ESTIMATED'`, zero-volume feeds still return empty (`VP1`), and the MI-007 `isTradeable` execution gate still requires `ACTUAL` volume.
    - Zero-volume polled ticks and `1D` deduplication merges must **never** overwrite authentic exchange volume or flip a real-volume bar to `volumeEstimated = true`.
    - Preserve fractional precision (`Number(c.volume.toFixed(4))`) for Crypto feeds (e.g. `0.528 BTC`).
    - Require `≥ 35%` verified non-estimated positive bars with diverse non-constant volumes (accommodates COMEX Gold / futures overnight 0-volume rollover bars while strictly rejecting all-zero indices/forex and estimated feeds).

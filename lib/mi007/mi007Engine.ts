@@ -108,7 +108,8 @@ export function buildRangeProfile(
   candles: Candle[],
   startIdx: number,
   endIdx: number,
-  numBins = 40
+  numBins = 40,
+  allowEstimated = false
 ): { summary: Mi007ProfileSummary; bins: Mi007VolumeBin[] } {
   const s = Math.max(0, startIdx);
   const e = Math.min(candles.length - 1, endIdx);
@@ -120,7 +121,7 @@ export function buildRangeProfile(
   }
 
   const slice = candles.slice(s, e + 1);
-  const vp = computeVolumeProfile(slice, { bucketCount: numBins });
+  const vp = computeVolumeProfile(slice, { bucketCount: numBins, allowEstimated });
   // VP1: Zero-volume series returns no profile (poc=0, bins=[]) instead of collapsing to bin 0
   if (!vp.hasVolume || vp.totalVolume <= 0 || vp.buckets.length === 0) {
     return {
@@ -163,7 +164,9 @@ function computeVolumeProfiles(
   const frStart = Math.max(0, n - 150);
   // Evaluate volume quality strictly on the exact profile slice (so ancient Yahoo gaps don't kill live VP)
   const volumeQuality = detectSharedVolumeQuality(closedCandles.slice(frStart));
-  const { summary: fixedRange, bins } = buildRangeProfile(closedCandles, frStart, n - 1, 40);
+  // Owner-approved (2026-12-27): allow visual Vol Pro on spot indices with positive estimated volume while keeping volumeQuality='ESTIMATED' (zero-volume feeds still return empty)
+  const allowEstimatedVisual = volumeQuality === 'ESTIMATED';
+  const { summary: fixedRange, bins } = buildRangeProfile(closedCandles, frStart, n - 1, 40, allowEstimatedVisual);
 
   if (fixedRange.totalVolume <= 0) {
     return {
@@ -188,7 +191,7 @@ function computeVolumeProfiles(
   while (sessionStart > 0 && getSmcTradingDayKey(closedCandles[sessionStart - 1].openTime, symbol) === currentSessionKey) {
     sessionStart--;
   }
-  const sessRes = n - sessionStart >= 3 ? buildRangeProfile(closedCandles, sessionStart, n - 1, 40).summary : null;
+  const sessRes = n - sessionStart >= 3 ? buildRangeProfile(closedCandles, sessionStart, n - 1, 40, allowEstimatedVisual).summary : null;
   const session = sessRes && sessRes.totalVolume > 0 ? sessRes : null;
 
   let prevDayEnd = sessionStart - 1;
@@ -201,7 +204,7 @@ function computeVolumeProfiles(
   }
   const dailyRes =
     prevDayEnd - prevDayStart >= 2
-      ? buildRangeProfile(closedCandles, prevDayStart, prevDayEnd, 40).summary
+      ? buildRangeProfile(closedCandles, prevDayStart, prevDayEnd, 40, allowEstimatedVisual).summary
       : null;
   const daily = dailyRes && dailyRes.totalVolume > 0 ? dailyRes : null;
 
@@ -211,13 +214,13 @@ function computeVolumeProfiles(
   while (weekStart > 0 && closedCandles[weekStart - 1].openTime >= weekCutoff) {
     weekStart--;
   }
-  const weekRes = n - weekStart >= 5 ? buildRangeProfile(closedCandles, weekStart, n - 1, 40).summary : null;
+  const weekRes = n - weekStart >= 5 ? buildRangeProfile(closedCandles, weekStart, n - 1, 40, allowEstimatedVisual).summary : null;
   const weekly = weekRes && weekRes.totalVolume > 0 ? weekRes : null;
 
   // 4. Anchored Volume Profile (from latest confirmed major swing point)
   const lastMajor = majorSwings.length > 0 ? majorSwings[majorSwings.length - 1] : null;
   const anchorIdx = lastMajor && n - 1 - lastMajor.index >= 4 ? lastMajor.index : Math.max(0, n - 40);
-  const anchoredRes = buildRangeProfile(closedCandles, anchorIdx, n - 1, 40).summary;
+  const anchoredRes = buildRangeProfile(closedCandles, anchorIdx, n - 1, 40, allowEstimatedVisual).summary;
   const anchored = anchoredRes.totalVolume > 0 ? anchoredRes : null;
 
   // 5. POC Migration (prior daily POC vs current session/anchored POC)
@@ -234,7 +237,7 @@ function computeVolumeProfiles(
     const devStart = n - devLen;
     for (let i = devStart; i < n; i++) {
       const subStart = Math.max(frStart, i - 60);
-      const subPoc = buildRangeProfile(closedCandles, subStart, i, 24).summary.poc;
+      const subPoc = buildRangeProfile(closedCandles, subStart, i, 24, allowEstimatedVisual).summary.poc;
       if (subPoc > 0) developingPoc.push(subPoc);
     }
   }
@@ -1057,7 +1060,8 @@ function detectVolumeBubbles(
   closedCandles: Candle[],
   volumeQuality: Mi007VolumeQuality
 ): Mi007VolumeBubble[] {
-  if (volumeQuality !== 'ACTUAL' || closedCandles.length < 25) return [];
+  if (closedCandles.length < 25) return [];
+  const allowEstimatedBars = volumeQuality === 'ESTIMATED';
 
   // Full-history O(N) trailing 20-bar volume SMA across 100% of loaded candles on all timeframes
   const bubbles: Mi007VolumeBubble[] = [];
@@ -1066,7 +1070,7 @@ function detectVolumeBubbles(
   const volOf = (idx: number) => {
     const bar = closedCandles[idx];
     if (!bar) return 0;
-    if ((bar as any).volumeEstimated === true) return 0;
+    if (!allowEstimatedBars && (bar as any).volumeEstimated === true) return 0;
     const v = bar.volume;
     return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0;
   };

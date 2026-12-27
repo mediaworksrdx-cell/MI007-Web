@@ -106,6 +106,7 @@ export interface VolumeProfileData {
   vahPrice: number;
   valPrice: number;
   maxBucketVolume: number;
+  volumeQuality?: 'ACTUAL' | 'ESTIMATED';
 }
 
 export type {
