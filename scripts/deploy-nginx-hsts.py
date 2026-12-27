@@ -69,35 +69,8 @@ server {
         proxy_connect_timeout 60s;
     }
 
-    # Trade Engine Public Read-Only API Routes (subscribe & instruments removed from public exposure; /news served by Next.js)
-    location ~ ^/(candles|live-prices|crypto-prices|macro-data|search|historical|crypto|coingecko-historical-data|us|economic-calendar|notifications|quote|quotes|smc|fno) {
-        limit_except GET HEAD OPTIONS {
-            deny all;
-        }
-        if ($request_method = 'OPTIONS') {
-            add_header 'Access-Control-Allow-Origin' 'https://marketintelligence-007.com' always;
-            add_header 'Access-Control-Allow-Methods' 'GET, OPTIONS' always;
-            add_header 'Access-Control-Allow-Headers' 'DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range' always;
-            add_header 'Access-Control-Max-Age' 1728000;
-            add_header 'Content-Type' 'text/plain; charset=utf-8';
-            add_header 'Content-Length' 0;
-            return 204;
-        }
-        add_header 'Access-Control-Allow-Origin' 'https://marketintelligence-007.com' always;
-        add_header 'Access-Control-Allow-Methods' 'GET, OPTIONS' always;
-        add_header 'Access-Control-Allow-Headers' 'DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range' always;
-
-        proxy_pass http://127.0.0.1:8080;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Vercel-Forwarded-For "";
-        proxy_set_header CF-Connecting-IP "";
-        proxy_read_timeout 300s;
-        proxy_connect_timeout 300s;
-    }
+    # Trade Engine direct HTTP proxy removed: all API requests must route through Next.js (/api/*)
+    # so subscription tier gating (enforceApiSubscription), auth cookies, and rate limits cannot be bypassed.
 
     # Trade Engine WebSocket
     location /ws {

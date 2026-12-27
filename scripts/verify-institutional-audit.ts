@@ -48,7 +48,12 @@ for (const sym of testSymbols) {
   const comp = MASTER_COMPANIES.find((c) => c.symbol === sym);
   assert(comp !== undefined, `Company master record exists for ${sym}`);
 
-  const candles = getVerifiedHistoricalCandles(sym, comp!.currentPrice, comp!.high52W, comp!.low52W, comp!.volume, comp!.market, 220);
+  // SC1 Guard: default call without realCandles or allowSyntheticDemo must NOT fabricate candles
+  const unoptedCandles = getVerifiedHistoricalCandles(sym, comp!.currentPrice, comp!.high52W, comp!.low52W, comp!.volume, comp!.market, 220);
+  assert(unoptedCandles.length === 0, `${sym} default call returns 0 bars (SC1 zero-fabrication guard)`);
+
+  // Opt-in deterministic demo series for offline indicator & OHLC invariant verification
+  const candles = getVerifiedHistoricalCandles(sym, comp!.currentPrice, comp!.high52W, comp!.low52W, comp!.volume, comp!.market, 220, { allowSyntheticDemo: true });
   assert(candles.length >= 220, `${sym} delivers complete daily series (${candles.length} bars >= 220 target)`);
 
   // Verify Candle Mathematical Invariants: High >= Open, High >= Close, Low <= Open, Low <= Close
@@ -85,7 +90,7 @@ console.log('\n── [2] CALCULATION ACCURACY AUDIT: 10 Technical Strategy Dete
 assert(STRATEGY_DEFINITIONS.length === 10, 'All 10 required technical strategies registered in registry');
 
 const tcsComp = MASTER_COMPANIES.find((c) => c.symbol === 'TCS')!;
-const tcsCandles = getVerifiedHistoricalCandles('TCS', tcsComp.currentPrice, tcsComp.high52W, tcsComp.low52W);
+const tcsCandles = getVerifiedHistoricalCandles('TCS', tcsComp.currentPrice, tcsComp.high52W, tcsComp.low52W, tcsComp.volume, tcsComp.market, 240, { allowSyntheticDemo: true });
 
 // Validate Technical Indicator Math against independent reference calculations
 const sma50 = calculateSMA(tcsCandles, 50);
