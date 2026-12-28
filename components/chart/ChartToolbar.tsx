@@ -1444,6 +1444,11 @@ export function ChartToolbar({
                               })
                             }
                           />
+                          <MonoCheck
+                            label="Invalid OBs"
+                            checked={activeSmcConfig.showInvalidObs === true}
+                            onChange={(v) => handleUpdateSmc({ showInvalidObs: v })}
+                          />
                         </div>
 
                         {/* Minimal Footer: Core 6 · All · Clear | Scanner ↗ */}

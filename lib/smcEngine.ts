@@ -420,6 +420,7 @@ export interface SmcConfig {
   // ── Institutional Order Blocks & Breakers ──
   showBullishOb: boolean;           // Bullish Demand OB
   showBearishOb: boolean;           // Bearish Supply OB
+  showInvalidObs?: boolean;         // Rejected/Invalid OBs (e.g. No Gap) — hidden by default
   showBreakers: boolean;            // Master Breaker Blocks toggle
   showBullishBreakers: boolean;     // Bullish demand breaker block
   showBearishBreakers: boolean;     // Bearish supply breaker block
@@ -488,6 +489,7 @@ export const DEFAULT_SMC_CONFIG: SmcConfig = {
   // Order Blocks & Breakers
   showBullishOb: true,
   showBearishOb: true,
+  showInvalidObs: false,
   showBreakers: false,
   showBullishBreakers: false,
   showBearishBreakers: false,
@@ -3729,9 +3731,9 @@ export function detectAll16SmcSetups(
     const isEntryLocked = Boolean(
       !isRejectedPermanently &&
       !retestFailed &&
-      rejectionConfirmed &&
       firstLockedRejectionBarIdx >= 0 &&
-      (signalState === 'ENTRY_READY' || signalState === 'REJECTION_CONFIRMED' || signalState === 'EXECUTED') &&
+      (rejectionConfirmed || tp1Hit || tp2Hit || signalState === 'CONFIRMED') &&
+      (signalState === 'ENTRY_READY' || signalState === 'REJECTION_CONFIRMED' || signalState === 'EXECUTED' || signalState === 'CONFIRMED') &&
       status !== 'INVALIDATED' &&
       status !== 'EXPIRED'
     );

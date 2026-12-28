@@ -1684,7 +1684,8 @@ export function renderChart(
     const unmitigatedDemand = dedupeVerticalZones(
       sortZonesByProximity(allCandidateDemand)
     ).slice(0, maxObPerSide);
-    const invalidDemand = (showDemandBlocks ? smcData.orderBlocks : [])
+    const showInvalidObs = smcCfg.showInvalidObs === true;
+    const invalidDemand = (showDemandBlocks && showInvalidObs ? smcData.orderBlocks : [])
       .filter((ob) =>
         ob.isBullish &&
         isNotBreakerOb(ob) &&
@@ -1713,7 +1714,7 @@ export function renderChart(
     const unmitigatedSupply = dedupeVerticalZones(
       sortZonesByProximity(allCandidateSupply)
     ).slice(0, maxObPerSide);
-    const invalidSupply = (showSupplyBlocks ? smcData.orderBlocks : [])
+    const invalidSupply = (showSupplyBlocks && showInvalidObs ? smcData.orderBlocks : [])
       .filter((ob) =>
         !ob.isBullish &&
         isNotBreakerOb(ob) &&
@@ -2090,8 +2091,9 @@ export function renderChart(
       if (isChoch && smcCfg.showChoch !== true) return false;
       if (smcCfg.showBos !== true && smcCfg.showChoch !== true) return false;
 
-      // Respect Major Structure Only / Internal Market Structure across all interface modes
-      if ((smcCfg.showMajorStructureOnly ?? isCleanMode) && !smcCfg.showInternalStructure && sb.significance === 'MINOR') {
+      // Respect Major Structure Only / Internal Market Structure across all interface modes,
+      // but NEVER hide a CHoCH / MSS (even a minor one) so every subsequent BOS has a visible trend shift.
+      if (!isChoch && (smcCfg.showMajorStructureOnly ?? isCleanMode) && !smcCfg.showInternalStructure && sb.significance === 'MINOR') {
         return false;
       }
 
@@ -2107,20 +2109,33 @@ export function renderChart(
     });
 
     // Display structure breaks across the ENTIRE visible viewport (never drop left-side history)
+    // NEVER thin out CHoCH / MSS breaks: preserve all CHoCH first, only stride-thin BOS if > maxBreaks.
     const maxBreaks = 80;
     let breaksToRender = inWindowBreaks;
     if (inWindowBreaks.length > maxBreaks) {
-      const step = inWindowBreaks.length / maxBreaks;
-      breaksToRender = [];
-      for (let bi = 0; bi < maxBreaks; bi++) {
-        breaksToRender.push(inWindowBreaks[Math.floor(bi * step)]);
+      const chochBreaks = inWindowBreaks.filter((sb) => sb.breakType === 'CHoCH' || sb.breakType === 'MSS');
+      const bosBreaks = inWindowBreaks.filter((sb) => sb.breakType !== 'CHoCH' && sb.breakType !== 'MSS');
+      const bosBudget = Math.max(0, maxBreaks - chochBreaks.length);
+      let keptBos = bosBreaks;
+      if (bosBreaks.length > bosBudget) {
+        keptBos = [];
+        if (bosBudget > 0) {
+          const step = bosBreaks.length / bosBudget;
+          for (let bi = 0; bi < bosBudget; bi++) {
+            keptBos.push(bosBreaks[Math.floor(bi * step)]);
+          }
+        }
       }
+      breaksToRender = [...chochBreaks, ...keptBos].sort((a, b) => a.candleIndex - b.candleIndex);
     }
+
+    const placedBreakBoxes: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
 
     for (let sbi = 0; sbi < breaksToRender.length; sbi++) {
       const sb = breaksToRender[sbi];
       const isLatestBreak = sbi === breaksToRender.length - 1;
       const isChoch = sb.breakType === 'CHoCH' || sb.breakType === 'MSS';
+      const isMinorChoch = isChoch && sb.significance === 'MINOR';
       const y = Math.max(14 * dpr, Math.min(chartH - 14 * dpr, priceToY(sb.price)));
       const color = sb.isBullish
         ? (smcCfg.colors?.bullStructure || '#059669')
@@ -2133,17 +2148,21 @@ export function renderChart(
       const x1 = Math.max(0, Math.min(chartW, startX));
       const x2 = Math.max(0, Math.min(chartW, rawX2));
 
-      // Keep historical breaks clearly readable across the full chart history
-      const alpha = enableHistoricalFading
+      // Keep historical breaks clearly readable across the full chart history; render minor CHoCH slightly softer
+      const baseAlpha = enableHistoricalFading
         ? Math.max(0.85, sam.computeHistoricalAlpha(sb.candleIndex, lastBarIdx, visMode))
         : (isLatestBreak ? 1.0 : 0.85);
+      const alpha = isMinorChoch && !isLatestBreak ? Math.min(baseAlpha, 0.72) : baseAlpha;
 
       ctx.save();
       ctx.globalAlpha = alpha;
 
       // 1. Broken swing segment: from origin swing to breakout candle (stops cleanly at breakout)
       if (x2 > x1) {
-        if (isLatestBreak || isChoch) {
+        if (isMinorChoch && !isLatestBreak) {
+          ctx.setLineDash([3 * dpr, 2 * dpr]);
+          ctx.lineWidth = 0.95 * dpr;
+        } else if (isLatestBreak || isChoch) {
           ctx.setLineDash([]);
           ctx.lineWidth = 1.3 * dpr;
         } else {
@@ -2166,39 +2185,70 @@ export function renderChart(
         ctx.stroke();
       }
 
-      // 2. Badge label: Prominent badge for latest break / CHoCH, subtle hairline text for prior
+      // 2. Badge label: Prominent badge for latest break / major CHoCH, slightly compact for minor CHoCH
       const midX = (x2 > x1 && (x1 + x2) / 2 > 35 * dpr)
         ? Math.max(35 * dpr, Math.min(chartW - 35 * dpr, (x1 + x2) / 2))
         : Math.max(35 * dpr, Math.min(chartW - 35 * dpr, Math.max(x2, 40 * dpr)));
 
       const text = sb.type || (sb.isBullish ? `+${sb.breakType}` : `-${sb.breakType}`);
-      ctx.font = `bold ${8 * dpr}px "JetBrains Mono",monospace`;
+      const fontSize = isMinorChoch && !isLatestBreak ? 6.8 * dpr : 7.5 * dpr;
+      ctx.font = `bold ${fontSize}px "JetBrains Mono",monospace`;
       const tm = ctx.measureText(text);
-      const tw = tm.width + 8 * dpr;
-      const th = 13 * dpr;
+      const tw = tm.width + (isMinorChoch && !isLatestBreak ? 6 * dpr : 8 * dpr);
+      const th = isMinorChoch && !isLatestBreak ? 11.5 * dpr : 13 * dpr;
       let badgeY = y - th / 2;
 
+      const minBadgeY = 4 * dpr;
+      const maxBadgeY = chartH - volReservedH - th - 4 * dpr;
+      const bx1 = midX - tw / 2;
+      const bx2 = midX + tw / 2;
+      const collidesBreakBox = (candY: number) =>
+        placedBreakBoxes.some(
+          (b) => bx1 < b.x2 + 2 * dpr && bx2 > b.x1 - 2 * dpr && candY < b.y2 + 2 * dpr && candY + th > b.y1 - 2 * dpr
+        );
+
+      let placedBySam = false;
       if (enableCollisionControl) {
         const placement = sam.tryPlaceLabel({
-          x: midX - tw / 2,
+          x: bx1,
           y: badgeY,
           w: tw,
           h: th,
-          priority: isChoch ? 75 : 50,
+          priority: isChoch ? (isMinorChoch ? 65 : 75) : 50,
         });
         if (placement.placed) {
           badgeY = placement.y;
+          placedBySam = true;
+        }
+      }
+
+      // Deterministic vertical nudge fallback so overlapping structure labels always separate cleanly
+      if (!placedBySam || collidesBreakBox(badgeY)) {
+        const stepY = th + 2.5 * dpr;
+        const preferDir = sb.isBullish ? -1 : 1;
+        for (let k = 1; k <= 6; k++) {
+          const candA = Math.max(minBadgeY, Math.min(maxBadgeY, badgeY + preferDir * k * stepY));
+          if (!collidesBreakBox(candA)) {
+            badgeY = candA;
+            break;
+          }
+          const candB = Math.max(minBadgeY, Math.min(maxBadgeY, badgeY - preferDir * k * stepY));
+          if (!collidesBreakBox(candB)) {
+            badgeY = candB;
+            break;
+          }
         }
       }
 
       const sbMidX = midX;
-      const sbBadgeY = Math.max(4 * dpr, Math.min(chartH - volReservedH - th - 4 * dpr, badgeY));
+      const sbBadgeY = Math.max(minBadgeY, Math.min(maxBadgeY, badgeY));
+      placedBreakBoxes.push({ x1: bx1, y1: sbBadgeY, x2: bx2, y2: sbBadgeY + th });
       const sbW = tw;
       const sbH = th;
       const sbText = text;
-      const sbFont = `bold ${7.5 * dpr}px "JetBrains Mono",monospace`;
+      const sbFont = `bold ${fontSize}px "JetBrains Mono",monospace`;
       const sbAlpha = ctx.globalAlpha;
-      const sbBg = hexToRgbaStr(color, isChoch ? 0.95 : 0.88);
+      const sbBg = hexToRgbaStr(color, isMinorChoch && !isLatestBreak ? 0.78 : isChoch ? 0.95 : 0.88);
       foregroundSmcCallbacks.push(() => {
         ctx.save();
         ctx.globalAlpha = sbAlpha;
@@ -2550,6 +2600,7 @@ export function renderChart(
               !s.isRejectedPermanently &&
               !s.retestFailed &&
               s.status === 'TARGET_HIT' &&
+              Boolean(s.isEntryLocked || s.rejectionConfirmed || s.confirmedOrderFill) &&
               s.signalState !== 'INVALIDATED' &&
               s.signalState !== 'RETEST_FAILED' &&
               s.signalState !== 'MISSED_ENTRY' &&
@@ -3107,12 +3158,17 @@ export function renderChart(
         const liveTp1Hit = Boolean(
           isBull ? liveHigh >= st.targetPrice : liveLow <= st.targetPrice
         );
+        // A target only counts as hit after a confirmed entry (closed rejection / locked entry / real fill),
+        // matching the backtester. A bare zone touch that runs to target is a MISSED ENTRY, not a win.
+        const hadConfirmedEntry = Boolean(st.rejectionConfirmed || st.isEntryLocked || st.confirmedOrderFill);
+        const anyTp2Hit = st.status === 'EXITED' || st.tp2Hit || liveTp2Hit;
+        const anyTp1Hit = st.status === 'TARGET_HIT' || st.tp1Hit || liveTp1Hit;
         const rawStatus =
-          st.status === 'EXITED' || st.tp2Hit || (liveTp2Hit && (st.retestTouched || st.rejectionConfirmed || st.isEntryLocked))
+          anyTp2Hit && hadConfirmedEntry
             ? 'TP2_HIT'
-            : st.status === 'TARGET_HIT' || st.tp1Hit || (liveTp1Hit && (st.retestTouched || st.rejectionConfirmed || st.isEntryLocked))
+            : anyTp1Hit && hadConfirmedEntry
             ? 'TP1_HIT'
-            : (liveTp1Hit || liveTp2Hit) && !st.retestTouched && !st.rejectionConfirmed
+            : (anyTp1Hit || anyTp2Hit) && !hadConfirmedEntry
             ? 'MISSED_ENTRY'
             : isTradeOver && st.confirmedOrderFill
             ? tradeOutcome
@@ -6145,6 +6201,7 @@ export function renderOverlay(
           const isClosedBeyond = ob.mitigationState === 'INVALIDATED';
           const missingGap = !ob.isBreaker && ob.hasFvgImbalance === false;
           const isInvalid = isClosedBeyond || missingGap;
+          if (!ob.isBreaker && isInvalid && overlaySmcCfg.showInvalidObs !== true) continue;
           const badgeLabel = ob.isBreaker
             ? (isClosedBeyond ? 'INVALID BRK' : ob.isMitigated ? 'MITIGATED' : 'ACTIVE BRK')
             : (isInvalid ? 'INVALID OB' : ob.isMitigated ? 'MITIGATED' : 'VALID OB');
