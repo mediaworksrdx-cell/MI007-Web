@@ -674,17 +674,18 @@ function evaluateDirectionalSetup(
   const last = closedCandles[lastIdx];
   const atr = regime.atr || last.close * 0.004;
 
-  // 1. Higher-Timeframe Structure (15 pts)
+  // 1. Higher-Timeframe Structure (20 pts — positive alpha)
   const htfConfirmed = (isBull && regime.htfBias === 'BULLISH') || (!isBull && regime.htfBias === 'BEARISH');
-  const htfPts = htfConfirmed ? 15 : regime.htfBias === 'NEUTRAL' ? 7 : 0;
+  const htfOpposed = (isBull && regime.htfBias === 'BEARISH') || (!isBull && regime.htfBias === 'BULLISH');
+  const htfPts = htfConfirmed ? 20 : regime.htfBias === 'NEUTRAL' ? 10 : 0;
 
-  // 2. Liquidity Sweep (15 pts): recent genuine opposing liquidity sweep (SSL for bullish, BSL for bearish)
+  // 2. Liquidity Sweep (5 pts — calibrated down so raw sweeps don't inflate counter-trend setups)
   const recentSweep = [...smc.sweeps]
     .reverse()
     .find((sw) => sw.isHighSweep !== isBull && lastIdx - sw.candleIndex <= 25 && sw.isGenuineSweep);
-  const sweepPts = recentSweep ? 15 : 0;
+  const sweepPts = recentSweep ? 5 : 0;
 
-  // 3. BOS / MSS Confirmation with Displacement (15 pts)
+  // 3. BOS / MSS Confirmation with Displacement (20 pts — prioritizes BOS continuation over CHoCH knife-catching)
   const recentBreak = [...smc.structureBreaks]
     .reverse()
     .find((b) => b.isBullish === isBull && lastIdx - b.candleIndex <= 25);
@@ -696,9 +697,17 @@ function evaluateDirectionalSetup(
       hasDisplacement = true;
     }
   }
-  const bosMssPts = recentBreak ? (hasDisplacement || recentBreak.breakType === 'CHoCH' || recentBreak.breakType === 'MSS' ? 15 : 10) : 0;
+  const bosMssPts = recentBreak
+    ? recentBreak.breakType === 'BOS'
+      ? hasDisplacement
+        ? 20
+        : 16
+      : hasDisplacement
+      ? 12
+      : 8
+    : 0;
 
-  // 4. Valid Order Block / Breaker / FVG (15 pts)
+  // 4. Valid Order Block / Breaker / FVG (20 pts — strongest positive alpha factor)
   const activeOb = [...smc.orderBlocks, ...smc.breakers]
     .filter((ob) => ob.isBullish === isBull && !ob.isMitigated && lastIdx - ob.startIndex <= 80)
     .sort((a, b) => Math.abs((a.topPrice + a.bottomPrice) / 2 - last.close) - Math.abs((b.topPrice + b.bottomPrice) / 2 - last.close))[0];
@@ -707,18 +716,29 @@ function evaluateDirectionalSetup(
     .sort((a, b) => Math.abs(a.cePrice - last.close) - Math.abs(b.cePrice - last.close))[0];
   const obNear = activeOb ? Math.abs((activeOb.topPrice + activeOb.bottomPrice) / 2 - last.close) <= atr * 4.5 : false;
   const fvgNear = activeFvg ? Math.abs(activeFvg.cePrice - last.close) <= atr * 4.5 : false;
-  const obFvgPts = obNear && fvgNear ? 15 : (obNear || fvgNear ? 12 : activeOb || activeFvg ? 8 : 0);
+  const obFvgPts = obNear && fvgNear ? 20 : (obNear || fvgNear ? 16 : activeOb || activeFvg ? 8 : 0);
 
-  // 5. Align 1:1 with Main SMC Engine's active confirmed setup + check Volume Profile overlap (POC/VAL/VAH/LVN)
+  // 5. Align 1:1 with Main SMC Engine's high-edge structural setup (prevent hijacking by low-edge OTE/session/unconfirmed sweeps or >2.2 ATR stops)
+  const HIGH_EDGE_SMC_SETUP_TYPES = new Set([
+    'OB_RETEST',
+    'FVG_TAP',
+    'OB_FVG_CONFLUENCE',
+    'BOS_FVG_RETEST',
+    'BREAKER_RETEST',
+    'INVERSE_FVG',
+    'BOS_CONTINUATION',
+  ]);
   const matchingSmcSetup = (smc.confirmedSetups || [])
     .filter(
       (s) =>
         s.direction === direction &&
+        HIGH_EDGE_SMC_SETUP_TYPES.has(s.setupType) &&
         (s.qualityScore ?? 0) >= 60 &&
         !s.isRejectedPermanently &&
         !s.retestFailed &&
         s.signalState !== 'INVALIDATED' &&
         s.signalState !== 'RETEST_FAILED' &&
+        Math.abs(s.entryPrice - s.stopLoss) <= atr * 2.2 &&
         (isBull ? last.close >= s.stopLoss : last.close <= s.stopLoss) &&
         lastIdx - s.candleIndex <= 60
     )
@@ -768,12 +788,12 @@ function evaluateDirectionalSetup(
   );
   const vpEntryAligned = hasActualVp && (vpInsideZone || nearestVpDist <= atr * 1.5);
   const vpBiasAligned = hasActualVp && ((isBull && vp.pocMigration === 'UP') || (!isBull && vp.pocMigration === 'DOWN'));
-  const vpPts = !hasActualVp ? 0 : vpEntryAligned && vpBiasAligned ? 15 : vpEntryAligned ? 12 : vpBiasAligned ? 6 : 0;
+  const vpPts = !hasActualVp ? 0 : vpEntryAligned && vpBiasAligned ? 15 : vpEntryAligned ? 11 : vpBiasAligned ? 5 : 0;
 
-  // 6. Fibonacci Confluence (10 pts): OTE (0.618–0.786) or Discount/Premium alignment
+  // 6. Fibonacci Confluence (5 pts): Discount/Premium or OTE alignment
   const fibOteHit = Boolean(fib && fib.direction === direction && fib.inOteZone);
   const fibZoneAligned = Boolean(fib && ((isBull && fib.inDiscount) || (!isBull && fib.inPremium)));
-  const fibPts = fibOteHit ? 10 : fibZoneAligned ? 6 : 0;
+  const fibPts = fibOteHit || fibZoneAligned ? 5 : 0;
 
   // 7. Order Flow Confirmation (10 pts — strictly 0 if volume is ESTIMATED)
   const ofAligned = of.volumeQuality === 'ACTUAL' && of.confirmed && of.direction === direction;
@@ -810,9 +830,9 @@ function evaluateDirectionalSetup(
         last.high
       ) + atr * 0.25;
 
-  // Clamp risk to sane structural bounds [0.6 * ATR, 3.5 * ATR]
+  // Clamp risk to sane structural bounds [0.65 * ATR, 2.2 * ATR] so 2R targets remain realistic
   const rawRisk = Math.abs(entryPrice - structuralInvalidation);
-  const clampedRisk = Math.max(atr * 0.65, Math.min(atr * 3.5, rawRisk));
+  const clampedRisk = Math.max(atr * 0.65, Math.min(atr * 2.2, rawRisk));
   // FB2: Enforce strictly positive prices for SL and all targets (never emit negative targets/extensions)
   const minPriceFloor = Math.max(0.01, roundPrice(last.close * 0.01));
   const rawStopLoss = matchingSmcSetup
@@ -870,12 +890,30 @@ function evaluateDirectionalSetup(
       ? stopLoss < entryPrice && target1 > entryPrice && target2 >= target1 && target3 >= target2
       : stopLoss > entryPrice && target1 < entryPrice && target2 <= target1 && target3 <= target2);
 
-  // FB2: Stale / passed-TP1 / SL-violated check
+  // FB2: Stale / passed-TP1 / SL-violated / chasing check
   const pricePassedTp1 = isBull ? last.close >= target1 : last.close <= target1;
   const priceViolatedSl = isBull ? last.close <= stopLoss : last.close >= stopLoss;
   const entryDistancePct = last.close > 0 ? Math.abs(entryPrice - last.close) / last.close : 1;
   const entryTooFar = Math.abs(entryPrice - last.close) > atr * 4.5 || entryDistancePct > 0.12;
-  const isStaleSetup = pricePassedTp1 || priceViolatedSl || entryTooFar;
+  // Reject chasing entries placed past current close in trade direction
+  const isChasingEntry = isBull ? entryPrice > last.close + atr * 0.10 : entryPrice < last.close - atr * 0.10;
+  const hasNearbyZone = obNear || fvgNear;
+  const isStaleSetup = pricePassedTp1 || priceViolatedSl || entryTooFar || isChasingEntry;
+
+  // Causal chop (efficiency20 < 0.18, matching computeStructureBias locked threshold) & extreme volatility (atrRatio >= 1.35) guard
+  let efficiency20 = 1;
+  if (lastIdx >= 20) {
+    const netMove = Math.abs(closedCandles[lastIdx].close - closedCandles[lastIdx - 20].close);
+    let pathLen = 0;
+    for (let k = lastIdx - 19; k <= lastIdx; k++) {
+      pathLen += Math.abs(closedCandles[k].close - closedCandles[k - 1].close);
+    }
+    efficiency20 = pathLen > 0 ? netMove / pathLen : 0;
+  }
+  const recentAtrsForVol = atrSeries.slice(Math.max(0, lastIdx - 60), lastIdx + 1).filter((v) => v > 0);
+  const avgAtr60 = recentAtrsForVol.length > 0 ? recentAtrsForVol.reduce((a, b) => a + b, 0) / recentAtrsForVol.length : atr;
+  const atrRatioNow = avgAtr60 > 0 ? atr / avgAtr60 : 1;
+  const isChopOrBlowoff = efficiency20 < 0.18 || atrRatioNow >= 1.35;
 
   const riskReward1 = Number((Math.abs(target1 - entryPrice) / risk).toFixed(2));
   const riskReward2 = Number((Math.abs(target2 - entryPrice) / risk).toFixed(2));
@@ -894,7 +932,7 @@ function evaluateDirectionalSetup(
       id: 'htf',
       label: `Higher-timeframe ${isBull ? 'bullish' : 'bearish'} structure`,
       status: htfConfirmed ? 'Confirmed' : htfPts > 0 ? 'Pending' : 'Unconfirmed',
-      weight: 15,
+      weight: 20,
       awarded: htfPts,
       detail: `HTF: ${regime.htfBias} | Regime: ${regime.regime.replace('_', ' ')}`,
     },
@@ -902,30 +940,30 @@ function evaluateDirectionalSetup(
       id: 'sweep',
       label: `${isBull ? 'Sell-side' : 'Buy-side'} liquidity sweep`,
       status: recentSweep ? 'Confirmed' : 'Unconfirmed',
-      weight: 15,
+      weight: 5,
       awarded: sweepPts,
       detail: recentSweep ? `${recentSweep.label} @ Bar #${recentSweep.candleIndex}` : 'No recent opposing sweep',
     },
     {
       id: 'bos_mss',
       label: `${isBull ? 'Bullish' : 'Bearish'} ${recentBreak?.breakType || 'BOS / MSS'}`,
-      status: bosMssPts >= 15 ? 'Confirmed' : bosMssPts > 0 ? 'Pending' : 'Unconfirmed',
-      weight: 15,
+      status: bosMssPts >= 16 ? 'Confirmed' : bosMssPts > 0 ? 'Pending' : 'Unconfirmed',
+      weight: 20,
       awarded: bosMssPts,
       detail: recentBreak ? `${recentBreak.type} @ ${roundPrice(recentBreak.price)}` : 'Awaiting structural break',
     },
     {
       id: 'ob_fvg',
       label: `Valid ${isBull ? 'bullish' : 'bearish'} OB / FVG`,
-      status: obFvgPts >= 12 ? 'Confirmed' : obFvgPts > 0 ? 'Pending' : 'Unconfirmed',
-      weight: 15,
+      status: obFvgPts >= 16 ? 'Confirmed' : obFvgPts > 0 ? 'Pending' : 'Unconfirmed',
+      weight: 20,
       awarded: obFvgPts,
       detail: activeOb && activeFvg ? 'OB + FVG overlap' : activeOb ? 'Unmitigated OB' : activeFvg ? 'Fresh FVG' : 'No nearby zone',
     },
     {
       id: 'vp',
       label: `Volume Profile ${isBull ? 'support' : 'resistance'} / LVN`,
-      status: !hasActualVp ? 'Unconfirmed' : vpPts >= 12 ? 'Confirmed' : vpPts > 0 ? 'Pending' : 'Unconfirmed',
+      status: !hasActualVp ? 'Unconfirmed' : vpPts >= 11 ? 'Confirmed' : vpPts > 0 ? 'Pending' : 'Unconfirmed',
       weight: 15,
       awarded: vpPts,
       detail: hasActualVp
@@ -936,7 +974,7 @@ function evaluateDirectionalSetup(
       id: 'fib',
       label: 'Fibonacci confluence (OTE)',
       status: fibOteHit ? 'Confirmed' : fibZoneAligned ? 'Pending' : 'Unconfirmed',
-      weight: 10,
+      weight: 5,
       awarded: fibPts,
       detail: fib ? `0.705 OTE ${fib.oteMid} | ${isBull ? (fib.inDiscount ? 'Discount' : 'Premium') : (fib.inPremium ? 'Premium' : 'Discount')}` : 'No major swing anchor',
     },
@@ -970,7 +1008,10 @@ function evaluateDirectionalSetup(
     verifiedTotalScore >= 60 &&
     riskReward1 >= 2.0 &&
     targetsValid &&
+    hasNearbyZone &&
     !isStaleSetup &&
+    !htfOpposed &&
+    !isChopOrBlowoff &&
     entryCandleConfirmed &&
     vpGate;
 

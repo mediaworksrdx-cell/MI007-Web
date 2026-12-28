@@ -2980,8 +2980,16 @@ export function detectAll16SmcSetups(
 
     if (swings && swings.length > 0) {
       const localLookbackStart = Math.max(0, effectiveConfirmIdx - 12);
+      const isZoneSetup =
+        setupType === 'OB_RETEST' ||
+        setupType === 'FVG_TAP' ||
+        setupType === 'OB_FVG_CONFLUENCE' ||
+        setupType === 'BOS_FVG_RETEST' ||
+        setupType === 'BREAKER_RETEST' ||
+        setupType === 'INVERSE_FVG';
+      const maxStructuralAtr = isZoneSetup ? 2.2 : 3.0;
       if (!isBull) {
-        // Find the confirmed swing high and the actual impulse-leg structural high (<= 3.0x ATR) so SL is above the true invalidation high
+        // Find the confirmed swing high and the actual impulse-leg structural high within sane structural bounds
         const confSwingHigh = [...swings]
           .filter(
             s =>
@@ -2989,18 +2997,18 @@ export function detectAll16SmcSetups(
               (s.confirmationIndex ?? s.index) <= effectiveConfirmIdx &&
               s.index >= localLookbackStart &&
               s.price > cleanEntry &&
-              (s.price - cleanEntry) <= atrVal * 3.0
+              (s.price - cleanEntry) <= atrVal * maxStructuralAtr
           )
           .sort((a, b) => b.price - a.price)[0];
 
         let legStructuralHigh = -Infinity;
         for (let k = Math.max(0, effectiveConfirmIdx - 10); k <= effectiveConfirmIdx; k++) {
-          if (candles[k] && candles[k].high > legStructuralHigh && candles[k].high > cleanEntry && (candles[k].high - cleanEntry) <= atrVal * 4.5) {
+          if (candles[k] && candles[k].high > legStructuralHigh && candles[k].high > cleanEntry && (candles[k].high - cleanEntry) <= atrVal * maxStructuralAtr) {
             legStructuralHigh = candles[k].high;
           }
         }
 
-        const zoneHighValid = Number.isFinite(cleanStopLoss) && cleanStopLoss > cleanEntry && (cleanStopLoss - cleanEntry) <= atrVal * 4.5;
+        const zoneHighValid = Number.isFinite(cleanStopLoss) && cleanStopLoss > cleanEntry && (cleanStopLoss - cleanEntry) <= atrVal * maxStructuralAtr;
         const trueInvalidationHigh = Math.max(
           confSwingHigh ? confSwingHigh.price : -Infinity,
           Number.isFinite(legStructuralHigh) ? legStructuralHigh : -Infinity,
@@ -3019,7 +3027,7 @@ export function detectAll16SmcSetups(
           invalidationBasis = 'Structure High + ATR';
         }
       } else {
-        // Find the confirmed swing low and the actual impulse-leg structural low (<= 3.0x ATR) so SL is below the true invalidation low
+        // Find the confirmed swing low and the actual impulse-leg structural low within sane structural bounds
         const confSwingLow = [...swings]
           .filter(
             s =>
@@ -3027,18 +3035,18 @@ export function detectAll16SmcSetups(
               (s.confirmationIndex ?? s.index) <= effectiveConfirmIdx &&
               s.index >= localLookbackStart &&
               s.price < cleanEntry &&
-              (cleanEntry - s.price) <= atrVal * 4.5
+              (cleanEntry - s.price) <= atrVal * maxStructuralAtr
           )
           .sort((a, b) => a.price - b.price)[0];
 
         let legStructuralLow = Infinity;
         for (let k = Math.max(0, effectiveConfirmIdx - 10); k <= effectiveConfirmIdx; k++) {
-          if (candles[k] && candles[k].low < legStructuralLow && candles[k].low < cleanEntry && (cleanEntry - candles[k].low) <= atrVal * 4.5) {
+          if (candles[k] && candles[k].low < legStructuralLow && candles[k].low < cleanEntry && (cleanEntry - candles[k].low) <= atrVal * maxStructuralAtr) {
             legStructuralLow = candles[k].low;
           }
         }
 
-        const zoneLowValid = Number.isFinite(cleanStopLoss) && cleanStopLoss < cleanEntry && (cleanEntry - cleanStopLoss) <= atrVal * 4.5;
+        const zoneLowValid = Number.isFinite(cleanStopLoss) && cleanStopLoss < cleanEntry && (cleanEntry - cleanStopLoss) <= atrVal * maxStructuralAtr;
         const trueInvalidationLow = Math.min(
           confSwingLow ? confSwingLow.price : Infinity,
           Number.isFinite(legStructuralLow) ? legStructuralLow : Infinity,
@@ -3816,10 +3824,33 @@ export function detectAll16SmcSetups(
     ));
   }
 
-  // ── Strategy 2: CHoCH / MSS Reversal Scanner
+  // ── Strategy 2: CHoCH / MSS Reversal Scanner (hardened with strict directional confirmation + displacement close)
   const recentCHoCH = breaks.filter((b) => b.breakType === 'CHoCH' || b.breakType === 'MSS').slice(-40);
   for (const brk of recentCHoCH) {
     const isBull = brk.isBullish;
+    const brkBar = candles[brk.candleIndex];
+    if (!brkBar || !isClosedIn(candles, brkBar)) continue;
+    const brkRange = Math.max(1e-9, brkBar.high - brkBar.low);
+    const decisiveBody = isBull
+      ? brkBar.close > brkBar.open && (brkBar.close - brkBar.open) / brkRange >= 0.38
+      : brkBar.close < brkBar.open && (brkBar.open - brkBar.close) / brkRange >= 0.38;
+    const hasPriorSweep = sweeps.some(
+      (sw) => sw.isHighSweep === !isBull && sw.candleIndex <= brk.candleIndex && brk.candleIndex - sw.candleIndex <= 12
+    );
+    if (!decisiveBody && !hasPriorSweep) continue;
+
+    const validation = validateSetupDirectionalConfirmation(
+      isBull ? 'BULLISH' : 'BEARISH',
+      'CHOCH_REVERSAL',
+      brk.candleIndex,
+      candles,
+      breaks,
+      sweeps,
+      htfBias,
+      ltfBias
+    );
+    if (!validation.isValid) continue;
+
     const entry = brk.price;
     const refSwing = brk.protectedSwingPrice ?? brk.brokenSwingPrice;
     const buf = atrBufferAt(brk.candleIndex);
@@ -3840,7 +3871,7 @@ export function detectAll16SmcSetups(
       entry,
       sl,
       tp,
-      `Structural ${brk.breakType} trend invalidation confirmed at ${roundSmcPrice(brk.price, symbol)}.`
+      `Structural ${brk.breakType} trend invalidation confirmed at ${roundSmcPrice(brk.price, symbol)}. ${validation.reason}`
     ));
   }
 
@@ -3852,7 +3883,11 @@ export function detectAll16SmcSetups(
       const bar = candles[k];
       if (!isClosedIn(candles, bar)) break;
       const hasBreak = breaks.some((b) => b.isBullish === isBull && b.candleIndex === k);
-      const hasDisplacementClose = isBull ? bar.close > sweepCandle.high : bar.close < sweepCandle.low;
+      const barRange = Math.max(1e-9, bar.high - bar.low);
+      const strongDirBody = isBull
+        ? bar.close > bar.open && (bar.close - bar.open) / barRange >= 0.42
+        : bar.close < bar.open && (bar.open - bar.close) / barRange >= 0.42;
+      const hasDisplacementClose = strongDirBody && (isBull ? bar.close > sweepCandle.high : bar.close < sweepCandle.low);
       if (hasBreak || hasDisplacementClose) {
         return k;
       }
