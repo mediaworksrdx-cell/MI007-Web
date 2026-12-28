@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { requireAuthenticatedApiUser } from '@/lib/auth/serverAuth';
 
 export const dynamic = 'force-dynamic';
 
 const TRADE_ENGINE_URL = (process.env.TRADE_ENGINE_URL || 'http://127.0.0.1:8080').replace(/\/+$/, '');
 
 export async function GET(request: NextRequest) {
+  const auth = requireAuthenticatedApiUser(request, 'Authentication required. Please sign in to access live quotes.');
+  if (auth.denied) return auth.denied;
+
   const rate = checkRateLimit('quote', getClientIp(request), 1200, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(

@@ -7,12 +7,15 @@ import {
   TradeEngineMacro,
   TradeEngineTick,
   fetchLivePrices,
+  fetchPublicTicker,
+  fetchWsAuthToken,
   getLastLivePricesFeedSource,
   fetchCryptoPrices,
   fetchMacroData,
   fetchQuote,
   normalizeSymbolKey,
 } from './tradeEngineClient';
+import { getUserAccount } from './auth/userAccount';
 import { isSymbolMarketOpen, MarketRegion } from './marketHours';
 
 export interface LiveSymbolData {
@@ -156,6 +159,11 @@ const TradeEngineContext = createContext<TradeEngineContextValue>({
 
 export function TradeEngineProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<'connected' | 'connecting' | 'disconnected'>('connecting');
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const acc = getUserAccount();
+    return Boolean(acc && acc.id !== 'ACC-DEMO-007');
+  });
   const [latencyMs, setLatencyMs] = useState<number>(18);
   const latencyMsRef = useRef<number>(18);
   // Stable store instance (lazy useState init avoids reading refs during render)
@@ -546,7 +554,60 @@ export function TradeEngineProvider({ children }: { children: React.ReactNode })
   }, [scheduleLivePricesUpdate]);
 
   useEffect(() => {
-    // Initial immediate pull
+    if (typeof window === 'undefined') return;
+    const syncAuth = () => {
+      const acc = getUserAccount();
+      setIsAuthenticated(Boolean(acc && acc.id !== 'ACC-DEMO-007'));
+    };
+    syncAuth();
+    window.addEventListener('mi007-user-updated', syncAuth);
+    window.addEventListener('storage', syncAuth);
+    return () => {
+      window.removeEventListener('mi007-user-updated', syncAuth);
+      window.removeEventListener('storage', syncAuth);
+    };
+  }, []);
+
+  const syncPublicTicker = useCallback(async () => {
+    const items = await fetchPublicTicker();
+    if (!items || items.length === 0) return;
+    const now = Date.now();
+    const changed = store.updateBatch((prev) => {
+      const next = new Map(prev);
+      const changedKeys = new Set<string>();
+      for (const item of items) {
+        if (!item?.symbol || !(item.ltp > 0)) continue;
+        const key = normalizeSymbolKey(item.symbol);
+        const existing = next.get(key);
+        const data: LiveSymbolData = {
+          symbol: item.symbol,
+          price: item.ltp,
+          change: Number(item.change ?? 0),
+          changePct: Number(item.changePercent ?? 0),
+          timestamp: item.timestamp || now,
+          tickDirection: existing ? (item.ltp > existing.price ? 'up' : item.ltp < existing.price ? 'down' : 'neutral') : 'neutral',
+          lastUpdated: now,
+          isSeeded: Boolean(item.isSeeded),
+        };
+        next.set(key, data);
+        next.set(item.symbol, data);
+        next.set(item.symbol.toUpperCase(), data);
+        changedKeys.add(key);
+      }
+      return { next, changedKeys };
+    });
+    if (changed) scheduleLivePricesUpdate();
+  }, [store, scheduleLivePricesUpdate]);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      // Guest on public pages: fetch lightweight 6-symbol public summary ticker only
+      syncPublicTicker();
+      const publicInterval = setInterval(syncPublicTicker, 30_000);
+      return () => clearInterval(publicInterval);
+    }
+
+    // Authenticated members: full real-time multi-market feeds
     syncLivePrices();
     syncCryptoPrices();
     syncMacroData();
@@ -578,18 +639,30 @@ export function TradeEngineProvider({ children }: { children: React.ReactNode })
         document.removeEventListener('visibilitychange', handleVisibility);
       }
     };
-  }, [syncLivePrices, syncCryptoPrices, syncMacroData]);
+  }, [isAuthenticated, syncPublicTicker, syncLivePrices, syncCryptoPrices, syncMacroData]);
 
-  // 3. WebSocket Real-time Tick Streams (Trade Engine WebSocket)
+  // 3. WebSocket Real-time Tick Streams (Trade Engine WebSocket — requires authenticated session token)
   useEffect(() => {
+    if (!isAuthenticated) {
+      setStatus('disconnected');
+      return;
+    }
+
     let isDisposed = false;
 
-    function connectWs() {
+    async function connectWs() {
       if (isDisposed) return;
       if (typeof window === 'undefined') return;
 
       try {
-        const ws = new WebSocket(WS_URL);
+        const wsToken = await fetchWsAuthToken();
+        if (isDisposed) return;
+        if (!wsToken) {
+          setStatus('disconnected');
+          return;
+        }
+        const authedWsUrl = `${WS_URL}${WS_URL.includes('?') ? '&' : '?'}token=${encodeURIComponent(wsToken)}`;
+        const ws = new WebSocket(authedWsUrl);
         wsRef.current = ws;
 
         ws.onopen = () => {
@@ -680,9 +753,11 @@ export function TradeEngineProvider({ children }: { children: React.ReactNode })
           console.warn('[TradeEngine WS] Error:', err);
         };
 
-        ws.onclose = () => {
+        ws.onclose = (event) => {
           if (isDisposed) return;
           setStatus('disconnected');
+          // Do not reconnect in a tight loop if server rejected authentication (4401)
+          if (event.code === 4401) return;
           const attempt = reconnectAttemptRef.current++;
           const backoff = Math.min(15000, 2000 * Math.pow(1.5, attempt)) + Math.floor(Math.random() * 600);
           reconnectTimeoutRef.current = setTimeout(connectWs, backoff);
@@ -707,7 +782,7 @@ export function TradeEngineProvider({ children }: { children: React.ReactNode })
         wsRef.current.close();
       }
     };
-  }, [scheduleLivePricesUpdate]);
+  }, [isAuthenticated, scheduleLivePricesUpdate]);
 
   // 4. WebSocket Real-time Binance Crypto Stream (24/7 Sub-Second Streaming)
   useEffect(() => {

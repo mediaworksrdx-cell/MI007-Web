@@ -124,14 +124,22 @@ export async function POST(req: NextRequest) {
       createdAt: new Date().toISOString(),
     });
 
-    // Automatically start 15-day free look-in trial for eligible new signups
-    claimServerFreeTrial(record);
+    // Automatically start 15-day free look-in trial only for verified, eligible new signups
+    const trialResult = claimServerFreeTrial(record);
     const access = evaluateServerSubscriptionForUser(record);
 
     const publicUser = toPublicUser(record);
+    const message = trialResult.ok
+      ? 'Account registered successfully with 15-day free trial.'
+      : trialResult.code === 'VERIFICATION_REQUIRED'
+        ? 'Account registered successfully. Verify your email or phone via OTP to activate your 15-day free trial.'
+        : 'Account registered successfully.';
+
     const res = NextResponse.json({
       ok: true,
-      message: 'Account registered successfully with 15-day free trial.',
+      message,
+      trialActivated: trialResult.ok,
+      trialStatusCode: trialResult.ok ? 'ACTIVATED' : trialResult.code,
       user: publicUser,
       subscription: access.subscription,
       access,

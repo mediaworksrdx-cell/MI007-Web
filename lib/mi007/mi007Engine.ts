@@ -6,11 +6,19 @@ import {
   getSmcTradingDayKey,
   inferCandleIntervalMs,
   isCandleClosed,
+  SMC_TRADE_LIFESPAN_BARS,
   timeframeToMs,
   SmcAnalysis,
   SmcStructureBreak,
   SmcSwingPoint,
 } from '../smcEngine';
+import {
+  evaluateChopAndVolatility,
+  isChasingEntryPrice,
+  isMtfOpposed,
+  isStopWidthExceeded,
+  MI007_STRATEGY_RULES,
+} from './strategyRules';
 import {
   Mi007AnalysisResult,
   Mi007Bias,
@@ -33,6 +41,94 @@ import {
 // Closed-bar fingerprint cache: guarantees zero repainting on forming ticks
 const mi007Cache = new Map<string, Mi007AnalysisResult>();
 const MAX_CACHE = 40;
+
+// Frozen ACTIVE setup ledger (keyed by symbol|timeframe|firstBarOpenTime):
+// Guarantees that once a MI-007 setup becomes ACTIVE on closed bar `frozenAtBarIdx`,
+// subsequent closed bars only advance its lifecycle/outcome (TP1/TP2/TP3/SL/EXPIRED)
+// without ever mutating frozen entryPrice, stopLoss, target1, target2, direction, or anchorBarIdx.
+interface FrozenMi007SetupRecord {
+  frozenAtBarIdx: number;
+  frozenAtTime: number;
+  setup: Mi007TradeSetup;
+}
+const frozenActiveSetupCache = new Map<string, FrozenMi007SetupRecord>();
+const frozenSetupByIdCache = new Map<string, Map<string, FrozenMi007SetupRecord>>();
+const MAX_FROZEN_SETUPS = 100;
+
+function evaluateFrozenSetupLifecycle(
+  record: FrozenMi007SetupRecord,
+  closedCandles: Candle[]
+): { setup: Mi007TradeSetup; resolvedPriorBar: boolean } {
+  const { setup, frozenAtBarIdx } = record;
+  const lastIdx = closedCandles.length - 1;
+  const isBull = setup.direction === 'BULLISH';
+
+  // Walk strictly forward bar-by-bar after the bar where the setup froze
+  let status: Mi007TradeSetup['status'] = 'ACTIVE';
+  let outcomeIndex: number | undefined;
+  let expired = false;
+
+  for (let k = frozenAtBarIdx + 1; k <= lastIdx; k++) {
+    const bar = closedCandles[k];
+    const hitSl = isBull ? (bar.low <= setup.stopLoss || bar.close <= setup.stopLoss) : (bar.high >= setup.stopLoss || bar.close >= setup.stopLoss);
+    const hitTp3 = isBull ? bar.high >= setup.target3 : bar.low <= setup.target3;
+    const hitTp2 = isBull ? bar.high >= setup.target2 : bar.low <= setup.target2;
+    const hitTp1 = isBull ? bar.high >= setup.target1 : bar.low <= setup.target1;
+
+    // Conservative SL-first ordering
+    if (hitSl) {
+      status = 'SL_HIT';
+      outcomeIndex = k;
+      break;
+    }
+    if (hitTp3) {
+      status = 'TP3_HIT';
+      outcomeIndex = k;
+      break;
+    }
+    if (hitTp2) {
+      status = 'TP2_HIT';
+      outcomeIndex = k;
+      break;
+    }
+    if (hitTp1) {
+      status = 'TP1_HIT';
+      outcomeIndex = k;
+      break;
+    }
+    if (k - frozenAtBarIdx >= SMC_TRADE_LIFESPAN_BARS) {
+      expired = true;
+      outcomeIndex = k;
+      break;
+    }
+  }
+
+  if (expired) {
+    return {
+      setup: { ...setup, status: 'WAIT_CONFIRMATION', isTradeable: false, outcomeIndex },
+      resolvedPriorBar: true,
+    };
+  }
+
+  if (status === 'ACTIVE') {
+    return {
+      setup: { ...setup, status: 'ACTIVE', isTradeable: true },
+      resolvedPriorBar: false,
+    };
+  }
+
+  // Resolved on an earlier bar -> allow a fresh setup on subsequent bars;
+  // resolved on the current bar -> emit the resolved frozen setup with immutable levels!
+  return {
+    setup: {
+      ...setup,
+      status,
+      isTradeable: false,
+      outcomeIndex,
+    },
+    resolvedPriorBar: outcomeIndex !== undefined && outcomeIndex < lastIdx,
+  };
+}
 
 function roundPrice(p: number): number {
   if (!Number.isFinite(p)) return 0;
@@ -676,7 +772,7 @@ function evaluateDirectionalSetup(
 
   // 1. Higher-Timeframe Structure (20 pts — positive alpha)
   const htfConfirmed = (isBull && regime.htfBias === 'BULLISH') || (!isBull && regime.htfBias === 'BEARISH');
-  const htfOpposed = (isBull && regime.htfBias === 'BEARISH') || (!isBull && regime.htfBias === 'BULLISH');
+  const htfOpposed = isMtfOpposed(direction, regime.htfBias);
   const htfPts = htfConfirmed ? 20 : regime.htfBias === 'NEUTRAL' ? 10 : 0;
 
   // 2. Liquidity Sweep (5 pts — calibrated down so raw sweeps don't inflate counter-trend setups)
@@ -830,9 +926,12 @@ function evaluateDirectionalSetup(
         last.high
       ) + atr * 0.25;
 
-  // Clamp risk to sane structural bounds [0.65 * ATR, 2.2 * ATR] so 2R targets remain realistic
+  // Clamp risk to sane structural bounds [minStopAtr * ATR, maxStopAtr * ATR] using shared canonical rules
   const rawRisk = Math.abs(entryPrice - structuralInvalidation);
-  const clampedRisk = Math.max(atr * 0.65, Math.min(atr * 2.2, rawRisk));
+  const clampedRisk = Math.max(
+    atr * MI007_STRATEGY_RULES.minStopAtr,
+    Math.min(atr * MI007_STRATEGY_RULES.maxStopAtr, rawRisk)
+  );
   // FB2: Enforce strictly positive prices for SL and all targets (never emit negative targets/extensions)
   const minPriceFloor = Math.max(0.01, roundPrice(last.close * 0.01));
   const rawStopLoss = matchingSmcSetup
@@ -890,30 +989,22 @@ function evaluateDirectionalSetup(
       ? stopLoss < entryPrice && target1 > entryPrice && target2 >= target1 && target3 >= target2
       : stopLoss > entryPrice && target1 < entryPrice && target2 <= target1 && target3 <= target2);
 
-  // FB2: Stale / passed-TP1 / SL-violated / chasing check
+  // FB2: Stale / passed-TP1 / SL-violated / chasing / stop-width check (shared canonical strategyRules)
   const pricePassedTp1 = isBull ? last.close >= target1 : last.close <= target1;
   const priceViolatedSl = isBull ? last.close <= stopLoss : last.close >= stopLoss;
   const entryDistancePct = last.close > 0 ? Math.abs(entryPrice - last.close) / last.close : 1;
-  const entryTooFar = Math.abs(entryPrice - last.close) > atr * 4.5 || entryDistancePct > 0.12;
-  // Reject chasing entries placed past current close in trade direction
-  const isChasingEntry = isBull ? entryPrice > last.close + atr * 0.10 : entryPrice < last.close - atr * 0.10;
+  const entryTooFar =
+    Math.abs(entryPrice - last.close) > atr * MI007_STRATEGY_RULES.maxEntryDistanceAtr ||
+    entryDistancePct > MI007_STRATEGY_RULES.maxEntryDistancePct;
+  // Shared anti-chasing guard & stop-width ATR cap
+  const isChasingEntry = isChasingEntryPrice(direction, entryPrice, last.close, atr);
+  const stopTooWide = isStopWidthExceeded(risk, atr, MI007_STRATEGY_RULES.maxStopAtr);
   const hasNearbyZone = obNear || fvgNear;
-  const isStaleSetup = pricePassedTp1 || priceViolatedSl || entryTooFar || isChasingEntry;
+  const isStaleSetup = pricePassedTp1 || priceViolatedSl || entryTooFar || isChasingEntry || stopTooWide;
 
-  // Causal chop (efficiency20 < 0.18, matching computeStructureBias locked threshold) & extreme volatility (atrRatio >= 1.35) guard
-  let efficiency20 = 1;
-  if (lastIdx >= 20) {
-    const netMove = Math.abs(closedCandles[lastIdx].close - closedCandles[lastIdx - 20].close);
-    let pathLen = 0;
-    for (let k = lastIdx - 19; k <= lastIdx; k++) {
-      pathLen += Math.abs(closedCandles[k].close - closedCandles[k - 1].close);
-    }
-    efficiency20 = pathLen > 0 ? netMove / pathLen : 0;
-  }
-  const recentAtrsForVol = atrSeries.slice(Math.max(0, lastIdx - 60), lastIdx + 1).filter((v) => v > 0);
-  const avgAtr60 = recentAtrsForVol.length > 0 ? recentAtrsForVol.reduce((a, b) => a + b, 0) / recentAtrsForVol.length : atr;
-  const atrRatioNow = avgAtr60 > 0 ? atr / avgAtr60 : 1;
-  const isChopOrBlowoff = efficiency20 < 0.18 || atrRatioNow >= 1.35;
+  // Shared causal chop (efficiency20 < 0.18) & extreme volatility (atrRatio >= 1.35) guard
+  const chopVol = evaluateChopAndVolatility(closedCandles, atrSeries, lastIdx, { fallbackAtr: atr });
+  const isChopOrBlowoff = chopVol.blocked;
 
   const riskReward1 = Number((Math.abs(target1 - entryPrice) / risk).toFixed(2));
   const riskReward2 = Number((Math.abs(target2 - entryPrice) / risk).toFixed(2));
@@ -1000,13 +1091,13 @@ function evaluateDirectionalSetup(
   const verifiedTotalScore = Math.min(100, checklist.reduce((acc, item) => acc + item.awarded, 0));
   const verifiedClassification = classifyScore(verifiedTotalScore);
 
-  // Strict institutional execution gate (Important 05 & 06):
+  // Strict institutional execution gate (Important 05 & 06, using shared MI007_STRATEGY_RULES):
   // - Never bypass Volume Profile confluence when actual volume is unavailable
   // - status === 'ACTIVE' iff isTradeable === true (zero status/isTradeable disagreement)
   const vpGate = hasActualVp && vpEntryAligned;
   const isTradeable =
-    verifiedTotalScore >= 60 &&
-    riskReward1 >= 2.0 &&
+    verifiedTotalScore >= MI007_STRATEGY_RULES.minScore &&
+    riskReward1 >= MI007_STRATEGY_RULES.minRiskReward &&
     targetsValid &&
     hasNearbyZone &&
     !isStaleSetup &&
@@ -1160,15 +1251,69 @@ function detectVolumeBubbles(
   const orderFlow = evaluateOrderFlow(closedCandles, volumeProfile.volumeQuality);
   const volumeBubbles = detectVolumeBubbles(closedCandles, volumeProfile.volumeQuality);
 
-  // Module 07: Unified Decision Engine (evaluate both directions, pick strictly highest valid confluence)
-  const bullSetup = evaluateDirectionalSetup('BULLISH', closedCandles, regime, smc, volumeProfile, fibonacci, orderFlow, atrSeries);
-  const bearSetup = evaluateDirectionalSetup('BEARISH', closedCandles, regime, smc, volumeProfile, fibonacci, orderFlow, atrSeries);
-
+  // Module 07: Unified Decision Engine with immutable ACTIVE setup freezing
+  // If a prior ACTIVE setup was frozen on an earlier closed bar of this exact series,
+  // advance its lifecycle/outcome without mutating its frozen entry/SL/TP/direction/anchorBarIdx.
+  const seriesKey = `${symbol}|${timeframe}|${closedCandles[0].openTime}`;
+  const lastClosedIdx = closedCandles.length - 1;
   let activeSetup: Mi007TradeSetup | null = null;
-  if (bullSetup && bearSetup) {
-    activeSetup = bullSetup.score >= bearSetup.score ? bullSetup : bearSetup;
-  } else {
-    activeSetup = bullSetup || bearSetup;
+  let usedFrozenSetup = false;
+
+  const existingFrozen = frozenActiveSetupCache.get(seriesKey);
+  if (
+    existingFrozen &&
+    existingFrozen.frozenAtBarIdx <= lastClosedIdx &&
+    closedCandles[existingFrozen.frozenAtBarIdx]?.openTime === existingFrozen.frozenAtTime
+  ) {
+    const lifecycle = evaluateFrozenSetupLifecycle(existingFrozen, closedCandles);
+    if (!lifecycle.resolvedPriorBar) {
+      activeSetup = lifecycle.setup;
+      usedFrozenSetup = true;
+    } else {
+      frozenActiveSetupCache.delete(seriesKey);
+    }
+  }
+
+  if (!usedFrozenSetup) {
+    const bullSetup = evaluateDirectionalSetup('BULLISH', closedCandles, regime, smc, volumeProfile, fibonacci, orderFlow, atrSeries);
+    const bearSetup = evaluateDirectionalSetup('BEARISH', closedCandles, regime, smc, volumeProfile, fibonacci, orderFlow, atrSeries);
+
+    if (bullSetup && bearSetup) {
+      activeSetup = bullSetup.score >= bearSetup.score ? bullSetup : bearSetup;
+    } else {
+      activeSetup = bullSetup || bearSetup;
+    }
+
+    const byId = frozenSetupByIdCache.get(seriesKey);
+    const priorSameId = activeSetup && byId ? byId.get(activeSetup.id) : undefined;
+    if (
+      priorSameId &&
+      priorSameId.frozenAtBarIdx <= lastClosedIdx &&
+      closedCandles[priorSameId.frozenAtBarIdx]?.openTime === priorSameId.frozenAtTime
+    ) {
+      // Never re-emit a previously frozen setup ID with mutated SL/TP levels; return its immutable lifecycle state
+      activeSetup = evaluateFrozenSetupLifecycle(priorSameId, closedCandles).setup;
+    } else if (activeSetup && activeSetup.status === 'ACTIVE' && activeSetup.isTradeable) {
+      if (frozenActiveSetupCache.size >= MAX_FROZEN_SETUPS) {
+        const oldestKey = frozenActiveSetupCache.keys().next().value;
+        if (oldestKey) {
+          frozenActiveSetupCache.delete(oldestKey);
+          frozenSetupByIdCache.delete(oldestKey);
+        }
+      }
+      const rec: FrozenMi007SetupRecord = {
+        frozenAtBarIdx: lastClosedIdx,
+        frozenAtTime: closedCandles[lastClosedIdx].openTime,
+        setup: { ...activeSetup },
+      };
+      frozenActiveSetupCache.set(seriesKey, rec);
+      let idMap = frozenSetupByIdCache.get(seriesKey);
+      if (!idMap) {
+        idMap = new Map();
+        frozenSetupByIdCache.set(seriesKey, idMap);
+      }
+      idMap.set(activeSetup.id, rec);
+    }
   }
 
   const result: Mi007AnalysisResult = {

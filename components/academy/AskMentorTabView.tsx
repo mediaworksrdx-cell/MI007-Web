@@ -395,6 +395,12 @@ export function AskMentorTabView({ initialQuery, niftySpot = 22687.65 }: AskMent
   ]);
   const [input, setInput] = useState(initialQuery ?? '');
   const [isTyping, setIsTyping] = useState(false);
+  const [mentorSessionId] = useState<string>(() => {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return `chat_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
+    }
+    return `chat_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+  });
   const chatBodyRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -464,7 +470,7 @@ export function AskMentorTabView({ initialQuery, niftySpot = 22687.65 }: AskMent
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query }),
+        body: JSON.stringify({ query, sessionId: mentorSessionId }),
         signal: controller.signal,
       });
 
@@ -540,7 +546,7 @@ export function AskMentorTabView({ initialQuery, niftySpot = 22687.65 }: AskMent
             method: 'POST',
             credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ query }),
+            body: JSON.stringify({ query, sessionId: mentorSessionId }),
             signal: controller.signal,
           });
 

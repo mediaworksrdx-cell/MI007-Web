@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { MarketType, Candle, getInstrumentDecimals } from '@/lib/types';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { requireAuthenticatedApiUser } from '@/lib/auth/serverAuth';
 
 export const dynamic = 'force-dynamic';
 
@@ -667,6 +668,9 @@ function getCandleTtlMs(timeframe: string): number {
 }
 
 export async function GET(req: NextRequest) {
+  const auth = requireAuthenticatedApiUser(req, 'Authentication required. Please sign in to access market candle data.');
+  if (auth.denied) return auth.denied;
+
   const rate = checkRateLimit('candles', getClientIp(req), 600, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
@@ -708,7 +712,7 @@ export async function GET(req: NextRequest) {
         : candles;
     return NextResponse.json(out, {
       headers: {
-        'Cache-Control': `public, s-maxage=${maxAgeSec}, stale-while-revalidate=${maxAgeSec * 4}`,
+        'Cache-Control': `private, max-age=${maxAgeSec}`,
         'X-MI007-Candle-Cache': cacheStatus,
       },
     });

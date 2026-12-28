@@ -10,6 +10,7 @@
     "test:auth": "node -r ./scripts/ts-loader.cjs scripts/test-auth-takeover.cjs",
     "test": "npm run test:auth && npm run test:mi007 && npm run test:fno && npx tsx scripts/verify-institutional-audit.ts",
     "test:mi007": "node -r ./scripts/ts-loader.cjs scripts/test-audit-round2-regressions.cjs",
+    "test:repaint": "node scripts/test-repainting-ci.cjs",
     "test:stress:local": "node -r ./scripts/ts-loader.cjs scripts/stress-test-local-reliability.cjs",
     "test:fno": "node -r ./scripts/ts-loader.cjs scripts/test-fno-regressions.cjs",
     "test:unit": "npx tsx scripts/test-screener.mjs",

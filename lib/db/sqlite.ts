@@ -60,6 +60,7 @@ export function getAppDb(): SqliteDatabase {
       role TEXT NOT NULL DEFAULT 'TRADER',
       desk_id TEXT NOT NULL DEFAULT '',
       password_hash TEXT,
+      oauth_sub TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -194,6 +195,15 @@ export function getAppDb(): SqliteDatabase {
     );
     CREATE INDEX IF NOT EXISTS idx_blog_authors_status ON blog_authors(status, created_at DESC);
   `);
+
+  // Safe schema evolution for existing databases created before `oauth_sub` was added
+  try {
+    const userCols = db.prepare(`PRAGMA table_info(users)`).all();
+    const hasOauthSub = userCols.some((c) => String(c.name) === 'oauth_sub');
+    if (!hasOauthSub) {
+      db.exec(`ALTER TABLE users ADD COLUMN oauth_sub TEXT NOT NULL DEFAULT ''`);
+    }
+  } catch {}
 
   dbInstance = db;
   return db;

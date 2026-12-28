@@ -172,10 +172,15 @@ export function getLastLivePricesFeedSource(): 'live' | 'cache' | 'stale' | 'see
 
 export async function fetchLivePrices(): Promise<TradeEngineLivePrice[]> {
   try {
-    const res = await fetch(`${getApiBaseUrl()}/live-prices`, { 
+    const res = await fetch(`${getApiBaseUrl()}/live-prices`, {
       cache: 'no-store',
+      credentials: 'include',
       signal: getFetchSignal(4000)
     });
+    if (res.status === 401) {
+      lastLivePricesFeedSource = 'error';
+      return [];
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const headerSource = res.headers.get('X-MI007-Feed-Source');
     lastLivePricesFeedSource =
@@ -196,14 +201,48 @@ export async function fetchLivePrices(): Promise<TradeEngineLivePrice[]> {
   }
 }
 
+/** Fetch public lightweight headline ticker (6 benchmark symbols) for unauthenticated landing pages */
+export async function fetchPublicTicker(): Promise<TradeEngineLivePrice[]> {
+  try {
+    const res = await fetch(`${getApiBaseUrl()}/public/ticker`, {
+      cache: 'no-store',
+      signal: getFetchSignal(4000),
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    if (Array.isArray(data)) return data;
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+/** Fetch short-lived signed WebSocket auth token for the authenticated user */
+export async function fetchWsAuthToken(): Promise<string | null> {
+  if (typeof window === 'undefined') return null;
+  try {
+    const res = await fetch('/api/v1/auth/ws-token', {
+      cache: 'no-store',
+      credentials: 'include',
+      signal: getFetchSignal(4000),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return typeof data?.token === 'string' && data.token ? data.token : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Fetch live quote for any single stock or index on-demand */
 export async function fetchQuote(symbol: string, market?: string): Promise<TradeEngineLivePrice | null> {
   if (!symbol) return null;
   try {
     const qs = new URLSearchParams({ symbol });
     if (market) qs.set('market', market);
-    const res = await fetch(`${getApiBaseUrl()}/quote?${qs.toString()}`, { 
+    const res = await fetch(`${getApiBaseUrl()}/quote?${qs.toString()}`, {
       cache: 'no-store',
+      credentials: 'include',
       signal: getFetchSignal(3000)
     });
     if (!res.ok) return null;
@@ -231,8 +270,9 @@ export async function fetchCandles(
     if (from) params.set('from', String(from));
     if (to) params.set('to', String(to));
 
-    const res = await fetch(`${getApiBaseUrl()}/candles?${params.toString()}`, { 
+    const res = await fetch(`${getApiBaseUrl()}/candles?${params.toString()}`, {
       cache: 'no-store',
+      credentials: 'include',
       signal: getFetchSignal(10000)
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -270,10 +310,12 @@ export async function fetchCandles(
 /** Fetch live crypto prices from CoinGecko via Trade Engine */
 export async function fetchCryptoPrices(): Promise<TradeEngineCrypto[]> {
   try {
-    const res = await fetch(`${getApiBaseUrl()}/crypto-prices`, { 
+    const res = await fetch(`${getApiBaseUrl()}/crypto-prices`, {
       cache: 'no-store',
+      credentials: 'include',
       signal: getFetchSignal(4000)
     });
+    if (res.status === 401) return [];
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (Array.isArray(data)) return data;

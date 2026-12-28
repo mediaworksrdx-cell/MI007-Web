@@ -43,8 +43,8 @@ export async function GET(
 
     return NextResponse.json({ ok: true, ...found });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Internal Server Error';
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    console.error('[api/support/tickets/[ticketNumber]] Unhandled error:', err);
+    return NextResponse.json({ ok: false, error: 'Internal server error' }, { status: 500 });
   }
 }
 
@@ -95,7 +95,7 @@ export async function POST(
 
     return NextResponse.json({ ok: true, message: created }, { status: 201 });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Internal Server Error';
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    console.error('[api/support/tickets/[ticketNumber]] Unhandled error:', err);
+    return NextResponse.json({ ok: false, error: 'Internal server error' }, { status: 500 });
   }
 }

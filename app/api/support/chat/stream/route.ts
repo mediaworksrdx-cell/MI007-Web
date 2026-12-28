@@ -138,8 +138,8 @@ export async function POST(req: NextRequest) {
 
         safeEnqueue('done', { ok: true, ...result });
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'Internal Server Error';
-        safeEnqueue('error', { ok: false, error: message });
+        console.error('[api/support/chat/stream] Stream error:', err);
+        safeEnqueue('error', { ok: false, error: 'Internal server error' });
       } finally {
         closed = true;
         req.signal.removeEventListener('abort', onAbort);

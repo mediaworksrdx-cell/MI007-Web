@@ -10,6 +10,7 @@ import { GET as getCandlesRoute } from '../../candles/route';
 import { Candle } from '@/lib/types';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 import { enforceApiSubscription } from '@/lib/auth/serverSubscriptionStore';
+import { evaluateOpenSignalsWithCandles, recordLiveSignal } from '@/lib/mi007/signalStore';
 
 function isInternalCronAuthorized(req: NextRequest): boolean {
   const provided = (req.headers.get('x-mi007-admin-secret') || '').trim();
@@ -28,10 +29,23 @@ const ALLOWED_TIMEFRAMES = new Set([
   '1m', '3m', '5m', '15m', '30m', '1h', '1H', '4h', '4H', '1d', '1D', '1w', '1W',
 ]);
 
-async function loadRealCandles(symbol: string, timeframe: string, market: string, origin: string): Promise<Candle[]> {
+async function loadRealCandles(
+  symbol: string,
+  timeframe: string,
+  market: string,
+  origin: string,
+  parentReq: NextRequest
+): Promise<Candle[]> {
   try {
     const url = `${origin}/api/candles?symbol=${encodeURIComponent(symbol)}&timeframe=${encodeURIComponent(timeframe)}&market=${encodeURIComponent(market)}&count=260`;
-    const subReq = new NextRequest(url);
+    const forwardHeaders = new Headers();
+    const cookie = parentReq.headers.get('cookie');
+    if (cookie) forwardHeaders.set('cookie', cookie);
+    const adminSecret = parentReq.headers.get('x-mi007-admin-secret');
+    if (adminSecret) forwardHeaders.set('x-mi007-admin-secret', adminSecret);
+    const authorization = parentReq.headers.get('authorization');
+    if (authorization) forwardHeaders.set('authorization', authorization);
+    const subReq = new NextRequest(url, { headers: forwardHeaders });
     const res = await getCandlesRoute(subReq);
     if (!res.ok) return [];
     const data = await res.json();
@@ -102,7 +116,7 @@ export async function POST(req: NextRequest) {
       while (cursor < jobs.length) {
         const job = jobs[cursor++];
         const { item, timeframe } = job;
-        const candles = await loadRealCandles(item.symbol, timeframe, item.market || 'INDIA', origin);
+        const candles = await loadRealCandles(item.symbol, timeframe, item.market || 'INDIA', origin, req);
         if (candles.length < 30) {
           pairStatuses.push({
             symbol: item.symbol.toUpperCase(),
@@ -121,6 +135,12 @@ export async function POST(req: NextRequest) {
         });
 
         const smc = calculateSMC(candles, { enabled: true }, item.symbol, timeframe);
+        // Update any previously emitted OPEN signals for this symbol/timeframe against closed candles
+        try {
+          evaluateOpenSignalsWithCandles(item.symbol, timeframe, candles);
+        } catch {
+          // Non-fatal on read-only/serverless environments
+        }
         // AL4: Include setupHistory so stopped-out (INVALIDATED) setups are evaluated for SL_HIT
         const candidates = [
           ...(smc.confirmedSetups || []),
@@ -231,6 +251,27 @@ export async function POST(req: NextRequest) {
             barsAgo,
             triggeredAt: new Date().toISOString(),
           });
+
+          // Persist every live emitted actionable/early SMC signal to the SQLite ledger
+          if (stage === 'ACTIONABLE' || stage === 'RETEST' || stage === 'EARLY') {
+            try {
+              recordLiveSignal({
+                id: `${item.symbol.toUpperCase()}|${timeframe}|${st.setupType}|${st.direction}|${formationTime}`,
+                symbol: item.symbol.toUpperCase(),
+                timeframe,
+                strategy: `SMC_${st.setupType}`,
+                direction: st.direction,
+                entry: st.entryPrice,
+                sl: st.stopLoss,
+                tp1: st.targetPrice,
+                tp2: st.targetPrice2 ?? st.targetPrice,
+                score: Math.round(qual),
+                emittedAt: formationTime || Date.now(),
+              });
+            } catch {
+              // Non-fatal on read-only/serverless environments
+            }
+          }
         }
       }
     });

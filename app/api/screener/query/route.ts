@@ -174,9 +174,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(payload, {
       headers: { 'X-Screener-Cache': 'MISS' },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    console.error('[api/screener/query] Unhandled error:', error);
     return NextResponse.json(
-      { error: error.message || 'Server error executing screen' },
+      { error: 'Internal server error' },
       { status: 500 }
     );
   }

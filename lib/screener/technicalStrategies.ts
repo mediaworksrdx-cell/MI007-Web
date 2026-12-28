@@ -84,7 +84,7 @@ export interface StrategySignalResult {
   keyMetrics: Record<string, string | number>;
   status: 'Confirmed' | 'Provisional';
   explanation: string;
-  historicalWinRate?: number;
+  historicalWinRate?: number | null;
 }
 
 export const STRATEGY_DEFINITIONS: StrategyDefinition[] = [
@@ -553,7 +553,7 @@ export function evaluateAllStrategiesForStock(
       : isBearAlignment
       ? `Price has broken below both 50 and 200 SMAs, establishing a macro distribution trend.`
       : 'Moving averages are compressed / neutral without directional hierarchy.',
-    historicalWinRate: 68.4,
+    historicalWinRate: null,
   });
 
   // 2. Golden Cross (50 SMA crosses above 200 SMA within last 5 candles)
@@ -595,7 +595,7 @@ export function evaluateAllStrategiesForStock(
     explanation: isGoldenRegime
       ? `50-day moving average (${currency}${currSma50.toFixed(1)}) is leading above 200-day moving average (${currency}${currSma200.toFixed(1)}), confirming macro institutional capital expansion.`
       : 'SMA 50 has not yet crossed above SMA 200.',
-    historicalWinRate: 72.1,
+    historicalWinRate: null,
   });
 
   // 3. Death Cross (50 SMA crosses below 200 SMA within last 5 candles)
@@ -643,7 +643,7 @@ export function evaluateAllStrategiesForStock(
     explanation: isDeathCross
       ? `SMA 50 has crossed below SMA 200 (${deathSpreadPct.toFixed(2)}% spread), signalling multi-month institutional liquidation.`
       : 'No active death cross: stock remains protected above major moving averages.',
-    historicalWinRate: 64.8,
+    historicalWinRate: null,
   });
 
   // 4. 20/50 Moving Average Crossover (actual crossover within last 5 candles)
@@ -680,7 +680,7 @@ export function evaluateAllStrategiesForStock(
     explanation: is2050Bull
       ? `20-day trend average (${currency}${currSma20.toFixed(1)}) leads 50-day average by ${ma2050Spread.toFixed(2)}%, establishing short-to-medium swing momentum.`
       : '20-day average is trailing beneath 50-day average.',
-    historicalWinRate: 63.5,
+    historicalWinRate: null,
   });
 
   // 5. EMA 9/21 Crossover (actual crossover within last 3 candles)
@@ -718,7 +718,7 @@ export function evaluateAllStrategiesForStock(
     explanation: isEmaBullAligned
       ? `Fast 9 EMA (${currency}${currEma9.toFixed(1)}) maintains a +${emaSpread.toFixed(2)}% slope above 21 EMA (${currency}${currEma21.toFixed(1)}), confirming active buyer aggression.`
       : 'Fast 9 EMA is below 21 EMA baseline.',
-    historicalWinRate: 59.8,
+    historicalWinRate: null,
   });
 
   // 6. RSI Momentum Strategy (oversold recovery crossing above 30 or overbought exhaustion crossing below 70)
@@ -748,7 +748,7 @@ export function evaluateAllStrategiesForStock(
       : currRsi < 32
       ? `RSI at ${currRsi.toFixed(1)} has compressed into oversold territory, setting up a high-probability value reversal.`
       : `RSI at ${currRsi.toFixed(1)} is accelerating in the institutional markup zone (58–72).`,
-    historicalWinRate: 67.2,
+    historicalWinRate: null,
   });
 
   // 7. MACD Signal Crossover (actual crossover within last 3 candles)
@@ -782,7 +782,7 @@ export function evaluateAllStrategiesForStock(
     explanation: isMacdBull
       ? `MACD line (${currMacd.toFixed(2)}) trades above signal line (${currSignal.toFixed(2)}) with an expanding green histogram (${currHist.toFixed(2)}).`
       : 'MACD histogram is negative or curling downward.',
-    historicalWinRate: 61.9,
+    historicalWinRate: null,
   });
 
   // 8. Bollinger Band Reversal
@@ -818,7 +818,7 @@ export function evaluateAllStrategiesForStock(
       : touchedUpper
       ? `Price pierced the upper volatility band (${currency}${currBBUpper.toFixed(1)}), reaching short-term exhaustion.`
       : 'Price oscillates normally within standard volatility bands.',
-    historicalWinRate: 65.4,
+    historicalWinRate: null,
   });
 
   // 9. Historical High Breakout (50-Day / 52-Week High with Volume > 200%)
@@ -852,7 +852,7 @@ export function evaluateAllStrategiesForStock(
     explanation: isBreakout
       ? `Price (${currency}${currentPrice}) is challenging or breaking above its 50-day structural ceiling (${currency}${recentHigh50.toFixed(1)}) on expanding volume (${volSurgePct}% vs 20D MA).`
       : `Price is trading ${(Math.abs(((currentPrice - recentHigh50) / recentHigh50) * 100)).toFixed(1)}% below its 50-day high.`,
-    historicalWinRate: 70.8,
+    historicalWinRate: null,
   });
 
   // 10. ADX Trend Strength (14-Period Wilder Smoothing)
@@ -921,7 +921,7 @@ export function evaluateAllStrategiesForStock(
     explanation: isStrongTrend
       ? `ADX score of ${adxVal.toFixed(1)} with +DI (${plusDiVal.toFixed(1)}) over -DI (${minusDiVal.toFixed(1)}) confirms directional trend continuation.`
       : `ADX at ${adxVal.toFixed(1)} (+DI ${plusDiVal.toFixed(1)} / -DI ${minusDiVal.toFixed(1)}) indicates range-bound or consolidating price action.`,
-    historicalWinRate: 69.5,
+    historicalWinRate: null,
   });
 
   return results;
@@ -985,7 +985,7 @@ export function evaluateSmcStrategiesForStock(
         },
         status: isConfirmed ? 'Confirmed' : 'Provisional',
         explanation: matchingSetup.description,
-        historicalWinRate: 74.2,
+        historicalWinRate: null,
       });
     } else {
       results.push({
@@ -1006,7 +1006,7 @@ export function evaluateSmcStrategiesForStock(
         },
         status: 'Confirmed',
         explanation: `No active ${strat.name} setup on current closed daily bars.`,
-        historicalWinRate: 74.2,
+        historicalWinRate: null,
       });
     }
   }
@@ -1078,7 +1078,7 @@ export function evaluateSmcConfluenceStrategiesForStock(
       },
       status: 'Confirmed',
       explanation: `Unified SMC: ${bestSetup.description}`,
-      historicalWinRate: 74.2,
+      historicalWinRate: null,
     });
   } else {
     results.push({
@@ -1099,7 +1099,7 @@ export function evaluateSmcConfluenceStrategiesForStock(
       },
       status: 'Confirmed',
       explanation: 'No confirmed institutional BOS/CHoCH, liquidity sweep, or order block setup currently active.',
-      historicalWinRate: 74.2,
+      historicalWinRate: null,
     });
   }
 
@@ -1148,7 +1148,7 @@ export function evaluateSmcConfluenceStrategiesForStock(
       },
       status: 'Confirmed',
       explanation: `Bullish SMC confluence: Price retraced into the 61.8% - 78.6% Fibonacci OTE Golden Pocket at ${currSym}${currentPrice.toFixed(2)} within Discount territory.`,
-      historicalWinRate: 71.8,
+      historicalWinRate: null,
     });
   } else if (inBearOte) {
     const sl = Number((fibHigh * 1.005).toFixed(2));
@@ -1175,7 +1175,7 @@ export function evaluateSmcConfluenceStrategiesForStock(
       },
       status: 'Confirmed',
       explanation: `Bearish SMC confluence: Price expanded into the 61.8% - 78.6% Fibonacci OTE Premium zone at ${currSym}${currentPrice.toFixed(2)} facing institutional supply.`,
-      historicalWinRate: 71.8,
+      historicalWinRate: null,
     });
   } else {
     results.push({
@@ -1196,7 +1196,7 @@ export function evaluateSmcConfluenceStrategiesForStock(
       },
       status: 'Confirmed',
       explanation: `Price at ${currSym}${currentPrice.toFixed(2)} is outside the 61.8% - 78.6% Optimal Trade Entry (OTE) zone.`,
-      historicalWinRate: 71.8,
+      historicalWinRate: null,
     });
   }
 
@@ -1282,7 +1282,7 @@ export function evaluateSmcConfluenceStrategiesForStock(
       },
       status: 'Confirmed',
       explanation: `Bullish SMC + Volume Profile: Price tested Value Area Low (${currSym}${valPrice.toFixed(2)}) with institutional demand defense, targeting POC (${currSym}${pocPrice.toFixed(2)}).`,
-      historicalWinRate: 73.5,
+      historicalWinRate: null,
     });
   } else if (nearVah && currentPrice <= last.open) {
     const sl = Number((Math.max(last.high, vahPrice) * 1.005).toFixed(2));
@@ -1307,7 +1307,7 @@ export function evaluateSmcConfluenceStrategiesForStock(
       },
       status: 'Confirmed',
       explanation: `Bearish SMC + Volume Profile: Price rejected Value Area High (${currSym}${vahPrice.toFixed(2)}) with institutional supply absorption, targeting POC (${currSym}${pocPrice.toFixed(2)}).`,
-      historicalWinRate: 73.5,
+      historicalWinRate: null,
     });
   } else {
     results.push({
@@ -1329,7 +1329,7 @@ export function evaluateSmcConfluenceStrategiesForStock(
       },
       status: 'Confirmed',
       explanation: `Price at ${currSym}${currentPrice.toFixed(2)} is oscillating between VAL (${currSym}${valPrice.toFixed(2)}) and POC (${currSym}${pocPrice.toFixed(2)}).`,
-      historicalWinRate: 73.5,
+      historicalWinRate: null,
     });
   }
 
@@ -1378,7 +1378,7 @@ export function evaluateSmcConfluenceStrategiesForStock(
       },
       status: 'Confirmed',
       explanation: `Bullish SMC + Pivot Confluence: Price swept into Institutional S1/L3 Support (${currSym}${S1.toFixed(2)}) with strong rejection wick, confirming demand defense.`,
-      historicalWinRate: 72.8,
+      historicalWinRate: null,
     });
   } else if (nearR1 && (last.close < last.open || (last.high - last.close) > (last.high - last.low) * 0.4)) {
     const sl = Number((Math.max(last.high, R2) * 1.005).toFixed(2));
@@ -1403,7 +1403,7 @@ export function evaluateSmcConfluenceStrategiesForStock(
       },
       status: 'Confirmed',
       explanation: `Bearish SMC + Pivot Confluence: Price rejected Institutional R1/H3 Resistance (${currSym}${R1.toFixed(2)}) with BSL liquidity sweep rejection, confirming supply dominance.`,
-      historicalWinRate: 72.8,
+      historicalWinRate: null,
     });
   } else {
     results.push({
@@ -1425,7 +1425,7 @@ export function evaluateSmcConfluenceStrategiesForStock(
       },
       status: 'Confirmed',
       explanation: `Price at ${currSym}${currentPrice.toFixed(2)} is between S1 (${currSym}${S1.toFixed(2)}) and R1 (${currSym}${R1.toFixed(2)}).`,
-      historicalWinRate: 72.8,
+      historicalWinRate: null,
     });
   }
 
@@ -1484,7 +1484,7 @@ export function evaluateQuantumSmcStrategyForStock(
       },
       status: isConfirmed ? 'Confirmed' : 'Provisional',
       explanation: `Quantum AI Resonance: ${qRes.timeframeStates.mtfStructure} with ${qRes.timeframeStates.mtfLiquiditySweep} in ${qRes.dealingRange.zone} (Resonance: ${Math.round(qRes.resonanceScore)}%).`,
-      historicalWinRate: 78.5,
+      historicalWinRate: null,
     },
   ];
 }
@@ -1547,7 +1547,7 @@ export function evaluateOrderFlowStrategiesForStock(
     explanation: isBullAbsorption
       ? `Institutional limit buy orders absorbed aggressive selling at low (${currSym}${last.low.toFixed(2)}) with a ${(lowerWickRatio * 100).toFixed(1)}% rejection wick.`
       : 'No significant buy-side absorption footprint detected at recent low.',
-    historicalWinRate: 71.5,
+    historicalWinRate: null,
   });
 
   // 2. of_bearish_absorption
@@ -1573,7 +1573,7 @@ export function evaluateOrderFlowStrategiesForStock(
     explanation: isBearAbsorption
       ? `Institutional limit sell orders absorbed aggressive buying at high (${currSym}${last.high.toFixed(2)}) with a ${(upperWickRatio * 100).toFixed(1)}% rejection wick.`
       : 'No significant sell-side absorption footprint detected at recent high.',
-    historicalWinRate: 69.8,
+    historicalWinRate: null,
   });
 
   // 3. of_stacked_buy_imbalance
@@ -1599,7 +1599,7 @@ export function evaluateOrderFlowStrategiesForStock(
     explanation: isStackedBuy
       ? `Aggressive buyer market order imbalance confirmed with ${buyerVolumeMult.toFixed(2)}x average volume (>= 3.0x threshold).`
       : 'Awaiting stacked buy imbalance print.',
-    historicalWinRate: 73.2,
+    historicalWinRate: null,
   });
 
   // 4. of_stacked_sell_imbalance
@@ -1625,7 +1625,7 @@ export function evaluateOrderFlowStrategiesForStock(
     explanation: isStackedSell
       ? `Aggressive seller market order imbalance confirmed with ${sellerVolumeMult.toFixed(2)}x average volume (>= 3.0x threshold).`
       : 'Awaiting stacked sell imbalance print.',
-    historicalWinRate: 70.4,
+    historicalWinRate: null,
   });
 
   // 5. of_cvd_bull_div
@@ -1663,7 +1663,7 @@ export function evaluateOrderFlowStrategiesForStock(
     explanation: cvdBullDiv
       ? `Cumulative Volume Delta printed a higher low while price made a lower low, confirming aggressive institutional accumulation.`
       : 'Price and Cumulative Volume Delta are tracking in parallel.',
-    historicalWinRate: 75.6,
+    historicalWinRate: null,
   });
 
   // 6. of_cvd_bear_div
@@ -1701,7 +1701,7 @@ export function evaluateOrderFlowStrategiesForStock(
     explanation: cvdBearDiv
       ? `Cumulative Volume Delta printed a lower high while price made a higher high, indicating institutional distribution into retail buying.`
       : 'Price and Cumulative Volume Delta are tracking in parallel.',
-    historicalWinRate: 73.8,
+    historicalWinRate: null,
   });
 
   // 7. of_unfinished_business
@@ -1730,7 +1730,7 @@ export function evaluateOrderFlowStrategiesForStock(
     explanation: isUnfinished
       ? `Price closed at auction extreme without single-tick excess at ${currSym}${targetLevel.toFixed(2)}, establishing an institutional magnet level for re-auction.`
       : 'Prior auction extremes have printed clean single-tick excess.',
-    historicalWinRate: 67.9,
+    historicalWinRate: null,
   });
 
   return results;

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { INITIAL_SEED_ITEMS } from '@/lib/seedData';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { requireAuthenticatedApiUser } from '@/lib/auth/serverAuth';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,6 +22,9 @@ const PROXY_CACHE_TTL_MS = 2000;
 const STALE_CACHE_MAX_MS = 60_000;
 
 export async function GET(req: NextRequest) {
+  const auth = requireAuthenticatedApiUser(req, 'Authentication required. Please sign in to access live market prices.');
+  if (auth.denied) return auth.denied;
+
   const rate = checkRateLimit('live-prices', getClientIp(req), 1200, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
@@ -31,7 +35,10 @@ export async function GET(req: NextRequest) {
   const now = Date.now();
   if (lastGoodPayload && now - lastFetchTs < PROXY_CACHE_TTL_MS) {
     return NextResponse.json(lastGoodPayload, {
-      headers: { 'X-MI007-Feed-Source': 'cache' },
+      headers: {
+        'X-MI007-Feed-Source': 'cache',
+        'Cache-Control': 'private, no-store',
+      },
     });
   }
 
@@ -69,7 +76,10 @@ export async function GET(req: NextRequest) {
         lastGoodPayload = merged;
         lastFetchTs = now;
         return NextResponse.json(merged, {
-          headers: { 'X-MI007-Feed-Source': 'live' },
+          headers: {
+            'X-MI007-Feed-Source': 'live',
+            'Cache-Control': 'private, no-store',
+          },
         });
       }
     }
@@ -80,7 +90,10 @@ export async function GET(req: NextRequest) {
   if (lastGoodPayload) {
     const isStale = now - lastFetchTs > STALE_CACHE_MAX_MS;
     return NextResponse.json(lastGoodPayload, {
-      headers: { 'X-MI007-Feed-Source': isStale ? 'stale' : 'cache' },
+      headers: {
+        'X-MI007-Feed-Source': isStale ? 'stale' : 'cache',
+        'Cache-Control': 'private, no-store',
+      },
     });
   }
 
@@ -95,7 +108,10 @@ export async function GET(req: NextRequest) {
       isSeeded: true,
     })),
     {
-      headers: { 'X-MI007-Feed-Source': 'seed' },
+      headers: {
+        'X-MI007-Feed-Source': 'seed',
+        'Cache-Control': 'private, no-store',
+      },
     }
   );
 }

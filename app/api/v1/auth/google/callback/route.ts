@@ -86,6 +86,7 @@ export async function GET(req: NextRequest) {
     }
 
     const profile = (await profileRes.json()) as {
+      sub?: string;
       email?: string;
       email_verified?: boolean;
       name?: string;
@@ -98,6 +99,8 @@ export async function GET(req: NextRequest) {
       return errRes;
     }
 
+    const oauthSub = profile.sub ? `google:${profile.sub.trim()}` : undefined;
+
     let record = findUserByEmail(email);
     if (!record) {
       record = upsertUser({
@@ -109,13 +112,19 @@ export async function GET(req: NextRequest) {
         phoneVerified: false,
         role: 'Pro Trader',
         deskId: `DESK-${crypto.randomInt(100, 1000)}`,
+        oauthSub,
         createdAt: new Date().toISOString(),
       });
-      // Auto-activate 15-day free trial for brand-new Google signups
-      claimServerFreeTrial(record);
+      // Auto-activate 15-day free trial for brand-new verified Google signups
+      claimServerFreeTrial(record, { oauthSub });
     } else if (!record.emailVerified) {
       // Someone else may have created this account: remove their password, phone and sessions
       record = claimUnverifiedEmailAccount(record.id, profile.name);
+      if (oauthSub) {
+        record = upsertUser({ ...record, oauthSub });
+      }
+    } else if (oauthSub && !record.oauthSub) {
+      record = upsertUser({ ...record, oauthSub });
     }
 
     const publicUser = toPublicUser(record);

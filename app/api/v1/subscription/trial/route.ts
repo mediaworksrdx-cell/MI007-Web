@@ -29,7 +29,11 @@ export async function POST(req: NextRequest) {
 
     const claimed = claimServerFreeTrial(authUser);
     if (!claimed.ok) {
-      return NextResponse.json({ ok: false, error: claimed.error }, { status: 409 });
+      const status = claimed.code === 'VERIFICATION_REQUIRED' ? 403 : 409;
+      return NextResponse.json(
+        { ok: false, code: claimed.code, error: claimed.error },
+        { status }
+      );
     }
 
     const access = evaluateServerSubscriptionForUser(authUser);

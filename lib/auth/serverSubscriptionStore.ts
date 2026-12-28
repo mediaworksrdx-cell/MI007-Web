@@ -654,36 +654,156 @@ export function markWebhookEventProcessed(eventId: string): void {
   });
 }
 
-// ── Server-Side Trial Claims (1 per userId / email / phone) ─────────────────
+// ── Server-Side Trial Claims (Permanent Normalized Hashed Registry) ─────────
 
-function trialKeysForUser(user: Pick<StoredUserRecord, 'id' | 'email' | 'phone'>): string[] {
-  const keys: string[] = [`id:${user.id}`];
-  const email = user.email?.trim().toLowerCase();
-  if (email) keys.push(`email:${email}`);
-  const phoneDigits = user.phone?.replace(/[\s+()\-]/g, '');
-  if (phoneDigits && phoneDigits.length >= 8) keys.push(`phone:${phoneDigits}`);
-  return keys;
+/**
+ * Normalizes an email address for anti-abuse trial deduplication:
+ * - Trims and lowercases
+ * - Ignores synthetic internal placeholder addresses (`@mi007.terminal`)
+ * - Normalizes `googlemail.com` -> `gmail.com`
+ * - Strips `+alias` tags from the local part
+ * - Strips `.` dots from the local part on Gmail/Googlemail addresses
+ */
+export function normalizeEmailForTrial(email: string | undefined | null): string {
+  const raw = (email || '').trim().toLowerCase();
+  if (!raw || raw.endsWith('@mi007.terminal')) return '';
+  const atIdx = raw.lastIndexOf('@');
+  if (atIdx <= 0 || atIdx >= raw.length - 1) return '';
+
+  let local = raw.slice(0, atIdx);
+  let domain = raw.slice(atIdx + 1);
+  if (!local || !domain || !domain.includes('.')) return '';
+
+  if (domain === 'googlemail.com') {
+    domain = 'gmail.com';
+  }
+
+  const plusIdx = local.indexOf('+');
+  if (plusIdx > 0) {
+    local = local.slice(0, plusIdx);
+  }
+
+  if (domain === 'gmail.com') {
+    local = local.replace(/\./g, '');
+  }
+
+  if (!local) return '';
+  return `${local}@${domain}`;
 }
 
-export function hasUserClaimedTrial(user: Pick<StoredUserRecord, 'id' | 'email' | 'phone'>): boolean {
+export function normalizePhoneForTrial(phone: string | undefined | null): string {
+  const digits = (phone || '').replace(/\D/g, '').replace(/^00/, '');
+  return digits.length >= 8 ? digits : '';
+}
+
+export function hashTrialIdentifier(
+  kind: 'user' | 'email' | 'phone' | 'oauth',
+  normalizedValue: string
+): string {
+  const digest = crypto
+    .createHash('sha256')
+    .update(`mi007:trial:v1:${kind}:${normalizedValue}`)
+    .digest('hex');
+  return `${kind}_h:${digest}`;
+}
+
+export function isUserIdentityVerified(
+  user: Pick<StoredUserRecord, 'emailVerified' | 'phoneVerified'>
+): boolean {
+  return Boolean(user.emailVerified) || Boolean(user.phoneVerified);
+}
+
+type TrialUserInput = Pick<
+  StoredUserRecord,
+  'id' | 'email' | 'emailVerified' | 'phone' | 'phoneVerified' | 'oauthSub'
+>;
+
+function trialClaimWriteKeysForUser(user: TrialUserInput, oauthSubOverride?: string): string[] {
+  const keys = new Set<string>();
+  if (user.id) {
+    keys.add(hashTrialIdentifier('user', user.id));
+  }
+  const normalizedEmail = normalizeEmailForTrial(user.email);
+  if (user.emailVerified && normalizedEmail) {
+    keys.add(hashTrialIdentifier('email', normalizedEmail));
+  }
+  const normalizedPhone = normalizePhoneForTrial(user.phone);
+  if (user.phoneVerified && normalizedPhone) {
+    keys.add(hashTrialIdentifier('phone', normalizedPhone));
+  }
+  const oauthSub = (oauthSubOverride || user.oauthSub || '').trim();
+  if (oauthSub) {
+    keys.add(hashTrialIdentifier('oauth', oauthSub));
+  }
+  return Array.from(keys);
+}
+
+function trialClaimLookupKeysForUser(user: TrialUserInput, oauthSubOverride?: string): string[] {
+  const keys = new Set<string>(trialClaimWriteKeysForUser(user, oauthSubOverride));
+  if (user.id) {
+    keys.add(`id:${user.id}`); // Legacy plaintext key compatibility
+  }
+  const rawEmail = (user.email || '').trim().toLowerCase();
+  const normalizedEmail = normalizeEmailForTrial(user.email);
+  if (normalizedEmail) {
+    keys.add(hashTrialIdentifier('email', normalizedEmail));
+    keys.add(`email:${normalizedEmail}`); // Legacy compatibility
+  }
+  if (rawEmail && !rawEmail.endsWith('@mi007.terminal')) {
+    keys.add(`email:${rawEmail}`); // Legacy compatibility
+  }
+  const normalizedPhone = normalizePhoneForTrial(user.phone);
+  if (user.phoneVerified && normalizedPhone) {
+    keys.add(`phone:${normalizedPhone}`); // Legacy compatibility
+  }
+  return Array.from(keys);
+}
+
+export function hasUserClaimedTrial(user: TrialUserInput): boolean {
   ensureSubsMigrated();
-  return hasTrialClaimRow(getAppDb(), trialKeysForUser(user));
+  return hasTrialClaimRow(getAppDb(), trialClaimLookupKeysForUser(user));
 }
+
+export type ClaimTrialResult =
+  | { ok: true; subscription: ServerSubscriptionRecord }
+  | {
+      ok: false;
+      code: 'VERIFICATION_REQUIRED' | 'TRIAL_ALREADY_CLAIMED' | 'ALREADY_SUBSCRIBED';
+      error: string;
+    };
 
 export function claimServerFreeTrial(
-  user: StoredUserRecord
-): { ok: true; subscription: ServerSubscriptionRecord } | { ok: false; error: string } {
-  const keys = trialKeysForUser(user);
-  const result = withImmediateTx<
-    { ok: true; subscription: ServerSubscriptionRecord } | { ok: false; error: string }
-  >((db) => {
-    if (hasTrialClaimRow(db, keys)) {
-      return { ok: false, error: 'Free 15-day look-in trial has already been claimed for this account.' };
+  user: StoredUserRecord,
+  options?: { oauthSub?: string }
+): ClaimTrialResult {
+  if (!isUserIdentityVerified(user)) {
+    return {
+      ok: false,
+      code: 'VERIFICATION_REQUIRED',
+      error:
+        'Please verify your email or phone number (via Google Sign-In or OTP) before activating your 15-day free trial.',
+    };
+  }
+
+  const lookupKeys = trialClaimLookupKeysForUser(user, options?.oauthSub);
+  const writeKeys = trialClaimWriteKeysForUser(user, options?.oauthSub);
+
+  const result = withImmediateTx<ClaimTrialResult>((db) => {
+    if (hasTrialClaimRow(db, lookupKeys)) {
+      return {
+        ok: false,
+        code: 'TRIAL_ALREADY_CLAIMED',
+        error: 'Free 15-day look-in trial has already been claimed for this email, phone, or account.',
+      };
     }
 
     const existing = getSubscriptionRow(db, user.id);
     if (existing && existing.status === 'ACTIVE' && new Date(existing.validUntil).getTime() > Date.now()) {
-      return { ok: false, error: 'An active subscription is already present on this account.' };
+      return {
+        ok: false,
+        code: 'ALREADY_SUBSCRIBED',
+        error: 'An active subscription is already present on this account.',
+      };
     }
 
     const nowMs = Date.now();
@@ -707,12 +827,14 @@ export function claimServerFreeTrial(
        VALUES (?, ?, ?, ?, ?, ?)`
     ).run(user.id, sub.planId, sub.status, sub.validUntil, JSON.stringify(sub), nowIso);
 
+    // Store ONLY irreversible hashed keys in the permanent anti-abuse registry (no plaintext PII)
     const upsertTrial = db.prepare(
       `INSERT OR REPLACE INTO trial_claims (claim_key, user_id, email, phone, claimed_at)
-       VALUES (?, ?, ?, ?, ?)`
+       VALUES (?, ?, '', '', ?)`
     );
-    for (const k of keys) {
-      upsertTrial.run(k, user.id, user.email || '', user.phone || '', nowIso);
+    const hashedUserId = hashTrialIdentifier('user', user.id);
+    for (const k of writeKeys) {
+      upsertTrial.run(k, hashedUserId, nowIso);
     }
 
     return { ok: true, subscription: sub };
@@ -790,7 +912,7 @@ function evaluateServerSubscriptionUncached(user: StoredUserRecord): ServerSubsc
   ensureSubsMigrated();
   const db = getAppDb();
   const publicUser = toPublicUser(user);
-  const hasClaimedTrial = hasTrialClaimRow(db, trialKeysForUser(user));
+  const hasClaimedTrial = hasTrialClaimRow(db, trialClaimLookupKeysForUser(user));
   const sub = getSubscriptionRow(db, user.id);
 
   if (!sub) {

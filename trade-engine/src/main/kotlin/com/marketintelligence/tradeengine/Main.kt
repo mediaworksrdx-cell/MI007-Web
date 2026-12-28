@@ -47,6 +47,69 @@ import kotlinx.coroutines.delay
 
 val connectedSessions = ConcurrentHashMap.newKeySet<WebSocketSession>()
 
+private fun getConfiguredWsSecrets(): List<String> {
+    return listOfNotNull(
+        System.getenv("WS_TOKEN_SECRET")?.trim()?.takeIf { it.isNotEmpty() },
+        System.getenv("SESSION_SECRET")?.trim()?.takeIf { it.isNotEmpty() },
+        System.getenv("TRADE_ENGINE_SECRET")?.trim()?.takeIf { it.isNotEmpty() }
+    ).distinct()
+}
+
+private fun verifySignedWsToken(token: String, secrets: List<String>): Boolean {
+    val parts = token.split('.')
+    if (parts.size != 2) return false
+    val payload = parts[0]
+    val providedSig = parts[1]
+    if (payload.isEmpty() || providedSig.isEmpty()) return false
+
+    val signatureValid = secrets.any { secret ->
+        try {
+            val mac = javax.crypto.Mac.getInstance("HmacSHA256")
+            mac.init(javax.crypto.spec.SecretKeySpec(secret.toByteArray(Charsets.UTF_8), "HmacSHA256"))
+            val expectedSig = Base64.getUrlEncoder().withoutPadding().encodeToString(
+                mac.doFinal(payload.toByteArray(Charsets.UTF_8))
+            )
+            java.security.MessageDigest.isEqual(
+                expectedSig.toByteArray(Charsets.UTF_8),
+                providedSig.toByteArray(Charsets.UTF_8)
+            )
+        } catch (_: Exception) {
+            false
+        }
+    }
+    if (!signatureValid) return false
+
+    return try {
+        val decodedJson = String(Base64.getUrlDecoder().decode(payload), Charsets.UTF_8)
+        val element = jsonEncoder.parseToJsonElement(decodedJson) as? kotlinx.serialization.json.JsonObject ?: return false
+        val sub = element["sub"]?.toString()?.trim('"')?.trim() ?: ""
+        val exp = element["exp"]?.toString()?.trim('"')?.toLongOrNull() ?: 0L
+        sub.isNotEmpty() && exp > (System.currentTimeMillis() / 1000L)
+    } catch (_: Exception) {
+        false
+    }
+}
+
+private fun isWebSocketRequestAuthorized(call: ApplicationCall): Boolean {
+    val engineSecret = System.getenv("TRADE_ENGINE_SECRET")?.trim() ?: ""
+    val providedSecret = call.request.headers["X-Trade-Engine-Secret"]?.trim() ?: ""
+    if (engineSecret.isNotEmpty() && providedSecret.isNotEmpty() &&
+        java.security.MessageDigest.isEqual(engineSecret.toByteArray(Charsets.UTF_8), providedSecret.toByteArray(Charsets.UTF_8))
+    ) {
+        return true
+    }
+
+    val secrets = getConfiguredWsSecrets()
+    if (secrets.isEmpty()) return false
+
+    val candidates = listOfNotNull(
+        call.request.queryParameters["token"]?.trim()?.takeIf { it.isNotEmpty() },
+        call.request.headers["Authorization"]?.removePrefix("Bearer ")?.removePrefix("bearer ")?.trim()?.takeIf { it.isNotEmpty() },
+        call.request.cookies["mi007_session"]?.trim()?.takeIf { it.isNotEmpty() }
+    )
+    return candidates.any { verifySignedWsToken(it, secrets) }
+}
+
 suspend fun broadcastTick(tick: com.marketintelligence.tradeengine.models.Tick) {
     if (connectedSessions.isEmpty()) return
     try {
@@ -363,8 +426,24 @@ fun main() {
             }
         }
 
+        intercept(ApplicationCallPipeline.Plugins) {
+            val reqPath = call.request.path()
+            if (reqPath == "/ws" || reqPath == "/ws/ticks" || reqPath == "/ws/notifications") {
+                if (!isWebSocketRequestAuthorized(call)) {
+                    logger.warn("Rejected unauthenticated WebSocket upgrade on $reqPath")
+                    call.respond(HttpStatusCode.Unauthorized, ErrorResponse("Unauthorized"))
+                    finish()
+                    return@intercept
+                }
+            }
+        }
+
         routing {
             webSocket("/ws") {
+                if (!isWebSocketRequestAuthorized(call)) {
+                    close(CloseReason(4401.toShort(), "Unauthorized"))
+                    return@webSocket
+                }
                 connectedSessions.add(this)
                 logger.info("Client connected to /ws. Total active: ${connectedSessions.size}")
                 try {
@@ -377,6 +456,10 @@ fun main() {
             }
 
             webSocket("/ws/ticks") {
+                if (!isWebSocketRequestAuthorized(call)) {
+                    close(CloseReason(4401.toShort(), "Unauthorized"))
+                    return@webSocket
+                }
                 connectedSessions.add(this)
                 logger.info("Client connected to /ws/ticks. Total active: ${connectedSessions.size}")
                 try {
@@ -389,6 +472,10 @@ fun main() {
             }
 
             webSocket("/ws/notifications") {
+                if (!isWebSocketRequestAuthorized(call)) {
+                    close(CloseReason(4401.toShort(), "Unauthorized"))
+                    return@webSocket
+                }
                 NotificationService.notificationSessions.add(this)
                 logger.info("Client connected to /ws/notifications. Total active: ${NotificationService.notificationSessions.size}")
                 try {

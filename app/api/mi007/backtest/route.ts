@@ -53,8 +53,9 @@ export async function POST(req: NextRequest) {
     const result = runMi007Backtest(candles, config);
     return NextResponse.json({ ok: true, result });
   } catch (err) {
+    console.error('[api/mi007/backtest] Unhandled error:', err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Internal error running MI-007 backtest.' },
+      { error: 'Internal server error' },
       { status: 500 }
     );
   }

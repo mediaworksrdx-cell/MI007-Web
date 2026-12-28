@@ -1,6 +1,7 @@
 // ─── DPDP / GDPR Account Deletion (Right to Erasure) API ─────────────────────
 // Permanently deletes the authenticated user's profile, subscriptions, sessions,
-// cloud workspace, alert logs, and notification data across both SQLite DBs.
+// cloud workspace, alert logs, notification data, and AARKA AI support chats,
+// memory, and tickets across SQLite DBs and in-memory/Redis caches.
 
 import { NextRequest, NextResponse } from 'next/server';
 import {
@@ -9,7 +10,9 @@ import {
   recordSecurityAudit,
   revokeAllUserSessions,
 } from '@/lib/auth/serverAuth';
+import { invalidateSubscriptionAccessCache } from '@/lib/auth/serverSubscriptionStore';
 import { getAppDb } from '@/lib/db/sqlite';
+import { purgeUserSupportData } from '@/lib/support/purgeUserSupportData';
 import { deleteUserNotificationData } from '@/lib/terminal/notificationStore';
 
 export const dynamic = 'force-dynamic';
@@ -41,13 +44,25 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 });
   }
 
+  invalidateSubscriptionAccessCache(user.id);
   deleteUserNotificationData(user.id);
-  recordSecurityAudit(user.id, 'ACCOUNT_DELETE', 'Account and personal data permanently erased (DPDP/GDPR)', ipAddr);
+  try {
+    await purgeUserSupportData(user.id, user.email);
+  } catch (err) {
+    console.error('[api] Failed to purge support data during account deletion:', err);
+  }
+  recordSecurityAudit(
+    user.id,
+    'ACCOUNT_DELETE',
+    'Account, personal data, and support chats/memory/tickets permanently erased (DPDP/GDPR)',
+    ipAddr
+  );
 
   const res = NextResponse.json(
     {
       success: true,
-      message: 'Your account and associated personal data have been permanently deleted.',
+      message:
+        'Your account, personal data, and support chats, memory, and tickets have been permanently deleted.',
     },
     { headers: { 'Cache-Control': 'no-store' } }
   );

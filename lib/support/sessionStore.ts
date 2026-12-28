@@ -115,3 +115,39 @@ export function appendSessionMessage(
   session.messages.push(full);
   return full;
 }
+
+/**
+ * Removes all cached support sessions belonging to `userId` (and any explicitly
+ * supplied `sessionIds`) from the in-memory store and, if configured, Redis.
+ */
+export async function purgeSupportSessionsForUser(
+  userId: string,
+  sessionIds: string[] = []
+): Promise<number> {
+  const targetSessionIds = new Set<string>(sessionIds.filter(Boolean));
+  let removedFromMemory = 0;
+
+  for (const [key, entry] of MEMORY_STORE.entries()) {
+    const sid = entry.state.sessionId;
+    if ((userId && entry.state.userId === userId) || targetSessionIds.has(sid)) {
+      MEMORY_STORE.delete(key);
+      targetSessionIds.add(sid);
+      removedFromMemory += 1;
+    }
+  }
+
+  const redis = getRedisRestConfig();
+  if (redis && targetSessionIds.size > 0) {
+    await Promise.allSettled(
+      Array.from(targetSessionIds).map((sid) =>
+        fetch(`${redis.url}/del/${encodeURIComponent(`${KEY_PREFIX}${sid}`)}`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${redis.token}` },
+          signal: AbortSignal.timeout(3000),
+        })
+      )
+    );
+  }
+
+  return removedFromMemory;
+}

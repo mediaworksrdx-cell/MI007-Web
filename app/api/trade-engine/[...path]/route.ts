@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { enforceApiSubscription } from '@/lib/auth/serverSubscriptionStore';
+import { requireAuthenticatedApiUser } from '@/lib/auth/serverAuth';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 const GCP_TRADE_ENGINE_URL = (process.env.TRADE_ENGINE_URL || 'https://synthetixanalytics.com').replace(/\/$/, '');
@@ -81,6 +82,12 @@ export async function GET(
   if (!safePath) {
     return NextResponse.json({ error: 'Endpoint not allowed' }, { status: 403 });
   }
+
+  const auth = requireAuthenticatedApiUser(
+    request,
+    'Authentication required. Please sign in to access Trade Engine market data.'
+  );
+  if (auth.denied) return auth.denied;
 
   if (
     PAID_GET_EXACT.has(safePath) ||

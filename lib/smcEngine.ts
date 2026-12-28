@@ -703,14 +703,12 @@ export function inferCandleIntervalMs(candles: Candle[]): number {
   return diffs[Math.floor(diffs.length / 2)];
 }
 
-/** Time at which candle `idx` closes (i.e. when its information becomes available). */
+/** Time at which candle `idx` closes (i.e. when its information becomes available).
+ * Strictly causal: never peeks at `candles[idx + 1]` so appending future candles cannot mutate confirmationTime. */
 export function candleCloseTime(candles: Candle[], idx: number, intervalMs?: number): number {
-  const iv = intervalMs ?? inferCandleIntervalMs(candles);
   const c = candles[idx];
   if (!c) return 0;
-  const next = candles[idx + 1];
-  // Use the next bar's open when it is contiguous; otherwise open + interval (handles session gaps)
-  if (next && next.openTime - c.openTime <= iv * 1.5) return next.openTime;
+  const iv = intervalMs ?? intervalFor(candles);
   return c.openTime + iv;
 }
 
@@ -1238,6 +1236,7 @@ export function detectLiquidity(
         // If candle body closes above the confirmed swing high, the level was broken (BOS), not swept
         if (cur.close > lvl.price) {
           lvl.isSwept = true;
+          lvl.sweepCandleIndex = i;
           activeLevels[j] = activeLevels[activeLevels.length - 1];
           activeLevels.pop();
           continue;
@@ -1270,6 +1269,7 @@ export function detectLiquidity(
         // If candle body closes below the confirmed swing low, the level was broken (BOS), not swept
         if (cur.close < lvl.price) {
           lvl.isSwept = true;
+          lvl.sweepCandleIndex = i;
           activeLevels[j] = activeLevels[activeLevels.length - 1];
           activeLevels.pop();
           continue;
@@ -3087,7 +3087,9 @@ export function detectAll16SmcSetups(
     const rawPools: { price: number; label: string }[] = [];
     if (liquidityLevels && liquidityLevels.length > 0) {
       for (const lvl of liquidityLevels) {
-        if (lvl.isSwept) continue;
+        // Point-in-time causality: only skip levels swept at or before effectiveConfirmIdx (never future sweeps)
+        const sweptAtOrBeforeConfirm = lvl.isSwept && (lvl.sweepCandleIndex === undefined || lvl.sweepCandleIndex <= effectiveConfirmIdx);
+        if (sweptAtOrBeforeConfirm) continue;
         const allSwingsConfirmed = lvl.candleIndices.every(ix => (swingConfMap.get(ix) ?? ix) <= effectiveConfirmIdx);
         if (allSwingsConfirmed) {
           if (isBull && (lvl.type === 'BSL' || lvl.type === 'EQH') && lvl.price > cleanEntry) {
@@ -3129,13 +3131,23 @@ export function detectAll16SmcSetups(
         }
       }
     }
-    if (sessionLevels?.pdh && isBull && sessionLevels.pdh > cleanEntry) rawPools.push({ price: sessionLevels.pdh, label: 'PDH' });
-    if (sessionLevels?.pdl && !isBull && sessionLevels.pdl < cleanEntry) rawPools.push({ price: sessionLevels.pdl, label: 'PDL' });
-    if (sessionLevels?.pwh && isBull && sessionLevels.pwh > cleanEntry) rawPools.push({ price: sessionLevels.pwh, label: 'PWH' });
-    if (sessionLevels?.pwl && !isBull && sessionLevels.pwl < cleanEntry) rawPools.push({ price: sessionLevels.pwl, label: 'PWL' });
-    if (dealingRange) {
-      if (isBull && dealingRange.highPrice > cleanEntry) rawPools.push({ price: dealingRange.highPrice, label: 'Range High' });
-      if (!isBull && dealingRange.lowPrice < cleanEntry) rawPools.push({ price: dealingRange.lowPrice, label: 'Range Low' });
+    // Point-in-time session levels & dealing range at effectiveConfirmIdx (zero look-ahead)
+    const pitDay = prevDayLevelsAt(candles, effectiveConfirmIdx, symbol);
+    if (pitDay.pdh && isBull && pitDay.pdh > cleanEntry) rawPools.push({ price: pitDay.pdh, label: 'PDH' });
+    if (pitDay.pdl && !isBull && pitDay.pdl < cleanEntry) rawPools.push({ price: pitDay.pdl, label: 'PDL' });
+    const pitMajorSwings = swings.filter(
+      (s) => s.significance === 'MAJOR' && (s.confirmationIndex ?? s.index) <= effectiveConfirmIdx
+    );
+    if (pitMajorSwings.length >= 2) {
+      const recentPit = pitMajorSwings.slice(-8);
+      let pitHigh = -Infinity;
+      let pitLow = Infinity;
+      for (const s of recentPit) {
+        if (s.isHigh && s.price > pitHigh) pitHigh = s.price;
+        if (!s.isHigh && s.price < pitLow) pitLow = s.price;
+      }
+      if (Number.isFinite(pitHigh) && isBull && pitHigh > cleanEntry) rawPools.push({ price: pitHigh, label: 'Range High' });
+      if (Number.isFinite(pitLow) && !isBull && pitLow < cleanEntry) rawPools.push({ price: pitLow, label: 'Range Low' });
     }
     rawPools.sort((a, b) => Math.abs(a.price - cleanEntry) - Math.abs(b.price - cleanEntry));
 
@@ -3377,11 +3389,8 @@ export function detectAll16SmcSetups(
 
         if (!tp1Hit && tappedZone && confirmedRejection) {
           retestTouched = true;
-          // Freeze at the first confirmed rejection bar; only create a new version if a prior locked rejection was negated
+          // Freeze permanently at the first confirmed rejection bar (never unfreeze or mutate levels later)
           if (firstLockedRejectionBarIdx < 0) {
-            if (hadPriorLockedRejection) {
-              setupVersion++;
-            }
             firstLockedRejectionBarIdx = k;
             hadPriorLockedRejection = true;
           }
@@ -3396,10 +3405,9 @@ export function detectAll16SmcSetups(
           // Confirmed candle closed below bullish BOS/entry (or above bearish BOS/entry) -> retest failed
           retestTouched = true;
           rejectionConfirmed = false;
-          firstLockedRejectionBarIdx = -1;
           retestFailed = true;
           closedBelowBosCount++;
-          if (closedBeyondZone || closedBelowBosCount >= 2) {
+          if (closedBeyondZone || closedBelowBosCount >= 2 || firstLockedRejectionBarIdx >= 0) {
             markInvalidated(`Closed beyond ${isBull ? 'bullish' : 'bearish'} entry/BOS hold level`, bar.openTime);
             break;
           } else {
@@ -3412,16 +3420,12 @@ export function detectAll16SmcSetups(
           lifecycleState = 'ENTRY_ZONE_REACHED';
         }
 
-        // If price subsequently closes back beyond requiredHoldLevel against the trade direction, any prior rejection is negated
+        // If price subsequently closes back beyond requiredHoldLevel against the trade direction after locking, invalidate while preserving frozen levels
         if (rejectionConfirmed && k > lastRejectionBarIdx) {
           const recoveredAgainstTrade = isBull ? bar.close < requiredHoldLevel : bar.close > requiredHoldLevel;
           if (recoveredAgainstTrade) {
-            rejectionConfirmed = false;
-            firstLockedRejectionBarIdx = -1;
-            retestTouched = true;
-            retestFailed = true;
-            status = 'ENTRY_ZONE_REACHED';
-            lifecycleState = 'ENTRY_ZONE_REACHED';
+            markInvalidated(`Closed beyond ${isBull ? 'bullish' : 'bearish'} locked hold level`, bar.openTime);
+            break;
           }
         }
 
@@ -3611,7 +3615,9 @@ export function detectAll16SmcSetups(
       }
     }
 
-    // Requirement 5: Recalculate entry, stop-loss and targets after confirmation from the actual confirmed rejection candle
+    // Requirement 5: Freeze entry, stop-loss and targets at the first confirmed rejection bar.
+    // Once locked (`firstLockedRejectionBarIdx >= 0`), subsequent lifecycle transitions (TP1/TP2/INVALIDATED/EXPIRED)
+    // NEVER revert or mutate frozen entry/SL/TP levels.
     let finalEntry = cleanEntry;
     let finalSl = roundSmcPrice(cleanStopLoss);
     let finalRisk = riskDistance;
@@ -3620,8 +3626,9 @@ export function detectAll16SmcSetups(
     let finalReward = rewardDistance;
     let finalRr = computedRr;
 
-    if (rejectionConfirmed && !retestFailed && lastRejectionBarIdx >= 0 && status !== 'INVALIDATED' && status !== 'EXPIRED') {
-      const rejBar = candles[lastRejectionBarIdx];
+    const lockBarIdx = firstLockedRejectionBarIdx >= 0 ? firstLockedRejectionBarIdx : lastRejectionBarIdx;
+    if (lockBarIdx >= 0 && !isRejectedPermanently) {
+      const rejBar = candles[lockBarIdx];
       if (rejBar) {
         const recalcEntry = roundSmcPrice(
           isBull ? Math.max(requiredHoldLevel, rejBar.close) : Math.min(requiredHoldLevel, rejBar.close)
@@ -4650,33 +4657,25 @@ function calculateSMCInner(
   const opt = config?.filters;
   const swingLen: number = (config?.swingLength ?? DEFAULT_SMC_CONFIG.swingLength) ?? 5;
 
-  // 1. Detect Swings (Adaptive to dataset length so all timeframes including 1W / 1M / 1m work cleanly)
-  const majorLookback =
-    candles.length < 35
-      ? 2
-      : candles.length < 70
-      ? 3
-      : candles.length < 120
-      ? Math.min(5, Math.max(3, swingLen))
-      : Math.max(5, swingLen);
+  // 1. Detect Swings (Fixed lookback independent of dataset length so appending candles NEVER shifts swing lookback)
+  const majorLookback = Math.max(2, swingLen);
   const majorSwings = detectSwingPoints(candles, majorLookback, true);
-  const minorLookback =
-    candles.length < 35
-      ? 1
-      : Math.max(2, Math.floor(majorLookback / 2));
+  const minorLookback = Math.max(2, Math.floor(majorLookback / 2));
   const minorSwings = detectSwingPoints(candles, minorLookback, false);
 
+  // Strictly causal merge: a future major swing confirming later NEVER retroactively deletes an already-confirmed minor swing.
   const swings = [...majorSwings];
-  const blockedIdx = new Set<number>();
-  const blockAround = (x: number) => { for (let d = -2; d <= 2; d++) blockedIdx.add(x + d); };
-  for (const s of majorSwings) blockAround(s.index);
   for (const ms of minorSwings) {
-    if (!blockedIdx.has(ms.index)) {
+    const msConf = ms.confirmationIndex ?? ms.index + minorLookback;
+    const blockedByAlreadyConfirmedMajor = majorSwings.some((s) => {
+      const sConf = s.confirmationIndex ?? s.index + majorLookback;
+      return sConf <= msConf && Math.abs(s.index - ms.index) <= 2;
+    });
+    if (!blockedByAlreadyConfirmedMajor) {
       swings.push(ms);
-      blockAround(ms.index);
     }
   }
-  swings.sort((a, b) => a.index - b.index);
+  swings.sort((a, b) => a.index - b.index || (a.significance === 'MAJOR' ? -1 : 1));
   const internalSwingLen = minorLookback;
   const internalSwings = minorSwings;
 
@@ -4687,10 +4686,18 @@ function calculateSMCInner(
   const rawInternalBreaks = detectStructureBreaks(candles, internalSwings, opt, internalSwingLen);
   rawInternalBreaks.forEach(b => { b.structureType = 'INTERNAL'; });
 
-  // Merge structure breaks preserving order and tagging
+  // Strictly causal merge: only deduplicate an internal break against an external break at <= ib.candleIndex
+  // (never allow a future external break at k+1 to retroactively delete a confirmed internal break at k).
   const structureBreaks = [...externalBreaks];
   for (const ib of rawInternalBreaks) {
-    if (!structureBreaks.some(eb => Math.abs(eb.candleIndex - ib.candleIndex) <= 1 && eb.isBullish === ib.isBullish)) {
+    if (
+      !structureBreaks.some(
+        (eb) =>
+          eb.candleIndex <= ib.candleIndex &&
+          ib.candleIndex - eb.candleIndex <= 1 &&
+          eb.isBullish === ib.isBullish
+      )
+    ) {
       structureBreaks.push(ib);
     }
   }

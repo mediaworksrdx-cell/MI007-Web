@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
     const snapshot = getReadOnlyAccountSnapshot(authUser);
     return NextResponse.json({ ok: true, snapshot });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Internal Server Error';
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    console.error('[api/support/tools/account] Unhandled error:', err);
+    return NextResponse.json({ ok: false, error: 'Internal server error' }, { status: 500 });
   }
 }

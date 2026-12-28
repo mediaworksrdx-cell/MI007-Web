@@ -10,6 +10,13 @@ import {
 } from '../smcEngine';
 import { analyzeMi007Strategy } from './mi007Engine';
 import { analyzeMultiTimeframeSmc } from './mtfSmc';
+import {
+  evaluateChopAndVolatility,
+  isChasingEntryPrice,
+  isMtfOpposed,
+  isStopWidthExceeded,
+  MI007_STRATEGY_RULES,
+} from './strategyRules';
 
 export type BacktestStrategyId =
   | 'MI007_CONFLUENCE'
@@ -265,17 +272,20 @@ export function runMi007Backtest(
   const maxHoldBars = Math.max(5, config.maxHoldBars ?? 40);
   const stepBars = Math.max(1, config.stepBars ?? 2);
   const trendAlignedOnly = config.trendAlignedOnly ?? true;
-  const minMi007Score = Math.max(60, config.minMi007Score ?? 70);
-  const atrStopFloor = Math.max(0, config.atrStopFloor ?? 1.0);
-  const maxStopAtr = Math.max(1.2, config.maxStopAtr ?? 2.5);
-  const enableTp1Breakeven = config.enableTp1Breakeven ?? true;
-  const tp1RR = Math.max(0.5, Math.min(targetRR, config.tp1RR ?? 0.80));
-  const tp1PartialPct = Math.max(0.1, Math.min(0.9, config.tp1PartialPct ?? 0.60));
+  const minMi007Score = Math.max(
+    MI007_STRATEGY_RULES.minScore,
+    config.minMi007Score ?? MI007_STRATEGY_RULES.defaultBacktestMinScore
+  );
+  const atrStopFloor = Math.max(0, config.atrStopFloor ?? MI007_STRATEGY_RULES.atrStopFloor);
+  const maxStopAtr = Math.max(1.2, config.maxStopAtr ?? MI007_STRATEGY_RULES.maxStopAtr);
+  const enableTp1Breakeven = config.enableTp1Breakeven ?? MI007_STRATEGY_RULES.enableTp1Breakeven;
+  const tp1RR = Math.max(0.5, Math.min(targetRR, config.tp1RR ?? MI007_STRATEGY_RULES.tp1RR));
+  const tp1PartialPct = Math.max(0.1, Math.min(0.9, config.tp1PartialPct ?? MI007_STRATEGY_RULES.tp1PartialPct));
   const runnerPct = 1 - tp1PartialPct;
-  const mtfNonOpposition = config.mtfNonOpposition ?? true;
-  const minEfficiency20 = Math.max(0, config.minEfficiency20 ?? 0.18);
-  const maxAtrRatio = Math.max(1.0, config.maxAtrRatio ?? 1.35);
-  const costStopFloorMult = Math.max(0, config.costStopFloorMult ?? 3.5);
+  const mtfNonOpposition = config.mtfNonOpposition ?? MI007_STRATEGY_RULES.mtfNonOpposition;
+  const minEfficiency20 = Math.max(0, config.minEfficiency20 ?? MI007_STRATEGY_RULES.minEfficiency20);
+  const maxAtrRatio = Math.max(1.0, config.maxAtrRatio ?? MI007_STRATEGY_RULES.maxAtrRatio);
+  const costStopFloorMult = Math.max(0, config.costStopFloorMult ?? MI007_STRATEGY_RULES.costStopFloorMult);
 
   const tfMs = config.timeframe ? timeframeToMs(config.timeframe) : inferCandleIntervalMs(candles);
   const nowMs = Date.now();
@@ -325,8 +335,10 @@ export function runMi007Backtest(
   let maxDrawdownPct = 0;
   let totalCostsAbs = 0;
 
-  // Round-trip cost rate in decimal (entry brokerage+slippage + exit brokerage+slippage+tax)
+  // Round-trip total cost rate (for cost-aware stop floor) and non-entry-slippage fee/exit cost rate.
+  // Entry slippage is directly embedded in `entryPrice` so it penalizes BOTH wins and stopped-out losses in grossR/netR.
   const totalCostRate = (2 * brokerageBps + 2 * slippageBps + transactionCostBps) / 10_000;
+  const feeAndExitCostRate = (2 * brokerageBps + slippageBps + transactionCostBps) / 10_000;
   const usedSetupIds = new Set<string>();
   const MAX_LEVERAGE = 5;
 
@@ -347,35 +359,24 @@ export function runMi007Backtest(
       continue;
     }
 
-    // Causal chop (efficiency20 < minEfficiency20) & extreme-volatility blow-off (atrRatio >= maxAtrRatio) filter
+    // Shared canonical chop (efficiency20) & extreme-volatility blow-off (atrRatio) filter
     const currentAtrVal = atrSeries[i] > 0 ? atrSeries[i] : closed[i].close * 0.004;
-    if (minEfficiency20 > 0 && i >= 20) {
-      const netMove = Math.abs(closed[i].close - closed[i - 20].close);
-      let pathLen = 0;
-      for (let k = i - 19; k <= i; k++) {
-        pathLen += Math.abs(closed[k].close - closed[k - 1].close);
-      }
-      const eff20 = pathLen > 0 ? netMove / pathLen : 0;
-      if (eff20 < minEfficiency20) {
-        i += stepBars;
-        continue;
-      }
-    }
-    if (maxAtrRatio > 0) {
-      const recentAtrs = atrSeries.slice(Math.max(0, i - 60), i + 1).filter((v) => v > 0);
-      const avgAtr60 = recentAtrs.length > 0 ? recentAtrs.reduce((a, b) => a + b, 0) / recentAtrs.length : currentAtrVal;
-      if (avgAtr60 > 0 && currentAtrVal / avgAtr60 >= maxAtrRatio) {
-        i += stepBars;
-        continue;
-      }
+    const chopVol = evaluateChopAndVolatility(closed, atrSeries, i, {
+      minEfficiency20,
+      maxAtrRatio,
+      fallbackAtr: currentAtrVal,
+    });
+    if (chopVol.blocked) {
+      i += stepBars;
+      continue;
     }
 
-    // Causal trend-alignment & MTF non-opposition filter
+    // Causal trend-alignment & MTF non-opposition filter (shared strategyRules)
     const closeNow = closed[i].close;
     if (trendAlignedOnly) {
       const preRegime = classifyRegimeAt(closed, i, atrSeries, signal.bias);
       // Causal 50-bar SMA & 5-bar slope using only closed[0..i]
-      const smaLen = Math.min(50, i + 1);
+      const smaLen = Math.min(MI007_STRATEGY_RULES.smaTrendPeriod, i + 1);
       let smaSum = 0;
       for (let sIdx = i - smaLen + 1; sIdx <= i; sIdx++) smaSum += closed[sIdx].close;
       const sma50 = smaSum / smaLen;
@@ -388,9 +389,7 @@ export function runMi007Backtest(
       const sma50SlopeOpposed =
         (signal.direction === 'BULLISH' && sma50 < sma50Prev * 0.998) ||
         (signal.direction === 'BEARISH' && sma50 > sma50Prev * 1.002);
-      const internalHtfOpposed =
-        (signal.direction === 'BULLISH' && signal.htfBias === 'BEARISH') ||
-        (signal.direction === 'BEARISH' && signal.htfBias === 'BULLISH');
+      const internalHtfOpposed = isMtfOpposed(signal.direction, signal.htfBias);
       if (
         internalHtfOpposed ||
         sma50SlopeOpposed ||
@@ -404,10 +403,7 @@ export function runMi007Backtest(
       // Causal higher-timeframe resampling non-opposition gate (strictly using closed[0..i])
       if (mtfNonOpposition && slice.length >= 60) {
         const mtf = analyzeMultiTimeframeSmc(slice, { symbol, timeframe });
-        const mtfOpposed =
-          (signal.direction === 'BULLISH' && mtf.htfBias === 'BEARISH') ||
-          (signal.direction === 'BEARISH' && mtf.htfBias === 'BULLISH');
-        if (mtfOpposed) {
+        if (isMtfOpposed(signal.direction, mtf.htfBias)) {
           i += stepBars;
           continue;
         }
@@ -424,12 +420,10 @@ export function runMi007Backtest(
       continue;
     }
 
-    // Reject chasing entries (entry placed ahead of current close in trade direction) and over-wide structural stops
+    // Shared anti-chasing guard & stop-width ATR cap
     const currentAtr = atrSeries[i] > 0 ? atrSeries[i] : rawRiskDist;
-    const isChasing = isBull
-      ? rawEntry > closeNow + currentAtr * 0.15
-      : rawEntry < closeNow - currentAtr * 0.15;
-    if (isChasing || rawRiskDist > currentAtr * maxStopAtr) {
+    const isChasing = isChasingEntryPrice(signal.direction, rawEntry, closeNow, currentAtr);
+    if (isChasing || isStopWidthExceeded(rawRiskDist, currentAtr, maxStopAtr)) {
       i += stepBars;
       continue;
     }
@@ -441,24 +435,31 @@ export function runMi007Backtest(
       i += stepBars;
       continue;
     }
-    const riskDist = Math.max(
+    const plannedRiskDist = Math.max(
       rawRiskDist,
       atrStopFloor > 0 ? currentAtr * atrStopFloor : 0,
       costFloorDist
     );
-    const sl = isBull ? rawEntry - riskDist : rawEntry + riskDist;
+    const sl = isBull ? rawEntry - plannedRiskDist : rawEntry + plannedRiskDist;
 
-    // Apply entry slippage
+    // Apply entry slippage against the trader; fixed structural SL & TP levels mean slippage
+    // directly penalizes BOTH winning targets AND stopped-out losses.
     const slipFrac = slippageBps / 10_000;
     const entryPrice = isBull ? rawEntry * (1 + slipFrac) : rawEntry * (1 - slipFrac);
-    const takeProfit = isBull ? entryPrice + riskDist * targetRR : entryPrice - riskDist * targetRR;
-    const tp1Price = isBull ? entryPrice + riskDist * tp1RR : entryPrice - riskDist * tp1RR;
+    const takeProfit = isBull ? rawEntry + plannedRiskDist * targetRR : rawEntry - plannedRiskDist * targetRR;
+    const tp1Price = isBull ? rawEntry + plannedRiskDist * tp1RR : rawEntry - plannedRiskDist * tp1RR;
     if (takeProfit <= 0 || sl <= 0 || tp1Price <= 0) {
       i += stepBars;
       continue;
     }
 
-    // Wait up to 8 bars for actual price touch at entryPrice (no market-open shortcut)
+    const riskDist = plannedRiskDist;
+    const effectiveStopLossDist = Math.abs(entryPrice - sl);
+    const stopLossR = -(effectiveStopLossDist / riskDist);
+    const tp1ActualR = (isBull ? tp1Price - entryPrice : entryPrice - tp1Price) / riskDist;
+    const tp2ActualR = (isBull ? takeProfit - entryPrice : entryPrice - takeProfit) / riskDist;
+
+    // Wait up to 8 bars for actual price touch at rawEntry (no market-open shortcut)
     let entryIndex = -1;
     for (let k = i + 1; k <= Math.min(closed.length - 1, i + 8); k++) {
       const bar = closed[k];
@@ -474,8 +475,10 @@ export function runMi007Backtest(
       continue;
     }
 
-    // Simulate bar-by-bar exit starting AT entryIndex so entry-bar stop hits are never missed.
-    // When enableTp1Breakeven is true, 50% scales out at TP1 (tp1RR) and remainder trails to breakeven.
+    // Simulate bar-by-bar exit starting AT entryIndex:
+    // - On the entry bar (k === entryIndex), NEVER credit TP1/TP2 profit because intra-bar order
+    //   after fill is unknown; still check SL conservatively on k === entryIndex.
+    // - TP1/TP2 profit hits are only allowed starting at k > entryIndex.
     let exitIndex = Math.min(closed.length - 1, entryIndex + maxHoldBars);
     let exitPrice = closed[exitIndex].close;
     let outcome: 'WIN' | 'LOSS' | 'EXPIRED' = 'EXPIRED';
@@ -485,8 +488,9 @@ export function runMi007Backtest(
 
     for (let k = entryIndex; k <= Math.min(closed.length - 1, entryIndex + maxHoldBars); k++) {
       const bar = closed[k];
-      const hitTp2 = isBull ? bar.high >= takeProfit : bar.low <= takeProfit;
-      const hitTp1 = enableTp1Breakeven && !tp1Hit && (isBull ? bar.high >= tp1Price : bar.low <= tp1Price);
+      const isEntryBar = k === entryIndex;
+      const hitTp2 = !isEntryBar && (isBull ? bar.high >= takeProfit : bar.low <= takeProfit);
+      const hitTp1 = !isEntryBar && enableTp1Breakeven && !tp1Hit && (isBull ? bar.high >= tp1Price : bar.low <= tp1Price);
       const hitSl = isBull ? bar.low <= activeSl : bar.high >= activeSl;
 
       if (hitTp2 && hitSl) {
@@ -495,15 +499,15 @@ export function runMi007Backtest(
         if (res.order === 'TP_FIRST') {
           outcome = 'WIN';
           exitPrice = takeProfit;
-          grossR = enableTp1Breakeven ? tp1PartialPct * tp1RR + runnerPct * targetRR : targetRR;
+          grossR = enableTp1Breakeven ? tp1PartialPct * tp1ActualR + runnerPct * tp2ActualR : tp2ActualR;
         } else if (tp1Hit) {
           outcome = 'WIN';
           exitPrice = entryPrice;
-          grossR = tp1PartialPct * tp1RR;
+          grossR = tp1PartialPct * tp1ActualR;
         } else {
           outcome = 'LOSS';
           exitPrice = activeSl;
-          grossR = -1;
+          grossR = stopLossR;
         }
         exitIndex = k;
         break;
@@ -514,11 +518,11 @@ export function runMi007Backtest(
         if (tp1Hit) {
           outcome = 'WIN';
           exitPrice = activeSl;
-          grossR = tp1PartialPct * tp1RR;
+          grossR = tp1PartialPct * tp1ActualR;
         } else {
           outcome = 'LOSS';
           exitPrice = activeSl;
-          grossR = -1;
+          grossR = stopLossR;
         }
         exitIndex = k;
         break;
@@ -527,7 +531,7 @@ export function runMi007Backtest(
       if (hitTp2) {
         outcome = 'WIN';
         exitPrice = takeProfit;
-        grossR = enableTp1Breakeven ? tp1PartialPct * tp1RR + runnerPct * targetRR : targetRR;
+        grossR = enableTp1Breakeven ? tp1PartialPct * tp1ActualR + runnerPct * tp2ActualR : tp2ActualR;
         exitIndex = k;
         break;
       }
@@ -542,7 +546,7 @@ export function runMi007Backtest(
       const rawEndR = isBull
         ? (exitPrice - entryPrice) / riskDist
         : (entryPrice - exitPrice) / riskDist;
-      grossR = tp1Hit ? tp1PartialPct * tp1RR + runnerPct * rawEndR : rawEndR;
+      grossR = tp1Hit ? tp1PartialPct * tp1ActualR + runnerPct * rawEndR : rawEndR;
       if (tp1Hit && grossR > 0) {
         outcome = 'WIN';
       }
@@ -552,7 +556,7 @@ export function runMi007Backtest(
     const uncappedNotional = (targetRiskDollars / riskDist) * entryPrice;
     const positionNotional = Math.min(uncappedNotional, equity * MAX_LEVERAGE);
     const actualRiskDollars = (positionNotional / entryPrice) * riskDist;
-    const tradeCostAbs = positionNotional * totalCostRate;
+    const tradeCostAbs = positionNotional * feeAndExitCostRate;
     const costR = actualRiskDollars > 0 ? tradeCostAbs / actualRiskDollars : 0;
     const netR = grossR - costR;
     const pnlAbs = netR * actualRiskDollars;

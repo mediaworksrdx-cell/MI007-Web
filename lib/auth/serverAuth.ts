@@ -14,6 +14,7 @@ export interface StoredUserRecord {
   role: string;
   deskId: string;
   passwordHash?: string; // scrypt "salt:derivedKeyHex"
+  oauthSub?: string; // e.g. "google:<sub_id>"
   createdAt: string;
 }
 
@@ -112,6 +113,7 @@ function rowToUserRecord(row: Record<string, unknown>): StoredUserRecord {
     role: String(row.role || 'TRADER'),
     deskId: String(row.desk_id || ''),
     passwordHash: row.password_hash ? String(row.password_hash) : undefined,
+    oauthSub: row.oauth_sub ? String(row.oauth_sub) : undefined,
     createdAt: String(row.created_at),
   };
 }
@@ -249,13 +251,14 @@ export function upsertUser(record: StoredUserRecord): StoredUserRecord {
     role: record.role || existing?.role || 'TRADER',
     deskId: record.deskId || existing?.deskId || '',
     passwordHash: record.passwordHash ?? existing?.passwordHash,
+    oauthSub: record.oauthSub || existing?.oauthSub,
     createdAt: existing?.createdAt || record.createdAt || nowIso,
   };
 
   db.prepare(`
     INSERT INTO users
-      (id, name, email, email_lower, email_verified, phone, phone_digits, phone_verified, role, desk_id, password_hash, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (id, name, email, email_lower, email_verified, phone, phone_digits, phone_verified, role, desk_id, password_hash, oauth_sub, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       name = excluded.name,
       email = excluded.email,
@@ -267,6 +270,7 @@ export function upsertUser(record: StoredUserRecord): StoredUserRecord {
       role = excluded.role,
       desk_id = excluded.desk_id,
       password_hash = excluded.password_hash,
+      oauth_sub = excluded.oauth_sub,
       updated_at = excluded.updated_at
   `).run(
     merged.id,
@@ -280,6 +284,7 @@ export function upsertUser(record: StoredUserRecord): StoredUserRecord {
     merged.role,
     merged.deskId,
     merged.passwordHash || null,
+    merged.oauthSub || '',
     merged.createdAt,
     nowIso
   );
@@ -488,4 +493,76 @@ export function getAuthenticatedUser(req: NextRequest): StoredUserRecord | null 
   } catch {
     return null;
   }
+}
+
+export const WS_TOKEN_TTL_SECONDS = 5 * 60; // 5 minutes
+
+function getWsTokenSecret(): string {
+  const wsSecret = process.env.WS_TOKEN_SECRET?.trim();
+  if (wsSecret && wsSecret.length >= 32) return wsSecret;
+  const sessionSecret = process.env.SESSION_SECRET?.trim();
+  if (sessionSecret && sessionSecret.length >= 32) return sessionSecret;
+  const engineSecret = process.env.TRADE_ENGINE_SECRET?.trim();
+  if (engineSecret && engineSecret.length >= 16) return engineSecret;
+  return getSessionSecret();
+}
+
+export function createWsAuthToken(userId: string): string {
+  const exp = Math.floor(Date.now() / 1000) + WS_TOKEN_TTL_SECONDS;
+  const payload = Buffer.from(
+    JSON.stringify({
+      sub: userId,
+      scope: 'ws',
+      exp,
+    }),
+    'utf8'
+  ).toString('base64url');
+  const sig = crypto.createHmac('sha256', getWsTokenSecret()).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+export function hasInternalApiAuth(req: NextRequest): boolean {
+  const provided = (
+    req.headers.get('x-mi007-admin-secret') ||
+    req.headers.get('x-admin-secret') ||
+    req.headers.get('x-trade-engine-secret') ||
+    req.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ||
+    ''
+  ).trim();
+  if (!provided) return false;
+  const providedBuf = Buffer.from(provided, 'utf8');
+  for (const rawSecret of [
+    process.env.ADMIN_SECRET,
+    process.env.TRADE_ENGINE_SECRET,
+    process.env.CRON_SECRET,
+  ]) {
+    const expected = (rawSecret || '').trim();
+    if (!expected) continue;
+    const expectedBuf = Buffer.from(expected, 'utf8');
+    if (providedBuf.length === expectedBuf.length && crypto.timingSafeEqual(providedBuf, expectedBuf)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function requireAuthenticatedApiUser(
+  req: NextRequest,
+  message = 'Authentication required. Please sign in to access market data.'
+): { user: StoredUserRecord | null; internal: boolean; denied: NextResponse | null } {
+  if (hasInternalApiAuth(req)) {
+    return { user: null, internal: true, denied: null };
+  }
+  const user = getAuthenticatedUser(req);
+  if (!user) {
+    return {
+      user: null,
+      internal: false,
+      denied: NextResponse.json(
+        { ok: false, error: message, code: 'AUTH_REQUIRED' },
+        { status: 401, headers: { 'Cache-Control': 'private, no-store' } }
+      ),
+    };
+  }
+  return { user, internal: false, denied: null };
 }

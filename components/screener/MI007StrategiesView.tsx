@@ -28,9 +28,9 @@ export interface MI007StrategyMeta {
   shortName: string;
   pineFile: string;
   pythonArg: string;
-  winRate: number;
-  profitFactor: number;
-  trades: number;
+  winRate: number | null;
+  profitFactor: number | null;
+  trades: number | null;
   category: string;
   description: string;
   rules: string[];
@@ -43,9 +43,9 @@ export const MI007_STRATEGIES: MI007StrategyMeta[] = [
     shortName: '1. SMC & Resonance',
     pineFile: 'Quantum_AI_MTF_SMC_Resonance.pine',
     pythonArg: 'quantum_smc',
-    winRate: 64.5,
-    profitFactor: 2.35,
-    trades: 28,
+    winRate: null,
+    profitFactor: null,
+    trades: null,
     category: 'Multi-Timeframe SMC',
     description: 'Higher timeframe market structure, liquidity sweeps, order blocks, and displacement.',
     rules: [
@@ -60,9 +60,9 @@ export const MI007_STRATEGIES: MI007StrategyMeta[] = [
     shortName: '2. Order Flow & Delta',
     pineFile: 'MI007_Order_Flow_Absorption_Matrix.pine',
     pythonArg: 'order_flow',
-    winRate: 59.2,
-    profitFactor: 2.10,
-    trades: 34,
+    winRate: null,
+    profitFactor: null,
+    trades: null,
     category: 'Volume Delta & Absorption',
     description: 'Bid-Ask volume delta imbalances and limit buyer/seller absorption at key swing levels.',
     rules: [
@@ -77,9 +77,9 @@ export const MI007_STRATEGIES: MI007StrategyMeta[] = [
     shortName: '3. Volatility Squeeze',
     pineFile: 'MI007_Volatility_Squeeze_Breakout.pine',
     pythonArg: 'volatility_squeeze',
-    winRate: 61.0,
-    profitFactor: 2.18,
-    trades: 31,
+    winRate: null,
+    profitFactor: null,
+    trades: null,
     category: 'Volatility Compression',
     description: 'Bollinger Band compression inside Keltner Channels followed by volume expansion.',
     rules: [
@@ -94,9 +94,9 @@ export const MI007_STRATEGIES: MI007StrategyMeta[] = [
     shortName: '4. Momentum Trend',
     pineFile: 'MI007_ML_Momentum_Trend.pine',
     pythonArg: 'ml_momentum',
-    winRate: 66.7,
-    profitFactor: 2.45,
-    trades: 26,
+    winRate: null,
+    profitFactor: null,
+    trades: null,
     category: 'Trend Momentum',
     description: 'EMA ribbon hierarchy (9/21/50) with ADX trend strength and RSI momentum.',
     rules: [
@@ -111,9 +111,9 @@ export const MI007_STRATEGIES: MI007StrategyMeta[] = [
     shortName: '5. Mean Reversion',
     pineFile: 'MI007_Stat_Mean_Reversion.pine',
     pythonArg: 'stat_mean_reversion',
-    winRate: 68.2,
-    profitFactor: 2.28,
-    trades: 30,
+    winRate: null,
+    profitFactor: null,
+    trades: null,
     category: 'Statistical Arbitrage',
     description: 'Price extension beyond 2 standard deviations from VWAP with rejection back to mean.',
     rules: [
@@ -128,9 +128,9 @@ export const MI007_STRATEGIES: MI007StrategyMeta[] = [
     shortName: '6. 3-Stage Reversal',
     pineFile: 'MI007_SMC_3Stage_Reversal.pine',
     pythonArg: '3stage_reversal',
-    winRate: 63.8,
-    profitFactor: 2.30,
-    trades: 29,
+    winRate: null,
+    profitFactor: null,
+    trades: null,
     category: 'Smart Money Reversal',
     description: '3-step sequence: liquidity sweep, CHoCH displacement, and zone retest.',
     rules: [
@@ -145,9 +145,9 @@ export const MI007_STRATEGIES: MI007StrategyMeta[] = [
     shortName: '7. Session AMD',
     pineFile: 'MI007_Institutional_AMD.pine',
     pythonArg: 'amd',
-    winRate: 62.1,
-    profitFactor: 2.22,
-    trades: 27,
+    winRate: null,
+    profitFactor: null,
+    trades: null,
     category: 'Session Liquidity',
     description: 'Range accumulation, Judas swing manipulation fakeout, and trend distribution.',
     rules: [
@@ -603,10 +603,10 @@ export function MI007StrategiesView({
                     {activeStrategyMeta.category}
                   </span>
                   <span className="px-2.5 py-0.5 rounded-md mono text-[10.5px] font-bold bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30">
-                    Win Rate {activeStrategyMeta.winRate}%
+                    Win Rate {activeStrategyMeta.winRate != null ? `${activeStrategyMeta.winRate}%` : '—'}
                   </span>
                   <span className="px-2.5 py-0.5 rounded-md mono text-[10.5px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30">
-                    Profit Factor {activeStrategyMeta.profitFactor}
+                    Profit Factor {activeStrategyMeta.profitFactor != null ? activeStrategyMeta.profitFactor : '—'}
                   </span>
                 </div>
                 <p className="text-[13px] text-[var(--theme-card-text)] font-medium mt-1.5 max-w-3xl">

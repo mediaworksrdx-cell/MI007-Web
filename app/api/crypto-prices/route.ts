@@ -1,4 +1,6 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
+import { requireAuthenticatedApiUser } from '@/lib/auth/serverAuth';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,10 +10,23 @@ let lastGoodCryptos: any[] | null = null;
 let lastFetchTs = 0;
 const PROXY_CACHE_TTL_MS = 3000;
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const auth = requireAuthenticatedApiUser(req, 'Authentication required. Please sign in to access live crypto prices.');
+  if (auth.denied) return auth.denied;
+
+  const rate = checkRateLimit('crypto-prices', getClientIp(req), 1200, 60_000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: `Rate limit exceeded. Retry in ${rate.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
+  }
+
   const now = Date.now();
   if (lastGoodCryptos && now - lastFetchTs < PROXY_CACHE_TTL_MS) {
-    return NextResponse.json(lastGoodCryptos);
+    return NextResponse.json(lastGoodCryptos, {
+      headers: { 'Cache-Control': 'private, no-store' },
+    });
   }
 
   try {

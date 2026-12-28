@@ -471,8 +471,14 @@ export function TechnicalStrategyScreenerView({
 
                       {/* Win Rate */}
                       <td className="py-1.5 px-2.5 text-right whitespace-nowrap">
-                        <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                          {res.historicalWinRate ? `${res.historicalWinRate}%` : '64.2%'}
+                        <span
+                          className={
+                            res.historicalWinRate != null
+                              ? 'font-bold text-emerald-700 dark:text-emerald-400'
+                              : 'font-bold text-[var(--theme-card-text-muted)]'
+                          }
+                        >
+                          {res.historicalWinRate != null ? `${res.historicalWinRate}%` : '—'}
                         </span>
                       </td>
 
