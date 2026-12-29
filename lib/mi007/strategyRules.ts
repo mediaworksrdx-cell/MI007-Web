@@ -11,12 +11,18 @@ import { Candle } from '../types';
 export interface Mi007StrategyRulesConfig {
   /** Minimum MI-007 confluence score for chart tradeable gate (locked spec: >= 60). */
   minScore: number;
-  /** Default minimum MI-007 confluence score for institutional backtest runs (Valid setup >= 70). */
+  /** Default minimum MI-007 confluence score for institutional backtest runs (Tier 2A: >= 74). */
   defaultBacktestMinScore: number;
+  /** Ultra-selective MI-007 confluence score preset (Tier 3: >= 82, requires institutional catalyst). */
+  ultraSelectiveMinScore: number;
+  /** Minimum standalone SMC setup qualityScore for backtest execution (default: 78). */
+  minSmcQuality: number;
   /** Minimum Risk-to-Reward ratio required for execution (locked spec: >= 2.0). */
   minRiskReward: number;
   /** Causal MTF non-opposition gate: block entries strictly opposing HTF bias. */
   mtfNonOpposition: boolean;
+  /** Positive Dual-HTF alignment: require both internal HTF and resampled MTF bias to confirm direction. */
+  requireDualHtfAlignment: boolean;
   /** Causal chop filter: minimum 20-bar directional efficiency (locked spec: 0.18). */
   minEfficiency20: number;
   /** Lookback bars for directional efficiency calculation. */
@@ -37,23 +43,30 @@ export interface Mi007StrategyRulesConfig {
   maxEntryDistanceAtr: number;
   /** Max percentage distance entry may sit from current close before considered stale. */
   maxEntryDistancePct: number;
-  /** Institutional TP1 scaling: bank tp1PartialPct at tp1RR and trail remainder to breakeven. */
+  /** Institutional TP1 scaling: bank tp1PartialPct at tp1RR and trail remainder to fee-covered breakeven. */
   enableTp1Breakeven: boolean;
   /** First partial take-profit R-multiple when enableTp1Breakeven is true. */
   tp1RR: number;
   /** Fraction of position scaled out at TP1 when enableTp1Breakeven is true. */
   tp1PartialPct: number;
+  /** Fee-covered breakeven offset in R multiples locked on the remaining runner after TP1 hits. */
+  tp1BreakevenOffsetR: number;
   /** Cost-aware stop floor multiple of round-trip cost rate. */
   costStopFloorMult: number;
-  /** SMA period for causal trend-alignment check. */
+  /** SMA period for causal medium-term trend-alignment check. */
   smaTrendPeriod: number;
+  /** SMA period for causal Stage-2 / Stage-4 macro regime check. */
+  smaMacroPeriod: number;
 }
 
 export const MI007_STRATEGY_RULES: Readonly<Mi007StrategyRulesConfig> = Object.freeze({
   minScore: 60,
-  defaultBacktestMinScore: 70,
+  defaultBacktestMinScore: 74,
+  ultraSelectiveMinScore: 82,
+  minSmcQuality: 78,
   minRiskReward: 2.0,
   mtfNonOpposition: true,
+  requireDualHtfAlignment: true,
   minEfficiency20: 0.18,
   efficiencyLookback: 20,
   maxAtrRatio: 1.35,
@@ -65,10 +78,12 @@ export const MI007_STRATEGY_RULES: Readonly<Mi007StrategyRulesConfig> = Object.f
   maxEntryDistanceAtr: 4.5,
   maxEntryDistancePct: 0.12,
   enableTp1Breakeven: true,
-  tp1RR: 0.80,
+  tp1RR: 0.65,
   tp1PartialPct: 0.60,
-  costStopFloorMult: 3.5,
+  tp1BreakevenOffsetR: 0.08,
+  costStopFloorMult: 5.5,
   smaTrendPeriod: 50,
+  smaMacroPeriod: 150,
 });
 
 export type CanonicalBias = 'BULLISH' | 'BEARISH' | 'NEUTRAL' | 'RANGE';
@@ -183,6 +198,77 @@ export function isChasingEntryPrice(
     return entryPrice > closePrice + atr * tolerance;
   }
   return entryPrice < closePrice - atr * tolerance;
+}
+
+/**
+ * Causal simple moving average over `period` closed bars ending at `idx`.
+ */
+export function computeCausalSma(candles: Candle[], idx: number, period: number): number {
+  const len = Math.min(period, idx + 1);
+  if (len <= 0 || idx < 0 || idx >= candles.length) return candles[Math.max(0, Math.min(idx, candles.length - 1))]?.close ?? 0;
+  let sum = 0;
+  for (let k = idx - len + 1; k <= idx; k++) {
+    sum += candles[k].close;
+  }
+  return sum / len;
+}
+
+/**
+ * Shared Stage-2 Macro Uptrend (Long) / Stage-4 Macro Bear (Short) causal regime gate.
+ * Eliminates bull-market pullback short traps while permitting shorts in confirmed crash/bear regimes,
+ * and filters out Stage-3 sideways/declining distribution traps on longs.
+ */
+export function evaluateMacroRegimeGate(input: {
+  direction: 'BULLISH' | 'BEARISH';
+  candles: Candle[];
+  idx: number;
+  atr: number;
+  htfBias: CanonicalBias;
+  mtfBias: CanonicalBias;
+  isMi007: boolean;
+  score: number;
+  hasSweep?: boolean;
+  ofPts?: number;
+  isPolarityFlip?: boolean;
+}): { allowed: boolean; reason?: string } {
+  const { direction, candles, idx, atr, htfBias, mtfBias, isMi007, score, hasSweep, ofPts, isPolarityFlip } = input;
+  const closeNow = candles[idx]?.close ?? 0;
+  const sma50 = computeCausalSma(candles, idx, MI007_STRATEGY_RULES.smaTrendPeriod);
+  const sma50Prev5 = idx >= MI007_STRATEGY_RULES.smaTrendPeriod + 5
+    ? computeCausalSma(candles, idx - 5, MI007_STRATEGY_RULES.smaTrendPeriod)
+    : sma50;
+  const sma150 = computeCausalSma(candles, idx, MI007_STRATEGY_RULES.smaMacroPeriod);
+
+  if (direction === 'BULLISH') {
+    const okBull = (closeNow > sma150 || sma50 >= sma150 * 0.99) && sma50 >= sma50Prev5;
+    return okBull
+      ? { allowed: true }
+      : { allowed: false, reason: 'Blocked: failed Stage-2 macro uptrend alignment (SMA50/SMA150)' };
+  }
+
+  const sma150Prev10 = computeCausalSma(candles, Math.max(0, idx - 10), MI007_STRATEGY_RULES.smaMacroPeriod);
+  const sma50Prev10 = computeCausalSma(candles, Math.max(0, idx - 10), MI007_STRATEGY_RULES.smaTrendPeriod);
+  const sma150Slope10 = sma150Prev10 > 0 ? (sma150 - sma150Prev10) / sma150Prev10 : 0;
+  const sma50Slope10 = sma50Prev10 > 0 ? (sma50 - sma50Prev10) / sma50Prev10 : 0;
+  const distSma50Atr = atr > 0 ? (closeNow - sma50) / atr : 0;
+
+  const catalystOk = isMi007
+    ? score >= 84 && Boolean(hasSweep) && (ofPts ?? 0) === 10
+    : Boolean(isPolarityFlip) && score >= 82;
+
+  const okBear =
+    closeNow < sma150 &&
+    sma50 < sma150 * 0.92 &&
+    sma50Slope10 < 0 &&
+    sma150Slope10 < -0.005 &&
+    htfBias === 'BEARISH' &&
+    mtfBias === 'BEARISH' &&
+    catalystOk &&
+    distSma50Atr >= -3.0;
+
+  return okBear
+    ? { allowed: true }
+    : { allowed: false, reason: 'Blocked: short requires confirmed Stage-4 macro bear regime & catalyst' };
 }
 
 /**

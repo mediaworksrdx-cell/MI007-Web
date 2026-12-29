@@ -11,7 +11,9 @@ import {
 import { analyzeMi007Strategy } from './mi007Engine';
 import { analyzeMultiTimeframeSmc } from './mtfSmc';
 import {
+  computeCausalSma,
   evaluateChopAndVolatility,
+  evaluateMacroRegimeGate,
   isChasingEntryPrice,
   isMtfOpposed,
   isStopWidthExceeded,
@@ -47,18 +49,24 @@ export interface BacktestConfig {
   stepBars?: number;
   /** Causal regime filter: avoid counter-trend entries against strong opposite daily trend (default: true) */
   trendAlignedOnly?: boolean;
-  /** Minimum MI-007 confluence score for MI007_CONFLUENCE entries (default: 70 — Valid setup or higher) */
+  /** Execution selectivity preset: 'STANDARD' (Tier 2A: score >= 74, Dual-HTF) or 'ULTRA_80' (Tier 3: score >= 82 catalyst gate) */
+  preset?: 'STANDARD' | 'ULTRA_80';
+  /** Minimum MI-007 confluence score for MI007_CONFLUENCE entries (default: 74 — Tier 2A, or 82 for ULTRA_80) */
   minMi007Score?: number;
+  /** Require positive Dual-HTF alignment (internal HTF + resampled MTF both confirm direction) */
+  requireDualHtfAlignment?: boolean;
   /** Minimum stop-loss distance in ATR multiples to prevent micro-wick stop-outs (default: 1.0) */
   atrStopFloor?: number;
-  /** Maximum structural stop-loss distance in ATR multiples so 2R targets remain realistic (default: 2.5) */
+  /** Maximum structural stop-loss distance in ATR multiples so 2R targets remain realistic (default: 2.2) */
   maxStopAtr?: number;
-  /** Institutional TP1 scaling: bank tp1PartialPct at tp1RR and trail remainder to breakeven (default: true) */
+  /** Institutional TP1 scaling: bank tp1PartialPct at tp1RR and trail remainder to fee-covered breakeven (default: true) */
   enableTp1Breakeven?: boolean;
-  /** First partial take-profit R-multiple when enableTp1Breakeven is true (default: 0.80) */
+  /** First partial take-profit R-multiple when enableTp1Breakeven is true (default: 0.65) */
   tp1RR?: number;
   /** Fraction of position scaled out at TP1 when enableTp1Breakeven is true (default: 0.60) */
   tp1PartialPct?: number;
+  /** Fee-covered breakeven offset in R multiples locked on the runner after TP1 hits (default: 0.08) */
+  tp1BreakevenOffsetR?: number;
   /** Causal MTF non-opposition gate: block entries strictly opposing resampled HTF bias (default: true) */
   mtfNonOpposition?: boolean;
   /** Causal chop filter: minimum 20-bar directional efficiency (default: 0.18) */
@@ -177,7 +185,9 @@ function selectSetupForStrategy(
   timeframe: string,
   usedSetupIds: Set<string>,
   maxSetupAgeBars = 12,
-  minMi007Score = 70
+  minMi007Score = MI007_STRATEGY_RULES.defaultBacktestMinScore,
+  minSmcQuality = MI007_STRATEGY_RULES.minSmcQuality,
+  requireDirCandleForSmc = true
 ): {
   setupId: string;
   direction: 'BULLISH' | 'BEARISH';
@@ -185,6 +195,10 @@ function selectSetupForStrategy(
   stopLoss: number;
   bias: 'BULLISH' | 'BEARISH' | 'RANGE';
   htfBias: 'BULLISH' | 'BEARISH' | 'RANGE';
+  score: number;
+  hasSweep: boolean;
+  ofPts: number;
+  isPolarityFlip: boolean;
 } | null {
   const currentIdx = slice.length - 1;
 
@@ -202,6 +216,10 @@ function selectSetupForStrategy(
       stopLoss: res.activeSetup.stopLoss,
       bias: res.smc.ltfBias ?? 'RANGE',
       htfBias: res.smc.htfBias ?? 'RANGE',
+      score: res.activeSetup.score,
+      hasSweep: Boolean(res.activeSetup.supportingSweep),
+      ofPts: res.activeSetup.scoreBreakdown?.orderFlow ?? 0,
+      isPolarityFlip: Boolean(res.activeSetup.supportingOb?.isBreaker),
     };
   }
 
@@ -211,17 +229,22 @@ function selectSetupForStrategy(
   const htfBias = smc.htfBias ?? 'RANGE';
 
   const isRecentUnused = (s: SmcConfirmedSetup) =>
-    !usedSetupIds.has(s.id) && currentIdx - (s.candleIndex ?? 0) <= maxSetupAgeBars;
+    !usedSetupIds.has(s.id) &&
+    currentIdx - (s.candleIndex ?? 0) <= maxSetupAgeBars &&
+    (s.qualityScore ?? 0) >= minSmcQuality &&
+    !s.isRejectedPermanently &&
+    !s.retestFailed &&
+    s.signalState !== 'INVALIDATED';
 
-  // Sort newest-first so we always pick the freshest unused setup rather than stale historical entries
+  // Sort by highest qualityScore first, then newest candleIndex
   const recentSetups = setups
     .filter(isRecentUnused)
-    .sort((a, b) => (b.candleIndex ?? 0) - (a.candleIndex ?? 0));
+    .sort((a, b) => (b.qualityScore ?? 0) - (a.qualityScore ?? 0) || (b.candleIndex ?? 0) - (a.candleIndex ?? 0));
 
   let match: SmcConfirmedSetup | undefined;
   if (strategyId === 'SMC_OB_FVG') {
     match = recentSetups.find(
-      (s) => s.setupType.includes('OB') || s.setupType.includes('FVG')
+      (s) => s.setupType === 'OB_FVG_CONFLUENCE' || s.setupType === 'OB_RETEST' || s.setupType.includes('OB')
     );
   } else if (strategyId === 'SMC_SWEEP_CHOCH') {
     match = recentSetups.find(
@@ -240,6 +263,12 @@ function selectSetupForStrategy(
   }
 
   if (!match) return null;
+  if (requireDirCandleForSmc) {
+    const lastBar = slice[currentIdx];
+    const dirCandleOk = match.direction === 'BULLISH' ? lastBar.close > lastBar.open : lastBar.close < lastBar.open;
+    if (!dirCandleOk) return null;
+  }
+
   return {
     setupId: match.id,
     direction: match.direction,
@@ -247,6 +276,10 @@ function selectSetupForStrategy(
     stopLoss: match.stopLoss,
     bias,
     htfBias,
+    score: match.qualityScore ?? 75,
+    hasSweep: match.setupType.includes('SWEEP'),
+    ofPts: 0,
+    isPolarityFlip: match.setupType.includes('BREAKER') || match.setupType === 'INVERSE_FVG' || match.setupType.includes('IFVG'),
   };
 }
 
@@ -272,15 +305,21 @@ export function runMi007Backtest(
   const maxHoldBars = Math.max(5, config.maxHoldBars ?? 40);
   const stepBars = Math.max(1, config.stepBars ?? 2);
   const trendAlignedOnly = config.trendAlignedOnly ?? true;
+  const preset = config.preset ?? 'STANDARD';
+  const isUltra = preset === 'ULTRA_80';
   const minMi007Score = Math.max(
     MI007_STRATEGY_RULES.minScore,
-    config.minMi007Score ?? MI007_STRATEGY_RULES.defaultBacktestMinScore
+    config.minMi007Score ?? (isUltra ? MI007_STRATEGY_RULES.ultraSelectiveMinScore : MI007_STRATEGY_RULES.defaultBacktestMinScore)
   );
+  const minSmcQuality = isUltra ? 82 : MI007_STRATEGY_RULES.minSmcQuality;
+  const requireDualHtfAlignment =
+    config.requireDualHtfAlignment ?? (isUltra ? false : MI007_STRATEGY_RULES.requireDualHtfAlignment);
   const atrStopFloor = Math.max(0, config.atrStopFloor ?? MI007_STRATEGY_RULES.atrStopFloor);
   const maxStopAtr = Math.max(1.2, config.maxStopAtr ?? MI007_STRATEGY_RULES.maxStopAtr);
   const enableTp1Breakeven = config.enableTp1Breakeven ?? MI007_STRATEGY_RULES.enableTp1Breakeven;
   const tp1RR = Math.max(0.5, Math.min(targetRR, config.tp1RR ?? MI007_STRATEGY_RULES.tp1RR));
   const tp1PartialPct = Math.max(0.1, Math.min(0.9, config.tp1PartialPct ?? MI007_STRATEGY_RULES.tp1PartialPct));
+  const tp1BreakevenOffsetR = Math.max(0, Math.min(tp1RR * 0.5, config.tp1BreakevenOffsetR ?? MI007_STRATEGY_RULES.tp1BreakevenOffsetR));
   const runnerPct = 1 - tp1PartialPct;
   const mtfNonOpposition = config.mtfNonOpposition ?? MI007_STRATEGY_RULES.mtfNonOpposition;
   const minEfficiency20 = Math.max(0, config.minEfficiency20 ?? MI007_STRATEGY_RULES.minEfficiency20);
@@ -345,7 +384,17 @@ export function runMi007Backtest(
   let i = 50;
   while (i < closed.length - 2) {
     const slice = closed.slice(0, i + 1);
-    const signal = selectSetupForStrategy(strategyId, slice, symbol, timeframe, usedSetupIds, 12, minMi007Score);
+    const signal = selectSetupForStrategy(
+      strategyId,
+      slice,
+      symbol,
+      timeframe,
+      usedSetupIds,
+      12,
+      minMi007Score,
+      trendAlignedOnly ? minSmcQuality : 60,
+      trendAlignedOnly
+    );
 
     if (!signal) {
       i += stepBars;
@@ -371,21 +420,14 @@ export function runMi007Backtest(
       continue;
     }
 
-    // Causal trend-alignment & MTF non-opposition filter (shared strategyRules)
+    // Causal trend-alignment, Dual-HTF & Stage-2/Stage-4 macro regime filter (shared strategyRules)
     const closeNow = closed[i].close;
     if (trendAlignedOnly) {
       const preRegime = classifyRegimeAt(closed, i, atrSeries, signal.bias);
-      // Causal 50-bar SMA & 5-bar slope using only closed[0..i]
-      const smaLen = Math.min(MI007_STRATEGY_RULES.smaTrendPeriod, i + 1);
-      let smaSum = 0;
-      for (let sIdx = i - smaLen + 1; sIdx <= i; sIdx++) smaSum += closed[sIdx].close;
-      const sma50 = smaSum / smaLen;
-      let sma50Prev = sma50;
-      if (i >= smaLen + 5) {
-        let prevSum = 0;
-        for (let sIdx = i - 5 - smaLen + 1; sIdx <= i - 5; sIdx++) prevSum += closed[sIdx].close;
-        sma50Prev = prevSum / smaLen;
-      }
+      const sma50 = computeCausalSma(closed, i, MI007_STRATEGY_RULES.smaTrendPeriod);
+      const sma50Prev = i >= MI007_STRATEGY_RULES.smaTrendPeriod + 5
+        ? computeCausalSma(closed, i - 5, MI007_STRATEGY_RULES.smaTrendPeriod)
+        : sma50;
       const sma50SlopeOpposed =
         (signal.direction === 'BULLISH' && sma50 < sma50Prev * 0.998) ||
         (signal.direction === 'BEARISH' && sma50 > sma50Prev * 1.002);
@@ -400,13 +442,39 @@ export function runMi007Backtest(
         continue;
       }
 
-      // Causal higher-timeframe resampling non-opposition gate (strictly using closed[0..i])
+      // Causal higher-timeframe resampling gate (strictly using closed[0..i])
+      let mtfBias: 'BULLISH' | 'BEARISH' | 'RANGE' = 'RANGE';
       if (mtfNonOpposition && slice.length >= 60) {
         const mtf = analyzeMultiTimeframeSmc(slice, { symbol, timeframe });
-        if (isMtfOpposed(signal.direction, mtf.htfBias)) {
+        mtfBias = (mtf.htfBias as 'BULLISH' | 'BEARISH' | 'RANGE') || 'RANGE';
+        if (isMtfOpposed(signal.direction, mtfBias)) {
           i += stepBars;
           continue;
         }
+      }
+
+      const needDualHtf = strategyId === 'MI007_CONFLUENCE' ? requireDualHtfAlignment : true;
+      if (needDualHtf && (signal.htfBias !== signal.direction || mtfBias !== signal.direction)) {
+        i += stepBars;
+        continue;
+      }
+
+      const macroCheck = evaluateMacroRegimeGate({
+        direction: signal.direction,
+        candles: closed,
+        idx: i,
+        atr: currentAtrVal,
+        htfBias: signal.htfBias,
+        mtfBias,
+        isMi007: strategyId === 'MI007_CONFLUENCE',
+        score: signal.score,
+        hasSweep: signal.hasSweep,
+        ofPts: signal.ofPts,
+        isPolarityFlip: signal.isPolarityFlip,
+      });
+      if (!macroCheck.allowed) {
+        i += stepBars;
+        continue;
       }
     }
 
@@ -484,6 +552,7 @@ export function runMi007Backtest(
     let outcome: 'WIN' | 'LOSS' | 'EXPIRED' = 'EXPIRED';
     let tp1Hit = false;
     let activeSl = sl;
+    let runnerLockR = 0;
     let grossR = 0;
 
     for (let k = entryIndex; k <= Math.min(closed.length - 1, entryIndex + maxHoldBars); k++) {
@@ -502,8 +571,8 @@ export function runMi007Backtest(
           grossR = enableTp1Breakeven ? tp1PartialPct * tp1ActualR + runnerPct * tp2ActualR : tp2ActualR;
         } else if (tp1Hit) {
           outcome = 'WIN';
-          exitPrice = entryPrice;
-          grossR = tp1PartialPct * tp1ActualR;
+          exitPrice = activeSl;
+          grossR = tp1PartialPct * tp1ActualR + runnerPct * runnerLockR;
         } else {
           outcome = 'LOSS';
           exitPrice = activeSl;
@@ -518,7 +587,7 @@ export function runMi007Backtest(
         if (tp1Hit) {
           outcome = 'WIN';
           exitPrice = activeSl;
-          grossR = tp1PartialPct * tp1ActualR;
+          grossR = tp1PartialPct * tp1ActualR + runnerPct * runnerLockR;
         } else {
           outcome = 'LOSS';
           exitPrice = activeSl;
@@ -538,7 +607,10 @@ export function runMi007Backtest(
 
       if (hitTp1) {
         tp1Hit = true;
-        activeSl = entryPrice; // Move stop to breakeven for the remaining runner
+        runnerLockR = tp1BreakevenOffsetR;
+        activeSl = isBull
+          ? entryPrice + tp1BreakevenOffsetR * riskDist
+          : entryPrice - tp1BreakevenOffsetR * riskDist; // Move stop to fee-covered breakeven for the remaining runner
       }
     }
 
