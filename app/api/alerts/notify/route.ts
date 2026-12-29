@@ -167,7 +167,8 @@ async function sendWhatsApp(
   text: string,
   config: NotifyAlertPayload['config'],
   isAdmin: boolean,
-  verifiedUserPhone?: string
+  verifiedUserPhone?: string,
+  alertMeta?: { symbol: string; timeframe: string; direction: string; entry: string; sl: string; tp: string }
 ): Promise<{ ok: boolean; message: string }> {
   const rawClientPhone = (config?.whatsappPhone || '').trim();
   const clientPhone = rawClientPhone.replace(/[\s\-()]/g, '');
@@ -204,13 +205,56 @@ async function sendWhatsApp(
 
   if (metaToken && metaPhoneId) {
     const cleanTarget = targetPhone.replace(/[^0-9]/g, '');
+    const metaUrl = `https://graph.facebook.com/v21.0/${encodeURIComponent(metaPhoneId)}/messages`;
+    const metaHeaders = {
+      Authorization: `Bearer ${metaToken}`,
+      'Content-Type': 'application/json',
+    };
+    const alertTemplate = (process.env.META_WHATSAPP_ALERT_TEMPLATE || 'mi007_trade_alert').trim();
+
+    // 1A. Approved UTILITY template first (delivers 24/7 even outside the 24h customer-service window)
+    if (alertTemplate && alertMeta) {
+      try {
+        const tplRes = await fetch(metaUrl, {
+          method: 'POST',
+          headers: metaHeaders,
+          body: JSON.stringify({
+            messaging_product: 'whatsapp',
+            recipient_type: 'individual',
+            to: cleanTarget,
+            type: 'template',
+            template: {
+              name: alertTemplate,
+              language: { code: process.env.META_WHATSAPP_TEMPLATE_LANG || 'en_US' },
+              components: [
+                {
+                  type: 'body',
+                  parameters: [
+                    { type: 'text', text: alertMeta.symbol || 'MARKET' },
+                    { type: 'text', text: alertMeta.timeframe || '15m' },
+                    { type: 'text', text: alertMeta.direction || 'ALERT' },
+                    { type: 'text', text: alertMeta.entry || 'LIVE' },
+                    { type: 'text', text: alertMeta.sl || 'N/A' },
+                    { type: 'text', text: alertMeta.tp || 'N/A' },
+                  ],
+                },
+              ],
+            },
+          }),
+          signal: AbortSignal.timeout(8000),
+        });
+        const tplData = await tplRes.json().catch(() => ({}));
+        if (tplRes.ok && tplData?.messages?.[0]?.id) {
+          return { ok: true, message: `Delivered via Meta WhatsApp Cloud API (+${cleanTarget})` };
+        }
+      } catch {}
+    }
+
+    // 1B. Direct formatted text fallback (delivers inside 24h window)
     try {
-      const metaRes = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(metaPhoneId)}/messages`, {
+      const metaRes = await fetch(metaUrl, {
         method: 'POST',
-        headers: {
-          Authorization: `Bearer ${metaToken}`,
-          'Content-Type': 'application/json',
-        },
+        headers: metaHeaders,
         body: JSON.stringify({
           messaging_product: 'whatsapp',
           recipient_type: 'individual',
@@ -481,8 +525,17 @@ export async function POST(req: NextRequest) {
 
     const tasks: Promise<void>[] = [];
     if (payload.channels?.whatsapp) {
+      const al = payload.alert;
+      const alertMeta = {
+        symbol: String(al?.symbol || 'MI-007').slice(0, 40),
+        timeframe: String(al?.timeframe || '15m').slice(0, 16),
+        direction: String(al?.direction || al?.statusLabel || 'TEST ALERT').slice(0, 32),
+        entry: al?.entryPrice != null ? String(al.entryPrice) : 'LIVE',
+        sl: al?.stopLoss != null ? String(al.stopLoss) : 'N/A',
+        tp: al?.targetPrice != null ? String(al.targetPrice) : 'N/A',
+      };
       tasks.push(
-        sendWhatsApp(plainText, payload.config, isAdmin, verifiedUserPhone).then((r) => {
+        sendWhatsApp(plainText, payload.config, isAdmin, verifiedUserPhone, alertMeta).then((r) => {
           results.whatsapp = r;
         })
       );

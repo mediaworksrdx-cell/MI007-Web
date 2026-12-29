@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { routeAndVerifyOtp } from '@/lib/otp/router';
-import { getAuthenticatedUser, upsertUser } from '@/lib/auth/serverAuth';
+import {
+  findUserByVerifiedPhone,
+  getAuthenticatedUser,
+  releaseUnverifiedPhoneClaims,
+  upsertUser,
+} from '@/lib/auth/serverAuth';
 import { checkRateLimit, getClientIp } from '@/lib/security/rateLimit';
 
 export const dynamic = 'force-dynamic';
@@ -58,11 +63,17 @@ export async function POST(req: NextRequest) {
     if (authUser && result.destination) {
       if (result.channel === 'email' && result.destination.trim().toLowerCase() === authUser.email.toLowerCase()) {
         upsertUser({ ...authUser, emailVerified: true });
-      } else if (
-        result.channel === 'whatsapp' &&
-        result.destination.replace(/[\s+()\-]/g, '') === authUser.phone.replace(/[\s+()\-]/g, '')
-      ) {
-        upsertUser({ ...authUser, phoneVerified: true });
+      } else if (result.channel === 'whatsapp') {
+        const digits = result.destination.replace(/[\s+()\-]/g, '');
+        if (/^[1-9]\d{7,14}$/.test(digits)) {
+          const e164 = `+${digits}`;
+          const existingVerifiedOwner = findUserByVerifiedPhone(e164);
+          // Link & verify phone on signed-in user unless another account already verified this exact number
+          if (!existingVerifiedOwner || existingVerifiedOwner.id === authUser.id) {
+            releaseUnverifiedPhoneClaims(e164);
+            upsertUser({ ...authUser, phone: e164, phoneVerified: true });
+          }
+        }
       }
     }
 
