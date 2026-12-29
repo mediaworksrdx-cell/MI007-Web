@@ -14,6 +14,11 @@ import { runBacktest } from '@/lib/screener/backtesting';
 import { calculateBollinger, calculateEMA, calculateRSI } from '@/lib/indicators';
 import { Candle } from '@/lib/types';
 import { buildChartUrlForStrategy } from '@/lib/screener/strategyIndicatorMap';
+import {
+  computeBrokerOrderTicket,
+  formatBrokerMoney,
+  formatBrokerPrice,
+} from '@/lib/mi007/brokerSizing';
 
 interface MI007StrategiesViewProps {
   companies: CompanyFundamental[];
@@ -334,8 +339,9 @@ export function MI007StrategiesView({
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedPine, setCopiedPine] = useState(false);
 
-  // Python backtest simulation state
+  // Python backtest & broker sizing state
   const [simCapital, setSimCapital] = useState(100000);
+  const [riskPct, setRiskPct] = useState(1.0);
   const [selectedSimSymbol, setSelectedSimSymbol] = useState<string>('');
   const [scanLimit, setScanLimit] = useState<number>(50);
   const [demoMode, setDemoMode] = useState<boolean>(false);
@@ -703,6 +709,31 @@ export function MI007StrategiesView({
                   <option value={50}>Min Score 50%</option>
                 </select>
 
+                {/* Broker Capital & Risk % for Qty Sizing */}
+                <label className="flex items-center gap-1 text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                  <span>Cap ({market === 'USA' ? '$' : market === 'UAE' ? 'AED' : '₹'}):</span>
+                  <input
+                    type="number"
+                    min={1000}
+                    step={10000}
+                    value={simCapital}
+                    onChange={(e) => setSimCapital(Math.max(100, Number(e.target.value) || 0))}
+                    className="h-7 w-24 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-mono text-xs font-bold"
+                  />
+                </label>
+                <label className="flex items-center gap-1 text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                  <span>Risk%:</span>
+                  <input
+                    type="number"
+                    min={0.25}
+                    max={10}
+                    step={0.25}
+                    value={riskPct}
+                    onChange={(e) => setRiskPct(Math.max(0.1, Math.min(20, Number(e.target.value) || 1)))}
+                    className="h-7 w-14 px-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-mono text-xs font-bold"
+                  />
+                </label>
+
                 {/* Search */}
                 <input
                   type="text"
@@ -720,12 +751,14 @@ export function MI007StrategiesView({
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 text-slate-500 uppercase text-[10px]">
                     <th className="py-2 px-2.5">Symbol</th>
-                    <th className="py-2 px-2.5 text-right">Price</th>
-                    <th className="py-2 px-2.5 text-center">Dir</th>
+                    <th className="py-2 px-2.5 text-right">LTP</th>
+                    <th className="py-2 px-2.5 text-center">Side</th>
                     <th className="py-2 px-2.5 text-center">Score</th>
-                    <th className="py-2 px-2.5 text-right">Entry</th>
-                    <th className="py-2 px-2.5 text-right">SL</th>
-                    <th className="py-2 px-2.5 text-right">Target</th>
+                    <th className="py-2 px-2.5 text-right">Qty</th>
+                    <th className="py-2 px-2.5 text-right">Buy Price</th>
+                    <th className="py-2 px-2.5 text-right">Sell Price</th>
+                    <th className="py-2 px-2.5 text-right">Stop Loss</th>
+                    <th className="py-2 px-2.5 text-right">Est. P&amp;L / Risk</th>
                     <th className="py-2 px-2.5 text-center">R:R</th>
                     <th className="py-2 px-2.5">Trigger</th>
                     <th className="py-2 px-2.5 text-center">Action</th>
@@ -734,19 +767,30 @@ export function MI007StrategiesView({
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
                   {filteredSignals.length === 0 ? (
                     <tr>
-                      <td colSpan={10} className="py-8 text-center text-slate-500 font-bold">
+                      <td colSpan={12} className="py-8 text-center text-slate-500 font-bold">
                         No stocks match filter criteria. Try lowering the min score.
                       </td>
                     </tr>
                   ) : (
-                    filteredSignals.map((s) => (
+                    filteredSignals.map((s) => {
+                      const ticket = computeBrokerOrderTicket({
+                        symbol: s.symbol,
+                        market,
+                        direction: s.direction,
+                        entryPrice: s.entry,
+                        stopLoss: s.stopLoss,
+                        target1: s.target,
+                        capital: simCapital,
+                        riskPct,
+                      });
+                      return (
                       <tr key={s.symbol} className="hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
                         <td className="py-1.5 px-2.5">
                           <div className="font-bold text-slate-950 dark:text-white">{s.symbol}</div>
                           <div className="text-[10px] text-slate-500 truncate max-w-[120px]">{s.name}</div>
                         </td>
                         <td className="py-1.5 px-2.5 text-right font-bold">
-                          {market === 'USA' ? '$' : market === 'UAE' ? 'AED ' : '₹'}{s.price.toFixed(2)}
+                          {formatBrokerPrice(s.price, ticket.currency, ticket.decimals)}
                           <div className={`text-[10px] ${s.changePct >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
                             {s.changePct >= 0 ? '+' : ''}{s.changePct.toFixed(2)}%
                           </div>
@@ -765,17 +809,39 @@ export function MI007StrategiesView({
                         <td className="py-1.5 px-2.5 text-center font-bold text-slate-900 dark:text-white">
                           {s.score}%
                         </td>
-                        <td className="py-1.5 px-2.5 text-right">{market === 'USA' ? '$' : market === 'UAE' ? 'AED ' : '₹'}{s.entry.toFixed(2)}</td>
-                        <td className="py-1.5 px-2.5 text-right text-rose-600 dark:text-rose-400">
-                          {market === 'USA' ? '$' : market === 'UAE' ? 'AED ' : '₹'}{s.stopLoss.toFixed(2)}
+                        <td className="py-1.5 px-2.5 text-right font-bold text-slate-900 dark:text-white">
+                          {ticket.quantity.toLocaleString()}
+                          <div className="text-[9.5px] text-slate-500 font-normal">
+                            {formatBrokerMoney(ticket.orderValue, ticket.currency)}
+                          </div>
                         </td>
-                        <td className="py-1.5 px-2.5 text-right text-emerald-600 dark:text-emerald-400">
-                          {market === 'USA' ? '$' : market === 'UAE' ? 'AED ' : '₹'}{s.target.toFixed(2)}
+                        <td className="py-1.5 px-2.5 text-right font-semibold text-emerald-600 dark:text-emerald-400">
+                          {formatBrokerPrice(ticket.buyPrice, ticket.currency, ticket.decimals)}
+                          <div className="text-[9.5px] text-slate-500 font-normal">
+                            {s.direction === 'BUY' ? 'Entry' : 'Cover'}
+                          </div>
+                        </td>
+                        <td className="py-1.5 px-2.5 text-right font-semibold text-rose-600 dark:text-rose-400">
+                          {formatBrokerPrice(ticket.sellPrice, ticket.currency, ticket.decimals)}
+                          <div className="text-[9.5px] text-slate-500 font-normal">
+                            {s.direction === 'SELL' ? 'Short' : 'Target'}
+                          </div>
+                        </td>
+                        <td className="py-1.5 px-2.5 text-right text-rose-600 dark:text-rose-400">
+                          {formatBrokerPrice(s.stopLoss, ticket.currency, ticket.decimals)}
+                        </td>
+                        <td className="py-1.5 px-2.5 text-right">
+                          <div className="font-bold text-emerald-600 dark:text-emerald-400">
+                            +{formatBrokerMoney(ticket.estProfitTp1, ticket.currency)}
+                          </div>
+                          <div className="text-[9.5px] text-rose-500">
+                            -{formatBrokerMoney(ticket.maxRiskAmount, ticket.currency)}
+                          </div>
                         </td>
                         <td className="py-1.5 px-2.5 text-center font-bold text-slate-700 dark:text-slate-300">
                           1:{s.riskReward}
                         </td>
-                        <td className="py-1.5 px-2.5 text-slate-600 dark:text-slate-400 text-[10.5px] max-w-[180px] truncate" title={s.trigger}>
+                        <td className="py-1.5 px-2.5 text-slate-600 dark:text-slate-400 text-[10.5px] max-w-[160px] truncate" title={s.trigger}>
                           {s.trigger}
                         </td>
                         <td className="py-1.5 px-2.5 text-center">
@@ -797,7 +863,8 @@ export function MI007StrategiesView({
                           </Link>
                         </td>
                       </tr>
-                    ))
+                      );
+                    })
                   )}
                 </tbody>
               </table>
