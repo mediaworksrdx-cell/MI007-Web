@@ -5,9 +5,9 @@ import { usePathname } from 'next/navigation';
 import { LoginModal } from './LoginModal';
 import { getUserAccount, onAuthChange } from '@/lib/auth/userAccount';
 
-const DISMISS_KEY = 'mi007_guest_trial_prompt_dismissed_at';
+const DISMISS_KEY = 'mi007_ny2027_offer_dismissed_at';
 const DISMISS_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
-const SHOW_DELAY_MS = 5_000; // 5s after landing on public pages
+const SHOW_DELAY_MS = 1_200; // 1.2s after opening site so it displays cleanly on arrival
 
 const GATED_PREFIXES = ['/terminal', '/chart', '/dashboard', '/account'];
 
@@ -15,6 +15,21 @@ interface GuestTrialPromptProps {
   isSignedIn?: boolean;
   onAuthSuccess?: () => void;
 }
+
+const GOLD_TEXT_STYLE: React.CSSProperties = {
+  background: 'linear-gradient(180deg, #FFF7CC 0%, #F5D061 32%, #D49B2A 62%, #FFF0A6 84%, #A87414 100%)',
+  WebkitBackgroundClip: 'text',
+  WebkitTextFillColor: 'transparent',
+  filter: 'drop-shadow(0 2px 10px rgba(245, 200, 80, 0.35))',
+};
+
+const GOLD_2027_STYLE: React.CSSProperties = {
+  fontFamily: 'var(--font-cinzel), Georgia, serif',
+  background: 'linear-gradient(180deg, #FFFBE0 0%, #FDE073 25%, #D99B26 52%, #FFF2A8 74%, #9E690E 100%)',
+  WebkitBackgroundClip: 'text',
+  WebkitTextFillColor: 'transparent',
+  filter: 'drop-shadow(0 4px 18px rgba(234, 179, 8, 0.55))',
+};
 
 export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTrialPromptProps) {
   const pathname = usePathname() || '/';
@@ -49,7 +64,7 @@ export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTri
         return;
       }
     } catch {
-      // Ignore storage access errors
+      // Ignore storage errors
     }
 
     const timer = window.setTimeout(() => {
@@ -61,12 +76,21 @@ export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTri
     return () => window.clearTimeout(timer);
   }, [localSignedIn, isGatedRoute, pathname]);
 
+  useEffect(() => {
+    if (!visible) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleDismiss();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [visible]);
+
   const handleDismiss = () => {
     setVisible(false);
     try {
       localStorage.setItem(DISMISS_KEY, String(Date.now()));
     } catch {
-      // Ignore storage quota errors
+      // Ignore quota errors
     }
   };
 
@@ -77,82 +101,183 @@ export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTri
       {visible && !localSignedIn && (
         <div
           role="dialog"
-          aria-label="Start 15-Day Free Trial"
-          className="fixed bottom-4 left-4 z-[60] w-[calc(100vw-2rem)] max-w-[360px] rounded-xl border border-slate-700/90 bg-[#0F172A]/95 text-slate-100 shadow-2xl backdrop-blur-md p-4 transition-all"
+          aria-modal="true"
+          aria-label="Happy New Year 2027 Offer — 15 Days Free Trial"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) handleDismiss();
+          }}
+          className="fixed inset-0 z-[9998] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
         >
-          <div className="flex items-start justify-between gap-2">
-            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-extrabold tracking-wide text-emerald-400 uppercase">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              15-Day Free Trial · No Card Needed
-            </div>
+          <div
+            onMouseDown={(e) => e.stopPropagation()}
+            className="relative w-full max-w-[440px] rounded-2xl overflow-hidden border border-[#D4AF37]/55 shadow-[0_0_60px_rgba(212,175,55,0.28)]"
+            style={{
+              background:
+                'radial-gradient(ellipse at 50% 18%, rgba(212, 175, 55, 0.22) 0%, rgba(16, 12, 5, 0.98) 48%, #040405 100%)',
+            }}
+          >
+            {/* Subtle Gold Firework Starbursts & Sparkles */}
+            <svg
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-6 -left-6 w-36 h-36 opacity-55"
+              viewBox="0 0 120 120"
+            >
+              <g stroke="#F5D061" strokeWidth="1" strokeLinecap="round">
+                <line x1="60" y1="60" x2="60" y2="8" />
+                <line x1="60" y1="60" x2="60" y2="112" />
+                <line x1="60" y1="60" x2="8" y2="60" />
+                <line x1="60" y1="60" x2="112" y2="60" />
+                <line x1="60" y1="60" x2="22" y2="22" />
+                <line x1="60" y1="60" x2="98" y2="98" />
+                <line x1="60" y1="60" x2="98" y2="22" />
+                <line x1="60" y1="60" x2="22" y2="98" />
+                <line x1="60" y1="60" x2="36" y2="14" strokeOpacity="0.6" />
+                <line x1="60" y1="60" x2="84" y2="106" strokeOpacity="0.6" />
+                <line x1="60" y1="60" x2="106" y2="36" strokeOpacity="0.6" />
+                <line x1="60" y1="60" x2="14" y2="84" strokeOpacity="0.6" />
+              </g>
+              <circle cx="60" cy="60" r="4" fill="#FFF7CC" />
+            </svg>
+            <svg
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-4 -right-6 w-40 h-40 opacity-60"
+              viewBox="0 0 120 120"
+            >
+              <g stroke="#F5D061" strokeWidth="1" strokeLinecap="round">
+                <line x1="60" y1="60" x2="60" y2="6" />
+                <line x1="60" y1="60" x2="60" y2="114" />
+                <line x1="60" y1="60" x2="6" y2="60" />
+                <line x1="60" y1="60" x2="114" y2="60" />
+                <line x1="60" y1="60" x2="20" y2="20" />
+                <line x1="60" y1="60" x2="100" y2="100" />
+                <line x1="60" y1="60" x2="100" y2="20" />
+                <line x1="60" y1="60" x2="20" y2="100" />
+                <line x1="60" y1="60" x2="40" y2="12" strokeOpacity="0.65" />
+                <line x1="60" y1="60" x2="80" y2="108" strokeOpacity="0.65" />
+                <line x1="60" y1="60" x2="108" y2="40" strokeOpacity="0.65" />
+                <line x1="60" y1="60" x2="12" y2="80" strokeOpacity="0.65" />
+              </g>
+              <circle cx="60" cy="60" r="4.5" fill="#FFF7CC" />
+            </svg>
+
+            {/* Close button */}
             <button
               type="button"
               onClick={handleDismiss}
-              aria-label="Dismiss trial prompt"
-              className="text-slate-400 hover:text-white text-xs font-bold px-1.5 py-0.5 rounded hover:bg-slate-800 transition cursor-pointer"
+              aria-label="Close New Year Offer"
+              className="absolute top-3 right-3 z-10 w-8 h-8 flex items-center justify-center rounded-full border border-[#D4AF37]/40 bg-black/60 text-[#F5D061] hover:bg-[#D4AF37]/20 hover:text-[#FFF7CC] text-xs font-bold transition cursor-pointer"
             >
               ✕
             </button>
-          </div>
 
-          <h3 className="mt-2.5 text-sm font-extrabold tracking-tight text-white">
-            Unlock Full MI-007 Pro Access
-          </h3>
-          <p className="mt-1 text-[11.5px] leading-relaxed text-slate-300">
-            Create your free account in 1 click to activate your 15-day institutional trial:
-          </p>
-
-          <ul className="mt-2 space-y-1 text-[11px] text-slate-300">
-            <li className="flex items-center gap-1.5">
-              <span className="text-emerald-400 font-bold">✓</span>
-              <span>Cloud-saved watchlists, drawings &amp; chart templates</span>
-            </li>
-            <li className="flex items-center gap-1.5">
-              <span className="text-emerald-400 font-bold">✓</span>
-              <span>Live WhatsApp &amp; Browser SMC setup alerts</span>
-            </li>
-            <li className="flex items-center gap-1.5">
-              <span className="text-emerald-400 font-bold">✓</span>
-              <span>Full F&amp;O Chain, MI-007 Lab &amp; Broker Position Sizing</span>
-            </li>
-          </ul>
-
-          <div className="mt-3.5 flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setLoginMode('signup');
-                setLoginOpen(true);
-              }}
-              className="w-full flex items-center justify-center gap-2 rounded-lg bg-white hover:bg-slate-100 text-slate-950 font-bold text-xs py-2.5 px-3 shadow-sm transition cursor-pointer"
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3.01h3.88c2.27-2.09 3.54-5.17 3.54-8.88z" />
-                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.94-2.91l-3.88-3.01c-1.07.72-2.45 1.15-4.06 1.15-3.13 0-5.78-2.11-6.73-4.96H1.26v3.11A12 12 0 0 0 12 24z" />
-                <path fill="#FBBC05" d="M5.27 14.27A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.55.37-2.27V6.62H1.26A12 12 0 0 0 0 12c0 1.94.46 3.77 1.26 5.38l4.01-3.11z" />
-                <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.26 6.62l4.01 3.11C6.22 6.88 8.87 4.77 12 4.77z" />
-              </svg>
-              <span>Continue with Google — Free 15 Days</span>
-            </button>
-
-            <div className="flex items-center justify-between text-[11px]">
-              <button
-                type="button"
-                onClick={() => {
-                  setLoginMode('signin');
-                  setLoginOpen(true);
-                }}
-                className="text-sky-400 hover:text-sky-300 font-semibold cursor-pointer"
+            <div className="relative px-6 pt-6 pb-5 text-center">
+              {/* Brand micro-tag */}
+              <div
+                className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full border border-[#D4AF37]/45 bg-[#D4AF37]/10 text-[10px] font-bold tracking-[0.22em] uppercase text-[#F5D061]"
+                style={{ fontFamily: 'var(--font-cinzel), Georgia, serif' }}
               >
-                Already have an account? Sign in
-              </button>
-              <button
-                type="button"
-                onClick={handleDismiss}
-                className="text-slate-400 hover:text-slate-200 cursor-pointer"
+                ✦ Market Intelligence - 007 ✦
+              </div>
+
+              {/* "Happy" in luxury gold serif */}
+              <div
+                className="mt-3 text-2xl sm:text-[28px] font-semibold tracking-[0.14em]"
+                style={{ ...GOLD_TEXT_STYLE, fontFamily: 'var(--font-cinzel), Georgia, serif' }}
               >
-                Maybe later
-              </button>
+                Happy
+              </div>
+
+              {/* "New Year" in flowing gold cursive */}
+              <div
+                className="-mt-2 text-5xl sm:text-[58px] leading-[1.08] font-normal"
+                style={{ ...GOLD_TEXT_STYLE, fontFamily: 'var(--font-great-vibes), cursive' }}
+              >
+                New Year
+              </div>
+
+              {/* Ornamental Gold Flourish Divider */}
+              <div className="flex items-center justify-center gap-2 my-1">
+                <span className="h-px w-16 bg-gradient-to-r from-transparent via-[#D4AF37] to-[#FFF2B2]" />
+                <span className="text-[#F5D061] text-xs">❖</span>
+                <span className="h-px w-16 bg-gradient-to-l from-transparent via-[#D4AF37] to-[#FFF2B2]" />
+              </div>
+
+              {/* Gleaming Metallic Gold "2027" */}
+              <div
+                className="text-6xl sm:text-[74px] font-black tracking-[0.06em] leading-none my-1"
+                style={GOLD_2027_STYLE}
+              >
+                2027
+              </div>
+
+              {/* Offer Headline */}
+              <div className="mt-3 rounded-xl border border-[#D4AF37]/40 bg-gradient-to-b from-[#D4AF37]/15 to-black/60 px-4 py-3">
+                <div
+                  className="text-[11px] font-bold tracking-[0.2em] uppercase text-[#F5D061]"
+                  style={{ fontFamily: 'var(--font-cinzel), Georgia, serif' }}
+                >
+                  New Year Special Offer
+                </div>
+                <div
+                  className="mt-1 text-xl sm:text-2xl font-extrabold tracking-wide"
+                  style={{ ...GOLD_TEXT_STYLE, fontFamily: 'var(--font-cinzel), Georgia, serif' }}
+                >
+                  15 DAYS FREE TRIAL
+                </div>
+                <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#E7D8B1]/90">
+                  Start 2027 with institutional SMC, Volume Profile, F&amp;O Analytics &amp; Live WhatsApp Alerts — <strong className="text-[#FFF3B8]">No Card Required</strong>.
+                </p>
+              </div>
+
+              {/* CTA Buttons */}
+              <div className="mt-4 flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginMode('signup');
+                    setLoginOpen(true);
+                  }}
+                  className="w-full flex items-center justify-center gap-2 rounded-lg py-2.5 px-4 text-xs sm:text-[13px] font-extrabold tracking-wide text-[#0A0804] shadow-[0_4px_20px_rgba(212,175,55,0.4)] hover:brightness-110 transition cursor-pointer"
+                  style={{
+                    background: 'linear-gradient(90deg, #C8921F 0%, #F7DA73 48%, #D49B2A 100%)',
+                  }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#0A0804" d="M21.35 11.1h-9.18v2.92h5.27c-.23 1.24-.92 2.29-1.97 3l3.18 2.47c1.86-1.71 2.93-4.23 2.93-7.21 0-.4-.04-.79-.23-1.18z" />
+                    <path fill="#0A0804" d="M12.17 22c2.65 0 4.88-.88 6.51-2.38l-3.18-2.47c-.88.59-2.01.94-3.33.94-2.56 0-4.73-1.73-5.51-4.05H3.38v2.55A9.83 9.83 0 0 0 12.17 22z" />
+                    <path fill="#0A0804" d="M6.66 14.04a5.9 5.9 0 0 1 0-4.08V7.41H3.38a9.83 9.83 0 0 0 0 9.18l3.28-2.55z" />
+                    <path fill="#0A0804" d="M12.17 5.91c1.44 0 2.74.5 3.76 1.47l2.82-2.82C17.04 2.97 14.82 2 12.17 2a9.83 9.83 0 0 0-8.79 5.41l3.28 2.55c.78-2.32 2.95-4.05 5.51-4.05z" />
+                  </svg>
+                  <span>Claim 15-Day Free Trial (Google)</span>
+                </button>
+
+                <div className="flex items-center justify-between text-[11px] px-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoginMode('signin');
+                      setLoginOpen(true);
+                    }}
+                    className="text-[#F5D061] hover:text-[#FFF7CC] font-semibold cursor-pointer"
+                  >
+                    Sign in with Email
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDismiss}
+                    className="text-[#B5A47A] hover:text-[#FFF7CC] cursor-pointer"
+                  >
+                    Continue to Site →
+                  </button>
+                </div>
+              </div>
+
+              <div
+                className="mt-3 pt-2.5 border-t border-[#D4AF37]/20 text-[9.5px] tracking-[0.18em] uppercase text-[#C9B37E]/80"
+                style={{ fontFamily: 'var(--font-cinzel), Georgia, serif' }}
+              >
+                Wishing You a Prosperous &amp; Profitable 2027
+              </div>
             </div>
           </div>
         </div>
