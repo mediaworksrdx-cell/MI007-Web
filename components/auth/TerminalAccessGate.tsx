@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { LoginModal } from './LoginModal';
+import { GuestTrialPrompt } from './GuestTrialPrompt';
 import {
   claimServerTrial,
   fetchServerSubscriptionStatus,
@@ -213,6 +214,9 @@ export function TerminalAccessGate({ children, showStatusBanner = false }: Termi
     <>
       {renderTrialBanner()}
       {children}
+      {checked && !access?.isSignedIn && (
+        <GuestTrialPrompt isSignedIn={false} onAuthSuccess={syncStatus} />
+      )}
     </>
   );
 }
