@@ -394,7 +394,7 @@ export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTri
                       Sign in with Email
                     </button>
                   ) : (
-                    <span className="text-[#F5D061]/80 font-semibold">Happy 2027, Trader!</span>
+                    <span />
                   )}
                   <button
                     type="button"
