@@ -289,22 +289,22 @@ export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTri
 
               {/* "Happy" in luxury gold serif */}
               <div
-                className="mt-3 text-2xl sm:text-[28px] font-semibold tracking-[0.14em]"
+                className="mt-3 px-4 py-0.5 text-2xl sm:text-[28px] font-semibold tracking-[0.16em] leading-tight"
                 style={{ ...GOLD_TEXT_STYLE, fontFamily: 'var(--font-cinzel), Georgia, serif' }}
               >
                 Happy
               </div>
 
-              {/* "New Year" in flowing gold cursive */}
+              {/* "New Year" in flowing gold cursive — generous padding prevents background-clip:text from clipping flourishes */}
               <div
-                className="-mt-2 text-5xl sm:text-[58px] leading-[1.08] font-normal"
+                className="mt-0.5 px-6 py-2 text-5xl sm:text-[60px] leading-[1.32] font-normal overflow-visible"
                 style={{ ...GOLD_TEXT_STYLE, fontFamily: 'var(--font-great-vibes), cursive' }}
               >
                 New Year
               </div>
 
               {/* Ornamental Gold Flourish Divider */}
-              <div className="flex items-center justify-center gap-2 my-1">
+              <div className="flex items-center justify-center gap-2 -mt-1 mb-1">
                 <span className="h-px w-16 bg-gradient-to-r from-transparent via-[#D4AF37] to-[#FFF2B2]" />
                 <span className="text-[#F5D061] text-xs">❖</span>
                 <span className="h-px w-16 bg-gradient-to-l from-transparent via-[#D4AF37] to-[#FFF2B2]" />
@@ -312,7 +312,7 @@ export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTri
 
               {/* Gleaming Metallic Gold "2027" */}
               <div
-                className="text-6xl sm:text-[74px] font-black tracking-[0.06em] leading-none my-1"
+                className="px-4 py-1 text-6xl sm:text-[74px] font-black tracking-[0.06em] leading-[1.1]"
                 style={GOLD_2027_STYLE}
               >
                 2027
