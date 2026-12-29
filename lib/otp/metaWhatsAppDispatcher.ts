@@ -27,7 +27,7 @@ export async function dispatchMetaCloudOtp(
     '';
 
   const templateName =
-    process.env.META_WHATSAPP_TEMPLATE_NAME || 'otp_verification';
+    process.env.META_WHATSAPP_TEMPLATE_NAME || 'mi007_otp_code';
 
   if (!token || !phoneId) {
     return {
@@ -65,6 +65,12 @@ export async function dispatchMetaCloudOtp(
         components: [
           {
             type: 'body',
+            parameters: [{ type: 'text', text: otp }],
+          },
+          {
+            type: 'button',
+            sub_type: 'url',
+            index: '0',
             parameters: [{ type: 'text', text: otp }],
           },
         ],
