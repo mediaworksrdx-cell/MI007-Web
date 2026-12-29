@@ -1,13 +1,11 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { LoginModal } from './LoginModal';
 import { getUserAccount, onAuthChange } from '@/lib/auth/userAccount';
 
-const DISMISS_KEY = 'mi007_ny2027_offer_dismissed_at';
-const DISMISS_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
-const SHOW_DELAY_MS = 800; // Show shortly after opening site
+const SHOW_DELAY_MS = 600; // Show immediately on opening the site
 const AUTO_CLOSE_SECONDS = 30; // Stays visible with live fireworks for 30 seconds
 
 const GATED_PREFIXES = ['/terminal', '/chart', '/dashboard', '/account'];
@@ -47,6 +45,7 @@ const GOLD_PALETTE = ['#FFFBE0', '#FFF0A6', '#F7DA73', '#E5B84B', '#D49B2A', '#F
 
 export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTrialPromptProps) {
   const pathname = usePathname() || '/';
+  const router = useRouter();
   const isGatedRoute = GATED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   const [visible, setVisible] = useState(false);
@@ -55,51 +54,35 @@ export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTri
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginMode, setLoginMode] = useState<'signin' | 'signup'>('signup');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const shownForVisitRef = useRef(false);
 
   useEffect(() => {
     setLocalSignedIn(isSignedIn || Boolean(getUserAccount()));
     const unsub = onAuthChange((acc) => {
-      if (acc) {
-        setLocalSignedIn(true);
-        setVisible(false);
-      } else {
-        setLocalSignedIn(false);
-      }
+      setLocalSignedIn(Boolean(acc));
     });
     return () => unsub();
   }, [isSignedIn]);
 
+  // Show on EVERY visit for ALL users (guests + signed-in) on public pages
   useEffect(() => {
-    if (localSignedIn || isGatedRoute) {
+    if (isGatedRoute) {
       setVisible(false);
       return;
     }
-    try {
-      const dismissedAt = Number(localStorage.getItem(DISMISS_KEY) || 0);
-      if (dismissedAt && Date.now() - dismissedAt < DISMISS_TTL_MS) {
-        return;
-      }
-    } catch {
-      // Ignore storage errors
-    }
+    if (shownForVisitRef.current) return;
 
     const timer = window.setTimeout(() => {
-      if (!getUserAccount()) {
-        setSecondsLeft(AUTO_CLOSE_SECONDS);
-        setVisible(true);
-      }
+      shownForVisitRef.current = true;
+      setSecondsLeft(AUTO_CLOSE_SECONDS);
+      setVisible(true);
     }, SHOW_DELAY_MS);
 
     return () => window.clearTimeout(timer);
-  }, [localSignedIn, isGatedRoute, pathname]);
+  }, [isGatedRoute, pathname]);
 
   const handleDismiss = () => {
     setVisible(false);
-    try {
-      localStorage.setItem(DISMISS_KEY, String(Date.now()));
-    } catch {
-      // Ignore quota errors
-    }
   };
 
   // 30-second countdown auto-dismiss (pauses if user clicks into LoginModal)
@@ -127,7 +110,7 @@ export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTri
 
   // Live 60fps luxury gold fireworks & shimmering particles animation for the full 30 seconds
   useEffect(() => {
-    if (!visible || localSignedIn) return;
+    if (!visible) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -235,15 +218,13 @@ export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTri
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, [visible, localSignedIn]);
-
-  if (localSignedIn && !loginOpen) return null;
+  }, [visible]);
 
   const progressPct = Math.max(0, Math.min(100, (secondsLeft / AUTO_CLOSE_SECONDS) * 100));
 
   return (
     <>
-      {visible && !localSignedIn && (
+      {visible && (
         <div
           role="dialog"
           aria-modal="true"
@@ -339,37 +320,57 @@ export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTri
 
               {/* CTA Buttons */}
               <div className="mt-4 flex flex-col gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginMode('signup');
-                    setLoginOpen(true);
-                  }}
-                  className="w-full flex items-center justify-center gap-2 rounded-lg py-2.5 px-4 text-xs sm:text-[13px] font-extrabold tracking-wide text-[#0A0804] shadow-[0_4px_20px_rgba(212,175,55,0.45)] hover:brightness-110 transition cursor-pointer"
-                  style={{
-                    background: 'linear-gradient(90deg, #C8921F 0%, #F7DA73 48%, #D49B2A 100%)',
-                  }}
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-                    <path fill="#0A0804" d="M21.35 11.1h-9.18v2.92h5.27c-.23 1.24-.92 2.29-1.97 3l3.18 2.47c1.86-1.71 2.93-4.23 2.93-7.21 0-.4-.04-.79-.23-1.18z" />
-                    <path fill="#0A0804" d="M12.17 22c2.65 0 4.88-.88 6.51-2.38l-3.18-2.47c-.88.59-2.01.94-3.33.94-2.56 0-4.73-1.73-5.51-4.05H3.38v2.55A9.83 9.83 0 0 0 12.17 22z" />
-                    <path fill="#0A0804" d="M6.66 14.04a5.9 5.9 0 0 1 0-4.08V7.41H3.38a9.83 9.83 0 0 0 0 9.18l3.28-2.55z" />
-                    <path fill="#0A0804" d="M12.17 5.91c1.44 0 2.74.5 3.76 1.47l2.82-2.82C17.04 2.97 14.82 2 12.17 2a9.83 9.83 0 0 0-8.79 5.41l3.28 2.55c.78-2.32 2.95-4.05 5.51-4.05z" />
-                  </svg>
-                  <span>Claim 15-Day Free Trial (Google)</span>
-                </button>
-
-                <div className="flex items-center justify-between text-[11px] px-1">
+                {localSignedIn ? (
                   <button
                     type="button"
                     onClick={() => {
-                      setLoginMode('signin');
+                      handleDismiss();
+                      router.push('/terminal');
+                    }}
+                    className="w-full flex items-center justify-center gap-2 rounded-lg py-2.5 px-4 text-xs sm:text-[13px] font-extrabold tracking-wide text-[#0A0804] shadow-[0_4px_20px_rgba(212,175,55,0.45)] hover:brightness-110 transition cursor-pointer"
+                    style={{
+                      background: 'linear-gradient(90deg, #C8921F 0%, #F7DA73 48%, #D49B2A 100%)',
+                    }}
+                  >
+                    <span>Launch Live Terminal →</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoginMode('signup');
                       setLoginOpen(true);
                     }}
-                    className="text-[#F5D061] hover:text-[#FFF7CC] font-semibold cursor-pointer"
+                    className="w-full flex items-center justify-center gap-2 rounded-lg py-2.5 px-4 text-xs sm:text-[13px] font-extrabold tracking-wide text-[#0A0804] shadow-[0_4px_20px_rgba(212,175,55,0.45)] hover:brightness-110 transition cursor-pointer"
+                    style={{
+                      background: 'linear-gradient(90deg, #C8921F 0%, #F7DA73 48%, #D49B2A 100%)',
+                    }}
                   >
-                    Sign in with Email
+                    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                      <path fill="#0A0804" d="M21.35 11.1h-9.18v2.92h5.27c-.23 1.24-.92 2.29-1.97 3l3.18 2.47c1.86-1.71 2.93-4.23 2.93-7.21 0-.4-.04-.79-.23-1.18z" />
+                      <path fill="#0A0804" d="M12.17 22c2.65 0 4.88-.88 6.51-2.38l-3.18-2.47c-.88.59-2.01.94-3.33.94-2.56 0-4.73-1.73-5.51-4.05H3.38v2.55A9.83 9.83 0 0 0 12.17 22z" />
+                      <path fill="#0A0804" d="M6.66 14.04a5.9 5.9 0 0 1 0-4.08V7.41H3.38a9.83 9.83 0 0 0 0 9.18l3.28-2.55z" />
+                      <path fill="#0A0804" d="M12.17 5.91c1.44 0 2.74.5 3.76 1.47l2.82-2.82C17.04 2.97 14.82 2 12.17 2a9.83 9.83 0 0 0-8.79 5.41l3.28 2.55c.78-2.32 2.95-4.05 5.51-4.05z" />
+                    </svg>
+                    <span>Claim 15-Day Free Trial (Google)</span>
                   </button>
+                )}
+
+                <div className="flex items-center justify-between text-[11px] px-1">
+                  {!localSignedIn ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLoginMode('signin');
+                        setLoginOpen(true);
+                      }}
+                      className="text-[#F5D061] hover:text-[#FFF7CC] font-semibold cursor-pointer"
+                    >
+                      Sign in with Email
+                    </button>
+                  ) : (
+                    <span className="text-[#F5D061]/80 font-semibold">Happy 2027, Trader!</span>
+                  )}
                   <button
                     type="button"
                     onClick={handleDismiss}
