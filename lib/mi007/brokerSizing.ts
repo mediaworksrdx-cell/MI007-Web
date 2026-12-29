@@ -1,7 +1,7 @@
 // ─── Broker-Style Position Sizing & Buy/Sell Order Ticket Helper ──────────────
-// Computes broker-style Quantity (with NSE F&O lot-size rounding), Buy Price,
-// Sell Price, Stop Loss, Order Value, Max Risk, and Projected Profit across all
-// MI-007 strategies (Chart Lab + Screener Strategies).
+// Computes live, reactive broker-style Quantity (with NSE F&O lot-size info),
+// Buy Price, Sell Price, Stop Loss, Order Value, Max Risk, and Projected Profit
+// across all MI-007 modules (Golden Flow, SMC, Orderflow, Fibo Extn, & Screener).
 
 export interface InstrumentBrokerSpec {
   currency: '₹' | '$' | 'AED ';
@@ -74,6 +74,8 @@ export interface BrokerOrderInput {
   target3?: number;
   capital: number;
   riskPct: number;
+  /** Optional manual override for Quantity (e.g. user types custom Qty or steps Lots) */
+  customQuantity?: number | null;
 }
 
 export interface BrokerOrderTicket {
@@ -82,6 +84,9 @@ export interface BrokerOrderTicket {
   lotSize: number;
   lots: number;
   quantity: number;
+  isCustomQty: boolean;
+  underMinLot: boolean;
+  minLotRiskAmount: number;
   /** For BUY: entryPrice; for SELL: target1 (cover/buy-back price) */
   buyPrice: number;
   /** For BUY: target1 (target sell price); for SELL: entryPrice (short sell price) */
@@ -92,6 +97,7 @@ export interface BrokerOrderTicket {
   target2: number;
   target3: number;
   riskPerUnit: number;
+  riskBudget: number;
   orderValue: number;
   maxRiskAmount: number;
   estProfitTp1: number;
@@ -111,34 +117,52 @@ export function computeBrokerOrderTicket(input: BrokerOrderInput): BrokerOrderTi
   const tp2 = Number.isFinite(input.target2 ?? 0) && (input.target2 ?? 0) > 0 ? (input.target2 as number) : tp1;
   const tp3 = Number.isFinite(input.target3 ?? 0) && (input.target3 ?? 0) > 0 ? (input.target3 as number) : tp2;
 
-  const safeCapital = Math.max(100, Number.isFinite(input.capital) ? input.capital : spec.defaultCapital);
-  const safeRiskPct = Math.max(0.1, Math.min(20, Number.isFinite(input.riskPct) ? input.riskPct : 1));
+  const safeCapital = Math.max(1, Number.isFinite(input.capital) ? input.capital : spec.defaultCapital);
+  const safeRiskPct = Math.max(0.05, Math.min(100, Number.isFinite(input.riskPct) ? input.riskPct : 1));
 
   const riskBudget = safeCapital * (safeRiskPct / 100);
   const riskPerUnit = Math.abs(entry - sl);
+  const minLotRiskAmount = Number((spec.lotSize * riskPerUnit).toFixed(2));
 
-  let lots = 1;
-  let quantity = 1;
+  let lots = 0;
+  let quantity = 0;
+  let underMinLot = false;
+  const isCustomQty =
+    typeof input.customQuantity === 'number' &&
+    Number.isFinite(input.customQuantity) &&
+    input.customQuantity > 0;
 
-  if (entry > 0 && riskPerUnit > 1e-9) {
+  if (isCustomQty) {
+    quantity = Number(input.customQuantity!.toFixed(spec.market === 'CRYPTO' ? 4 : 2));
+    lots = spec.isDerivativeLot ? Number((quantity / spec.lotSize).toFixed(2)) : quantity;
+  } else if (entry > 0 && riskPerUnit > 1e-9) {
     if (spec.isDerivativeLot) {
-      const rawQty = Math.floor(riskBudget / riskPerUnit);
-      lots = Math.max(1, Math.floor(rawQty / spec.lotSize));
-      quantity = lots * spec.lotSize;
-    } else if (spec.market === 'CRYPTO' && entry > safeCapital * 0.5) {
+      const affordableLots = Math.floor(riskBudget / (spec.lotSize * riskPerUnit));
+      if (affordableLots >= 1) {
+        lots = affordableLots;
+        quantity = lots * spec.lotSize;
+      } else {
+        // Capital risk budget is below 1 full F&O lot: compute exact risk-sized units so UI ALWAYS reacts to Capital/Risk changes
+        underMinLot = true;
+        const exactUnits = riskBudget / riskPerUnit;
+        quantity = exactUnits >= 1 ? Math.floor(exactUnits) : Number(Math.max(0.01, exactUnits).toFixed(2));
+        lots = Number((quantity / spec.lotSize).toFixed(3));
+      }
+    } else {
       const byRisk = riskBudget / riskPerUnit;
       const byCap = safeCapital / entry;
-      quantity = Number(Math.max(0.001, Math.min(byRisk, byCap)).toFixed(4));
-      lots = 1;
-    } else {
-      const byRisk = Math.floor(riskBudget / riskPerUnit);
-      const byCap = Math.max(1, Math.floor(safeCapital / entry));
-      quantity = Math.max(1, Math.min(byRisk || 1, byCap));
+      const raw = Math.min(byRisk, byCap);
+      if (raw >= 1) {
+        quantity = Math.floor(raw);
+      } else {
+        quantity = Number(Math.max(0.001, raw).toFixed(spec.market === 'CRYPTO' ? 4 : 2));
+      }
       lots = quantity;
     }
   } else if (entry > 0) {
-    quantity = spec.isDerivativeLot ? spec.lotSize : Math.max(1, Math.floor(safeCapital / entry));
-    lots = spec.isDerivativeLot ? 1 : quantity;
+    const byCap = safeCapital / entry;
+    quantity = byCap >= 1 ? Math.floor(byCap) : Number(Math.max(0.01, byCap).toFixed(2));
+    lots = spec.isDerivativeLot ? Number((quantity / spec.lotSize).toFixed(2)) : quantity;
   }
 
   const buyPrice = side === 'BUY' ? entry : tp1;
@@ -155,6 +179,9 @@ export function computeBrokerOrderTicket(input: BrokerOrderInput): BrokerOrderTi
     lotSize: spec.lotSize,
     lots,
     quantity,
+    isCustomQty,
+    underMinLot,
+    minLotRiskAmount,
     buyPrice,
     sellPrice,
     entryPrice: entry,
@@ -163,6 +190,7 @@ export function computeBrokerOrderTicket(input: BrokerOrderInput): BrokerOrderTi
     target2: tp2,
     target3: tp3,
     riskPerUnit,
+    riskBudget,
     orderValue,
     maxRiskAmount,
     estProfitTp1,

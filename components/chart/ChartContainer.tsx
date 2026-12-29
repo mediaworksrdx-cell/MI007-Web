@@ -2365,12 +2365,12 @@ export function ChartContainer({
         onClose={() => setSmcColorModalTab(null)}
       />
 
-      {/* ── MI-007 Intelligence & Backtesting Lab Modal ── */}
-      {mi007Config.enabled && (
+      {/* ── MI-007 Intelligence, Broker Ticket & Backtesting Lab Modal (accessible for Golden Flow, SMC, Orderflow & Fibo Extn) ── */}
+      {(mi007Config.enabled || showSmcOverlay || orderFlowConfig.enabled || showTrendFibo) && (
         <button
           onClick={() => setIsMi007LabOpen(true)}
-          title="Open MI-007 AI Intelligence & Backtest Lab"
-          className="fixed bottom-4 right-4 z-40 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500/90 hover:bg-amber-400 text-slate-950 shadow-lg border border-amber-300/40 transition"
+          title="Open MI-007 AI Intelligence, Broker Order Ticket & Backtest Lab"
+          className="fixed bottom-4 right-4 z-40 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500/90 hover:bg-amber-400 text-slate-950 shadow-lg border border-amber-300/40 transition cursor-pointer"
         >
           MI-007 Intelligence &amp; Backtest
         </button>
@@ -2381,6 +2381,17 @@ export function ChartContainer({
         candles={candles}
         symbol={selectedSymbol}
         timeframe={timeframe}
+        defaultModule={
+          mi007Config.enabled
+            ? 'GOLDEN_FLOW'
+            : showSmcOverlay
+            ? 'SMC'
+            : orderFlowConfig.enabled
+            ? 'ORDERFLOW'
+            : showTrendFibo
+            ? 'FIBO'
+            : 'GOLDEN_FLOW'
+        }
       />
     </div>
   );

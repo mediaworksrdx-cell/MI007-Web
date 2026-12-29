@@ -18,6 +18,8 @@ import {
   getInstrumentBrokerSpec,
 } from '@/lib/mi007/brokerSizing';
 
+export type Mi007BrokerModule = 'GOLDEN_FLOW' | 'SMC' | 'ORDERFLOW' | 'FIBO';
+
 interface Mi007IntelligenceModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -25,7 +27,15 @@ interface Mi007IntelligenceModalProps {
   symbol: string;
   timeframe: string;
   theme?: 'dark' | 'light';
+  defaultModule?: Mi007BrokerModule;
 }
+
+const MODULE_TABS: Array<{ id: Mi007BrokerModule; label: string }> = [
+  { id: 'GOLDEN_FLOW', label: 'Golden Flow' },
+  { id: 'SMC', label: 'SMC' },
+  { id: 'ORDERFLOW', label: 'Orderflow' },
+  { id: 'FIBO', label: 'Fibo Extn' },
+];
 
 export function Mi007IntelligenceModal({
   isOpen,
@@ -34,15 +44,18 @@ export function Mi007IntelligenceModal({
   symbol,
   timeframe,
   theme = 'dark',
+  defaultModule = 'GOLDEN_FLOW',
 }: Mi007IntelligenceModalProps) {
   const brokerSpec = useMemo(() => getInstrumentBrokerSpec(symbol), [symbol]);
 
   const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState<'intelligence' | 'backtest'>('intelligence');
+  const [selectedModule, setSelectedModule] = useState<Mi007BrokerModule>(defaultModule);
   const [strategyId, setStrategyId] = useState<BacktestStrategyId>('MI007_CONFLUENCE');
   const [targetRR, setTargetRR] = useState<number>(2.5);
   const [capital, setCapital] = useState<number>(brokerSpec.defaultCapital);
   const [riskPct, setRiskPct] = useState<number>(1.0);
+  const [customQty, setCustomQty] = useState<number | null>(null);
   const [brokerageBps, setBrokerageBps] = useState<number>(5);
   const [slippageBps, setSlippageBps] = useState<number>(5);
   const [btResult, setBtResult] = useState<Mi007BacktestResult | null>(null);
@@ -53,12 +66,17 @@ export function Mi007IntelligenceModal({
     setMounted(true);
   }, []);
 
-  // Sync default capital when switching market currency
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedModule(defaultModule);
+    }
+  }, [isOpen, defaultModule]);
+
   useEffect(() => {
     setCapital(brokerSpec.defaultCapital);
-  }, [brokerSpec.defaultCapital]);
+    setCustomQty(null);
+  }, [brokerSpec.defaultCapital, symbol]);
 
-  // Escape key closes modal cleanly
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -73,24 +91,125 @@ export function Mi007IntelligenceModal({
     return generateMi007Intelligence(candles, { symbol, timeframe });
   }, [isOpen, candles, symbol, timeframe]);
 
-  const liveTicket = useMemo(() => {
+  // Derive strategy-specific Entry / SL / TP1-TP3 for each of the 4 MI-007 modules
+  const moduleSetup = useMemo(() => {
     if (!report) return null;
-    const entryMid =
+    const atr = Math.max(report.indicators.atr14 || report.lastClosedPrice * 0.005, 0.01);
+    const lastPx = report.lastClosedPrice;
+    const baseEntry =
       report.entryZone[0] > 0 && report.entryZone[1] > 0
         ? (report.entryZone[0] + report.entryZone[1]) / 2
-        : report.lastClosedPrice;
-    return computeBrokerOrderTicket({
-      symbol,
+        : lastPx;
+
+    if (selectedModule === 'SMC') {
+      const smcSetup = report.mi007.smc.confirmedSetups[0] || report.mi007.smc.allSetups[0];
+      if (smcSetup && smcSetup.entryPrice > 0 && smcSetup.stopLoss > 0) {
+        const isBull = smcSetup.direction === 'BULLISH';
+        const risk = Math.max(Math.abs(smcSetup.entryPrice - smcSetup.stopLoss), atr * 0.5);
+        const tp1 = smcSetup.targetPrice > 0 ? smcSetup.targetPrice : isBull ? smcSetup.entryPrice + risk * 2 : smcSetup.entryPrice - risk * 2;
+        const tp2 = isBull ? smcSetup.entryPrice + risk * 3 : Math.max(0.01, smcSetup.entryPrice - risk * 3);
+        const tp3 = isBull ? smcSetup.entryPrice + risk * 4 : Math.max(0.01, smcSetup.entryPrice - risk * 4);
+        return {
+          title: `SMC (${smcSetup.setupType.replace(/_/g, ' ')})`,
+          direction: smcSetup.direction,
+          entryPrice: smcSetup.entryPrice,
+          stopLoss: smcSetup.stopLoss,
+          target1: tp1,
+          target2: tp2,
+          target3: tp3,
+          note: smcSetup.description || 'Active Smart Money Concepts OB / FVG / CHoCH setup',
+        };
+      }
+      const isBull = report.mi007.smc.htfBias !== 'BEARISH';
+      return {
+        title: 'SMC (Structure Bias)',
+        direction: isBull ? ('BULLISH' as const) : ('BEARISH' as const),
+        entryPrice: lastPx,
+        stopLoss: isBull ? Math.max(0.01, lastPx - atr * 1.5) : lastPx + atr * 1.5,
+        target1: isBull ? lastPx + atr * 3.0 : Math.max(0.01, lastPx - atr * 3.0),
+        target2: isBull ? lastPx + atr * 4.5 : Math.max(0.01, lastPx - atr * 4.5),
+        target3: isBull ? lastPx + atr * 6.0 : Math.max(0.01, lastPx - atr * 6.0),
+        note: `HTF Structure Bias: ${report.mi007.smc.htfBias} · ATR-anchored SMC bracket`,
+      };
+    }
+
+    if (selectedModule === 'ORDERFLOW') {
+      const of = report.mi007.orderFlow;
+      const latestBubble =
+        report.mi007.volumeBubbles.length > 0
+          ? report.mi007.volumeBubbles[report.mi007.volumeBubbles.length - 1]
+          : null;
+      const isBull =
+        of.direction === 'BULLISH' ||
+        (of.direction === 'NEUTRAL' && (of.cvdTrend === 'BULLISH' || latestBubble?.side === 'BUY'));
+      const entry = latestBubble && Math.abs(latestBubble.price - lastPx) <= atr * 2.5 ? latestBubble.price : lastPx;
+      const slDist = atr * 1.25;
+      const sl = isBull ? Math.max(0.01, entry - slDist) : entry + slDist;
+      return {
+        title: `Orderflow (${of.cvdTrend} CVD)`,
+        direction: isBull ? ('BULLISH' as const) : ('BEARISH' as const),
+        entryPrice: entry,
+        stopLoss: sl,
+        target1: isBull ? entry + slDist * 2.0 : Math.max(0.01, entry - slDist * 2.0),
+        target2: isBull ? entry + slDist * 3.0 : Math.max(0.01, entry - slDist * 3.0),
+        target3: isBull ? entry + slDist * 4.0 : Math.max(0.01, entry - slDist * 4.0),
+        note: latestBubble
+          ? `Latest ${latestBubble.side} bubble (${latestBubble.relVolume}x vol) · Delta: ${of.barDelta}`
+          : `${of.note} · ATR-anchored Order Flow execution`,
+      };
+    }
+
+    if (selectedModule === 'FIBO') {
+      const fib = report.mi007.fibonacci;
+      if (fib && fib.levels.length > 0) {
+        const findLv = (ratio: number) => fib.levels.find((l) => Math.abs(l.ratio - ratio) < 0.02)?.price;
+        const isBull = fib.direction === 'BULLISH';
+        const entry = findLv(0.618) || baseEntry;
+        const sl = findLv(1.0) || (isBull ? fib.swingLow.price : fib.swingHigh.price);
+        const risk = Math.max(Math.abs(entry - sl), atr * 0.5);
+        const tp1 = findLv(0.0) || (isBull ? entry + risk * 1.6 : Math.max(0.01, entry - risk * 1.6));
+        const tp2 = findLv(1.272) || (isBull ? entry + risk * 2.5 : Math.max(0.01, entry - risk * 2.5));
+        const tp3 = findLv(1.618) || (isBull ? entry + risk * 3.5 : Math.max(0.01, entry - risk * 3.5));
+        return {
+          title: `Fibo Extn (${fib.direction} 0.618 OTE)`,
+          direction: fib.direction,
+          entryPrice: entry,
+          stopLoss: sl,
+          target1: tp1,
+          target2: tp2,
+          target3: tp3,
+          note: `Entry at 0.618 Golden Pocket · SL at 1.00 Origin · Targets 0.00 / 1.272 / 1.618`,
+        };
+      }
+    }
+
+    return {
+      title: 'Golden Flow (MI-007 Confluence)',
       direction: report.marketDirection,
-      entryPrice: entryMid,
+      entryPrice: baseEntry,
       stopLoss: report.stopLoss,
       target1: report.target1,
       target2: report.target2,
       target3: report.target3,
+      note: 'Unified MI-007 SMC + Volume Profile + Fibonacci + Order Flow setup',
+    };
+  }, [report, selectedModule]);
+
+  const liveTicket = useMemo(() => {
+    if (!moduleSetup) return null;
+    return computeBrokerOrderTicket({
+      symbol,
+      direction: moduleSetup.direction,
+      entryPrice: moduleSetup.entryPrice,
+      stopLoss: moduleSetup.stopLoss,
+      target1: moduleSetup.target1,
+      target2: moduleSetup.target2,
+      target3: moduleSetup.target3,
       capital,
       riskPct,
+      customQuantity: customQty,
     });
-  }, [report, symbol, capital, riskPct]);
+  }, [moduleSetup, symbol, capital, riskPct, customQty]);
 
   if (!isOpen || !mounted) return null;
 
@@ -239,13 +358,13 @@ export function Mi007IntelligenceModal({
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
           {activeTab === 'intelligence' && (
             <>
-              {!report || !liveTicket ? (
+              {!report || !liveTicket || !moduleSetup ? (
                 <div className={`p-6 rounded-lg border text-center text-sm ${card} ${muted}`}>
                   At least 30 closed OHLCV candles are required to generate Market Intelligence - 007 analysis.
                 </div>
               ) : (
                 <>
-                  {/* Top Summary Grid — crisp alignment & high contrast */}
+                  {/* Top Summary Grid */}
                   <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
                     <div className={`p-4 rounded-lg border flex flex-col justify-between ${dirColor}`}>
                       <div>
@@ -297,51 +416,69 @@ export function Mi007IntelligenceModal({
 
                     <div className={`p-4 rounded-lg border ${card}`}>
                       <div className={`text-[11px] uppercase tracking-wider font-bold mb-2 ${muted}`}>
-                        Trade Parameters (Entry / SL / TP1–TP3)
+                        Trade Parameters ({moduleSetup.title})
                       </div>
                       <div className="space-y-1.5 text-xs font-mono">
                         <div className="flex items-center justify-between gap-2">
-                          <span className={muted}>Entry Zone</span>
+                          <span className={muted}>Entry</span>
                           <span className="font-bold">
-                            {formatBrokerPrice(report.entryZone[0], liveTicket.currency, liveTicket.decimals)} –{' '}
-                            {formatBrokerPrice(report.entryZone[1], liveTicket.currency, liveTicket.decimals)}
+                            {formatBrokerPrice(moduleSetup.entryPrice, liveTicket.currency, liveTicket.decimals)}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-2">
                           <span className={muted}>Stop Loss</span>
                           <span className="font-bold text-rose-400">
-                            {formatBrokerPrice(report.stopLoss, liveTicket.currency, liveTicket.decimals)}
+                            {formatBrokerPrice(moduleSetup.stopLoss, liveTicket.currency, liveTicket.decimals)}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-2">
-                          <span className={muted}>TP1 ({report.riskReward1}R)</span>
+                          <span className={muted}>TP1</span>
                           <span className="font-bold text-emerald-400">
-                            {formatBrokerPrice(report.target1, liveTicket.currency, liveTicket.decimals)}
+                            {formatBrokerPrice(moduleSetup.target1, liveTicket.currency, liveTicket.decimals)}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-2">
-                          <span className={muted}>TP2 ({report.riskReward2}R)</span>
+                          <span className={muted}>TP2</span>
                           <span className="font-bold text-emerald-400">
-                            {formatBrokerPrice(report.target2, liveTicket.currency, liveTicket.decimals)}
+                            {formatBrokerPrice(moduleSetup.target2, liveTicket.currency, liveTicket.decimals)}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-2">
-                          <span className={muted}>TP3 ({report.riskReward3}R)</span>
+                          <span className={muted}>TP3</span>
                           <span className="font-bold text-emerald-400">
-                            {formatBrokerPrice(report.target3, liveTicket.currency, liveTicket.decimals)}
+                            {formatBrokerPrice(moduleSetup.target3, liveTicket.currency, liveTicket.decimals)}
                           </span>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Broker-Style Execution Ticket & Position Sizer */}
+                  {/* Broker-Style Execution Ticket & Position Sizer — supports Golden Flow, SMC, Orderflow, and Fibo Extn */}
                   <div className={`p-4 rounded-lg border ${card}`}>
                     <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-xs font-bold uppercase tracking-wider text-sky-400">
-                          Broker Order Ticket &amp; Position Sizing
+                          Broker Order Ticket
                         </span>
+                        {/* 4-Module Switcher: Golden Flow, SMC, Orderflow, Fibo Extn */}
+                        <div className={`inline-flex rounded-md p-0.5 border ${isDark ? 'bg-slate-900 border-slate-700' : 'bg-slate-200/70 border-slate-300'}`}>
+                          {MODULE_TABS.map((m) => (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() => setSelectedModule(m.id)}
+                              className={`px-2 py-0.5 text-[11px] font-bold rounded transition cursor-pointer ${
+                                selectedModule === m.id
+                                  ? 'bg-sky-500 text-white'
+                                  : isDark
+                                  ? 'text-slate-400 hover:text-slate-100'
+                                  : 'text-slate-600 hover:text-slate-900'
+                              }`}
+                            >
+                              {m.label}
+                            </button>
+                          ))}
+                        </div>
                         <span
                           className={`px-2 py-0.5 text-[10px] font-extrabold rounded ${
                             liveTicket.side === 'BUY'
@@ -352,15 +489,19 @@ export function Mi007IntelligenceModal({
                           {liveTicket.side === 'BUY' ? 'LONG (BUY → SELL)' : 'SHORT (SELL → BUY)'}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-3 text-xs">
+
+                      <div className="flex flex-wrap items-center gap-2.5 text-xs">
                         <label className="flex items-center gap-1.5">
                           <span className={muted}>Capital ({liveTicket.currency.trim()}):</span>
                           <input
                             type="number"
-                            min={1000}
-                            step={10000}
+                            min={100}
+                            step={5000}
                             value={capital}
-                            onChange={(e) => setCapital(Math.max(100, Number(e.target.value) || 0))}
+                            onChange={(e) => {
+                              setCustomQty(null);
+                              setCapital(Math.max(1, Number(e.target.value) || 0));
+                            }}
                             className={`w-28 px-2 py-1 text-xs font-mono font-bold rounded border ${inputCls}`}
                           />
                         </label>
@@ -368,14 +509,50 @@ export function Mi007IntelligenceModal({
                           <span className={muted}>Risk %:</span>
                           <input
                             type="number"
-                            min={0.25}
-                            max={10}
+                            min={0.1}
+                            max={100}
                             step={0.25}
                             value={riskPct}
-                            onChange={(e) => setRiskPct(Math.max(0.1, Math.min(20, Number(e.target.value) || 1)))}
+                            onChange={(e) => {
+                              setCustomQty(null);
+                              setRiskPct(Math.max(0.05, Math.min(100, Number(e.target.value) || 1)));
+                            }}
                             className={`w-16 px-2 py-1 text-xs font-mono font-bold rounded border ${inputCls}`}
                           />
                         </label>
+                        <label className="flex items-center gap-1.5">
+                          <span className={muted}>Qty:</span>
+                          <input
+                            type="number"
+                            min={0.01}
+                            step={brokerSpec.isDerivativeLot ? brokerSpec.lotSize : 1}
+                            value={liveTicket.quantity}
+                            onChange={(e) => {
+                              const v = Number(e.target.value);
+                              setCustomQty(Number.isFinite(v) && v > 0 ? v : null);
+                            }}
+                            className={`w-20 px-2 py-1 text-xs font-mono font-bold rounded border ${inputCls}`}
+                          />
+                        </label>
+                        {brokerSpec.isDerivativeLot && (
+                          <button
+                            type="button"
+                            onClick={() => setCustomQty(brokerSpec.lotSize)}
+                            className="px-2 py-1 text-[10px] font-bold rounded border border-sky-500/40 bg-sky-500/15 text-sky-400 hover:bg-sky-500/25 cursor-pointer"
+                            title={`Set 1 full F&O lot (${brokerSpec.lotSize} qty)`}
+                          >
+                            1 Lot ({brokerSpec.lotSize})
+                          </button>
+                        )}
+                        {customQty !== null && (
+                          <button
+                            type="button"
+                            onClick={() => setCustomQty(null)}
+                            className="px-2 py-1 text-[10px] font-bold rounded border border-amber-500/40 bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 cursor-pointer"
+                          >
+                            Auto
+                          </button>
+                        )}
                       </div>
                     </div>
 
@@ -387,8 +564,12 @@ export function Mi007IntelligenceModal({
                         </div>
                         <div className={`text-[10px] mt-0.5 ${muted}`}>
                           {brokerSpec.isDerivativeLot
-                            ? `${liveTicket.lots} lot${liveTicket.lots > 1 ? 's' : ''} × ${liveTicket.lotSize}`
-                            : 'Cash / Spot unit'}
+                            ? liveTicket.underMinLot
+                              ? `Exact risk-sized (< 1 lot)`
+                              : `${liveTicket.lots} lot${liveTicket.lots !== 1 ? 's' : ''} × ${liveTicket.lotSize}`
+                            : liveTicket.isCustomQty
+                            ? 'Manual Qty'
+                            : 'Risk-sized units'}
                         </div>
                       </div>
 
@@ -439,10 +620,19 @@ export function Mi007IntelligenceModal({
                         <div className="text-sm font-extrabold text-emerald-400 mt-0.5">
                           +{formatBrokerMoney(liveTicket.estProfitTp1, liveTicket.currency)}
                         </div>
-                        <div className={`text-[10px] mt-0.5 text-emerald-400/80`}>
+                        <div className="text-[10px] mt-0.5 text-emerald-400/80">
                           TP2: +{formatBrokerMoney(liveTicket.estProfitTp2, liveTicket.currency)}
                         </div>
                       </div>
+                    </div>
+
+                    <div className={`mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] ${muted}`}>
+                      <span>{moduleSetup.note}</span>
+                      {liveTicket.underMinLot && (
+                        <span className="text-amber-400 font-semibold">
+                          Note: 1 full lot ({liveTicket.lotSize} qty) carries {formatBrokerMoney(liveTicket.minLotRiskAmount, liveTicket.currency)} SL risk; click &ldquo;1 Lot&rdquo; to override.
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -532,10 +722,10 @@ export function Mi007IntelligenceModal({
                   </label>
                   <input
                     type="number"
-                    min={1000}
-                    step={10000}
+                    min={100}
+                    step={5000}
                     value={capital}
-                    onChange={(e) => setCapital(Math.max(100, Number(e.target.value) || 0))}
+                    onChange={(e) => setCapital(Math.max(1, Number(e.target.value) || 0))}
                     className={`w-28 px-2.5 py-1.5 text-xs font-mono rounded border ${inputCls}`}
                   />
                 </div>
@@ -544,11 +734,11 @@ export function Mi007IntelligenceModal({
                   <label className={`block text-[11px] font-semibold mb-1 ${muted}`}>Risk %</label>
                   <input
                     type="number"
-                    min={0.25}
-                    max={10}
+                    min={0.1}
+                    max={100}
                     step={0.25}
                     value={riskPct}
-                    onChange={(e) => setRiskPct(Math.max(0.1, Math.min(20, Number(e.target.value) || 1)))}
+                    onChange={(e) => setRiskPct(Math.max(0.05, Math.min(100, Number(e.target.value) || 1)))}
                     className={`w-16 px-2.5 py-1.5 text-xs font-mono rounded border ${inputCls}`}
                   />
                 </div>
@@ -677,7 +867,7 @@ export function Mi007IntelligenceModal({
                     </div>
                   </div>
 
-                  {/* Broker Trade Execution Blotter (Quantities, Buy Price, Sell Price, P&L) */}
+                  {/* Broker Trade Execution Blotter */}
                   {btResult.trades && btResult.trades.length > 0 && (
                     <div className={`p-4 rounded-lg border ${card} overflow-x-auto`}>
                       <div className="flex items-center justify-between gap-2 mb-2.5">
@@ -787,7 +977,7 @@ export function Mi007IntelligenceModal({
                 </div>
               )}
 
-              {/* Strategy Comparison Ranking Table (All 4 MI-007 Strategies) */}
+              {/* Strategy Comparison Ranking Table */}
               {rankings && (
                 <div className={`p-4 rounded-lg border ${card} overflow-x-auto`}>
                   <div className="text-xs font-bold uppercase tracking-wider mb-2 text-amber-400">
