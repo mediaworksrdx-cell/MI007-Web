@@ -313,6 +313,10 @@ export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTri
                 >
                   15 DAYS FREE TRIAL
                 </div>
+                <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-amber-400/55 bg-amber-500/15 text-[10px] font-extrabold tracking-[0.14em] uppercase text-[#FFE58F]">
+                  <span>⏳</span>
+                  <span>Limited Offer · Valid Till Jan 15, 2027</span>
+                </div>
 
                 {/* Global Markets Coverage Strip */}
                 <div className="mt-2.5 pt-2 border-t border-[#D4AF37]/25">
