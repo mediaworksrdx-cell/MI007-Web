@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { LoginModal } from './LoginModal';
 import { getUserAccount, onAuthChange } from '@/lib/auth/userAccount';
 
 const DISMISS_KEY = 'mi007_ny2027_offer_dismissed_at';
 const DISMISS_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
-const SHOW_DELAY_MS = 1_200; // 1.2s after opening site so it displays cleanly on arrival
+const SHOW_DELAY_MS = 800; // Show shortly after opening site
+const AUTO_CLOSE_SECONDS = 30; // Stays visible with live fireworks for 30 seconds
 
 const GATED_PREFIXES = ['/terminal', '/chart', '/dashboard', '/account'];
 
@@ -20,7 +21,7 @@ const GOLD_TEXT_STYLE: React.CSSProperties = {
   background: 'linear-gradient(180deg, #FFF7CC 0%, #F5D061 32%, #D49B2A 62%, #FFF0A6 84%, #A87414 100%)',
   WebkitBackgroundClip: 'text',
   WebkitTextFillColor: 'transparent',
-  filter: 'drop-shadow(0 2px 10px rgba(245, 200, 80, 0.35))',
+  filter: 'drop-shadow(0 2px 10px rgba(245, 200, 80, 0.38))',
 };
 
 const GOLD_2027_STYLE: React.CSSProperties = {
@@ -28,17 +29,32 @@ const GOLD_2027_STYLE: React.CSSProperties = {
   background: 'linear-gradient(180deg, #FFFBE0 0%, #FDE073 25%, #D99B26 52%, #FFF2A8 74%, #9E690E 100%)',
   WebkitBackgroundClip: 'text',
   WebkitTextFillColor: 'transparent',
-  filter: 'drop-shadow(0 4px 18px rgba(234, 179, 8, 0.55))',
+  filter: 'drop-shadow(0 4px 18px rgba(234, 179, 8, 0.58))',
 };
+
+interface SparkParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  alpha: number;
+  decay: number;
+  size: number;
+  color: string;
+}
+
+const GOLD_PALETTE = ['#FFFBE0', '#FFF0A6', '#F7DA73', '#E5B84B', '#D49B2A', '#FFDF80'];
 
 export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTrialPromptProps) {
   const pathname = usePathname() || '/';
   const isGatedRoute = GATED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   const [visible, setVisible] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(AUTO_CLOSE_SECONDS);
   const [localSignedIn, setLocalSignedIn] = useState(isSignedIn);
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginMode, setLoginMode] = useState<'signin' | 'signup'>('signup');
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     setLocalSignedIn(isSignedIn || Boolean(getUserAccount()));
@@ -69,21 +85,13 @@ export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTri
 
     const timer = window.setTimeout(() => {
       if (!getUserAccount()) {
+        setSecondsLeft(AUTO_CLOSE_SECONDS);
         setVisible(true);
       }
     }, SHOW_DELAY_MS);
 
     return () => window.clearTimeout(timer);
   }, [localSignedIn, isGatedRoute, pathname]);
-
-  useEffect(() => {
-    if (!visible) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') handleDismiss();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [visible]);
 
   const handleDismiss = () => {
     setVisible(false);
@@ -94,7 +102,144 @@ export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTri
     }
   };
 
+  // 30-second countdown auto-dismiss (pauses if user clicks into LoginModal)
+  useEffect(() => {
+    if (!visible || loginOpen) return;
+    if (secondsLeft <= 0) {
+      handleDismiss();
+      return;
+    }
+    const id = window.setTimeout(() => {
+      setSecondsLeft((s) => Math.max(0, s - 1));
+    }, 1000);
+    return () => window.clearTimeout(id);
+  }, [visible, loginOpen, secondsLeft]);
+
+  // Escape key closes popup
+  useEffect(() => {
+    if (!visible) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleDismiss();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [visible]);
+
+  // Live 60fps luxury gold fireworks & shimmering particles animation for the full 30 seconds
+  useEffect(() => {
+    if (!visible || localSignedIn) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let rafId = 0;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+
+    const particles: SparkParticle[] = [];
+
+    const spawnBurst = (cx?: number, cy?: number) => {
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width || 420;
+      const h = rect.height || 540;
+      const x = cx ?? w * (0.14 + Math.random() * 0.72);
+      const y = cy ?? h * (0.10 + Math.random() * 0.42);
+      const count = 28 + Math.floor(Math.random() * 20);
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+        const speed = 0.8 + Math.random() * 2.6;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          decay: 0.011 + Math.random() * 0.012,
+          size: 1.2 + Math.random() * 2.0,
+          color: GOLD_PALETTE[Math.floor(Math.random() * GOLD_PALETTE.length)],
+        });
+      }
+    };
+
+    // Immediate opening celebratory bursts on top-left and top-right
+    const initRect = canvas.getBoundingClientRect();
+    spawnBurst((initRect.width || 420) * 0.2, (initRect.height || 540) * 0.16);
+    spawnBurst((initRect.width || 420) * 0.82, (initRect.height || 540) * 0.18);
+
+    let lastBurstAt = performance.now();
+
+    const tick = (now: number) => {
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width || 420;
+      const h = rect.height || 540;
+
+      // Translucent trail fade for smooth glowing firework streaks
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'lighter';
+
+      if (now - lastBurstAt > 850 + Math.random() * 650) {
+        spawnBurst();
+        lastBurstAt = now;
+      }
+
+      // Ambient drifting gold dust sparkles
+      if (Math.random() < 0.35) {
+        particles.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: (Math.random() - 0.5) * 0.25,
+          vy: -0.15 - Math.random() * 0.3,
+          alpha: 0.75,
+          decay: 0.014,
+          size: 1 + Math.random() * 1.4,
+          color: '#FFF4C2',
+        });
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.985;
+        p.vy = p.vy * 0.985 + 0.028; // gentle gravity
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0.02) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    window.addEventListener('resize', resize);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resize);
+    };
+  }, [visible, localSignedIn]);
+
   if (localSignedIn && !loginOpen) return null;
+
+  const progressPct = Math.max(0, Math.min(100, (secondsLeft / AUTO_CLOSE_SECONDS) * 100));
 
   return (
     <>
@@ -110,70 +255,33 @@ export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTri
         >
           <div
             onMouseDown={(e) => e.stopPropagation()}
-            className="relative w-full max-w-[440px] rounded-2xl overflow-hidden border border-[#D4AF37]/55 shadow-[0_0_60px_rgba(212,175,55,0.28)]"
+            className="relative w-full max-w-[440px] rounded-2xl overflow-hidden border border-[#D4AF37]/60 shadow-[0_0_65px_rgba(212,175,55,0.32)]"
             style={{
               background:
                 'radial-gradient(ellipse at 50% 18%, rgba(212, 175, 55, 0.22) 0%, rgba(16, 12, 5, 0.98) 48%, #040405 100%)',
             }}
           >
-            {/* Subtle Gold Firework Starbursts & Sparkles */}
-            <svg
+            {/* Live 60fps Gold Fireworks Animation Canvas */}
+            <canvas
+              ref={canvasRef}
               aria-hidden="true"
-              className="pointer-events-none absolute -top-6 -left-6 w-36 h-36 opacity-55"
-              viewBox="0 0 120 120"
-            >
-              <g stroke="#F5D061" strokeWidth="1" strokeLinecap="round">
-                <line x1="60" y1="60" x2="60" y2="8" />
-                <line x1="60" y1="60" x2="60" y2="112" />
-                <line x1="60" y1="60" x2="8" y2="60" />
-                <line x1="60" y1="60" x2="112" y2="60" />
-                <line x1="60" y1="60" x2="22" y2="22" />
-                <line x1="60" y1="60" x2="98" y2="98" />
-                <line x1="60" y1="60" x2="98" y2="22" />
-                <line x1="60" y1="60" x2="22" y2="98" />
-                <line x1="60" y1="60" x2="36" y2="14" strokeOpacity="0.6" />
-                <line x1="60" y1="60" x2="84" y2="106" strokeOpacity="0.6" />
-                <line x1="60" y1="60" x2="106" y2="36" strokeOpacity="0.6" />
-                <line x1="60" y1="60" x2="14" y2="84" strokeOpacity="0.6" />
-              </g>
-              <circle cx="60" cy="60" r="4" fill="#FFF7CC" />
-            </svg>
-            <svg
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-4 -right-6 w-40 h-40 opacity-60"
-              viewBox="0 0 120 120"
-            >
-              <g stroke="#F5D061" strokeWidth="1" strokeLinecap="round">
-                <line x1="60" y1="60" x2="60" y2="6" />
-                <line x1="60" y1="60" x2="60" y2="114" />
-                <line x1="60" y1="60" x2="6" y2="60" />
-                <line x1="60" y1="60" x2="114" y2="60" />
-                <line x1="60" y1="60" x2="20" y2="20" />
-                <line x1="60" y1="60" x2="100" y2="100" />
-                <line x1="60" y1="60" x2="100" y2="20" />
-                <line x1="60" y1="60" x2="20" y2="100" />
-                <line x1="60" y1="60" x2="40" y2="12" strokeOpacity="0.65" />
-                <line x1="60" y1="60" x2="80" y2="108" strokeOpacity="0.65" />
-                <line x1="60" y1="60" x2="108" y2="40" strokeOpacity="0.65" />
-                <line x1="60" y1="60" x2="12" y2="80" strokeOpacity="0.65" />
-              </g>
-              <circle cx="60" cy="60" r="4.5" fill="#FFF7CC" />
-            </svg>
+              className="pointer-events-none absolute inset-0 w-full h-full"
+            />
 
             {/* Close button */}
             <button
               type="button"
               onClick={handleDismiss}
               aria-label="Close New Year Offer"
-              className="absolute top-3 right-3 z-10 w-8 h-8 flex items-center justify-center rounded-full border border-[#D4AF37]/40 bg-black/60 text-[#F5D061] hover:bg-[#D4AF37]/20 hover:text-[#FFF7CC] text-xs font-bold transition cursor-pointer"
+              className="absolute top-3 right-3 z-20 w-8 h-8 flex items-center justify-center rounded-full border border-[#D4AF37]/45 bg-black/65 text-[#F5D061] hover:bg-[#D4AF37]/20 hover:text-[#FFF7CC] text-xs font-bold transition cursor-pointer"
             >
               ✕
             </button>
 
-            <div className="relative px-6 pt-6 pb-5 text-center">
+            <div className="relative z-10 px-6 pt-6 pb-5 text-center">
               {/* Brand micro-tag */}
               <div
-                className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full border border-[#D4AF37]/45 bg-[#D4AF37]/10 text-[10px] font-bold tracking-[0.22em] uppercase text-[#F5D061]"
+                className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full border border-[#D4AF37]/45 bg-black/45 text-[10px] font-bold tracking-[0.22em] uppercase text-[#F5D061]"
                 style={{ fontFamily: 'var(--font-cinzel), Georgia, serif' }}
               >
                 ✦ Market Intelligence - 007 ✦
@@ -211,7 +319,7 @@ export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTri
               </div>
 
               {/* Offer Headline */}
-              <div className="mt-3 rounded-xl border border-[#D4AF37]/40 bg-gradient-to-b from-[#D4AF37]/15 to-black/60 px-4 py-3">
+              <div className="mt-3 rounded-xl border border-[#D4AF37]/45 bg-black/65 backdrop-blur-xs px-4 py-3">
                 <div
                   className="text-[11px] font-bold tracking-[0.2em] uppercase text-[#F5D061]"
                   style={{ fontFamily: 'var(--font-cinzel), Georgia, serif' }}
@@ -237,7 +345,7 @@ export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTri
                     setLoginMode('signup');
                     setLoginOpen(true);
                   }}
-                  className="w-full flex items-center justify-center gap-2 rounded-lg py-2.5 px-4 text-xs sm:text-[13px] font-extrabold tracking-wide text-[#0A0804] shadow-[0_4px_20px_rgba(212,175,55,0.4)] hover:brightness-110 transition cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2 rounded-lg py-2.5 px-4 text-xs sm:text-[13px] font-extrabold tracking-wide text-[#0A0804] shadow-[0_4px_20px_rgba(212,175,55,0.45)] hover:brightness-110 transition cursor-pointer"
                   style={{
                     background: 'linear-gradient(90deg, #C8921F 0%, #F7DA73 48%, #D49B2A 100%)',
                   }}
@@ -267,13 +375,24 @@ export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTri
                     onClick={handleDismiss}
                     className="text-[#B5A47A] hover:text-[#FFF7CC] cursor-pointer"
                   >
-                    Continue to Site →
+                    Continue to Site ({secondsLeft}s) →
                   </button>
                 </div>
               </div>
 
+              {/* 30-second Gold Countdown Progress Bar */}
+              <div className="mt-3 h-1 w-full rounded-full bg-[#D4AF37]/20 overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-1000 ease-linear"
+                  style={{
+                    width: `${progressPct}%`,
+                    background: 'linear-gradient(90deg, #B8860B 0%, #FFF0A6 100%)',
+                  }}
+                />
+              </div>
+
               <div
-                className="mt-3 pt-2.5 border-t border-[#D4AF37]/20 text-[9.5px] tracking-[0.18em] uppercase text-[#C9B37E]/80"
+                className="mt-2 text-[9.5px] tracking-[0.18em] uppercase text-[#C9B37E]/85"
                 style={{ fontFamily: 'var(--font-cinzel), Georgia, serif' }}
               >
                 Wishing You a Prosperous &amp; Profitable 2027
