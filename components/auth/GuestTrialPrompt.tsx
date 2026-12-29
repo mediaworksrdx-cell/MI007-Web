@@ -313,8 +313,29 @@ export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTri
                 >
                   15 DAYS FREE TRIAL
                 </div>
-                <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#E7D8B1]/90">
-                  Start 2027 with institutional SMC, Volume Profile, F&amp;O Analytics &amp; Live WhatsApp Alerts — <strong className="text-[#FFF3B8]">No Card Required</strong>.
+
+                {/* Global Markets Coverage Strip */}
+                <div className="mt-2.5 pt-2 border-t border-[#D4AF37]/25">
+                  <div
+                    className="text-[9.5px] font-bold tracking-[0.2em] uppercase text-[#E5C158] mb-1.5"
+                    style={{ fontFamily: 'var(--font-cinzel), Georgia, serif' }}
+                  >
+                    Global Markets Coverage
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-1.5">
+                    {['INDIA', 'USA', 'UAE', 'COMMODITIES', 'CRYPTO'].map((mkt) => (
+                      <span
+                        key={mkt}
+                        className="px-2 py-0.5 rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/12 text-[9.5px] font-bold tracking-wider text-[#FFF0A6]"
+                      >
+                        {mkt}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <p className="mt-2 text-[11px] leading-relaxed text-[#E7D8B1]/90">
+                  Institutional SMC, Volume Profile, F&amp;O Analytics &amp; Live WhatsApp Alerts — <strong className="text-[#FFF3B8]">No Card Required</strong>.
                 </p>
               </div>
 
