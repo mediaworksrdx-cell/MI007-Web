@@ -1,19 +1,25 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { LoginModal } from './LoginModal';
 import { getUserAccount, onAuthChange } from '@/lib/auth/userAccount';
 
 const DISMISS_KEY = 'mi007_guest_trial_prompt_dismissed_at';
 const DISMISS_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
-const SHOW_DELAY_MS = 12_000; // 12s after landing so user experiences live charts first
+const SHOW_DELAY_MS = 5_000; // 5s after landing on public pages
+
+const GATED_PREFIXES = ['/terminal', '/chart', '/dashboard', '/account'];
 
 interface GuestTrialPromptProps {
-  isSignedIn: boolean;
+  isSignedIn?: boolean;
   onAuthSuccess?: () => void;
 }
 
-export function GuestTrialPrompt({ isSignedIn, onAuthSuccess }: GuestTrialPromptProps) {
+export function GuestTrialPrompt({ isSignedIn = false, onAuthSuccess }: GuestTrialPromptProps) {
+  const pathname = usePathname() || '/';
+  const isGatedRoute = GATED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+
   const [visible, setVisible] = useState(false);
   const [localSignedIn, setLocalSignedIn] = useState(isSignedIn);
   const [loginOpen, setLoginOpen] = useState(false);
@@ -33,7 +39,7 @@ export function GuestTrialPrompt({ isSignedIn, onAuthSuccess }: GuestTrialPrompt
   }, [isSignedIn]);
 
   useEffect(() => {
-    if (localSignedIn) {
+    if (localSignedIn || isGatedRoute) {
       setVisible(false);
       return;
     }
@@ -53,7 +59,7 @@ export function GuestTrialPrompt({ isSignedIn, onAuthSuccess }: GuestTrialPrompt
     }, SHOW_DELAY_MS);
 
     return () => window.clearTimeout(timer);
-  }, [localSignedIn]);
+  }, [localSignedIn, isGatedRoute, pathname]);
 
   const handleDismiss = () => {
     setVisible(false);
